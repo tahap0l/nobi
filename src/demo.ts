@@ -728,6 +728,7 @@ function mascotLineup() {
     stag: { mood: "question" },
     paperboat: { emote: "happy" },
     stork: { mood: "thinking" },
+    goldfish: { emote: "surprised" },
   };
   lineup(
     // Three rows, however many they are.

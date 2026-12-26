@@ -14,7 +14,7 @@ import { chameleon, dragon, octopus } from "./others";
 import type { Wears } from "./clothes";
 import type { Outline, Stage } from "./stage";
 import { cactus, lantern, mushroom, nazar } from "./things";
-import { paperboat, tea } from "./wares";
+import { goldfish, paperboat, tea } from "./wares";
 import { stag, stork } from "./wild";
 
 export interface Palette {
@@ -143,6 +143,18 @@ export interface Character {
    * does not swell with its breath. It shows these on itself in its own way (`Stage.squash`, `Stage.stretch`).
    */
   stiff?: number;
+  /**
+   * It stays on the ground where the others hop: glass does not leap. What is alive in it does (`Stage.lift` says
+   * how high the hop would be).
+   */
+  rooted?: boolean;
+  /** Its limbs are not where its body is, but go with what swims in it: where that is against the body's middle, and how large against its own size. */
+  limbsAt?(s: Stage): readonly [x: number, y: number, size: number];
+  /**
+   * What swims in it is kept inside it: called in the body's frame before its head, and before each of its limbs,
+   * to set the clip they are drawn in. Whatever leaves that on purpose is left room for there.
+   */
+  within?(s: Stage, part: "head" | "limb"): void;
   /** How far it leans by itself just now (rad), for one that is never quite in balance: no further than a breath is seen. */
   sways?(s: Stage): number;
   /** The radius its face goes round on when it turns, where that is not half its width: a flat thing is wider than its face goes. */
@@ -221,5 +233,5 @@ export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
   robot, ghost, astronaut, cloud,
   lantern, nazar, cactus, mushroom,
-  tea, stag, paperboat, stork,
+  tea, stag, paperboat, stork, goldfish,
 };

@@ -692,6 +692,14 @@ const VOICES: Record<MascotTheme, Voice> = {
     sad: [murmur(0, 0.86, [311, 294, 262, 220, 175], 1, { waver: [4.6, 0.34], fall: 0.42 }), poff(0.7, 0.3, 0.2)],
     poke: [murmur(0, 0.14, [294, 440, 370], 1, { mouth: ["mom", 1], rise: 0.012, fall: 0.06 }), poff(0.1, 0.45, 0.08)],
   },
+  goldfish: {
+    // Bubbles: two that ask, a string of them for what is done, a burst of small ones, one that sinks, and a pop.
+    ask: [bubble(0, 660, 0.8, 0.1), bubble(0.15, 1047, 1, 0.14)],
+    done: [bubble(0, 587, 0.7, 0.09), bubble(0.1, 740, 0.8, 0.09), bubble(0.2, 932, 0.9, 0.09), bubble(0.33, 1245, 1, 0.16)],
+    alarm: [...again(7, 0.082, bubble(0, 1320, 0.9, 0.07), 1.035, 1.03), poff(0.56, 0.45, 0.16)],
+    sad: [bubble(0, 494, 0.8, 0.17), bubble(0.32, 349, 0.7, 0.24)],
+    poke: [bubble(0, 988, 1, 0.075)],
+  },
   paperboat: {
     // Paper that is folded and snaps straight, and the drop of water under it.
     ask: [rustle(0, 0.06, 0.6), bubble(0.1, 587, 0.85, 0.12), bubble(0.25, 880, 1, 0.15)],

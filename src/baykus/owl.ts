@@ -320,6 +320,8 @@ function bump(t: number, a: number, b: number): number {
 }
 
 /** Where eyes are: to the left and to the right, or one in the middle. */
+/** Where limbs are that are where the body is (`Character.limbsAt`). */
+const AT_ITS_BODY = [0, 0, 1] as const;
 const TWO_EYES = [-1, 1] as const;
 const ONE_EYE = [0] as const;
 
@@ -2702,7 +2704,7 @@ export class OwlEngine {
     ctx.lineJoin = "round";
 
     if (who.under) who.under(g, C);
-    else if (this.shadow > 0.01) this.drawShadow(g, lift);
+    else if (this.shadow > 0.01) this.drawShadow(g, who.rooted ? 0 : lift);
     who.floor?.(g, C);
     // What a trick brings along is the other way round with it.
     const mirrored = (draw: NonNullable<Trick["back"]>) => {
@@ -2714,7 +2716,7 @@ export class OwlEngine {
     };
     if (d1 > 0.01 && trick?.back) mirrored(trick.back);
     ctx.save();
-    ctx.translate(shakeX, -lift);
+    ctx.translate(shakeX, who.rooted ? 0 : -lift);
     if (g.spin !== 0) {
       ctx.translate(0, MIDDLE);
       ctx.rotate(g.spin);
@@ -2771,6 +2773,7 @@ export class OwlEngine {
       g.shadow("neck", 0, who.head.bottom - 3 + headDy * 0.6, who.head.a * 0.94, 13, who.neck ?? 0.5, C.shadow);
     }
     ctx.save();
+    who.within?.(g, "head");
     ctx.translate(0, NECK_Y + headDy);
     ctx.rotate(roll);
     ctx.translate(0, -NECK_Y);
@@ -2853,10 +2856,13 @@ export class OwlEngine {
     const r = clamp(raise, 0, 1.5);
     const out = side === this.reaching ? clamp(this.reach.value, 0, 1.2) : 0;
     ctx.save();
-    ctx.translate(side * (shoulder.x + 3 * out), shoulder.y + 3 * out);
+    this.who.within?.(g, "limb");
+    // One whose limbs go with what swims in it has them where that is.
+    const [ax, ay, k] = this.who.limbsAt?.(g) ?? AT_ITS_BODY;
+    ctx.translate(ax + side * (shoulder.x + 3 * out) * k, ay + (shoulder.y + 3 * out) * k);
     if (side > 0) ctx.scale(-1, 1);
     ctx.rotate(LIMB_REST + r * LIMB_TURN + wiggle);
-    ctx.scale(1, (1 - 0.24 * Math.min(r, 1)) * (1 + 0.6 * out)); // a raised limb foreshortens, one held out does not
+    ctx.scale(k, k * (1 - 0.24 * Math.min(r, 1)) * (1 + 0.6 * out)); // a raised limb foreshortens, one held out does not
     g.pointing = clamp(out, 0, 1);
     this.who.limb(g, colors, r, side);
     ctx.restore();

@@ -52,6 +52,7 @@ const M = {
   "genel.trait.stag": ["Çıt çıksa duyar; muhabbeti de sever.", "Hears a pin drop, and likes a long chat."],
   "genel.trait.paperboat": ["Kâğıttandır ama batmaz.", "Made of paper, and it doesn't sink."],
   "genel.trait.stork": ["Tek ayak üstünde bekler, kaçırmaz.", "Waits on one leg and misses nothing."],
+  "genel.trait.goldfish": ["Unutur sanırsın; unutmaz.", "You'd think it forgets. It doesn't."],
   "genel.buddy.title": ["Masaüstünde", "On the desktop"],
   "genel.buddy.lively": ["Ne kadar hareketli", "How lively"],
   "genel.buddy.lively.needed": ["Yalnızca gerekince", "Only when needed"],

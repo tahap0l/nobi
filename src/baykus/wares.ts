@@ -808,3 +808,370 @@ export const paperboat: Character = {
     });
   },
 };
+
+// ── The goldfish ────────────────────────────────────────────────────────────
+// A goldfish in a round bowl: the one who lives inside something that is not itself. The bowl stands; what is alive
+// in it swims: to the glass when something is worth a look, after a finger that strokes the glass, down to the
+// bottom when it is tired, behind its frond when it is startled, and right out of the water when it is glad. The
+// water stays behind when the bowl is moved, and swings to rest.
+
+/** The bowl: where its middle is and how wide it is, how high the water stands in it, and where its gravel begins. */
+const [BOWL_Y, BOWL_R, LIP_Y, SURFACE, BED_Y] = [9, 38.6, -29, -9, 40] as const;
+const BOWL = new Outline(sym([0, LIP_Y], [20, LIP_Y], [25.4, -29.6, 1], [23.4, -25.4], [30.6, -17], [37, -3], [38.6, 10], [36, 25], [28.6, 38.6], [17, 46.6], [0, 47.8]));
+const FISH = new Outline(sym([0, -13], [7.6, -12.4], [13.6, -6.4], [14.8, 1.4], [12, 9], [6, 12.8], [0, 13.2]));
+const FISH_BELLY = sym([0, 2], [6.4, 3], [9.6, 7.4], [6, 11.6], [0, 12.4]);
+const FIN = shape([0, -3], [-6, -1.4], [-9.6, 5, 1], [-7.4, 10], [-3, 12.6, 1], [1.4, 9], [3, 2]);
+const [GOLD, DEEP, PALE] = ["#FFA62B", "#F4621A", "#FFE0A0"] as const;
+/** How large the fish is in its bowl, against how it is drawn by itself. */
+const FISH_SIZE = 1.14;
+
+/** Half the width of the bowl inside, at a height. */
+function inside(y: number): number {
+  if (y < -24) return 21;
+  return Math.max(0, Math.sqrt(Math.max(0, BOWL_R * BOWL_R - (y - BOWL_Y) * (y - BOWL_Y))) - 1.6);
+}
+
+/** How its water lies: where the middle of its surface is, and how it leans (rad). Level however the bowl leans, behind when the bowl is moved, up when the bowl comes down hard. */
+function water(s: Stage): readonly [y: number, tilt: number] {
+  return [SURFACE - 2 * s.squash + 0.5 * s.breath * s.live, clamp(s.slosh - s.lean, -0.5, 0.5)];
+}
+
+/**
+ * Where the fish is in its bowl, against the middle of the bowl's frame, and how near (1 as it rests; more is
+ * nearer the glass, and larger). It goes where it looks; after a hand; to the bottom tired and asleep; behind its
+ * frond in a fright; out of the water with every hop; and what a trick does with it (`Moves.own`: to the glass,
+ * `Moves.other`: round in a circle).
+ */
+export function fishAt(s: Stage): readonly [x: number, y: number, near: number] {
+  if (s.alone) return [0, 0, 1];
+  const sleeps = smooth(s.asleep);
+  // By itself it is never quite in one place: slowly here and there, never the same way round.
+  const drift = s.still ? 0 : s.live * (1 - sleeps);
+  let x = drift * 6.4 * Math.sin(s.t / 5.3 + 1.7 * Math.sin(s.t / 11.9));
+  let y = 15 + drift * 3.6 * Math.sin(s.t / 7.1 + 1);
+  let near = FISH_SIZE;
+  // Where it looks is where it goes, and what it looks at closely it comes close to.
+  const keen = Math.min(1, Math.hypot(s.gazeX, s.gazeY));
+  x += 11 * s.gazeX;
+  y -= 7 * s.gazeY;
+  near += 0.12 * keen + 0.1 * s.surprise;
+  // A hand on the glass: it swims after it.
+  x = lerp(x, 17 * s.petAt, s.pet);
+  y = lerp(y, 9, s.pet);
+  near += 0.14 * s.pet;
+  // Something in its fins: it is at it, low and in front.
+  y = lerp(y, 17, s.holding);
+  x = lerp(x, 0, s.holding);
+  // Worn out it keeps low; asleep it hangs over the gravel.
+  const low = Math.max(sleeps, clamp((0.34 - s.vigor) / 0.24, 0, 1) * 0.6, 0.5 * s.ruffled);
+  y = lerp(y, 27, low);
+  near -= 0.1 * low;
+  // A fright: behind its frond, and round it with one eye.
+  const hides = clamp(Math.max(s.scare, 0.8 * s.danger), 0, 1);
+  x = lerp(x, -12.5, hides);
+  y = lerp(y, 23, hides);
+  near -= 0.1 * hides;
+  // To the glass, and round in a circle.
+  const close = clamp(s.own, 0, 1);
+  x = lerp(x, 9 * clamp(5 * Math.sin(s.yaw), -1, 1), close);
+  y = lerp(y, 12, close);
+  near += 0.36 * close;
+  if (s.other !== 0) {
+    const round = Math.PI * 2 * s.other;
+    x += 10 * Math.sin(round);
+    near -= 0.1 * (1 - Math.cos(round));
+  }
+  // Out of the water with every hop: far higher than a bowl could.
+  y -= 6.4 * Math.max(0, s.lift);
+  // No further than the glass lets it.
+  const room = Math.max(0, inside(Math.max(y, SURFACE + 8)) - 13 * near);
+  return [clamp(x, -room, room), Math.min(y, BED_Y - 12.4 * near), near];
+}
+
+/** The path of the water: from its surface down along the glass on both sides. */
+function waterPath(ctx: CanvasRenderingContext2D, top: number, tilt: number): void {
+  const slope = Math.tan(tilt);
+  const n = 14;
+  ctx.beginPath();
+  for (const side of [-1, 1]) {
+    for (let i = 0; i <= n; i++) {
+      const u = side < 0 ? i / n : 1 - i / n;
+      let from = top;
+      for (let k = 0; k < 2; k++) from = top + side * inside(from) * slope;
+      const y = lerp(from, 46.2, u);
+      ctx.lineTo(side * inside(y), y);
+    }
+  }
+  ctx.closePath();
+}
+
+/** Its frond: three leaves from the gravel, which go with the water. */
+function frond(s: Stage, [, tilt]: readonly [number, number]): void {
+  const { ctx } = s;
+  const sway = (s.still ? 0 : 0.06 * Math.sin(s.t * 0.9)) + 0.5 * tilt + 0.2 * s.lag;
+  for (const [x, long, lean, wide, color] of [[-26, 25, -0.3, 6.4, "#2F8F58"], [-17.4, 33, 0.05, 7.4, "#3FAE68"], [-22, 29, -0.12, 6.8, "#57C47C"]] as const) {
+    s.taper(x, BED_Y + 2, long, -Math.PI / 2 + lean + sway, wide, 1.2, (u) => 0.5 * Math.sin(u * 3 + x) + 1.6 * sway);
+    ctx.fillStyle = color;
+    ctx.fill();
+    s.fade(s.d1 * 0.5, () => {
+      s.taper(x, BED_Y + 1, long - 3, -Math.PI / 2 + lean + sway, 1.2, 0.4, (u) => 0.5 * Math.sin(u * 3 + x) + 1.6 * sway);
+      ctx.fillStyle = "#C9F2D0";
+      ctx.fill();
+    });
+  }
+}
+
+/** A fin that is half light: a veil with rays in it. */
+function veil(s: Stage, x: number, y: number, long: number, way: number, wide: number, bend: number, id: string): void {
+  const { ctx } = s;
+  s.taper(x, y, long, way, wide * 0.5, wide, (u) => bend * (0.6 + 0.8 * u));
+  ctx.fillStyle = s.grad(`fish/veil/${id}`, (c) => {
+    const g = c.createRadialGradient(0, 0, 3, 0, 0, 30);
+    g.addColorStop(0, `${DEEP}ff`);
+    g.addColorStop(0.55, `${GOLD}e8`);
+    g.addColorStop(1, `${PALE}c8`);
+    return g;
+  });
+  ctx.fill();
+  s.fade(s.d1 * 0.55, () => {
+    for (const off of [-0.22, 0, 0.22]) {
+      s.taper(x, y, long - 2, way + off, 0.8, 0.5, (u) => bend * (0.6 + 0.8 * u));
+      ctx.fillStyle = "#FFF1CC";
+      ctx.fill();
+    }
+  });
+}
+
+export const goldfish: Character = {
+  colors: {
+    ...COMMON,
+    headTop: "#FFB23A", headBottom: "#F9701C", bodyTop: "#EAF4FF38", bodyBottom: "#CFE4F748",
+    belly: PALE, bellyMark: "#FFC56A", wing: GOLD, wingTip: PALE, wingEdge: "#FFF1CC",
+    shadow: "#5F7FA8", line: "#5A1E08", lid: "#FF9A2E", irisRim: "#3A1608", iris: "#2FA7B8", pupil: "#0A1A20",
+    beak: "#5A1E08", beakDark: "#3A1206", nose: "#5A1E08", mouth: "#5A1608", feet: "#D9C59A", crease: "#B79F72",
+    blush: "#FF7A8A", mark: DEEP, light: "#FFF1CC", inner: "#FFD58A",
+  },
+  head: FISH,
+  body: BOWL,
+  eye: { x: 6.6, y: -1.8, r: 4.9, tall: 1.06 },
+  shoulder: { x: 12.4, y: 5 },
+  bust: [21, -22, 15],
+  signs: { bang: [36, -40], question: [-36, -40], z: [32, -38], dots: [33, -42], drop: [40, -22], voice: [44, -12], badge: -58, ring: 42 },
+  // What it wears it wears under water; a bow goes round the neck of its bowl.
+  wears: {
+    hat: { y: -10.4, size: 0.5, sag: 1 }, party: { x: 0, size: 0.5 }, crown: { x: 0, size: 0.46 }, flower: { x: 11.4, y: -13.4, size: 0.44 }, bow: { neck: true, size: 0.9 },
+    arms: 13,
+  },
+  collar: -21.6,
+  limbsInFront: true,
+  fluff: 0,
+  neck: 0,
+  hasTail: true,
+  glides: true,
+  sloshes: true,
+  // The bowl is of glass: it neither gives nor hops. What is alive in it does.
+  stiff: 1,
+  rooted: true,
+  nape: () => {},
+  // Bubbles rise as fast as this; the rest of it is no quicker than its breath.
+  flows: (s) => 12 * Math.max(s.thinking, s.speaks, -s.own),
+  limbsAt: fishAt,
+  within(s, part) {
+    // Behind the glass, all of it: its tail and its fins too. Over the rim it is in the open.
+    if (s.alone) return;
+    const [x, y, near] = fishAt(s);
+    // Its fins reach the glass only where it is close to it.
+    if (part === "limb" && Math.abs(x) + 24 * near < inside(clamp(y + 6, SURFACE, 30)) && y + 19 * near < 46) return;
+    const { ctx } = s;
+    const n = 12;
+    ctx.beginPath();
+    ctx.moveTo(-90, -200);
+    ctx.lineTo(90, -200);
+    ctx.lineTo(90, LIP_Y + 1);
+    for (let i = 0; i <= n; i++) ctx.lineTo(inside(lerp(LIP_Y + 1, 47, i / n)) + 0.6, lerp(LIP_Y + 1, 47, i / n));
+    for (let i = n; i >= 0; i--) ctx.lineTo(-inside(lerp(LIP_Y + 1, 47, i / n)) - 0.6, lerp(LIP_Y + 1, 47, i / n));
+    ctx.lineTo(-90, LIP_Y + 1);
+    ctx.closePath();
+    ctx.clip();
+  },
+  torso(s) {
+    const { ctx } = s;
+    const level = water(s);
+    const [top, tilt] = level;
+    // The far side of the lip, seen through the opening.
+    s.strokes("#9DB4CC", 1.1, (c) => c.ellipse(0, LIP_Y + 1, 22.6, 3.6, 0, Math.PI, TAU));
+    waterPath(ctx, top, tilt);
+    ctx.fillStyle = s.grad("fish/water", (c) => {
+      const g = c.createLinearGradient(0, SURFACE, 0, 47);
+      g.addColorStop(0, "#8FE3DCd8");
+      g.addColorStop(0.5, "#4FBFC8d8");
+      g.addColorStop(1, "#2C8FAEe0");
+      return g;
+    });
+    ctx.fill();
+    // Gravel, and the light the surface throws on it: it goes with the water.
+    ctx.beginPath();
+    for (let i = 0; i <= 10; i++) {
+      const y = lerp(BED_Y, 46.6, Math.sin((Math.PI * i) / 10));
+      ctx.lineTo(lerp(-inside(BED_Y), inside(BED_Y), i / 10), i === 0 || i === 10 ? BED_Y : y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = s.down2("fish/gravel", BED_Y, 47, "#E9D8AE", "#BFA778");
+    ctx.fill();
+    s.fade(s.d1, () => {
+      for (const [x, y, r, color] of [[-17, 42.6, 2.2, "#F4E6C2"], [-8, 44, 2.6, "#C9B48A"], [3, 43.4, 2.2, "#A9C2D6"], [12, 44, 2.6, "#F4E6C2"], [20, 42.4, 2, "#C9B48A"], [-25, 41.6, 1.8, "#A9C2D6"]] as const) {
+        s.dot(x, y, r, r * 0.74, color);
+      }
+      s.fade(0.5, () =>
+        s.strokes("#EFFFF9", 1.1, (c) => {
+          for (const x of [-9, 6, 19]) {
+            const at = x + 26 * tilt;
+            c.moveTo(at - 5, BED_Y + 1.4);
+            c.quadraticCurveTo(at, BED_Y - 1.2, at + 5, BED_Y + 1.6);
+          }
+        }),
+      );
+    });
+    // Its surface, seen a little from above.
+    ctx.save();
+    ctx.translate(0, top);
+    ctx.rotate(tilt);
+    const half = inside(top);
+    s.dot(0, 0, half, 3.6, s.down2("fish/top", -3.6, 3.6, "#5CC6CC", "#C4F4EE"));
+    ctx.restore();
+  },
+  limb(s, C, raise) {
+    // A fin: half light, and fanning.
+    const { ctx } = s;
+    const fan = s.still ? 0 : 0.14 * Math.sin(s.t * 2.3) * s.live * (1 - s.asleep);
+    ctx.rotate(-0.5 + fan - 0.5 * Math.min(1, raise));
+    s.fill(FIN, s.down2("fish/fin", -3, 12, `${C.wing}e8`, `${C.wingTip}b8`));
+    s.fade(s.d1 * 0.6, () =>
+      s.strokes(C.wingEdge, 0.7, (c) => {
+        for (const [x, y] of [[-7.4, 6], [-5, 9.6], [-1.6, 10.6]] as const) {
+          c.moveTo(-0.6, -0.4);
+          c.lineTo(x, y);
+        }
+      }),
+    );
+  },
+  behind(s) {
+    const { ctx } = s;
+    const [x, y, near] = fishAt(s);
+    ctx.translate(x, y);
+    // Near the glass it looks larger than it is, and wider than tall.
+    ctx.scale(near * (1 + 0.012 * Math.abs(x)), near);
+    // Its tail: two veils that stream to the side it is not turned to, and its back fin.
+    const away = -Math.sin(s.yaw + 0.5);
+    const side = away < 0 ? -1 : 1;
+    const out = Math.abs(away);
+    const sway = 0.5 * s.wag + 0.3 * s.lag;
+    // Right at the glass its tail is behind it.
+    const shown = 1 - 0.75 * clamp(s.own, 0, 1);
+    if (s.c0 > -0.3) {
+      for (const [up, long, id] of [[-0.5, 24, "a"], [0.56, 20, "b"]] as const) {
+        veil(s, side * 9 * out, 2.4 + 3 * up, long * (0.45 + 0.55 * out) * shown, (side > 0 ? 0 : Math.PI) + side * (up + sway), 12, side * 0.7 * up + 0.6 * sway, id);
+      }
+    }
+    veil(s, -1, -10.4, 9.6, -Math.PI / 2 - 0.3 + 0.4 * sway, 12, 0.5, "c");
+  },
+  skin(s, C) {
+    // Its own gold, and its own shade: the bowl's is of glass.
+    const { ctx } = s;
+    ctx.fillStyle = s.down2("fish/skin", -13, 13, C.headTop, C.headBottom);
+    ctx.fill();
+    s.solid("fish", 0, 0, 15, "#9A2C08", 0.7, 0.9);
+  },
+  face(s, C) {
+    s.mark(FISH_BELLY, s.down2("fish/belly", 2, 13, `${C.belly}40`, `${C.belly}e0`));
+    // Scales: three small arcs on each cheek.
+    s.fade(s.d1 * s.d2 * 0.5, () =>
+      s.strokes(C.light, 0.8, (c) => {
+        for (const side of [-1, 1]) {
+          for (const [x, y] of [[9.4, 3.6], [11, -1], [8.4, -6.6]] as const) {
+            const at = s.at(side * x);
+            c.moveTo(at - 1.6, y - 1.4 + s.py);
+            c.quadraticCurveTo(at + side * 1.4, y + s.py, at - 1.6, y + 1.4 + s.py);
+          }
+        }
+      }),
+    );
+  },
+  out: 2,
+  muzzle(s, C) {
+    // No lips: a small round mouth, which opens and shuts.
+    const o = s.mouth;
+    const y = 7.6;
+    if (o > 0.02) {
+      s.dot(0, y + 0.3 * o, 1.7 + 0.9 * o, 0.9 + 2.2 * o, C.mouth);
+      return;
+    }
+    const curl = 1.3 + 1.3 * s.happy - 2.6 * Math.min(1, Math.max(0, -s.slant)) - 1.6 * Math.max(0, s.slant);
+    s.strokes(C.line, 1.2, (c) => {
+      c.moveTo(-2.4, y - 0.6);
+      c.quadraticCurveTo(0, y - 0.6 + curl, 2.4, y - 0.6);
+    });
+  },
+  rim(s, _C, accent) {
+    const { ctx } = s;
+    const level = water(s);
+    const [top, tilt] = level;
+    // The frond stands in front of whoever hides behind it.
+    frond(s, level);
+    // Bubbles: what it thinks, and what it says.
+    const bubbles = Math.max(s.thinking, s.speaks, clamp(-s.own, 0, 1));
+    if (bubbles > 0.03 && !s.alone) {
+      const [fx, fy, near] = fishAt(s);
+      s.fade(bubbles, () => {
+        for (let i = 0; i < 4; i++) {
+          const u = s.still ? 0.2 + 0.2 * i : (s.t * 0.42 + i * 0.25) % 1;
+          const y = lerp(fy + 6 * near, top + 1, u);
+          if (y > fy + 8 * near) continue;
+          const r = (1.3 + 0.5 * (i % 2)) * (0.7 + 0.6 * u);
+          const x = fx + 2.4 * Math.sin(u * 7 + i * 2);
+          s.fade(Math.min(1, 6 * (1 - u)), () => {
+            s.strokes("#F2FFFD", 0.8, (c) => c.ellipse(x, y, r, r, 0, 0, TAU));
+            s.dot(x - 0.3 * r, y - 0.3 * r, 0.3 * r, 0.3 * r, "#FFFFFF");
+          });
+        }
+      });
+    }
+    // The water before the fish, as thin as a breath, and where its surface meets the glass in front.
+    waterPath(ctx, top, tilt);
+    ctx.fillStyle = "#6FD0D01c";
+    ctx.fill();
+    ctx.save();
+    ctx.translate(0, top);
+    ctx.rotate(tilt);
+    s.fade(0.5 + 0.5 * s.d1, () => s.strokes("#EFFFFB", 1.2, (c) => c.ellipse(0, 0.3, inside(top) - 0.4, 3.5, 0, 0.06 * Math.PI, 0.94 * Math.PI)));
+    // Rings where it has gone through the surface.
+    const rings = clamp(Math.abs(s.squash) + Math.min(1, s.lift / 4), 0, 1);
+    if (rings > 0.04) {
+      const u = s.still ? 0.5 : (s.t * 1.5) % 1;
+      s.fade(rings * (1 - u), () => s.strokes("#EFFFFB", 0.9, (c) => c.ellipse(0, 0, 5 + 14 * u, 0.8 + 2 * u, 0, 0, TAU)));
+    }
+    ctx.restore();
+    // The glass: its edge, for a ground as light as it is; a long light on its left, a short one low on its right.
+    s.fade(0.55 + 0.25 * s.d1, () => {
+      BOWL.path(ctx);
+      ctx.strokeStyle = "#8FA6C0";
+      ctx.lineWidth = Math.max(1.1, 0.5 * s.px);
+      ctx.stroke();
+    });
+    s.fade(s.d1, () => {
+      s.strokes("#FFFFFF9c", 3.4, (c) => c.arc(0, BOWL_Y, BOWL_R - 6.4, 1.02 * Math.PI, 1.3 * Math.PI));
+      s.strokes("#FFFFFF5c", 1.6, (c) => c.arc(0, BOWL_Y, BOWL_R - 10.6, 1.06 * Math.PI, 1.22 * Math.PI));
+      s.strokes("#FFFFFF60", 2.2, (c) => c.arc(0, BOWL_Y, BOWL_R - 5.6, 0.1 * Math.PI, 0.24 * Math.PI));
+    });
+    // In the session's colour: a ribbon round its neck.
+    if (accent !== null) {
+      s.strokes(accent, Math.max(3.6, 1.7 * s.px), (c) => {
+        c.moveTo(-23.6, -24.6);
+        c.quadraticCurveTo(0, -20.6, 23.6, -24.6);
+      });
+    }
+    // The near side of its lip.
+    s.strokes("#FFFFFF", 1.9, (c) => c.ellipse(0, LIP_Y + 1, 22.6, 3.6, 0, 0.04 * Math.PI, 0.96 * Math.PI));
+    if (s.glow.a > 0.02) s.fade(0.8 * s.glow.a * s.d1, () => s.strokes(s.glow.color, 2.2, (c) => c.arc(0, BOWL_Y, BOWL_R - 1, -0.2 * Math.PI, 0.36 * Math.PI)));
+  },
+};

@@ -307,10 +307,74 @@ const twig: Trick = {
   beats: [[1.0, (k) => k.squash(0.8)], [1.9, (k) => k.blink()], [3.1, (k) => k.squash(0.8)]],
 };
 
-export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "stag" | "paperboat" | "stork"> = {
+// ── The goldfish ────────────────────────────────────────────────────────────
+
+/** Something has caught its eye: right up to the glass it comes, until its eye is as large as the bowl lets it look. */
+const glass: Trick = {
+  name: "glass",
+  dur: 3,
+  small: true,
+  sided: true,
+  look(to, sec) {
+    const close = hump(sec, 0.3, 0.9, 2.1, 2.6);
+    to("eye", 1 + 0.16 * close);
+    to("pupil", 1 + 0.15 * close);
+    to("gazeX", 0.5 * close);
+    to("tuft", 0.5 * close);
+  },
+  move(m, sec) {
+    m.own = there(sec, 0.3, 1, 2.1, 2.7, 0.14, 0.06);
+    m.turn = 0.3 * hump(sec, 0.2, 0.7, 2.1, 2.6);
+    // A few quick strokes of its tail to get there.
+    m.wag = 0.3 * Math.sin(sec * 19) * hump(sec, 0.3, 0.45, 0.9, 1.1);
+  },
+  beats: [[1.4, (k) => k.blink()], [2.2, (k) => k.blink()]],
+};
+
+/** It sets off for somewhere, turns a small circle instead, and hangs there as if it had lost the thread. Then it has it again. */
+const circle: Trick = {
+  name: "circle",
+  dur: 3.6,
+  small: true,
+  look(to, sec) {
+    const blank = hump(sec, 2.1, 2.3, 2.9, 3.1);
+    to("pupil", 1 - 0.3 * blank);
+    to("eye", 1 + 0.08 * blank);
+    to("gazeY", 0.3 * blank);
+    to("happy", hump(sec, 3.2, 3.35, 3.5, 3.6));
+  },
+  move(m, sec) {
+    // Once round, and where it began; it backs up a little first.
+    const round = go(sec, 0.4, 2.1, 0.04, 0);
+    m.other = round >= 1 ? 0 : round;
+    m.turn = round >= 1 ? 0 : TAU * round;
+    m.mouth = 0.3 * hump(sec, 2.2, 2.4, 2.8, 3);
+  },
+  beats: [[2.2, (k) => k.blink()], [3.1, (k) => (k.blink(), k.tail(4))]],
+};
+
+/** It blows a string of bubbles, and watches them go up one after the other and burst. */
+const bubbles: Trick = {
+  name: "bubbles",
+  dur: 3.2,
+  small: true,
+  look(to, sec) {
+    to("gazeY", 0.8 * hump(sec, 0.9, 1.3, 2.5, 2.9));
+    to("nod", -1.6 * hump(sec, 0.2, 0.5, 2.5, 2.9));
+    to("happy", hump(sec, 2.85, 3, 3.1, 3.2));
+  },
+  move(m, sec) {
+    m.own = -hump(sec, 0.3, 0.5, 2.3, 2.9);
+    m.mouth = 0.7 * (bump(sec, 0.3, 0.55) + bump(sec, 0.7, 0.95) + bump(sec, 1.1, 1.35));
+  },
+  beats: [[2.9, (k) => k.blink()]],
+};
+
+export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "stag" | "paperboat" | "stork" | "goldfish"> = {
   tea: [stir, swirl, clink],
   stag: [halt, prick, flag],
   paperboat: [skim, ripple, crease],
   stork: [oneleg, clatter, twig],
+  goldfish: [glass, circle, bubbles],
 };
 

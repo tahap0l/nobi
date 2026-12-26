@@ -65,6 +65,7 @@ const DOES = {
   stag: [["halt", "prick", "flag"], "toss"],
   paperboat: [["skim", "ripple", "crease"], "refold"],
   stork: [["oneleg", "clatter", "twig"], "balance"],
+  goldfish: [["glass", "circle", "bubbles"], "leap"],
 };
 
 test("each of them does what its words are written for, by those names", () => {
@@ -201,4 +202,54 @@ test("the stork is never quite in balance on its one leg, but no more than a bre
   assert.ok(nestAt(10) > 0 && nestAt(10) < nestAt(15) && nestAt(15) < nestAt(19));
   assert.equal(nestAt(22), 1);
   assert.equal(nestAt(3), 1);
+});
+
+test("the goldfish's bowl stands while the fish in it swims: to where it looks, behind its frond in a fright, to the bottom asleep, out of the water where the others hop", async () => {
+  const { fishAt } = await import("../src/baykus/wares.ts");
+  const at = (m) => {
+    m.draw();
+    return fishAt(m.engine.stage);
+  };
+  const rests = mascot("goldfish", { alone: true });
+  rests.step(1);
+  const [x0, y0, near0] = at(rests);
+  // Something to its right, and up: it goes there, and nearer.
+  const looks = mascot("goldfish", { alone: true });
+  looks.engine.lookX = 1;
+  looks.engine.lookY = 0.6;
+  looks.step(1.5);
+  const [x1, y1, near1] = at(looks);
+  assert.ok(x1 > x0 + 6 && y1 < y0 - 2 && near1 > near0, `it stays where it was: ${[x1, y1, near1]} against ${[x0, y0, near0]}`);
+  // A fright: behind its frond, on its left.
+  const hides = mascot("goldfish", { alone: true });
+  hides.step(1);
+  hides.engine.touch("lift", 0, 1.5);
+  hides.step(0.25);
+  assert.ok(at(hides)[0] < x0 - 6, "it doesn't hide");
+  // Asleep: over the gravel.
+  const sleeps = mascot("goldfish", { alone: true });
+  sleeps.engine.setMood("sleeping");
+  sleeps.step(4);
+  assert.ok(at(sleeps)[1] > y0 + 8, "it sleeps where it swam");
+  // Glad, an owl hops. A bowl doesn't: the fish leaps out of the water.
+  const glad = mascot("goldfish", { alone: true });
+  glad.step(1);
+  glad.engine.triggerEmote("happy");
+  let [highest, hop] = [Infinity, 0];
+  glad.step(1.2, () => {
+    highest = Math.min(highest, at(glad)[1]);
+    hop = Math.max(hop, glad.engine.stage.lift);
+  });
+  assert.ok(hop > 3, "nothing hops");
+  assert.ok(highest < -14, `it stays under water: ${highest}`);
+  // And it is never outside its glass, wherever it looks.
+  for (const [lx, ly] of [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0]]) {
+    const m = mascot("goldfish", { alone: true });
+    m.engine.lookX = lx;
+    m.engine.lookY = ly;
+    m.step(2, () => {
+      const [x, y, near] = at(m);
+      assert.ok(Math.hypot(x, y - 9) + 12 * near < 39.5, `out of its bowl at ${x.toFixed(1)}, ${y.toFixed(1)}`);
+    });
+  }
 });

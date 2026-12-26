@@ -1503,6 +1503,55 @@ const balance: Trick = {
   },
 };
 
+// ── The goldfish's: through a ring of bubbles ───────────────────────────────
+
+/** Where the ring hangs over the bowl, and how wide it is. */
+const [RING_Y, RING_RX, RING_RY] = [-47, 15, 4.4] as const;
+
+/** One half of the ring: the far side behind the fish, the near side before it. */
+function bubbleRing(s: Stage, sec: number, w: number, near: boolean): void {
+  // They come up out of the water one by one, hang in a ring, and burst as it goes through.
+  const burst = seg(sec, 2.52, 2.8);
+  if (sec < 0.5 || burst >= 1) return;
+  s.fade(w * s.d1, () => {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU + 0.3;
+      if (Math.sin(a) > 0 !== near) continue;
+      const u = seg(sec, 0.5 + 0.09 * i, 1.5 + 0.09 * i);
+      if (u <= 0) continue;
+      const rise = u * u * (3 - 2 * u);
+      const [x, y] = [lerp(4 * Math.cos(a), RING_RX * Math.cos(a), rise), lerp(-10, RING_Y + RING_RY * Math.sin(a), rise) + 0.8 * Math.sin(sec * 3 + i)];
+      const r = (near ? 2.6 : 2.1) * (0.6 + 0.4 * rise) * (1 + 0.9 * burst);
+      s.fade(1 - burst, () => {
+        s.strokes("#DFF8F6", 0.9, (c) => c.ellipse(x, y, r, r, 0, 0, TAU));
+        s.dot(x - 0.3 * r, y - 0.3 * r, 0.3 * r, 0.3 * r, "#FFFFFF");
+      });
+    }
+  });
+}
+
+/** It blows a ring of bubbles up out of its bowl, takes a run from the bottom, and goes through the middle of it. */
+const leap: Trick = {
+  name: "leap",
+  dur: 4.4,
+  look(to, sec) {
+    to("gazeY", 0.9 * hump(sec, 0.6, 0.9, 2.1, 2.3));
+    to("eye", 1 + 0.1 * hump(sec, 1.6, 1.9, 2.6, 2.9));
+    to("happy", hump(sec, 3.2, 3.4, 3.9, 4.3));
+    to("blush", 0.7 * hump(sec, 3.1, 3.4, 3.9, 4.3));
+  },
+  move(m, sec) {
+    m.mouth = 0.7 * (hump(sec, 0.4, 0.5, 0.6, 0.7) + hump(sec, 0.8, 0.9, 1, 1.1) + hump(sec, 1.2, 1.3, 1.4, 1.5));
+    // Down first, then up: right out of its bowl.
+    const air = seg(sec, 2.2, 3.06);
+    m.lift = -1.6 * hump(sec, 1.7, 2.1, 2.2, 2.3) + 9.6 * 4 * air * (1 - air);
+    m.wag = 0.34 * Math.sin(sec * 23) * hump(sec, 1.9, 2.05, 2.3, 2.5);
+  },
+  beats: [[2.22, (k) => k.squash(-1.6)], [3.06, (k) => k.squash(2.6)], [3.5, (k) => k.blink()]],
+  back: (s, sec, w) => bubbleRing(s, sec, w, false),
+  front: (s, sec, w) => bubbleRing(s, sec, w, true),
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1530,4 +1579,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   stag: toss,
   paperboat: refold,
   stork: balance,
+  goldfish: leap,
 };

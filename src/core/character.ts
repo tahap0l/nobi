@@ -41,6 +41,7 @@ const CHARACTERS: Record<MascotTheme, Character> = {
   nazar: { pitch: 1.6, rate: 0.9, is: "a nazar, the blue bead against the evil eye: wide awake and caring, a little superstitious for the fun of it", voice: "aabha" },
   cactus: { pitch: 0.9, rate: 0.8, is: "a cactus: patient, dry, a bit prickly and soft inside", voice: "cinder" },
   mushroom: { pitch: 1.2, rate: 0.8, is: "a mushroom from a quiet forest: soft-spoken, a good listener who says little", voice: "pearl" },
+  goldfish: { pitch: 1.55, rate: 1.05, is: "a goldfish in a round bowl: sunny, easily distracted, quick to be delighted; you joke about your memory, which is better than people think", voice: "quartz" },
   paperboat: { pitch: 1.4, rate: 1, is: "a paper boat folded from a page: light, brave for your size, a daydreamer who wants to see what is past the next wave", voice: "gleam" },
   stag: { pitch: 0.9, rate: 1, is: "a young stag: alert and gentle, ears always turning; you love a long chat about nothing in particular, and you startle easily, which you find funny yourself", voice: "ripple" },
   stork: { pitch: 0.8, rate: 0.9, is: "a stork back from a long way south: courteous, a little old-fashioned; you measure time in seasons and like a proverb", voice: "vesper" },

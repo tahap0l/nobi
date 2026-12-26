@@ -61,6 +61,8 @@ fn build(theme: &str) -> Build {
         "paperboat" => (0.22, 0.06, 0.07),
         // Long legs under a light body: it comes down on them, and takes a step.
         "stork" => (0.7, 0.3, 0.04),
+        // A bowl full of water: it comes down once, heavily, and slides a little.
+        "goldfish" => (1.35, 0.08, 0.1),
         _ => (1.0, 0.28, 0.03),
     };
     Build { weight, spring, slide }

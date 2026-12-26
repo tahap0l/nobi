@@ -222,6 +222,7 @@ pub const MASCOT_THEMES: &[&str] = &[
     "stag",
     "paperboat",
     "stork",
+    "goldfish",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
