@@ -8,6 +8,8 @@ const WITHIN_MS = 1_700;
 /** A hand that goes on pleases it again after this long: the hearts of the last time are gone by then. */
 const AGAIN_MS = 1_900;
 
+/** Three turns within this long are no stroke any more: a finger that tickles. */
+const TICKLES_MS = 380;
 /** With these it has something more important to show than how it feels. */
 const BUSY: ReadonlySet<string> = new Set(["approval", "danger", "question", "error", "listening"]);
 
@@ -18,6 +20,9 @@ export class Stroke {
   /** When it turned. */
   private turns: number[] = [];
   private pleased = -Infinity;
+  /** When the hand last turned on it, and whether its last turns came so fast that it tickles. */
+  turnedAt = -Infinity;
+  quick = false;
 
   /** The pointer is over the mascot, at `x` of one so wide. True when it has just been stroked. */
   move(x: number, width: number, now: number, mood = "idle"): boolean {
@@ -36,6 +41,8 @@ export class Stroke {
     this.far = x;
     if (!turned) return false;
     this.turns = [...this.turns.filter((at) => now - at < WITHIN_MS), now];
+    this.turnedAt = now;
+    if (this.turns.length >= TURNS) this.quick = now - this.turns[this.turns.length - TURNS] < TICKLES_MS;
     if (this.turns.length < TURNS || now - this.pleased < AGAIN_MS || BUSY.has(mood)) return false;
     this.turns = [];
     this.pleased = now;
@@ -47,5 +54,6 @@ export class Stroke {
     this.far = NaN;
     this.way = 0;
     this.turns = [];
+    this.turnedAt = -Infinity;
   }
 }

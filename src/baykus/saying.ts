@@ -111,7 +111,8 @@ export const GESTURES: Record<Saying, Gesture> = {
     dur: 2,
     sided: true,
     look(to, u) {
-      to("happy", 0.4 * through(u, 0.2, 0.92) + 0.4 * bump(u, 0.68, 1));
+      // No more of a smile than leaves the other eye open: a wink with both shut is none.
+      to("happy", 0.4 * through(u, 0.2, 0.92));
       to("tilt", -0.1 * through(u, 0.25, 0.9));
       to("squint", go(u, 0.7, 0.78, 0, 0) * (1 - go(u, 0.88, 0.97, 0, 0)));
       to("tuft", 0.4 * through(u));

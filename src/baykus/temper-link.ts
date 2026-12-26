@@ -103,8 +103,10 @@ export function link(store: Store | null, hears?: (changed: (key: string | null)
     put(KEY, seen);
   };
   const tell = (kind: Saying | null, seconds: number): void => {
-    // A number no other window has just used: two may speak in the same moment.
-    saidN = Math.floor(clock() % 1e9) * 16 + Math.floor(Math.random() * 16);
+    // A number that is new to every window: after the last one any of them has used.
+    const last = parse(get(SAYS));
+    const used = Array.isArray(last) && typeof last[3] === "number" && Number.isFinite(last[3]) ? last[3] : 0;
+    saidN = Math.max(saidN, used) + 1;
     put(SAYS, JSON.stringify([kind, seconds, clock(), saidN] satisfies Said));
   };
 

@@ -29,7 +29,7 @@ import { book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, 
 import { smallThings } from "./quirks";
 import { GESTURES, syllables, type Gesture, type Saying, type Told } from "./saying";
 import { Stage, type Glow } from "./stage";
-import type { Mood, Temper } from "./temper";
+import { dayOf, type Mood, type Temper } from "./temper";
 import { EVERYONE, OWN, type Kicks, type Moves, type Trick } from "./tricks";
 import { Whims, drowsy, type Choice } from "./whims";
 
@@ -266,7 +266,7 @@ const GIVES_UP = 0.38;
 const PETS = ["lean", "melt", "push", "peer"] as const;
 type Pet = (typeof PETS)[number];
 /** How it is touched (`OwlEngine.touch`). */
-export type Touch = "stroke" | "tickle" | "lift" | "hold" | "setdown" | "drop" | "throw" | "catch" | "shake" | "near";
+export type Touch = "stroke" | "tickle" | "poke" | "lift" | "hold" | "setdown" | "drop" | "throw" | "catch" | "shake" | "near";
 /** The colours that come over one that changes colour for the fun of it (`Moves.hue`). */
 const HUES = ["#FF7A6B", "#FFB53F", "#5CAEFF", "#FF8FC8", "#B39BFF", "#4FD6CC"] as const;
 /** Anticipation: the crouch before a hop takes off, seconds. */
@@ -820,8 +820,8 @@ export class OwlEngine {
   held = false;
   private readonly heldW = new Spring(0, 0.6, 0.9);
   /** A fright, and a joy, that come over it and go by themselves. */
-  private readonly scare = new Spring(0, 0.5, 0.62);
-  private readonly joy = new Spring(0, 0.7, 0.8);
+  private readonly scare = new Spring(0, 0.9, 0.7);
+  private readonly joy = new Spring(0, 1.2, 0.75);
   /** Seconds since it last shrank from a pointer that came fast. */
   private flinched = 9;
   private readonly moves: Moves = {
@@ -986,6 +986,7 @@ export class OwlEngine {
 
   /** It got what was held out to it, and likes it. */
   swallow(): void {
+    this.temper?.feel("fed", 1, this.clock(), this.hour());
     this.gape = false;
     this.chewT = 0;
     this.kick(this.squash, 3);
@@ -1089,6 +1090,8 @@ export class OwlEngine {
 
   poke(): void {
     const t = this.t;
+    this.temper?.feel("poke", 1, this.clock(), this.hour());
+    this.readAt = -Infinity;
     this.pokes[this.pokeI] = t;
     this.pokeI = (this.pokeI + 1) % this.pokes.length;
     this.pokeT = 0;
@@ -1102,6 +1105,7 @@ export class OwlEngine {
       this.pokes[0] = this.pokes[1] = this.pokes[2] = -9;
       this.handOver();
       this.emote = null;
+      this.temper?.feel("shake", 0.6, this.clock(), this.hour());
       this.onDizzy?.();
     } else {
       this.triggerEmote("annoyed");
@@ -1122,6 +1126,7 @@ export class OwlEngine {
 
   /** It has been turned about too often. */
   giddy(): void {
+    this.temper?.feel("shake", 1, this.clock(), this.hour());
     if (this.fStill || this.dizzyT >= 0) return;
     this.dizzyT = 0;
     this.handOver();
@@ -1233,6 +1238,8 @@ export class OwlEngine {
    * at, lifted it starts, set down gently it is glad, and thrown it has not forgotten a minute later.
    */
   touch(kind: Touch, at = 0, much = 1): void {
+    if (kind === "poke") return this.poke();
+    if (kind === "shake") return this.giddy();
     this.temper?.feel(kind, much, this.clock(), this.hour());
     this.readAt = -Infinity;
     if (this.fStill) return;
@@ -1255,33 +1262,33 @@ export class OwlEngine {
       case "lift":
         this.kick(this.squash, -2.5);
         this.kick(this.ruffle, 5);
-        this.scare.velocity += 5 * (0.5 + 0.5 * much);
+        this.scare.velocity += 9 * (0.5 + 0.5 * Math.min(1.5, much));
         break;
       case "setdown":
-        this.joy.velocity += 3.5 * (0.6 + 0.8 * this.fond);
+        this.joy.velocity += 8 * (0.6 + 0.8 * this.fond);
         break;
       case "drop":
         this.kick(this.ruffle, 6);
-        this.scare.velocity += 5;
+        this.scare.velocity += 9;
         this.then = { name: "wiggle", in_: 1.5 };
         break;
       case "throw":
-        this.scare.velocity += 8;
+        this.scare.velocity += 13;
         this.exert = Math.min(1.5, this.exert + 0.5);
         break;
       case "catch":
-        this.joy.velocity += 4;
+        this.joy.velocity += 9;
         break;
       case "near":
         // The hand that threw it comes back fast: it shrinks from it. One it is fond of: it is glad.
         if (this.rough > 0.3 && much >= 1 && this.flinched > 4) {
           this.flinched = 0;
-          this.scare.velocity += 6;
+          this.scare.velocity += 10;
           this.kick(this.squash, 2.4);
           this.poise.velocity += at < 0 ? 1.6 : -1.6;
         } else if (this.fond > 0.6 && this.rough < 0.1 && this.flinched > 6 && this.alive) {
           this.flinched = 0;
-          this.joy.velocity += 2.6;
+          this.joy.velocity += 5;
           this.flickSide = at < 0 ? -1 : 1;
           this.flick.velocity += 6;
         }
@@ -1289,6 +1296,16 @@ export class OwlEngine {
       default:
         break;
     }
+  }
+
+  /** How far its head hangs for how it is and what it shows, in hundredths of its width: without its breath and what swings. */
+  get nod(): number {
+    return this.springs[P.nod].value;
+  }
+
+  /** A hand has stroked or tickled it within the last moments: what it makes of that still shows. */
+  get touchedLately(): boolean {
+    return this.petIdle < 2.6 || this.tickleIdle < 1.1;
   }
 
   /** Begins a trick. A small thing that is on is let go of first: for how many seconds the trick waits for that. */
@@ -1364,8 +1381,13 @@ export class OwlEngine {
 
   /**
    * It minds what goes on just now (`aware`): idle, free to move, big enough for that to show, and not asked to be
-   * calm. Else it is as it was before it minded anything.
+   * calm. Else it is as it was before it minded anything. A page that has a pointer for it to look at tells it where
+   * that is all the time then, and lets it choose.
    */
+  get minds(): boolean {
+    return this.alive;
+  }
+
   private get alive(): boolean {
     return (
       this.aware && this.ambient && this.ambientIdle && !this.fStill && this.mood === "idle" && this.drawn >= TRICK_SIZE && !this.hushed &&
@@ -1392,7 +1414,7 @@ export class OwlEngine {
     if (this.moodW[this.moodI] < 0.995 || this.yawnT >= 0 || this.chewT >= 0 || !this.gapeW.settled) return false;
     if (this.mouth > 0.002 || !this.speaks.settled || !this.attends.settled) return false;
     if (!this.reach.settled || (this.points !== null && !this.fStill && this.pointT < 1.5)) return false;
-    if (this.gesture !== null || this.stops > 0 || this.exert > 0.02) return false;
+    if (this.gesture !== null || this.stops > 0) return false;
     if (!this.stance.settled || !this.petW.settled || !this.tickleW.settled || !this.heldW.settled || !this.scare.settled || !this.joy.settled) return false;
     if (this.holds !== this.prop || !this.propW.settled || !this.musicW.settled) return false;
     if (Math.abs(this.live - this.liveTo) > 0.002 || !this.clothes.calm) return false;
@@ -1488,9 +1510,12 @@ export class OwlEngine {
     const still = (this.fStill = this.stillNow());
     this.mind();
     // What it has just done to itself wears off: it gets its breath back, sooner when it is fresh.
-    if (this.exert > 0) this.exert = Math.max(0, this.exert - dt / (4 + 5 * (1 - this.vigor)));
-    if (this.walk !== 0 && !still) this.exert = Math.min(1.5, this.exert + dt * 0.3 * Math.max(0, WAYS[this.goes].speed - 0.6));
-    if (this.flight > 0.5 && !still) this.exert = Math.min(1.5, this.exert + dt * 0.25);
+    if (this.exert > 0) {
+      this.exert *= Math.exp(-dt / (5 + 6 * (1 - this.vigor)));
+      if (this.exert < 1e-3) this.exert = 0;
+    }
+    if (this.walk !== 0 && !still) this.exert = Math.min(1.5, this.exert + dt * 0.5 * Math.max(0, WAYS[this.goes].speed - 0.6));
+    if (this.flight > 0.5 && !still) this.exert = Math.min(1.5, this.exert + dt * 0.3);
     this.touched(dt);
 
     const kw = 1 - Math.exp(-dt * 7);
@@ -1739,6 +1764,8 @@ export class OwlEngine {
     if (temper === null || this.t - this.readAt < 1) return;
     this.readAt = this.t;
     const now = this.clock();
+    // Whose temper it is: an owl is fresh when a canary is long asleep.
+    temper.lives(dayOf(this.theme));
     const r = temper.read(now, this.hour());
     [this.vigor, this.keen, this.fond, this.feels] = [r.energy, r.curiosity, r.closeness, r.mood];
     this.rough = temper.recalls(["throw", "drop", "shake"], now);

@@ -219,7 +219,8 @@ export class Gaze {
     this.fix = fix;
     this.refix = 0;
     const far = Math.hypot(x - this.hx, y - this.hy);
-    this.headIn = head || far > HEAD_FAR ? 0.07 + 0.15 * this.rnd() : -1;
+    // A look about is the eyes' own, unless it is meant to take the head along.
+    this.headIn = head || (focus !== "away" && far > HEAD_FAR) ? 0.07 + 0.15 * this.rnd() : -1;
   }
 
   /** A look to one side by itself: mostly level, now and then up, seldom down at its feet; the eyes alone more often than not. */

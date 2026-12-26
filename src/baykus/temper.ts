@@ -2,9 +2,13 @@
 // what happened to it of late. Touch, words and the day write to it; the body reads it (owl.ts: how it stands, how
 // fast it is, what it chooses), and so do its words ("I am sleepy").
 //
+// Time alone never takes it further from its user than the middle: nobody is punished for having been away.
+//
 // Nothing here draws, keeps a clock or stores anything: whoever calls says what time it is, so the same things
 // at the same times always come to the same temper, in a test as in a window. `temper-link.ts` keeps one temper
 // the same in every window.
+
+import type { MascotTheme } from "../core/mascot-theme";
 
 /** Everything that can happen to it. */
 export const FEELINGS = [
@@ -54,6 +58,8 @@ export interface TemperState {
   felt: Felt[];
   /** What it last did of its own accord, and when. */
   did: [what: string, at: number] | null;
+  /** By how many hours its day is later than everybody's (`DAY_OF`): an owl's begins in the evening. */
+  day?: number;
 }
 
 export interface Reading {
@@ -162,7 +168,29 @@ export function dayEnergy(hour: number): number {
   return 0.3;
 }
 
-export const isNight = (hour: number): boolean => hour >= 23 || hour < 6;
+export const isNight = (hour: number): boolean => {
+  const h = ((hour % 24) + 24) % 24;
+  return h >= 23 || h < 6;
+};
+
+/**
+ * By how many hours each one's day is later than everybody's: the owl, the ghost and the lantern are of the night,
+ * the canary is up before anybody. Whoever is not here keeps the hours people keep.
+ */
+export const DAY_OF: Partial<Record<MascotTheme, number>> = {
+  owl: 11, ghost: 12, lantern: 10, cloud: 9, octopus: 9, wolf: 8, fox: 6, dragon: 5, mushroom: 5, vancat: 4, lion: 2, panda: 1,
+  canary: -3, kangal: -2, hawk: -1, eagle: -1,
+};
+
+export const dayOf = (theme: MascotTheme): number => DAY_OF[theme] ?? 0;
+
+/**
+ * How fresh one whose day is `later` by so many hours is at `hour`. Its own hours are added to everybody's, not
+ * taken from them: an owl is fresh at night, and by day it is up as well, a little less than the others.
+ */
+export function energyAt(hour: number, later = 0): number {
+  return later === 0 ? dayEnergy(hour) : Math.max(dayEnergy(hour - later), 0.8 * dayEnergy(hour));
+}
 
 /** A temper as it is before anything has happened. */
 export function fresh(now: number, hour: number): TemperState {
@@ -181,7 +209,7 @@ export function isTemper(it: unknown): it is TemperState {
   });
   const did = s.did;
   const done = did === null || (Array.isArray(did) && did.length === 2 && typeof did[0] === "string" && did[0].length <= 32 && Number.isFinite(did[1]));
-  return known && done;
+  return known && done && (s.day === undefined || Number.isFinite(s.day));
 }
 
 export class Temper {
@@ -208,8 +236,16 @@ export class Temper {
       hurt: clamp01(state.hurt), asleep: state.asleep, since: state.since, met: state.met, stirred: state.stirred,
       felt: state.felt.map((f) => ({ what: f.what, at: f.at, much: Math.max(0, Math.min(2, f.much)) })),
       did: state.did ? [state.did[0], state.did[1]] : null,
+      day: Number.isFinite(state.day) ? Math.max(-12, Math.min(12, state.day as number)) : this.s.day,
     };
     return true;
+  }
+
+  /** Whose temper it is: by how many hours its day is later than everybody's (`dayOf`). */
+  lives(later: number): void {
+    if (!Number.isFinite(later) || (this.s.day ?? 0) === later) return;
+    this.s.day = later;
+    this.onChange?.(this.state);
   }
 
   /** Lets the time until `now` act on it. */
@@ -221,12 +257,13 @@ export class Temper {
     const slept = s.asleep || dt > GONE_S;
     const to = (tau: number) => 1 - Math.exp(-dt / tau);
     const awake = s.asleep ? 0 : (now - s.since) / 3_600_000;
-    const rest = slept ? 0.95 : dayEnergy(hour) - Math.min(0.25, 0.05 * awake);
+    const rest = slept ? 0.95 : energyAt(hour, s.day ?? 0) - Math.min(0.25, 0.05 * awake);
     s.energy = clamp01(s.energy + (rest - s.energy) * to(slept ? BACK.asleep : BACK.energy));
     // Nothing happens: it begins to look for something, the more the fresher it is.
     const quiet = (now - s.stirred) / 1000;
     const seeks = slept ? 0 : 0.3 * clamp01((quiet - QUIET_S) / 600) * clamp01(s.energy * 1.6);
     s.curiosity = clamp01(s.curiosity + (0.5 + seeks - s.curiosity) * to(BACK.curiosity));
+    // Back to the middle, from either side, and never past it: being away costs nothing.
     s.closeness = clamp01(s.closeness + (0.5 - s.closeness) * to(BACK.closeness));
     s.hurt = clamp01(s.hurt * Math.exp(-dt / BACK.hurt));
     if (!s.asleep && dt > GONE_S) {
@@ -295,7 +332,7 @@ export class Temper {
       .map((f) => ({ what: f.what, ago: Math.max(0, (now - f.at) / 1000), felt: feltNow(f, now) }))
       .filter((f) => f.felt > 0.05)
       .reverse();
-    const mood = moodOf(s, now, hour);
+    const mood = moodOf(s, now, hour - (s.day ?? 0));
     return {
       energy: s.energy, curiosity: s.curiosity, closeness: s.closeness, mood, wants: wantOf(mood), lately,
       did: s.did ? { what: s.did[0], ago: Math.max(0, (now - s.did[1]) / 1000) } : null,

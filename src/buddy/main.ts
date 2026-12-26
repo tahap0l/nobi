@@ -27,8 +27,9 @@
 // and a hidden WebView2 page still gets frames.
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { GROUND, OwlEngine, WAYS, nextFrame, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
+import { GROUND, OwlEngine, WAYS, nextFrame, type Activity, type OwlEmote, type OwlMood, type OwlNews, type Touch } from "../baykus/owl";
 import { Stroke } from "../baykus/stroke";
+import { mascot } from "../baykus/temper-link";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import { keepsStill, livelyOf, RESTS } from "../core/lively";
@@ -80,6 +81,16 @@ const MOUSE_LIES_MS = 5_000;
 /** Its eyes ask where the mouse is this often, and lose interest once it has been still for so long. */
 const LOOK_EVERY_MS = 130;
 const LOOK_FOR_MS = 2600;
+/** A mouse that comes this much nearer in a second (in the mascot's widths) comes fast. */
+const COMES_FAST = 7;
+/** Carried, and the hand has not moved for this long: it is held. */
+const HELD_MS = 700;
+/** Let go of slower than this (px a second) it was put down, not dropped. */
+const GENTLE = 260;
+/** It means to set out: it looks where to for so long first (ms: at least, and up to so much more). */
+const LOOKS_FIRST_MS = [520, 380] as const;
+/** Stroked a moment ago it stays where the hand was; thrown a moment ago it stays where it landed. */
+const STAYS = 0.4;
 /**
  * A single click waits this long for a second one before it counts as a poke:
  * the two presses of a double click (which opens the island) are not pokes.
@@ -116,6 +127,10 @@ const owl = new OwlEngine();
 // It stands on something here, in a window that is hardly wider than it is.
 owl.shadow = 1;
 owl.narrow = true;
+// Somebody lives with this one: it minds what goes on, and how it is over minutes is the same in every window.
+const self = mascot();
+owl.aware = true;
+owl.temper = self.temper;
 /** When it sets out and how, and how long it naps (`outings.ts`). */
 const leisure = new Leisure(Math.random);
 const hour = () => new Date().getHours();
@@ -462,6 +477,10 @@ function flies(flight: Flight) {
   riddenAt = 0;
   owl.pull(0, 0);
   thrown = { flight, at: performance.now(), drawn: 0 };
+  // Thrown, or only let fall: by how hard it comes down, and whether it turns over on the way.
+  const hard = Math.max(0, ...flight.hits.map(([, how]) => how));
+  if (flight.turns === 0 && hard < 0.3) felt("drop", 0, 0.6 + hard);
+  else felt("throw", 0, Math.min(2, 0.5 + hard + 0.4 * Math.abs(flight.turns)));
   stir(true);
 }
 
@@ -472,7 +491,7 @@ function fly(way: NonNullable<typeof thrown>, now: number) {
   for (const hard of landings(flight, drawn, ms)) owl.land(hard);
   way.drawn = ms;
   if (ms < flight.ms) return;
-  if (flight.dizzy) owl.giddy();
+  if (flight.dizzy) felt("shake");
   thrown = null;
 }
 
@@ -548,6 +567,9 @@ let strollAt = Infinity;
 let showsIt = false;
 /** The stroll it is on: from when until when, whether by air, and on foot to which side (0: its feet stand). */
 let stroll: { from: number; until: number; flies: boolean; side: number } | null = null;
+/** What it means to do next, and the side it looked to for it: it looks first, and then goes. */
+let means: { how: string; side: number } | null = null;
+let wentTo = 0;
 /** The pointer is on the mascot; where it was last, from the mascot and (once it has been on it) on the screen, and when it last moved. */
 let hovered = false;
 let mouse: readonly [number, number] | null = null;
@@ -589,13 +611,27 @@ function wander(now: number) {
   if (now < strollAt) return;
   // One of the small things it does between two tricks is let go of for it.
   if (owl.playing) return void (strollAt = now + AFTER_TRICK_MS);
+  const meant = means;
+  means = null;
   planStroll();
   if (edge || scene || thrown) return;
   const near = hovered || (mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR);
   const isHand = near && now - mouseMovedAt < MOUSE_LIES_MS;
   // The island may be asleep while somebody has just woken this one.
-  if (roam === "still" || moodNow() !== "idle" || knits() || carried || down || isHand || typing || still()) return;
-  const how = showsIt ? "walk" : leisure.next(roam, hour());
+  if (roam === "still" || moodNow() !== "idle" || knits() || carried || down || isHand || typing || still() || owl.saying) return;
+  // A hand that has just stroked it is worth staying for, and one that has just thrown it is not worth a walk.
+  if (self.temper.recalls(["stroke", "tickle", "kind", "praise", "throw", "drop", "shake"]) > STAYS) return;
+  if (meant === null && owl.minds) {
+    // It wants to go somewhere: first it looks where to. Not the way it went the last time, more often than not.
+    const how = showsIt ? "walk" : leisure.next(roam, hour());
+    const side = wentTo !== 0 && Math.random() < 0.7 ? -wentTo : Math.random() < 0.5 ? -1 : 1;
+    means = { how, side };
+    strollAt = now + LOOKS_FIRST_MS[0] + LOOKS_FIRST_MS[1] * Math.random();
+    if (how === "peek") owl.attend(0, -0.9, 0.9, 0.6);
+    else owl.attend(0.9 * side, -0.05, 0.9, 0.7);
+    return;
+  }
+  const how = meant?.how ?? (showsIt ? "walk" : leisure.next(roam, hour()));
   showsIt = false;
   void Bridge.buddyStroll(how).then((way) => {
     if (!way) return;
@@ -610,8 +646,11 @@ function wander(now: number) {
       const side = way.flies ? 0 : way.side;
       stroll = { from: performance.now(), until: performance.now() + way.ms, flies: way.flies, side };
       // Its steps are those of the pace Rust takes it there at: for a few steps that is a walk, whatever it felt like.
-      owl.gait = WAYS[how].speed === way.pace ? how : "walk";
+      owl.gait = WAYS[how as keyof typeof WAYS].speed === way.pace ? (how as keyof typeof WAYS) : "walk";
+      wentTo = Math.sign(way.side);
     }
+    self.did(how);
+    self.feel("walk", how === "run" ? 2 : 1);
     wake();
   });
 }
@@ -642,13 +681,21 @@ function follow(now: number) {
     if (!at || hovered || thrown || aghast) return;
     // On a stroll it is the mascot that moves.
     if (!stroll && isThere(mouse, [at[0], at[1]])) mouseMovedAt = performance.now();
+    const was = mouse;
     mouse = [at[0], at[1]];
     const interested = performance.now() - mouseMovedAt < LOOK_FOR_MS;
     // Something begins to move beside it: an ear turns that way before its eyes do.
     if (interested && !follows && Math.hypot(at[0], at[1]) < HEARS) owl.notice(at[0]);
     follows = interested;
-    owl.lookX = interested ? Math.tanh(at[0] / 2.4) : 0;
-    owl.lookY = interested ? Math.tanh(at[1] / 2.4) : 0;
+    // It has come near, and how fast: a hand it knows.
+    const [far, wasFar] = [Math.hypot(at[0], at[1]), was ? Math.hypot(was[0], was[1]) : Infinity];
+    if (!stroll && far < MOUSE_NEAR && wasFar >= MOUSE_NEAR) {
+      felt("near", at[0], (wasFar - far) / (LOOK_EVERY_MS / 1000) > COMES_FAST ? 1 : 0.5);
+    }
+    // One that minds what goes on is told where the mouse is, and looks at it or not as it likes; the others look while it moves.
+    const looks = interested || owl.minds;
+    owl.lookX = looks ? Math.tanh(at[0] / 2.4) : 0;
+    owl.lookY = looks ? Math.tanh(at[1] / 2.4) : 0;
   });
 }
 
@@ -657,6 +704,7 @@ function stir(loud = false) {
   if (napping && !loud) return;
   napping = false;
   lastStir = performance.now();
+  if (asleep) self.feel("wake");
   asleep = false;
   sleepsOn();
   comesUp();
@@ -844,6 +892,8 @@ function frame(now: number) {
   const under = scene?.kind === "peek" || scene?.kind === "up";
   if (!asleep && (napping || mayDoze()) && !carried && !stroll && !under && now - lastStir > DOZE_MS) {
     asleep = true;
+    self.feel("sleep");
+    means = null;
     owl.setMood("sleeping");
     wish = null;
     lay = mouse;
@@ -861,9 +911,13 @@ function frame(now: number) {
     running = false;
     return;
   }
+  // A hand that keeps still has it: it stops flapping, and hangs there.
+  const held = carried && !still() && now - carriedAt > HELD_MS;
+  if (held && !owl.held) felt("hold");
+  owl.held = held;
   // Until it hits something it flaps.
-  const wings = carried || stroll?.flies || (thrown && thrown.drawn < (thrown.flight.hits[0]?.[0] ?? 0));
-  owl.flight += ((wings ? 1 : 0) - owl.flight) * Math.min(1, dt * 10);
+  const wings = (carried && !held) || stroll?.flies || (thrown && thrown.drawn < (thrown.flight.hits[0]?.[0] ?? 0));
+  owl.flight += ((wings ? 1 : held ? 0.16 : 0) - owl.flight) * Math.min(1, dt * (held ? 4 : 10));
   if (owl.flight < 0.01) owl.flight = 0;
   // The engine takes no more than a twentieth of a second at once.
   for (let left = dt; left > 1e-6; left -= 0.05) owl.update(Math.min(left, 0.05));
@@ -931,6 +985,19 @@ let hears = false;
 let holdsOn = false;
 let held: number | null = null;
 const stroke = new Stroke();
+
+/**
+ * A hand on it, or near it: every touch goes through here. `what` it was (a stroke, a tickle, a poke, lifted, held,
+ * put down, dropped, thrown, caught, shaken, or only come near), `at` where across it (−1 to 1), and `much` how
+ * strongly, 0 to 2; 0 says that the hand goes on with what it began. The engine makes of it what it will, and remembers.
+ */
+function felt(what: Touch, at = 0, much = 1): void {
+  owl.touch(what, at, much);
+}
+/** When a hand last stroked or tickled it (performance.now()). */
+let strokedAt = -Infinity;
+/** When the hand that carries it last moved. */
+let carriedAt = 0;
 
 /** What a click does (`Settings.buddyClick`). */
 let click: Settings["buddyClick"] = "talk";
@@ -1004,10 +1071,25 @@ canvas.addEventListener("pointermove", (e) => {
     owl.lookX = Math.tanh((e.clientX - cx) / 50);
     owl.lookY = -Math.tanh((e.clientY - cy) / 50);
   }
+  // Across it, from one side to the other.
+  const across = Math.max(-1, Math.min(1, (e.clientX - cx) / (body / 2)));
   if (down || carried) stroke.leave();
   else if (stroke.move(e.clientX, body, performance.now(), islandMood)) {
-    owl.triggerEmote("love");
-    says("hoot");
+    // A finger that tickles is laughed at. A hand that strokes pleases it: with hearts the first time, and now and then.
+    if (stroke.quick) felt("tickle", across);
+    else {
+      const first = performance.now() - strokedAt > 6_000;
+      felt("stroke", across);
+      if (first || Math.random() < 0.3) {
+        owl.triggerEmote("love");
+        says("hoot");
+      }
+    }
+    strokedAt = performance.now();
+  } else if (performance.now() - strokedAt < 2_500 && performance.now() - stroke.turnedAt < 400) {
+    // The hand goes on: so does what it makes of it.
+    felt(stroke.quick ? "tickle" : "stroke", across, 0);
+    strokedAt = performance.now();
   }
   if (down) trail.moved((upAt = e.timeStamp), e.screenX, e.screenY);
   // The page sees the pointer again with no button: a drag ended.
@@ -1055,6 +1137,7 @@ function press(e: MouseEvent) {
   dragged = false;
   if (caught) {
     stopsShort();
+    felt("catch");
     owl.triggerEmote("happy");
   }
   // Whatever it was told before, a hand on it wakes it.
@@ -1120,7 +1203,7 @@ canvas.addEventListener("click", (e) => {
     // Poked behind the edge, it comes out to see who it was.
     outUntil = pokedAt + OUT_MS;
     window.setTimeout(wake, OUT_MS + 20);
-    owl.poke();
+    felt("poke");
     says("poke");
     stir(true);
   }, POKE_DELAY_MS);
@@ -1166,9 +1249,12 @@ canvas.addEventListener("dblclick", () => {
  * mid-drag): moves within RELEASE_MS lift it again.
  */
 function carriedAlong() {
+  carriedAt = performance.now();
   if (!carried) {
     carried = true;
     canvas.classList.add("dragging");
+    means = null;
+    felt("lift");
   }
   dragging = true;
   moved = true;
@@ -1182,9 +1268,16 @@ function carriedAlong() {
 function landed(hard: number) {
   if (landing != null) window.clearTimeout(landing);
   landing = null;
+  const was = carried;
   carried = false;
   canvas.classList.remove("dragging");
   owl.land(hard);
+  // Put down, or let fall: by how fast the hand was as it let go. Thrown, it hears of that by itself (`flies`).
+  if (was && hard > 0) {
+    const [vx, vy] = trail.speed(upAt);
+    const fast = Math.hypot(vx, vy);
+    felt(fast < GENTLE ? "setdown" : "drop", 0, fast < GENTLE ? 1 : Math.min(2, fast / 900));
+  }
   stir();
 }
 
@@ -1341,8 +1434,19 @@ async function main() {
     watches = on;
     stir();
   });
+  // What it says in its bubble, it says with its head and its hands here.
+  self.onSay = (kind, seconds) => {
+    stir(true);
+    owl.say(kind, seconds);
+  };
+  self.onHush = () => {
+    owl.hush();
+    wake();
+  };
   await onEvent<typeof talks>("buddy-talks", (now) => {
     if (talks === "thinks" && now === "open") owl.triggerEmote("happy");
+    // Its bubble opens over it: a look up at that.
+    if (!talks && now) owl.attend(0.15, 0.9, 1, 0.9);
     talks = now;
     occupy();
     stir(true);
@@ -1411,6 +1515,12 @@ async function main() {
       mood: islandSays,
       pastime: atHand,
       gape: (on: boolean) => { owl.gape = on; stir(true); },
+      /** `nobiBuddy.say("question", 2)`, `nobiBuddy.feel("kind")`, `nobiBuddy.read()`: what the talking side does from its own window. */
+      say: (kind: Parameters<typeof self.say>[0], seconds?: number) => self.say(kind, seconds),
+      feel: (what: Parameters<typeof self.feel>[0], much?: number) => { self.feel(what, much); wake(); },
+      read: () => self.read(),
+      touch: (kind: Touch, at?: number, much?: number) => { felt(kind, at, much); stir(true); },
+      attend: (x: number, y: number, much?: number, hold?: number) => { owl.attend(x, y, much, hold); wake(); },
       dance,
       /** `nobiBuddy.talk(0, 0.8)`: how loud the user is and how loud it is itself; without, the talk is over. */
       talk: (user = 0, own: number | null = null) => { [owl.loud, owl.voice] = [user, own]; wake(); },
