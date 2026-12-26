@@ -703,7 +703,7 @@ const tr = {
   "news.chat": "Maskotun artık cevap veriyor",
   "news.chatText": "Selam ver, halini sor, yazı tura at. Hesap da internet de gerekmez.",
   "news.proof": "Bitti mi, bitti mi dedi?",
-  "news.proofText": "Ajanın cevabının altında: geçen testler, değişen dosyalar ve geri dönüş yolu.",
+  "news.proofText": "Cevabın altında: geçen testler, değişen dosyalar, geri al düğmesi.",
   "news.race": "Bir iş, birkaç ajan",
   "news.raceText": "Hepsi denesin, karşılaştır, beğendiğini al.",
   "news.over": "Diğer pencerelerin üstünde",

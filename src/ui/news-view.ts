@@ -45,6 +45,9 @@ const SIGNS: Partial<Record<NewsLine["title"], string>> = {
   "news.voice": "M5 12h.01M8.5 9.5v5M12 12h.01M15.5 9.5v5M19 12h.01",
   "news.left": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5h5v5h-5z",
   "news.scripts": "M4.5 5h15v11h-8.5L6.5 20v-4h-2zM10 9.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9M12 13.9h.01",
+  "news.chat": "M4.5 5h15v11h-8.5L6.5 20v-4h-2zM9.2 9.2v.6M14.8 9.2v.6M9.5 12.2c1.5 1.3 3.5 1.3 5 0",
+  "news.proof": "M20 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8.3 12.2l2.6 2.6 4.8-5.2",
+  "news.race": "M5 12h3.5c2.5 0 2.5-5.5 5-5.5H19M8.5 12H19M8.5 12c2.5 0 2.5 5.5 5 5.5H19",
 };
 
 /** What a line looks like, for whoever has no eye for lines (style.css): the scene, and the parts it has beside the island. */
