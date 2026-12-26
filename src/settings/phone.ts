@@ -165,6 +165,7 @@ function connectedView(bot: string, name: string | null): HTMLElement[] {
         { label: t("phone.after"), fk: "phoneAfterSecs" },
       ),
     ),
+    row(t("phone.done"), null, toggle(s.phoneDone, (v) => update((x) => (x.phoneDone = v)), { label: t("phone.done"), fk: "phoneDone" })),
   ];
 }
 

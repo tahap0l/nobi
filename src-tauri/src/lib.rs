@@ -2509,6 +2509,7 @@ pub fn run() {
             phone::phone_cancel,
             phone::phone_disconnect,
             phone::phone_test,
+            phone::phone_done,
             assistant::assistant_open,
             assistant::assistant_ask,
             assistant::assistant_apps,
@@ -2934,7 +2935,12 @@ mod tests {
             "island_put" | "island_screen" | "apps_open" => SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
-            "project_notes" | "project_notes_set" | "project_notes_export" | "bounds_of" | "bounds_crossed" => ISLAND,
+            "project_notes"
+            | "project_notes_set"
+            | "project_notes_export"
+            | "bounds_of"
+            | "bounds_crossed"
+            | "phone_done" => ISLAND,
             "misread_add" => TALK,
             "project_notes_count" | "project_notes_forget" | "misread_count" | "misread_export" | "misread_forget" => {
                 SETTINGS

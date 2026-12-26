@@ -6,6 +6,7 @@ import { Bridge, IslandBridge, type Anchor } from "../core/bridge";
 import { newProof, noteCall, type Counts, type Given, type Ran, type TurnResult } from "../core/result";
 import { State, type Session } from "../core/state";
 import { boundsCrossed } from "./bounds";
+import { tellPhone } from "./phone-line";
 
 /** Between two looks at a page that is open; where a look takes long, so many times that. */
 const LOOK_MS = 8_000;
@@ -71,6 +72,7 @@ export function turnEnds(s: Session): void {
     }
     result.turned = turned ?? { root: "", files: [], more: 0, print: null, why: "failed", shared: false, large: 0, missed: 0 };
     void boundsCrossed(s, result);
+    tellPhone(s);
     State.notify();
   });
 }

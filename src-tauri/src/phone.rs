@@ -977,6 +977,38 @@ pub async fn phone_disconnect(phone: State<'_, Phone>) -> Result<Status, String>
     Ok(phone.0.status().await)
 }
 
+/// What an agent's turn came to, for a phone: one line, with nothing in it that would be taken out of a request, and no
+/// address or folder. "" for what is no such line.
+fn news(line: &str) -> String {
+    let line = redact(line.split('\n').next().unwrap_or_default());
+    let is_place = |word: &str| word.contains("://") || word.matches(['/', '\\']).count() > 1;
+    let words: Vec<&str> = line.split_whitespace().filter(|word| !is_place(word)).collect();
+    cut(&words.join(" "), LONGEST_NAME).0.to_string()
+}
+
+/// An agent's turn is over, and its user may be somewhere else: after as long as a request waits, the phone hears how it
+/// ended. Nothing goes while somebody is at the computer; nothing is listened for because of it.
+#[tauri::command]
+pub async fn phone_done(app: AppHandle, phone: State<'_, Phone>, line: String) -> Result<(), String> {
+    let wants = |s: &Settings| s.phone_approvals && s.phone_done;
+    let settings = crate::current(&app);
+    let line = news(&line);
+    if !wants(&settings) || line.is_empty() {
+        return Ok(());
+    }
+    let after = Duration::from_secs(settings.phone_after_secs.into());
+    tokio::time::sleep(after).await;
+    let idle = tauri::async_runtime::spawn_blocking(crate::hands::idle).await.ok().flatten();
+    if idle.is_some_and(|idle| idle < after) || !wants(&crate::current(&app)) {
+        return Ok(());
+    }
+    if let Some(to) = phone.0.paired().await {
+        let sent = phone.0.line.say(&to.token, to.chat, &line).await;
+        phone.0.trouble(sent.as_ref().err().copied());
+    }
+    Ok(())
+}
+
 /// A message to see that it arrives.
 #[tauri::command]
 pub async fn phone_test(phone: State<'_, Phone>) -> Result<(), String> {
@@ -1220,6 +1252,18 @@ mod tests {
         async fn sent(&self) {
             until("a message is sent", || !self.telegram.of("sendMessage").is_empty()).await;
         }
+    }
+
+    #[test]
+    fn what_a_turn_came_to_is_one_line_without_places_or_secrets() {
+        assert_eq!(
+            news("✓ shop-web: Doğrulandı · 128 geçti · 3 dosya"),
+            "✓ shop-web: Doğrulandı · 128 geçti · 3 dosya"
+        );
+        assert_eq!(news("✓ a/b done /home/me/x C:\\Users\\me https://x.example/y\nrm -rf"), "✓ a/b done");
+        assert!(!news("✓ ghp_abcdefghijklmnopqrstuvwxyz0123456789").contains("ghp_abc"));
+        assert_eq!(news("  \n x"), "");
+        assert!(news(&"word ".repeat(200)).encode_utf16().count() <= LONGEST_NAME);
     }
 
     #[test]

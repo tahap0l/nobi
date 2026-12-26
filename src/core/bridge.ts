@@ -1469,6 +1469,8 @@ export const IslandBridge = {
   /** A pasted file, in base64. Without one Rust looks what was copied, and returns it where it is words. */
   launchFilesPaste: (name?: string, base64?: string) => call<string>("launch_files_paste", { name, base64 }),
   launchFilesDrop: (id: string) => call<void>("launch_files_drop", { id }),
+  /** How a turn has ended, in one line, for the phone; Rust says whether it goes (phone.rs). */
+  phoneDone: (line: string) => call<void>("phone_done", { line }),
   /** The bounds the user gave the task of this session, and when it began (bounds.rs); null: none. */
   boundsOf: (session: string) => call<(import("./bounds").Bounds & { at: number }) | null>("bounds_of", { session }),
   /** Which of the files its turn changed lie outside of them. */

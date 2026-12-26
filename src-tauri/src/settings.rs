@@ -396,6 +396,8 @@ pub struct Settings {
     pub phone_approvals: bool,
     /// How long a request waits here alone before it goes there, seconds.
     pub phone_after_secs: u32,
+    /// How an agent's turn has ended goes there as well, in one line.
+    pub phone_done: bool,
     /// Highest level a rule or a trusted project may approve on its own:
     /// "none", "low" or "medium". High and critical never are.
     pub auto_allow_max: String,
@@ -539,6 +541,7 @@ impl Default for Settings {
             package_check: false,
             phone_approvals: false,
             phone_after_secs: 20,
+            phone_done: false,
             auto_allow_max: "low".into(),
             disabled_categories: Vec::new(),
             rules: Vec::new(),
@@ -2027,6 +2030,7 @@ mod tests {
         file["otherAgents"] = serde_json::json!([]);
         file["projectNotes"] = true.into();
         file["purpose"] = "".into();
+        file["phoneDone"] = false.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);

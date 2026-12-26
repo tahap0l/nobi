@@ -141,6 +141,7 @@ commands.allow = [
   "turn_forget",
   "tree_clashes",
   "tree_bring",
+  "phone_done",
   "bounds_of",
   "bounds_crossed",
   "project_notes",

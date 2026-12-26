@@ -887,6 +887,7 @@ const M = {
   "phone.cancel": ["Vazgeç", "Cancel"],
   "phone.connected": ["Bağlı", "Connected"],
   "phone.after": ["Ne zaman gitsin", "When to send"],
+  "phone.done": ["İş bitince sonucu da gelsin", "How a task ended comes, too"],
   "phone.afterN": ["{n} sn cevaplanmazsa", "After {n} s unanswered"],
   "phone.test": ["Deneme mesajı gönder", "Send a test message"],
   "phone.testSent": ["Deneme mesajı gönderildi", "Test message sent"],

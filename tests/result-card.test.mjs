@@ -228,6 +228,26 @@ test("a file goes back and comes again, and one that was written since stays", a
   assert.match(texts(card.el, "res-refused")[0], /b\.ts/);
 });
 
+test("the phone hears how a turn ended when its user has asked for that, and of no command or file", async () => {
+  const lines = [];
+  IslandBridge.phoneDone = async (line) => void lines.push(line);
+  const go = async () => {
+    const s = State.touch("one", "/w", "shop-web");
+    await begin(s);
+    callOver(s, ran("npm test -- src/secret.ts", { counts: { passed: 14, failed: 0, skipped: 2 } }));
+    await end(s);
+  };
+  const before = State.settings;
+  await go();
+  State.settings = { ...before, phoneApprovals: false, phoneDone: true };
+  await go();
+  assert.deepEqual(lines, [], "nobody has asked for it, or no phone is connected");
+  State.settings = { ...before, phoneApprovals: true, phoneDone: true };
+  await go();
+  State.settings = before;
+  assert.deepEqual(lines, ["✓ shop-web: Partly verified · 14 passed, 2 skipped · 1 file"]);
+});
+
 test("one part of a file goes back by itself, and the whole file still can", async () => {
   const s = State.touch("one", "/w", "w");
   const diff = "@@ -1,2 +1,2 @@\n-a\n+b\n c\n@@ -9 +9 @@ f\n-d\n+e";

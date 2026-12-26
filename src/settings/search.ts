@@ -331,7 +331,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   // Safety
   { tab: "guvenlik", title: "guv.ceilingTitle", desc: "guv.ceilingDesc" },
   { tab: "guvenlik", title: "guv.brakeTitle", desc: "guv.brakeDesc", rows: [{ label: "guv.brake.auto" }, { label: "guv.brake.never" }] },
-  { tab: "guvenlik", title: "phone.title", desc: "phone.desc", rows: [{ label: "phone.after" }] },
+  { tab: "guvenlik", title: "phone.title", desc: "phone.desc", rows: [{ label: "phone.after" }, { label: "phone.done" }] },
   { tab: "guvenlik", title: "guv.pkgTitle", desc: "guv.pkgDesc" },
   { tab: "guvenlik", title: "guv.holdTitle", rows: [{ label: "guv.guardRow", hint: "guv.guardA11y" }] },
   { tab: "guvenlik", title: "guv.catTitle" },

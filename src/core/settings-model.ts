@@ -247,6 +247,8 @@ export interface Settings {
   phoneApprovals: boolean;
   /** How long a request waits here alone before it goes there, seconds (5–60). */
   phoneAfterSecs: number;
+  /** How an agent's turn has ended goes there as well. */
+  phoneDone: boolean;
   autoAllowMax: "none" | "low" | "medium";
   disabledCategories: string[];
   rules: UserRule[];
@@ -411,6 +413,7 @@ export const DEFAULT_SETTINGS: Settings = {
   packageCheck: false,
   phoneApprovals: false,
   phoneAfterSecs: 20,
+  phoneDone: false,
   autoAllowMax: "low",
   disabledCategories: [],
   rules: [],
