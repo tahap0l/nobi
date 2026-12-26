@@ -702,7 +702,7 @@ export class OwlEngine {
   private live = 1;
   // Idle micro-behaviours.
   private idleWait = 0;
-  private nextIdle = 9;
+  private nextIdle = 4;
   private idleT = -1;
   private idleLen = 0;
   private glanceX = 0;
@@ -795,7 +795,7 @@ export class OwlEngine {
     this.moodW[0] = 1;
     this.nextBlink = 1.5 + this.rnd() * 3;
     this.breathPh = this.rnd() * TAU;
-    this.nextIdle = 7 + this.rndIdle() * 8;
+    this.nextIdle = 3 + this.rndIdle() * 3;
     this.nextTrick = 10 + this.rndIdle() * 12;
     this.fStill = this.stillNow();
     this.live = this.fStill ? 0 : 1;
