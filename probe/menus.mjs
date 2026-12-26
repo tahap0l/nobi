@@ -17,12 +17,13 @@ const place = async (sel, dx = 0.5, dy = 0.5) => { const r = await rect(sel), w 
 const isOpen = async () => (await rect("#island"))[3] > 80;
 const go = async (p) => { await sys("move", p[0], p[1] + 4); await sleep(250); await sys("move", ...p); await sleep(700); };
 await page(`window.heard = []; for (const t of ["pointerdown", "pointerup", "mousedown", "mouseup"]) document.addEventListener(t, (e) => heard.push(t + e.button), true); return 1;`);
+const here = async () => { if ((await rect("#island"))[3] > 20) return; await sys("move", Math.round(W / 2), 160); await sleep(300); const w = await isle(); for (const y of [40, 20, 8, 4, 1, 0]) { await sys("move", Math.round(W / 2), w.rect[1] + y); await sleep(120); } await sleep(1500); };
 const heard = async () => String(await page(`return heard.splice(0);`));
 const fold = async () => { if (!await isOpen()) return; for (let i = 0; i < 3 && await isOpen(); i++) { await page(`document.querySelector("#header .icon-btn[title=Close]")?.click(); return 1;`); await sleep(1500); } };
 await calm(); await sleep(6000);
 for (let i = 0; i < 2; i++) {
-  await go(await place("#island")); await heard(); await sys("click"); await sleep(1500); say(`a click opens it`, await isOpen(), await heard()); await fold(); say("it folds", !await isOpen());
-  await go(await place("#island")); await heard(); await sys("click", "right"); await sleep(1500); console.log("  windows:", JSON.stringify((await wins()).map((w) => [w.title, w.class, w.layer, w.rect]))); await see(MAC ? "the menu" : { rect: [Math.round(W * 0.3), 0, Math.round(W * 0.4), Math.round(H * 0.35)] }, ...(MAC ? [[W * 0.3 / 1, 0, W * 0.4, H * 0.35], 90] : [90]));
+  await here(); await go(await place("#island")); await heard(); await sys("click"); await sleep(1500); say(`a click opens it`, await isOpen(), await heard()); await fold(); say("it folds", !await isOpen());
+  await here(); await go(await place("#island")); await heard(); await sys("click", "right"); await sleep(1500); console.log("  windows:", JSON.stringify((await wins()).map((w) => [w.title, w.class, w.layer, w.rect]))); await see(MAC ? "the menu" : { rect: [Math.round(W * 0.3), 0, Math.round(W * 0.4), Math.round(H * 0.35)] }, ...(MAC ? [[W * 0.3 / 1, 0, W * 0.4, H * 0.35], 90] : [90]));
   console.log("  heard with the menu open:", await heard()); await sys("keys", "1B"); await sleep(1200); console.log("  and after it:", await heard());
   await sys("click"); await sleep(1500); say("the first click after the menu opens it", await isOpen(), await heard()); await fold();
 }
@@ -42,11 +43,11 @@ const p = await place("#island"); if (p) { await go(p); await sys("click", "righ
 if (MAC) {
   console.log("\n== off the shelf");
   await sys("move", Math.round(W / 2), 60); { const w = await isle(); if (w) for (const y of [20, 8, 4, 1]) { await sys("move", Math.round(W / 2), w.rect[1] + y); await sleep(120); } } await sleep(1500);
-  await go(await place("#island")); await sys("click"); await sleep(1500); console.log("  open:", await isOpen(), await page(`return [...document.querySelectorAll(".dock button, .dock [data-card]")].map((b) => (b.dataset.card ?? b.dataset.key ?? b.title));`));
+  await here(); await go(await place("#island")); await sys("click"); await sleep(1500); console.log("  open:", await isOpen(), await page(`return [...document.querySelectorAll(".dock button, .dock [data-card]")].map((b) => (b.dataset.card ?? b.dataset.key ?? b.title));`));
   await page(`[...document.querySelectorAll(".dock button, .dock [data-card]")].find((b) => /shelf/i.test((b.dataset.card ?? "") + (b.dataset.key ?? "") + b.title))?.click(); return 1;`); await sleep(1200);
   const q = await place(".shelf-thing"); console.log("  the file is at", q);
   if (q) { await go(q); await heard(); await sys("press", "down"); await sleep(200); for (const d of [3, 8, 16, 30, 60, 90]) { await sys("move", q[0] + d, q[1] + d); await sleep(120); } await sleep(700); console.log("  heard as it was carried:", await heard()); await sys("press", "up"); await sleep(1500); console.log("  and let go:", await heard());
-    if (!await isOpen()) { await go(await place("#island")); await sys("click"); await sleep(1200); } else { await go(await place("#header", 0.4)); await sys("click"); await sleep(600); }
+    if (!await isOpen()) { await here(); await go(await place("#island")); await sys("click"); await sleep(1200); } else { await go(await place("#header", 0.4)); await sys("click"); await sleep(600); }
     const next = await heard(); say("the next press is one of its own", /pointerdown0/.test(next), next); }
 }
 if (/panic/.test(log())) say("no panic", false);
