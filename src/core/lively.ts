@@ -34,4 +34,4 @@ export function beLively(s: Set, how: Lively, less: boolean): void {
 }
 
 /** How many seconds it rests at least between two tricks of its own accord. */
-export const RESTS: Record<Lively, number> = { needed: Infinity, calm: Infinity, normal: 45, lively: 16 };
+export const RESTS: Record<Lively, number> = { needed: Infinity, calm: Infinity, normal: 30, lively: 12 };

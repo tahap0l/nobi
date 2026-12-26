@@ -7,6 +7,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **The mascots have more of a life of their own.** Between two tricks each of them does small things every few seconds: it looks round, shifts its weight, scratches, yawns, hops, and three things that only its kind does (a cat washes its face, a robot runs a self-test, a ghost says boo). Never the same thing twice in a row, its own things first, and by the hour: late at night it yawns rather than hops and takes its time.
+- **On the desktop it sets out more often and in more ways**: at a walk, at a run, in hops, on tiptoe, or down under its window's edge for a look about. Its feet go as fast as its window, softly off and softly to a stop; it leans back before the first step and on past the last, its tail comes after, and it has a shadow where it stands.
+- **It naps instead of sleeping for good.** After its two calm minutes it still falls asleep and draws nothing; a few minutes later it looks whether somebody is there (the mouse has moved, nobody types, no quiet hour, call or film), and if so it yawns, stretches and is up for under a minute. After a long spell of the agents' work it stretches, and an ear turns to a mouse that begins to move beside it.
+
+### Changed
+- At *Normal* a trick comes after 30 seconds of rest at least (45 before), at *Lively* after 12 (16). *Calm*, *Only when needed*, less movement, typing, a quiet hour and a call keep it as still as they did.
+
+### Fixed
+- The eagle's middle crest feather no longer flips from side to side after it has turned its head.
+- On the desktop the tails of the fox, the Van cat and the dragon are no longer cut off at the edge of the mascot's window when they wag.
+- Called to another place on foot, the mascot takes steps on the way.
+
 ## [4.6.8] - 2026-12-26
 
 4.6.7 was tried on Windows, Ubuntu and macOS once it was out. This is what came to light there, mended.

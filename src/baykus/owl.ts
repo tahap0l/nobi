@@ -230,8 +230,10 @@ const TRICK_SIZE = 44;
  * or longer than this, in seconds; and so much more often than what everybody does it does what only its kind does.
  */
 const SMALL_REST = 0.24;
-const SMALL_GAP = [2.3, 6.5] as const;
+const SMALL_GAP = [2.3, 5.5] as const;
 const OWN_WEIGHT = 4;
+/** It stands for at least so long after a small thing before a number begins, seconds. */
+const BETWEEN = 1.2;
 /** What it does where anything more could not be seen, or is not wanted: no more than a look or a twitch (`stepIdle`). */
 const TINY: readonly Choice[] = [
   { name: "glance", weight: 2 }, { name: "tilt", weight: 1.5 }, { name: "ear", weight: 1.5 }, { name: "tail", weight: 1 }, { name: "settle", weight: 1 },
@@ -1084,7 +1086,7 @@ export class OwlEngine {
   notice(side: number): void {
     if (this.fStill || !this.free || this.trick !== null || this.idleT >= 0) return;
     this.flickSide = side < 0 ? -1 : 1;
-    this.flick.velocity += 6;
+    this.flick.velocity += 8;
   }
 
   /** Begins a trick. A small thing that is on is let go of first: for how many seconds the trick waits for that. */
@@ -1106,8 +1108,8 @@ export class OwlEngine {
     this.asked = asked;
     this.pending = null;
     this.side = trick.sided && this.rndIdle() < 0.5 ? -1 : 1;
-    // No room for a tail that is pushed out: it does what can be done either way round the way that takes it in.
-    if (trick.sided && this.narrow && this.who.tailOut !== undefined) this.side = goesRight(trick) ? -1 : 1;
+    // A tail that stands far out has little room: what can be done either way round is done the way that takes it in.
+    if (trick.sided && this.who.tailOut !== undefined) this.side = goesRight(trick) ? -1 : 1;
     (trick.small ? this.whims : this.numbers).did(trick.name);
   }
 
@@ -1449,7 +1451,7 @@ export class OwlEngine {
     // Back against its way before the first step, and on past where it stops: then it swings to rest.
     const going = still ? 0 : Math.sign(this.walk);
     if (going !== this.went) {
-      this.poise.velocity += going !== 0 ? -1.8 * going : 2.3 * this.went;
+      this.poise.velocity += going !== 0 ? -2.4 * going : 2.3 * this.went;
       this.drag.velocity += going !== 0 ? 0 : -2.2 * this.went;
       this.kick(this.squash, 2.2);
       this.went = going;
@@ -1687,7 +1689,7 @@ export class OwlEngine {
     this.nextTrick -= dt;
     const seen = this.drawn >= TRICK_SIZE && !this.hushed;
     const hour = this.hour();
-    if (this.nextTrick <= 0 && seen) {
+    if (this.nextTrick <= 0 && seen && this.idleWait >= BETWEEN) {
       // Its own trick every other time, and in between one that all of them know: not the one of last time.
       this.nextTrick = this.rests * (1 + 0.9 * this.rndIdle()) * drowsy(hour);
       this.idleWait = 0;
@@ -1986,10 +1988,12 @@ export class OwlEngine {
     // A tail wags when the mascot is pleased (eased in and out with the joy and
     // the blush), sways a little otherwise, and trails the body on a hop.
     const pleased = g.happy + 0.8 * clamp(sp[P.blush].value, 0, 1);
+    const { tailOut } = who;
+    // A tail that stands far out is swung in by what it does of its own accord, never further out.
+    const swung = tailOut === undefined ? own.wag : Math.min(own.wag, 0);
     g.wag =
       (still ? 0 : Math.sin(t * 10) * 0.22 * Math.min(1, pleased) + Math.sin(t * 1.4) * 0.05 * live) +
-      lag * 0.45 + this.tailFlick.value + own.wag * ow - 0.1 * over + this.drag.value - 0.1 * way.speed * pace;
-    const { tailOut } = who;
+      lag * 0.45 + this.tailFlick.value + swung * ow - 0.1 * over + this.drag.value - 0.1 * way.speed * pace;
     // Where there is no room beside it, a tail that stands far out swings in rather than out.
     if (this.narrow && tailOut !== undefined && g.wag > 0) g.wag = tailOut * Math.tanh(g.wag / tailOut);
     this.light(g.glow);

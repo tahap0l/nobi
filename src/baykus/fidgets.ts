@@ -126,8 +126,8 @@ const scratch: Trick = {
     const rubs = hump(sec, 0.6, 0.7, 1.5, 1.62);
     m.touch = at * (1 + 0.05 * rubs * Math.sin(sec * 38));
     m.roll = 0.035 * rubs * Math.sin(sec * 38 + 1);
-    m.lean = 0.03 * at;
-    m.wag = 0.14 * rubs * Math.sin(sec * 19);
+    m.lean = -0.03 * at;
+    m.wag = -0.14 * rubs * Math.abs(Math.sin(sec * 9.5));
   },
   beats: [[1.95, (k) => (k.flick(1, 8), k.ruffle(4))], [2.1, (k) => k.blink()]],
 };

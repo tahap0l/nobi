@@ -173,6 +173,21 @@ const TRIALS = [
     await sleep(8000);
     wants((await p.rust("times('buddy_stroll')")) === 1, "it has forgotten about it");
   }],
+  ["left alone it sets out in more ways than one, never the same way twice in a row, and each time it asks Rust", async (p, wants) => {
+    await p.start({ buddyRoam: "far" });
+    for (let i = 0; i < 14; i++) {
+      await p.rust("ahead(30000)");
+      await sleep(350);
+      // Not asleep meanwhile: something has just happened.
+      await p.rust("emit('buddy-emote', 'happy')");
+      await sleep(2600);
+    }
+    const hows = await p.run("rust.asked.filter((call) => call.cmd === 'buddy_stroll').map((call) => call.args.how)");
+    wants(hows.length >= 8, `it set out ${hows.length} times`);
+    wants(new Set(hows).size >= 3, "it always goes the same way", hows.join(" "));
+    wants(hows.every((how, i) => i === 0 || how !== hows[i - 1]), "the same way twice in a row", hows.join(" "));
+    wants(hows.every((how) => ["walk", "run", "hop", "sneak", "peek"].includes(how)), "a way nobody knows", hows.join(" "));
+  }],
   ["a mouse has hold of it where it was pressed, and carries it with its wings out", async (p, wants) => {
     await p.start();
     await p.mouse("mousePressed");

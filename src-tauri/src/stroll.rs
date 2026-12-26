@@ -111,9 +111,17 @@ type Seat = (Pair, u64);
 /// when it may go `far`, now and then through the air to the foot of the screen
 /// or onto a window (`seats`: a place on each, and which one it is), and back
 /// home. `chance` are two numbers in 0..1. None when there is no room.
-/// `size`: as wide as its window, and as tall as it stands in it. `pace`: how
-/// many times as fast as at a walk it would like to go on foot.
-fn way(at: Pair, home: Pair, size: Pair, room: Rect, seats: &[Seat], far: bool, chance: Pair, pace: f64) -> Option<Way> {
+/// `size`: as wide as its window, and as tall as it stands in it. Whether it may
+/// go far, and how many times as fast as at a walk it would like to go on foot.
+fn way(
+    at: Pair,
+    home: Pair,
+    size: Pair,
+    room: Rect,
+    seats: &[Seat],
+    (far, pace): (bool, f64),
+    chance: Pair,
+) -> Option<Way> {
     let (w, tall) = size;
     let (left, right) = (room.0, room.0 + room.2 - w);
     if right <= left {
@@ -280,7 +288,7 @@ pub fn buddy_stroll(app: AppHandle, how: Option<String>) -> Option<Stroll> {
     let seats = if far { seats(&app, size) } else { Vec::new() };
     let tall = (size.0, body.tall);
     let pace = pace_of(how.as_deref());
-    let go = |_| way(at, home, tall, room, &seats, far, dice(), pace).filter(|way| !is_shooed(way.to, size));
+    let go = |_| way(at, home, tall, room, &seats, (far, pace), dice()).filter(|way| !is_shooed(way.to, size));
     let way = (0..6).find_map(go)?;
     stand::fit(&app);
     carry(win, way, move |there| {
@@ -742,7 +750,7 @@ mod tests {
             for far in [false, true] {
                 let mut at = home;
                 for chance in grid() {
-                    let Some(w) = way(at, home, SIZE, ROOM, &SEATS, far, chance, 1.0) else { continue };
+                    let Some(w) = way(at, home, SIZE, ROOM, &SEATS, (far, 1.0), chance) else { continue };
                     assert!(w.to.0 >= 0.0 && w.to.0 <= 1920.0 - 124.0, "{w:?}");
                     assert!(w.to.1 >= 0.0 && w.to.1 <= 1040.0 - 156.0, "{w:?}");
                     assert!(w.ms >= 300 && w.ms < 12_000, "{w:?}");
@@ -757,7 +765,7 @@ mod tests {
         let home = (900.0, 500.0);
         let mut at = home;
         for chance in grid() {
-            let Some(w) = way(at, home, SIZE, ROOM, &SEATS, false, chance, 1.0) else { continue };
+            let Some(w) = way(at, home, SIZE, ROOM, &SEATS, (false, 1.0), chance) else { continue };
             assert!(!w.flies);
             assert_eq!(w.to.1, home.1);
             assert!((w.to.0 - home.0).abs() <= 1.3 * SIZE.0 + 0.5, "{w:?}");
@@ -768,7 +776,7 @@ mod tests {
     #[test]
     fn at_a_wall_it_turns_round() {
         for chance in grid() {
-            if let Some(w) = way((0.0, 500.0), (0.0, 500.0), SIZE, ROOM, &[], false, chance, 1.0) {
+            if let Some(w) = way((0.0, 500.0), (0.0, 500.0), SIZE, ROOM, &[], (false, 1.0), chance) {
                 assert!(w.to.0 > 0.0);
             }
         }
@@ -777,9 +785,9 @@ mod tests {
     #[test]
     fn what_flies_away_comes_home() {
         let home = (1700.0, 20.0);
-        let away = way(home, home, SIZE, ROOM, &[], true, (0.1, 0.2), 1.0).expect("it goes");
+        let away = way(home, home, SIZE, ROOM, &[], (true, 1.0), (0.1, 0.2)).expect("it goes");
         assert!(away.flies && away.to.1 == 1040.0 - 156.0, "{away:?}");
-        let back = way(away.to, home, SIZE, ROOM, &SEATS, true, (0.1, 0.4), 1.0).expect("it comes back");
+        let back = way(away.to, home, SIZE, ROOM, &SEATS, (true, 1.0), (0.1, 0.4)).expect("it comes back");
         assert!(back.flies && back.to == home, "{back:?}");
     }
 
@@ -787,7 +795,7 @@ mod tests {
     fn some_flights_end_on_a_window_and_the_next_one_goes_home() {
         let home = (1700.0, 884.0);
         let flights =
-            || grid().filter_map(|chance| way(home, home, SIZE, ROOM, &SEATS, true, chance, 1.0)).filter(|w| w.flies);
+            || grid().filter_map(|chance| way(home, home, SIZE, ROOM, &SEATS, (true, 1.0), chance)).filter(|w| w.flies);
         let on = |id: Option<u64>| flights().filter(|w| w.on == id).count();
         assert!(on(Some(7)) > 20 && on(Some(8)) > 20 && on(None) > 60, "{} {} {}", on(Some(7)), on(Some(8)), on(None));
         for w in flights() {
@@ -796,7 +804,7 @@ mod tests {
             assert!(w.on.is_some() || w.to.1 == 1040.0 - 156.0, "or along the bottom: {w:?}");
         }
         assert!(grid().all(|chance| {
-            let way = way(SEATS[0].0, home, SIZE, ROOM, &SEATS, true, chance, 1.0);
+            let way = way(SEATS[0].0, home, SIZE, ROOM, &SEATS, (true, 1.0), chance);
             way.is_none_or(|w| w.on.is_none() && (!w.flies || w.to == home))
         }));
     }
@@ -808,7 +816,9 @@ mod tests {
         let right = beside(room, window, (1260.0, 700.0), SIZE);
         assert_eq!(right, (1220.0, 0.0, 220.0, 860.0));
         for chance in grid() {
-            let Some(w) = way((1260.0, 700.0), (1260.0, 700.0), SIZE, right, &[], true, chance, 1.0) else { continue };
+            let Some(w) = way((1260.0, 700.0), (1260.0, 700.0), SIZE, right, &[], (true, 1.0), chance) else {
+                continue;
+            };
             assert!(w.to.0 >= 1220.0, "{w:?}");
         }
         assert_eq!(beside(room, window, (20.0, 700.0), SIZE), (0.0, 0.0, 220.0, 860.0));
@@ -899,8 +909,8 @@ mod tests {
             let mut at = home;
             for chance in grid() {
                 let (Some(walk), Some(w)) = (
-                    way(at, home, SIZE, ROOM, &[], false, chance, 1.0),
-                    way(at, home, SIZE, ROOM, &[], false, chance, pace),
+                    way(at, home, SIZE, ROOM, &[], (false, 1.0), chance),
+                    way(at, home, SIZE, ROOM, &[], (false, pace), chance),
                 ) else {
                     continue;
                 };
@@ -910,23 +920,35 @@ mod tests {
                 assert!(distance <= (walk.to.0 - at.0).abs() + 1e-9, "{name}: no further than at a walk");
                 // As fast as its steps are drawn for: no foot slides.
                 let fast = distance / SIZE.0 / (w.ms as f64 / 1000.0);
-                assert!((fast - WALK * w.pace).abs() < 0.01 * w.pace, "{name}: {fast} widths a second at a pace of {}", w.pace);
-                assert!(w.pace == pace || (w.pace == 1.0 && pace > 1.0 && distance < RUN_FROM * SIZE.0), "{name}: {w:?}");
+                assert!(
+                    (fast - WALK * w.pace).abs() < 0.01 * w.pace,
+                    "{name}: {fast} widths a second at a pace of {}",
+                    w.pace
+                );
+                assert!(
+                    w.pace == pace || (w.pace == 1.0 && pace > 1.0 && distance < RUN_FROM * SIZE.0),
+                    "{name}: {w:?}"
+                );
                 assert!(w.ms >= 300 && w.ms < 12_000, "{name}: {w:?}");
                 at = w.to;
             }
         }
         assert!((0..400).all(|i| {
             let chance = (f64::from(i % 20) / 20.0, f64::from(i / 20) / 20.0);
-            way(home, home, SIZE, ROOM, &[], true, chance, 0.55).is_none_or(|w| w.flies || (w.to.0 - home.0).abs() <= SNEAK_TO * SIZE.0 + 1e-9)
+            way(home, home, SIZE, ROOM, &[], (true, 0.55), chance)
+                .is_none_or(|w| w.flies || (w.to.0 - home.0).abs() <= SNEAK_TO * SIZE.0 + 1e-9)
         }));
-        assert_eq!((pace_of(None), pace_of(Some("gallop")), pace_of(Some(PEEK))), (1.0, 1.0, 1.0), "what nobody knows is a walk");
+        assert_eq!(
+            (pace_of(None), pace_of(Some("gallop")), pace_of(Some(PEEK))),
+            (1.0, 1.0, 1.0),
+            "what nobody knows is a walk"
+        );
         assert!(GAITS.iter().all(|(name, _)| ![PEEK, WAKE].contains(name)), "a word for going nowhere is no gait");
     }
 
     #[test]
     fn no_room_no_stroll() {
-        assert_eq!(way((0.0, 0.0), (0.0, 0.0), SIZE, (0.0, 0.0, 100.0, 100.0), &[], true, (0.5, 0.5), 1.0), None);
+        assert_eq!(way((0.0, 0.0), (0.0, 0.0), SIZE, (0.0, 0.0, 100.0, 100.0), &[], (true, 1.0), (0.5, 0.5)), None);
     }
 
     #[test]
