@@ -28,7 +28,7 @@ import { dip, knitting, umbrella, untilDip } from "./pastimes";
 import { book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
 import { smallThings } from "./quirks";
 import { GESTURES, syllables, type Gesture, type Saying, type Told } from "./saying";
-import { Stage, type Glow } from "./stage";
+import { NECK_Y, Stage, type Glow } from "./stage";
 import { dayOf, type Mood, type Temper } from "./temper";
 import { EVERYONE, OWN, type Kicks, type Moves, type Trick } from "./tricks";
 import { Whims, drowsy, type Choice } from "./whims";
@@ -128,7 +128,6 @@ function irisColor(iris: string, C: Palette, amber: number, red: number): string
 
 /** The line its feet stand on, in hundredths of its width below its middle; squash and breathing are anchored here. */
 export const GROUND = 48;
-const NECK_Y = 8; // head pivot
 
 const DIZZY_EP = 2.4; // one swivel + wobble after three quick pokes
 const BLINK_DUR = 0.3;
@@ -2730,7 +2729,7 @@ export class OwlEngine {
     const prop = this.prop;
     const pw = clamp(this.propW.value, 0, 1.1);
     // Off the ground there is so much less room above it.
-    if (prop === "umbrella") umbrella(g, Math.min(pw, 1), who.shoulder, ceiling(g.small) + lift);
+    if (prop === "umbrella") umbrella(g, Math.min(pw, 1), who.shoulder, ceiling(g.small) + lift, who.grip?.(g));
     who.tail?.(g, C);
     if (who.body) {
       who.body.path(ctx, 0.09 * puff * (who.fluff ?? 1), 1, true);

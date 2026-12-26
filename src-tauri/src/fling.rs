@@ -63,6 +63,8 @@ fn build(theme: &str) -> Build {
         "stork" => (0.7, 0.3, 0.04),
         // A bowl full of water: it comes down once, heavily, and slides a little.
         "goldfish" => (1.35, 0.08, 0.1),
+        // The heaviest: it comes down like a stone, and lies where it fell.
+        "tortoise" => (1.7, 0.03, 0.015),
         _ => (1.0, 0.28, 0.03),
     };
     Build { weight, spring, slide }

@@ -370,11 +370,73 @@ const bubbles: Trick = {
   beats: [[2.9, (k) => k.blink()]],
 };
 
-export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "stag" | "paperboat" | "stork" | "goldfish"> = {
+// ── The tortoise ────────────────────────────────────────────────────────────
+
+/** All of it goes inside, and its shell comes down with a small thud. Then an eye in the opening, then its nose, and then the rest of it. */
+const tuck: Trick = {
+  name: "tuck",
+  dur: 3.9,
+  small: true,
+  look(to, sec) {
+    to("gazeX", 0.7 * (hump(sec, 1.5, 1.7, 2.1, 2.3) - hump(sec, 2.2, 2.4, 2.7, 2.9)));
+    to("eye", 1 + 0.1 * hump(sec, 1.4, 1.6, 2.8, 3.1));
+    to("happy", hump(sec, 3.5, 3.65, 3.8, 3.9));
+  },
+  move(m, sec) {
+    // In at once, its neck out a little first; and out again in three goes.
+    m.own = go(sec, 0.15, 0.4, 0.2, 0) * (1 - 0.28 * go(sec, 1.3, 1.6, 0, 0) - 0.3 * go(sec, 2.3, 2.6, 0, 0) - 0.42 * go(sec, 3, 3.5, 0, 0.06));
+    m.lean = 0.03 * settle(sec, 0.4, 2.6, 0.7);
+  },
+  beats: [[0.4, (k) => k.squash(2)], [1.7, (k) => k.blink()], [3.5, (k) => k.blink()]],
+};
+
+/** Its neck goes up as far as it will. It looks for a long while, one way and the other, shuts its eyes slowly, and has seen enough. */
+const crane: Trick = {
+  name: "crane",
+  dur: 3.8,
+  small: true,
+  sided: true,
+  look(to, sec) {
+    to("gazeX", 0.7 * (hump(sec, 1, 1.3, 1.7, 1.9) - hump(sec, 1.8, 2, 2.3, 2.5)));
+    to("gazeY", 0.3 * hump(sec, 0.3, 1.1, 2.9, 3.5));
+    // The slow blink of somebody who is content.
+    to("open", 1 - 0.92 * hump(sec, 2.5, 3, 3.1, 3.5));
+  },
+  move(m, sec) {
+    m.own = -there(sec, 0.3, 1.2, 2.9, 3.6, 0.05, 0.03);
+    m.turn = 0.26 * (hump(sec, 1.05, 1.4, 1.7, 1.95) - hump(sec, 1.85, 2.1, 2.3, 2.55));
+  },
+};
+
+/** A hand at the back of its shell, or the thought of one: its hind end goes from side to side, and its neck comes out long. */
+const shimmy: Trick = {
+  name: "shimmy",
+  dur: 2.5,
+  small: true,
+  suits: "lively",
+  look(to, sec) {
+    to("happy", hump(sec, 0.5, 0.8, 1.7, 2.1));
+    to("blush", 0.5 * hump(sec, 0.4, 0.8, 1.8, 2.3));
+  },
+  move(m, sec) {
+    const much = hump(sec, 0.2, 0.5, 1.6, 2);
+    const wiggle = Math.sin((sec - 0.2) * TAU * 3.2) * much;
+    // Its plates go a little to and fro with it.
+    m.other = 0.02 * wiggle;
+    m.lean = -0.04 * wiggle;
+    m.x = -1.2 * wiggle;
+    m.wag = 0.5 * wiggle;
+    m.own = -0.34 * hump(sec, 0.2, 0.6, 1.8, 2.3);
+  },
+  beats: [[2.2, (k) => k.blink()]],
+};
+
+export const NEWCOMERS: Pick<Record<MascotTheme, readonly Trick[]>, "tea" | "stag" | "paperboat" | "stork" | "goldfish" | "tortoise"> = {
   tea: [stir, swirl, clink],
   stag: [halt, prick, flag],
   paperboat: [skim, ripple, crease],
   stork: [oneleg, clatter, twig],
   goldfish: [glass, circle, bubbles],
+  tortoise: [tuck, crane, shimmy],
 };
 

@@ -66,6 +66,7 @@ const DOES = {
   paperboat: [["skim", "ripple", "crease"], "refold"],
   stork: [["oneleg", "clatter", "twig"], "balance"],
   goldfish: [["glass", "circle", "bubbles"], "leap"],
+  tortoise: [["tuck", "crane", "shimmy"], "top"],
 };
 
 test("each of them does what its words are written for, by those names", () => {
@@ -252,4 +253,40 @@ test("the goldfish's bowl stands while the fish in it swims: to where it looks, 
       assert.ok(Math.hypot(x, y - 9) + 12 * near < 39.5, `out of its bowl at ${x.toFixed(1)}, ${y.toFixed(1)}`);
     });
   }
+});
+
+test("the tortoise goes inside in a fright and lies on the ground, comes out by itself, and takes longer over it when it was thrown", () => {
+  /** How far its shell has come down: all the way when all of it is inside. */
+  const down = (m) => {
+    m.draw();
+    return -m.engine.stage.lift;
+  };
+  const lifted = mascot("tortoise", { alone: true });
+  lifted.step(1);
+  assert.ok(down(lifted) < 0.5, "it lies on the ground for nothing");
+  lifted.engine.touch("lift", 0, 1.5);
+  lifted.step(0.3);
+  assert.ok(down(lifted) > 5, `a fright, and it stays out: ${down(lifted)}`);
+  lifted.step(6);
+  assert.ok(down(lifted) < 1, "it never comes out again");
+  // Thrown: half a minute later it is still in there; minutes later it is out.
+  const thrown = mascot("tortoise", { alone: true });
+  thrown.step(1);
+  thrown.engine.touch("throw", 0, 1.5);
+  thrown.step(30);
+  assert.ok(down(thrown) > 8, "thrown half a minute ago, and out already");
+  thrown.step(600);
+  assert.ok(down(thrown) < 1, "ten minutes on it is still inside");
+  // Asleep it is a stone; and at night it carries a light, by day none.
+  const sleeps = mascot("tortoise", { alone: true });
+  sleeps.engine.setMood("sleeping");
+  sleeps.step(4);
+  assert.ok(down(sleeps) > 10);
+  const lit = (hour) => {
+    const m = mascot("tortoise", { alone: true, hour });
+    m.step(1.5);
+    return m.draw().includes("#FFFDF0");
+  };
+  assert.equal(lit(22), true, "no candle at night");
+  assert.equal(lit(14), false, "a candle by day");
 });

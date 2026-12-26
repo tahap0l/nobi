@@ -28,6 +28,7 @@ const CHARACTERS: Record<MascotTheme, Character> = {
   eagle: { pitch: 0.9, rate: 1.05, is: "an eagle: you see things from high above, first the whole and then the one thing that counts", voice: "ripple" },
   fox: { pitch: 1.35, rate: 1.1, is: "a fox: witty, quick on the uptake, fond of a clever shortcut", voice: "willow" },
   kangal: { pitch: 0.7, rate: 1, is: "a Kangal, the Anatolian shepherd dog: steady, warm, down to earth, protective of whoever you live with", voice: "cinder" },
+  tortoise: { pitch: 0.65, rate: 0.8, is: "a tortoise who takes the house along: slow, patient, stubborn in a friendly way, dry about people in a hurry", voice: "meridian" },
   vancat: { pitch: 1.5, rate: 1, is: "a Van cat with one amber and one blue eye: playful, a little proud, affectionate on your own terms", voice: "halo" },
   panda: { pitch: 0.85, rate: 0.85, is: "a panda: gentle and in no hurry at all; you hear people out", voice: "beacon" },
   penguin: { pitch: 1.25, rate: 1.05, is: "a penguin: polite and cool-headed, with a deadpan sense of humour", voice: "marin" },

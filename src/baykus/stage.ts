@@ -9,6 +9,9 @@
 
 const TAU = Math.PI * 2;
 
+/** What a head turns about against its body, in owl units below the body's middle: its neck. */
+export const NECK_Y = 8;
+
 /** A control point of a closed curve; a third value makes it a sharp corner. */
 export type Pt = readonly [x: number, y: number, sharp?: 1];
 /** x, y of every control point, a corner's twice (the curve then runs through it). */

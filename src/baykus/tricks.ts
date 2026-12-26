@@ -1552,6 +1552,36 @@ const leap: Trick = {
   front: (s, sec, w) => bubbleRing(s, sec, w, true),
 };
 
+// ── The tortoise's: a top ───────────────────────────────────────────────────
+
+/** Everything in, and round it goes on its shell like a top: slowly, fast, slowly. It comes out and the room is still going round. */
+const top: Trick = {
+  name: "top",
+  dur: 5.2,
+  look(to, sec) {
+    const giddy = hump(sec, 3.9, 4.1, 4.6, 5);
+    to("gazeX", 0.8 * Math.sin((sec - 3.9) * 7.4) * giddy);
+    to("gazeY", 0.3 * Math.cos((sec - 3.9) * 7.4) * giddy);
+    to("eye", 1 + 0.1 * giddy);
+    to("happy", hump(sec, 4.9, 5, 5.1, 5.2));
+  },
+  move(m, sec) {
+    m.own = hump(sec, 0.2, 0.5, 3.4, 4);
+    // Six times round in all; where the seams of its shell are is all that tells.
+    const u = seg(sec, 0.7, 3.5);
+    m.other = (6 * u * u * (3 - 2 * u)) % 1;
+    const fast = hump(sec, 0.9, 1.5, 2.7, 3.4);
+    m.lean = 0.05 * Math.sin(sec * 8.6) * fast;
+    m.x = 2.4 * Math.sin(sec * 8.6 + 1.4) * fast;
+    m.roll = 0.13 * Math.sin((sec - 3.9) * 7.4) * hump(sec, 3.9, 4.1, 4.5, 5);
+  },
+  beats: [[0.5, (k) => k.squash(2)], [4, (k) => (k.squash(-1.2), k.blink())], [4.7, (k) => k.blink()]],
+  back(s, sec) {
+    // The dust it raises.
+    for (const [at, x, aim] of [[1.3, -40, Math.PI * 1.1], [1.9, 30, -0.1], [2.5, -40, Math.PI * 1.1]] as const) puffs(s, x, 46, sec - at, 0.6, "#C9BFA4", aim, 1);
+  },
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1580,4 +1610,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   paperboat: refold,
   stork: balance,
   goldfish: leap,
+  tortoise: top,
 };

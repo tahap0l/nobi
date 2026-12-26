@@ -1,9 +1,11 @@
-// Those of the woods, the roofs and the old tales who came last: the stag and the stork (see cast.ts).
+// Those of the woods, the roofs, the gardens and the old tales who came last: the stag, the stork and the tortoise (see cast.ts).
 
 import { clamp, lerp } from "../core/anim";
 import type { Character, Palette } from "./cast";
 import { arm, COMMON, ear, feathers, mouth, onCrown, paws, scaled } from "./parts";
-import { Outline, shape, sym, type Stage } from "./stage";
+import { NECK_Y, Outline, shape, sym, type Stage } from "./stage";
+
+const TAU = Math.PI * 2;
 
 const smooth = (x: number): number => {
   const u = clamp(x, 0, 1);
@@ -617,4 +619,364 @@ export const stork: Character = {
     });
   },
   neckwear() {},
+};
+
+// ── The tortoise ────────────────────────────────────────────────────────────
+// The heaviest of them, and the one who takes the house along: a high dome of horn plates, a small head on a long
+// neck beside it, four stubby feet at the corners. Its neck goes first and its body long after; in a fright all of
+// it is inside, and it comes out again a little at a time, sooner for somebody it knows. At night it carries a
+// short candle on its back, as tortoises did in the old gardens.
+
+/** The dome: its middle, half its width at the rim, its top, and how high it is; the rim under it. */
+const [SHELL_X, SHELL_RX, SHELL_TOP, SHELL_H, SHELL_RIM] = [-7, 39, -25, 54, 34.6] as const;
+const SHELL = new Outline(shape(
+  [SHELL_X, SHELL_TOP], [8, -22.6], [21, -14], [29.6, 0], [33.4, 15], [35.4, 27.6, 1], [32, SHELL_RIM, 1], [-44, SHELL_RIM, 1], [-48.6, 27.6, 1], [-46.6, 15], [-43, 0],
+  [-35, -14], [-22, -22.6],
+));
+/** Its head, drawn round its own middle: where that is in the picture is `tortoiseHead`. */
+const TORTOISE_HEAD = new Outline(sym([0, -11], [6.6, -10.4], [11.4, -5], [12, 1.6], [9, 7.6], [3.8, 9.8], [0, 10]));
+const TORTOISE_LEG = shape([-6.4, -2], [-7.4, 8], [-7, 15.6, 1], [-2, 17.4], [4.6, 16.6, 1], [6.4, 8], [5.6, -2]);
+/** The front of its shell, which lies over whatever is drawn in. */
+const SHELL_LIP = shape([11, 12, 1], [21, 3], [29.6, 0], [33.4, 15], [35.4, 27.6, 1], [32, SHELL_RIM, 1], [9, SHELL_RIM, 1]);
+const [HORN_LIGHT, SEAM, SKIN, SKIN_DARK] = ["#E4B850", "#3A3C1C", "#C9AC6A", "#8E7A48"] as const;
+
+/** How far in it is, 0 out to 1 all of it inside: a fright, sleep, what it has not got over yet (the less the better it knows its user), and what a trick does (`Moves.own` above nought). */
+function tucked(s: Stage): number {
+  if (s.alone) return 0;
+  // Thrown or dropped a while ago: it comes out as that wears off, a little at a time, sooner for a friend.
+  const wary = smooth((s.ruffled - (0.18 + 0.5 * s.fond)) / 0.24);
+  return clamp(Math.max(1.3 * s.scare, smooth(s.asleep), wary, s.own), 0, 1);
+}
+
+/** How far its neck is stretched up, 0..1: a trick's (`Moves.own` below nought), a joy, or a hand it leans into. */
+const craned = (s: Stage): number => clamp(Math.max(-s.own, 0.8 * s.joy, 0.5 * s.pet, 0.7 * s.question, 0.5 * s.listening), 0, 1) * (1 - tucked(s));
+
+/** Where the middle of its head is, and how large: out beside its shell, up on its neck, or in under the front of it. */
+function tortoiseHead(s: Stage): readonly [x: number, y: number, size: number] {
+  if (s.alone) return [0, 0, 1];
+  const [inn, up] = [tucked(s), craned(s)];
+  const x = lerp(lerp(40.6, 38, up), 20, inn) + 3 * s.gazeX * (1 - inn);
+  // Inside, it neither nods nor breathes where anybody could see it.
+  const y = lerp(lerp(4, -22, up), 21.6, inn) - 2.4 * s.gazeY * (1 - inn) + 0.5 * s.breath * s.live * (1 - inn) - s.headDy * inn;
+  return [x, y, lerp(1, 0.74, inn)];
+}
+
+/** A point of the dome: `turn` round it from the middle of what we see (rad), `down` from its top (0) to its rim (1). */
+function onShell(turn: number, down: number): readonly [x: number, y: number] {
+  const a = (down * Math.PI) / 2;
+  return [SHELL_X + SHELL_RX * Math.sin(turn) * Math.sin(a) * (1 + 0.1 * down), SHELL_TOP + SHELL_H * (1 - Math.cos(a))];
+}
+
+/**
+ * The plates of its shell: eight seams from the crown down, a ring round the crown, and the small plates of its rim.
+ * `spun`: how far the shell has turned about itself, in turns: the plates go round with it.
+ */
+function plates(s: Stage, spun: number): void {
+  const { ctx } = s;
+  const seams: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    let turn = (((i + 0.5) / 8 + spun) % 1) * TAU;
+    if (turn > Math.PI) turn -= TAU;
+    if (Math.abs(turn) < Math.PI / 2 - 0.04) seams.push(turn);
+  }
+  seams.sort((a, b) => a - b);
+  const RING = 0.44;
+  // Each plate is a little raised in its middle: a dry light there.
+  s.fade(s.d1 * 0.7, () => {
+    const edges = [-Math.PI / 2, ...seams, Math.PI / 2];
+    for (let i = 0; i + 1 < edges.length; i++) {
+      const mid = (edges[i] + edges[i + 1]) / 2;
+      const wide = Math.cos(mid) * (edges[i + 1] - edges[i]);
+      const [x, y] = onShell(mid, 0.74);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(Math.max(0.2, wide), 1);
+      s.dot(0, 0, 13, 9.4, s.grad("tortoise/plate", (c) => {
+        const g = c.createRadialGradient(-2, -3, 0, 0, 0, 13);
+        g.addColorStop(0, `${HORN_LIGHT}f0`);
+        g.addColorStop(0.6, `${HORN_LIGHT}50`);
+        g.addColorStop(1, `${HORN_LIGHT}00`);
+        return g;
+      }));
+      ctx.restore();
+    }
+    const [cx, cy] = onShell(0, 0.2);
+    s.dot(cx, cy, 15, 5.4, s.grad("tortoise/crown", (c) => {
+      const g = c.createRadialGradient(-3, -2, 0, 0, 0, 15);
+      g.addColorStop(0, `${HORN_LIGHT}e0`);
+      g.addColorStop(1, `${HORN_LIGHT}00`);
+      return g;
+    }));
+  });
+  const lines = (c: CanvasRenderingContext2D, off: number) => {
+    for (const turn of seams) {
+      for (let i = 0; i <= 6; i++) {
+        const [x, y] = onShell(turn, lerp(RING, 0.93, i / 6));
+        if (i === 0) c.moveTo(x + off, y);
+        else c.lineTo(x + off, y);
+      }
+    }
+    // The ring round its crown, seen a little from above, and the line its rim begins at.
+    const [rx, ry] = onShell(Math.PI / 2, RING);
+    c.moveTo(2 * SHELL_X - rx, ry + off);
+    c.quadraticCurveTo(SHELL_X, ry + 5.4 + off, rx, ry + off);
+    const [bx, by] = onShell(Math.PI / 2, 0.93);
+    c.moveTo(2 * SHELL_X - bx + 1, by + off);
+    c.quadraticCurveTo(SHELL_X, by + 3.4 + off, bx - 1, by + off);
+  };
+  s.strokes(SEAM, 2, (c) => lines(c, 0));
+  s.fade(s.d1 * 0.45, () => s.strokes(HORN_LIGHT, 0.8, (c) => lines(c, 1.3)));
+  // The small plates of its rim: twice as many, and they go round as well.
+  s.fade(0.5 + 0.5 * s.d1, () =>
+    s.strokes(SEAM, 1.3, (c) => {
+      for (let i = 0; i < 16; i++) {
+        let turn = ((i / 16 + spun) % 1) * TAU;
+        if (turn > Math.PI) turn -= TAU;
+        if (Math.abs(turn) > Math.PI / 2 - 0.12) continue;
+        const [x, y] = onShell(turn, 0.93);
+        c.moveTo(x, y + 1.6);
+        c.lineTo(x + 1.6 * Math.sin(turn), SHELL_RIM - 0.8);
+      }
+    }),
+  );
+}
+
+/** One of its legs, hanging from under its shell: `far` for the two on its other side; drawn in when it is. */
+function tortoiseLeg(s: Stage, C: Palette, far: boolean): void {
+  const { ctx } = s;
+  // Drawn in, there is nothing of it to see.
+  const out = 1 - tucked(s);
+  if (out < 0.04) return;
+  ctx.scale(1, out);
+  s.fill(TORTOISE_LEG, far ? SKIN_DARK : s.down2("tortoise/leg", -2, 17, C.wing, C.wingTip));
+  if (far) return;
+  s.solid("tortoise/leg", -1, 7, 11, C.shadow, 0.6, 0.3);
+  s.fade(s.d1, () => {
+    // Scales, and three claws.
+    s.strokes(SKIN_DARK, 0.9, (c) => {
+      for (const y of [3, 8]) {
+        c.moveTo(-5.4, y);
+        c.quadraticCurveTo(-0.6, y + 2.2, 4.6, y);
+      }
+    });
+    for (const x of [-4.6, -1, 2.6]) s.dot(x, 16.6, 1.5, 1.3, C.claw);
+  });
+}
+
+export const tortoise: Character = {
+  colors: {
+    ...COMMON,
+    headTop: "#D2B874", headBottom: "#B89C5A", bodyTop: "#9A9044", bodyBottom: "#5E5F2C",
+    belly: "#D9C27E", bellyMark: "#A8925A", wing: SKIN, wingTip: "#A38E56", wingEdge: "#E4D29A",
+    shadow: "#2E3A1C", line: "#3A3018", lid: "#BFA868", irisRim: "#231C0E", iris: "#7A9A3A", pupil: "#12100A",
+    beak: "#3A3018", beakDark: "#231C0E", nose: "#3A3018", mouth: "#4A2618", feet: SKIN, crease: SKIN_DARK,
+    claw: "#4A3C22", mark: SEAM, light: HORN_LIGHT, inner: "#2A2A16",
+  },
+  head: TORTOISE_HEAD,
+  body: SHELL,
+  eye: { x: 5.6, y: -2.4, r: 4.1, tall: 1.04 },
+  shoulder: { x: 20, y: 30.6 },
+  bust: [13.4, -12.4, 11.4],
+  signs: { bang: [54, -22], question: [-48, -36], z: [50, -16], dots: [52, -22], drop: [55, -9], voice: [56, -9], badge: -50, ring: 48 },
+  // On its small head; a bow goes on its neck.
+  wears: {
+    hat: { y: -9, size: 0.42, sag: 1 }, party: { x: 0, size: 0.46 }, crown: { x: 0, size: 0.42 }, flower: { x: 9.6, y: -11.6, size: 0.4 }, bow: { x: -6.6, y: -11.4, size: 0.4, tilt: -0.3 },
+    arms: 11,
+  },
+  limbsInFront: false,
+  fluff: 0,
+  neck: 0,
+  hasTail: true,
+  // Horn does not give: what a landing does to it is taken by its legs.
+  stiff: 0.8,
+  gait: { stride: 0.52, hold: 0.62, up: 4.4, bob: 0.5 },
+  // Something stirs beside it: its neck goes up for a long look, long before the rest of it does anything.
+  heeds: "crane",
+  // In, it lies on the ground: its shell comes down as far as its legs were long.
+  floats: (s) => -(48 - SHELL_RIM) * tucked(s),
+  // Its umbrella stands under the rim of its shell, held by a forefoot; and stands where it stood when the shell comes down.
+  grip: (s) => [24, 33.4 - (48 - SHELL_RIM) * tucked(s)],
+  limbsAt: () => [SHELL_X + 2, 0, 1],
+  tail(s, C) {
+    const { ctx } = s;
+    const inn = tucked(s);
+    // Its two far legs, a step behind the near ones; its neck, from under the front of its shell; and a small pointed tail.
+    for (const [x, after] of [[-20 + SHELL_X + 9, 0], [20 + SHELL_X + 9, 0.5]] as const) {
+      const step = s.footfall(x, after);
+      ctx.save();
+      ctx.translate(x + step.x, 30.6 + step.y - 1.4);
+      tortoiseLeg(s, C, true);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(-46, 27);
+    ctx.rotate(0.5 + 1.2 * s.wag);
+    ctx.scale(1 - 0.7 * inn, 1);
+    ctx.beginPath();
+    ctx.moveTo(2, -3);
+    ctx.quadraticCurveTo(-6, -1.6, -10.6, 2.4);
+    ctx.quadraticCurveTo(-4, 3.4, 2, 3);
+    ctx.closePath();
+    ctx.fillStyle = SKIN_DARK;
+    ctx.fill();
+    ctx.restore();
+    if (s.alone) return;
+    const [hx, hy, k] = tortoiseHead(s);
+    // The neck: wrinkled, and as long as it has to be.
+    const [bx, by] = [22, 24];
+    const [tx, ty] = [hx - 3.4 * k, hy + 6.6 * k];
+    const bow = 5 + 0.1 * Math.hypot(tx - bx, ty - by);
+    ctx.beginPath();
+    ctx.moveTo(bx - 5.4, by - 3.4);
+    ctx.quadraticCurveTo((bx + tx) / 2 - 2.4, (by + ty) / 2 - bow * 0.2, tx - 4.4 * k, ty - 2.6 * k);
+    ctx.lineTo(tx + 4.6 * k, ty + 2.4 * k);
+    ctx.quadraticCurveTo((bx + tx) / 2 + 7, (by + ty) / 2 + bow, bx + 3.6, by + 6);
+    ctx.closePath();
+    ctx.fillStyle = s.down2("tortoise/neck", -20, 30, C.headBottom, SKIN_DARK);
+    ctx.fill();
+    s.fade(s.d1 * (1 - inn), () =>
+      s.strokes(SKIN_DARK, 0.9, (c) => {
+        for (const u of [0.3, 0.52, 0.74]) {
+          const [x, y] = [lerp(bx, tx, u), lerp(by, ty, u) + bow * 0.4 * Math.sin(Math.PI * u)];
+          c.moveTo(x - 3.6, y - 2.2);
+          c.quadraticCurveTo(x + 1.6, y + 0.6, x + 4.4, y + 3.4);
+        }
+      }),
+    );
+  },
+  torso(s) {
+    // What a trick does with its shell (`Moves.other`): round about itself, a turn for each.
+    plates(s, s.other);
+    // Its edge, for a ground as dark as it is; and the dry light on its crown.
+    s.fade(s.d1 * 0.6, () => s.strokes("#FFF4C8", 1.4, (c) => {
+      const [x0, y0] = onShell(-0.9, 0.3);
+      const [x1, y1] = onShell(-0.5, 0.12);
+      c.moveTo(x0, y0);
+      c.quadraticCurveTo(x0 + 4, y1 - 1, x1, y1);
+    }));
+    // At night: a short candle on its crown, and its light on the shell.
+    const lit = s.night * (1 - smooth(s.asleep)) * (1 - clamp(Math.abs(s.other) * 4, 0, 1));
+    if (lit > 0.02) {
+      const { ctx } = s;
+      s.fade(lit, () => {
+        const [x, y] = [SHELL_X, SHELL_TOP + 0.6];
+        s.fade(0.55 * s.d1, () => {
+          ctx.save();
+          ctx.translate(x, y - 8);
+          s.dot(0, 0, 22, 22, s.grad("tortoise/glow", (c) => {
+            const g = c.createRadialGradient(0, 0, 0, 0, 0, 22);
+            g.addColorStop(0, "#FFD27AB0");
+            g.addColorStop(0.5, "#FFB84A38");
+            g.addColorStop(1, "#FFB84A00");
+            return g;
+          }));
+          ctx.restore();
+        });
+        s.dot(x, y + 0.4, 6, 1.9, "#E9E2CC");
+        ctx.beginPath();
+        ctx.rect(x - 3.2, y - 6.4, 6.4, 6.6);
+        ctx.fillStyle = s.down2("tortoise/candle", y - 7, y, "#FFF8E4", "#D9CFAE");
+        ctx.fill();
+        s.strokes("#5A4A2A", 0.9, (c) => {
+          c.moveTo(x, y - 6.4);
+          c.lineTo(x + 0.3, y - 8.6);
+        });
+        // The flame leans back when it walks, and with whatever moves the shell.
+        ctx.save();
+        ctx.translate(x + 0.3, y - 8.4);
+        ctx.rotate(-0.5 * s.pace - 0.6 * s.lag + (s.still ? 0 : 0.05 * s.breath));
+        ctx.beginPath();
+        ctx.moveTo(0, 1.4);
+        ctx.quadraticCurveTo(-3.6, -2, 0, -9);
+        ctx.quadraticCurveTo(3.6, -2, 0, 1.4);
+        ctx.fillStyle = s.down2("tortoise/flame", -9, 1.4, "#FFF3B0", "#FF9A2E");
+        ctx.fill();
+        s.dot(0, -1.6, 1.2, 2.2, "#FFFDF0");
+        ctx.restore();
+      });
+    }
+  },
+  limb(s, C, _raise, side) {
+    // Its near legs: each takes its step, a planted one at a time, the far one of the other end with it.
+    const { ctx } = s;
+    const step = s.footfall(side * 20 + SHELL_X + 2, side < 0 ? 0.5 : 0);
+    ctx.rotate(-0.12);
+    ctx.translate(side < 0 ? step.x : -step.x, step.y);
+    tortoiseLeg(s, C, false);
+  },
+  behind(s) {
+    const [x, y, k] = tortoiseHead(s);
+    s.ctx.translate(x, y);
+    s.ctx.scale(k, k);
+  },
+  face(s, C) {
+    // Darker over its crown, and a wrinkle under each eye.
+    s.fade(0.3, () => s.dot(s.at(0), -9.6 + s.py, 9, 4.4, SKIN_DARK));
+    s.fade(s.d1 * s.d2 * 0.7, () =>
+      s.strokes(C.crease, 0.7, (c) => {
+        for (const side of [-1, 1]) {
+          const x = s.at(side * 5.6);
+          c.moveTo(x - 3, 3 + s.py);
+          c.quadraticCurveTo(x, 4.6 + s.py, x + 3, 3 + s.py);
+        }
+      }),
+    );
+  },
+  out: 3,
+  muzzle(s, C) {
+    // A horny beak: a wide, dry line, and two small nostrils over it.
+    const y = 6;
+    const o = s.mouth;
+    s.fade(s.d1, () => {
+      for (const k of [-1, 1]) s.dot(k * 1.6, y - 3.6, 0.7, 0.5, C.nose);
+    });
+    if (o > 0.02) {
+      s.dot(0, y + 0.8 * o, 4.4 + 0.6 * o, 0.8 + 2.4 * o, C.mouth);
+      return;
+    }
+    const curl = 1.4 + 1.3 * s.happy - 2.8 * Math.min(1, Math.max(0, -s.slant)) - 1.6 * Math.max(0, s.slant);
+    s.strokes(C.line, 1.2, (c) => {
+      c.moveTo(-5.6, y - 0.8);
+      c.quadraticCurveTo(0, y - 0.8 + curl, 5.6, y - 0.8);
+    });
+  },
+  cap(s, C) {
+    // The front of its shell lies over whatever is drawn in under it.
+    const inn = tucked(s);
+    if (inn < 0.04 || s.alone) return;
+    const { ctx } = s;
+    const [x, y, k] = tortoiseHead(s);
+    ctx.save();
+    // Back in the frame of its body: the shell does not nod with the head that is inside it.
+    ctx.scale(1 / k, 1 / k);
+    ctx.translate(-x, -y);
+    ctx.translate(0, NECK_Y);
+    ctx.rotate(-s.roll);
+    ctx.translate(0, -NECK_Y - s.headDy);
+    // No further than the shell itself goes.
+    SHELL.path(ctx);
+    ctx.clip();
+    s.fill(SHELL_LIP, s.down2("body", SHELL.top, 48, C.bodyTop, C.bodyBottom));
+    s.model("body", 0, 20, 34, C.shadow, 0.8, 0.4);
+    ctx.save();
+    s.path(SHELL_LIP);
+    ctx.clip();
+    plates(s, s.other);
+    ctx.restore();
+    // The dark it has gone into.
+    s.fade(0.5 * inn, () => s.strokes("#1E2410", 1.6, (c) => {
+      c.moveTo(10, 13);
+      c.lineTo(8, SHELL_RIM);
+    }));
+    ctx.restore();
+  },
+  nape: () => {},
+  neckwear(s, _C, accent) {
+    if (accent === null) return;
+    // In the session's colour: the edge of its shell, all the way along.
+    s.strokes(accent, Math.max(3, 1.5 * s.px), (c) => {
+      c.moveTo(-45.6, SHELL_RIM - 1.6);
+      c.lineTo(32.6, SHELL_RIM - 1.6);
+    });
+  },
 };

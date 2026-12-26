@@ -730,6 +730,14 @@ const VOICES: Record<MascotTheme, Voice> = {
     sad: [...clack(0, 520, 0.8), ...clack(0.25, 430, 0.68), ...clack(0.58, 360, 0.52)],
     poke: [...clack(0, 830, 1), ...clack(0.07, 940, 0.8)],
   },
+  tortoise: {
+    // Low and dry, and in no hurry. Alarmed, it hisses as it goes in.
+    ask: [murmur(0, 0.46, [110, 117, 139], 1, { mouth: ["mmo", 1.16], waver: [4, 0.2] })],
+    done: [murmur(0, 0.22, [123, 131], 0.8, { mouth: ["mm", 1.16] }), murmur(0.3, 0.44, [147, 165, 147], 1, { mouth: ["mmo", 1.16] })],
+    alarm: [gust(0, 0.5, 5200, 2600, 0.7, { growl: [29, 0.5] }), murmur(0.42, 0.22, [98, 82], 0.7, { mouth: ["mm", 1.16] })],
+    sad: [murmur(0, 0.8, [131, 117, 104, 92], 1, { mouth: ["mmuu", 1.16], waver: [3.4, 0.4], fall: 0.4 })],
+    poke: [murmur(0, 0.16, [117, 147, 123], 1, { mouth: ["mo", 1.16], rise: 0.012, fall: 0.07 })],
+  },
   tea: {
     // A spoon that asks, tea that is poured, a rattle on the saucer, a drop, a tap.
     ask: [...ting(0, 1175, 0.75, 0.06), ...ting(0.17, 1568, 1, 0.11)],
