@@ -109,8 +109,17 @@ impl Place {
         }
     }
 
+    /// Nobi's own folder where it lies in this work tree (somebody has their home folder in git): what Nobi writes there is
+    /// nobody's work, and each look would find what the last one left.
+    fn ours(&self) -> Option<String> {
+        let store = self.index.ancestors().nth(2)?;
+        let below = |folder: &Path| Some(folder.strip_prefix(&self.root).ok()?.to_path_buf());
+        let ours = store.parent().and_then(below).filter(|it| it.components().count() > 0).or_else(|| below(store))?;
+        Some(ours.to_string_lossy().replace('\\', "/")).filter(|it| !it.is_empty())
+    }
+
     fn git(&self, patience: Duration) -> Result<Git, Trouble> {
-        Ok(Git::at(&self.root)?.within(patience).aside(&self.index, &self.objects, &[&self.theirs]))
+        Ok(Git::apart(&self.root, &self.index, &self.objects, &[&self.theirs])?.within(patience))
     }
 }
 
@@ -181,13 +190,17 @@ fn ready(place: &Place, patience: Duration) -> Result<Git, Why> {
 
 /// Takes the work tree as it is now, without what was `unseen` as the turn began: a file that git was told to ignore then
 /// is none of the turn's, whatever becomes of `.gitignore`. Also says how much was new in it, in bytes.
-fn take(place: &Place, patience: Duration, unseen: &Unseen) -> Result<(Snap, u64), Why> {
-    let git = ready(place, patience)?;
+fn take(place: &Place, git: &Git, unseen: &Unseen) -> Result<(Snap, u64), Why> {
+    let ours = place.ours();
     let list = args(&["ls-files", "-z", "--others", "--modified", "--exclude-standard"]);
-    let others = git.list(&list)?;
-    let filtered = filtered(&git, &others)?;
+    let is_ours = |name: &String| {
+        ours.as_ref().is_some_and(|ours| name.strip_prefix(ours.as_str()).is_some_and(|rest| rest.starts_with('/')))
+    };
+    let looks = || git.list(&list).map(|names| names.into_iter().filter(|name| !is_ours(name)).collect::<Vec<_>>());
+    let others = looks()?;
+    let filtered = filtered(git, &others)?;
     let (mut large, mut much) = (Vec::new(), 0);
-    let mut without = Vec::new();
+    let mut without: Vec<String> = ours.iter().map(|ours| format!(":(top,exclude,literal){ours}")).collect();
     let mut seen = HashSet::new();
     for name in others.iter().filter(|name| seen.insert(name.as_str())) {
         // A repository inside this one that isn't part of it: its files are its own.
@@ -224,7 +237,7 @@ fn take(place: &Place, patience: Duration, unseen: &Unseen) -> Result<(Snap, u64
         // Files it couldn't read, or something worse: whatever isn't in it now is told by name.
         Err(Trouble::Said(why)) => {
             let known: HashSet<&str> = large.iter().map(|(name, ..)| name.as_str()).collect();
-            let left = git.list(&list)?;
+            let left = looks()?;
             let is_missed = |name: &String| !name.ends_with('/') && !known.contains(name.as_str()) && !unseen.has(name);
             missed = left.into_iter().filter(is_missed).collect();
             missed.sort();
@@ -280,8 +293,10 @@ pub struct File {
 
 /// What lies between two trees: the files, and how many more there are. One that was there `before` though the first of
 /// them has none of it (too large, not readable, or `unseen`) isn't new, and there is nothing to put back.
-fn between(place: &Place, from: &Snap, to: &Snap, unseen: &Unseen) -> Result<(Vec<File>, usize), Why> {
-    let git = place.git(PATIENCE)?;
+fn between(place: &Place, git: &Git, from: &Snap, to: &Snap, unseen: &Unseen) -> Result<(Vec<File>, usize), Why> {
+    if from == to {
+        return Ok((Vec::new(), 0));
+    }
     let with = |more: &[&'static str]| {
         let mut all: Vec<&str> = vec!["--literal-pathspecs", "-c", "core.quotePath=false"];
         all.extend(args(&["diff-tree", "-r", "--no-renames", "--no-ext-diff", "--no-textconv"]));
@@ -332,7 +347,7 @@ fn between(place: &Place, from: &Snap, to: &Snap, unseen: &Unseen) -> Result<(Ve
         before.keys().chain(after.keys()).filter(|name| before.get(*name) != after.get(*name)).collect();
     // What git has of one that goes through a filter is not what lay in the folder.
     let changed: Vec<String> = files.iter().map(|one| one.file.clone()).collect();
-    let filtered = filtered(&git, &changed)?;
+    let filtered = filtered(git, &changed)?;
     for one in files.iter_mut().filter(|one| filtered.contains(&one.file)) {
         (one.binary, one.back, one.added, one.removed) = (true, false, 0, 0);
     }
@@ -579,13 +594,18 @@ impl Turns {
         held(&self.places).entry(root.to_path_buf()).or_default().clone()
     }
 
-    /// `take`, for a place that is held. One that was too much is left alone from then on.
-    fn take(place: &Place, kept: &mut Kept) -> Result<Snap, Why> {
+    /// The git of a place that is held. None for one that was too much.
+    fn open(place: &Place, kept: &mut Kept) -> Result<Git, Why> {
         if kept.alone {
             return Err(Why::TooMuch);
         }
         kept.at = place.index.parent().map(Path::to_path_buf);
-        let taken = take(place, PATIENCE, &kept.unseen);
+        ready(place, PATIENCE)
+    }
+
+    /// `take`, for a place that is held. One that was too much is left alone from then on.
+    fn take(place: &Place, git: &Git, kept: &mut Kept) -> Result<Snap, Why> {
+        let taken = take(place, git, &kept.unseen);
         match &taken {
             Ok((_, much)) => kept.much += much,
             Err(Why::TooMuch) => {
@@ -637,13 +657,18 @@ impl Turns {
             kept.much = 0;
         }
         // Another one that is under way there began with what it saw.
-        let unseen = ready(&place, PATIENCE).and_then(|git| Unseen::of(&git));
-        let start = unseen.and_then(|unseen| {
+        let start = Self::open(&place, &mut kept).and_then(|git| {
+            let unseen = Unseen::of(&git)?;
             if !busy() {
                 kept.unseen = unseen.clone();
             }
-            Ok((Self::take(&place, &mut kept)?, unseen))
+            Ok((Self::take(&place, &git, &mut kept)?, unseen))
         });
+        if matches!(start, Err(Why::TooMuch)) && !kept.alone {
+            // Already the list of its files takes too long.
+            kept.alone = true;
+            let _ = place.index.parent().map(std::fs::remove_dir_all);
+        }
         let taken = start.is_ok();
         if let Some(turn) = held(&self.turns).get_mut(session).filter(|turn| Arc::ptr_eq(&turn.place, &place)) {
             turn.unseen = start.as_ref().map(|(_, unseen)| unseen.clone()).unwrap_or_default();
@@ -672,10 +697,11 @@ impl Turns {
         let mut turned = Turned { root, ..Turned::default() };
         let kept = self.place(&place.root);
         let mut kept = held(&kept);
-        let end = Self::take(&place, &mut kept);
-        let told = match (&start, &end) {
-            (Ok(start), Ok(end)) => between(&place, start, end, &unseen),
-            (Err(why), _) | (_, Err(why)) => Err(*why),
+        let git = Self::open(&place, &mut kept);
+        let end = git.as_ref().map_err(|why| *why).and_then(|git| Self::take(&place, git, &mut kept));
+        let told = match (&start, &end, &git) {
+            (Ok(start), Ok(end), Ok(git)) => between(&place, git, start, end, &unseen),
+            (Err(why), ..) | (_, Err(why), _) | (.., Err(why)) => Err(*why),
         };
         let now = now_ms();
         let mut turns = held(&self.turns);
@@ -712,12 +738,13 @@ impl Turns {
         let Some((place, _, end)) = self.over(session) else { return Now::default() };
         let kept = self.place(&place.root);
         let mut kept = held(&kept);
-        let Ok(now) = Self::take(&place, &mut kept) else { return Now::default() };
+        let Ok(git) = Self::open(&place, &mut kept) else { return Now::default() };
+        let Ok(now) = Self::take(&place, &git, &mut kept) else { return Now::default() };
         let print = Some(now.print());
         if now == end {
             return Now { same: Some(true), files: 0, print };
         }
-        let files = between(&place, &end, &now, &kept.unseen).map_or(0, |(files, more)| files.len() + more);
+        let files = between(&place, &git, &end, &now, &kept.unseen).map_or(0, |(files, more)| files.len() + more);
         Now { same: Some(false), files, print }
     }
 
@@ -730,7 +757,8 @@ impl Turns {
         if kept.alone || kept.at.is_none() {
             return None;
         }
-        let (snap, much) = take(&place, PATIENCE / 2, &kept.unseen).ok()?;
+        let git = ready(&place, PATIENCE / 2).ok()?;
+        let (snap, much) = take(&place, &git, &kept.unseen).ok()?;
         kept.much += much;
         Some(snap.print())
     }
@@ -822,7 +850,8 @@ impl Turns {
         let place = Place::of(tree, store);
         let kept = self.place(&place.root);
         let mut kept = held(&kept);
-        let snap = Self::take(&place, &mut kept).ok()?;
+        let git = Self::open(&place, &mut kept).ok()?;
+        let snap = Self::take(&place, &git, &mut kept).ok()?;
         Some((snap.tree, place.objects, place.theirs))
     }
 
@@ -1039,7 +1068,8 @@ pub fn now_of(session: &str) -> Option<(PathBuf, Option<String>)> {
     let place = held(&TURNS.turns).get(session).filter(|turn| turn.over.is_some()).map(|turn| turn.place.clone())?;
     let kept = TURNS.place(&place.root);
     let mut kept = held(&kept);
-    let print = Turns::take(&place, &mut kept).ok().map(|snap| snap.print());
+    let git = Turns::open(&place, &mut kept);
+    let print = git.and_then(|git| Turns::take(&place, &git, &mut kept)).ok().map(|snap| snap.print());
     Some((place.root.clone(), print))
 }
 
@@ -1161,7 +1191,8 @@ pub mod tests {
 
     fn print(repo: &Repo, store: &Store) -> String {
         let place = Place::of(&Tree::around(&repo.0).unwrap(), &store.0);
-        take(&place, PATIENCE, &Unseen::default()).expect("it is taken").0.print()
+        let git = ready(&place, PATIENCE).expect("a git");
+        take(&place, &git, &Unseen::default()).expect("it is taken").0.print()
     }
 
     fn told(turned: &Turned) -> Vec<(String, char, u32, u32)> {
@@ -1496,6 +1527,30 @@ pub mod tests {
             assert!(!turns.give_part("s", name, n, false), "{name}");
         }
         assert!(all_in(&store.0).iter().all(|(path, _)| !path.to_string_lossy().contains("part-")));
+    }
+
+    #[test]
+    fn what_nobi_keeps_in_the_folder_itself_is_no_work() {
+        let Some((repo, _, turns)) = setup("home") else { return };
+        // A home folder in git, with the data folder in it.
+        let store = repo.at("data/nobi/turns");
+        repo.write("a.txt", "a\n", 100);
+        repo.commit();
+        repo.write("data/nobi/history.log", "one\n", 50);
+        repo.write("data/other.txt", "one\n", 50);
+        assert!(turns.begins("s", &repo.0, &store));
+        repo.write("a.txt", "b\n", 0);
+        repo.write("data/nobi/history.log", "two\n", 0);
+        repo.write("data/other.txt", "two\n", 0);
+        let turned = turns.ends("s");
+        assert_eq!(turned.files.iter().map(|one| one.file.as_str()).collect::<Vec<_>>(), ["a.txt", "data/other.txt"]);
+        let print = turned.print.expect("a print");
+        repo.write("data/nobi/history.log", "three\n", 0);
+        assert_eq!(
+            turns.now("s"),
+            Now { same: Some(true), files: 0, print: Some(print) },
+            "nor does it make a result old"
+        );
     }
 
     #[cfg(unix)]

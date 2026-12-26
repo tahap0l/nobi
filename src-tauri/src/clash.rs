@@ -73,7 +73,7 @@ struct Taken {
 /// In a git that writes there and reads what lies in all of `from`.
 fn git_in(folder: &Path, store: &Path, from: &[&Path]) -> Result<Git, Trouble> {
     std::fs::create_dir_all(store).map_err(|why| Trouble::Said(why.to_string()))?;
-    Ok(Git::at(folder)?.within(PATIENCE).aside(&store.join("index"), store, from))
+    Ok(Git::apart(folder, &store.join("index"), store, from)?.within(PATIENCE))
 }
 
 /// Its name on the commits it makes for itself: git wants one, and a time, which mustn't make two of the same differ.

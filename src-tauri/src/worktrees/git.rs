@@ -66,6 +66,28 @@ pub struct Git {
     aside: Vec<(&'static str, OsString)>,
 }
 
+/// What turns off the filters and the programs that merge, by the names the settings have for them.
+fn switched_off(names: Vec<String>) -> Vec<(String, String)> {
+    let mut off = Vec::new();
+    for name in names {
+        let Some((of, _)) = name.rsplit_once('.') else { continue };
+        let sets = if name.starts_with("merge.") {
+            vec![(name.clone(), "exit 1")]
+        } else {
+            [("smudge", ""), ("clean", ""), ("process", ""), ("required", "false")]
+                .map(|(what, value)| (format!("{of}.{what}"), value))
+                .to_vec()
+        };
+        for (name, value) in sets {
+            let set = (name, value.to_string());
+            if !off.contains(&set) {
+                off.push(set);
+            }
+        }
+    }
+    off
+}
+
 impl Git {
     pub fn at(folder: &Path) -> Result<Self, Trouble> {
         let program = crate::found::program("git").ok_or(Trouble::NoGit)?;
@@ -73,6 +95,13 @@ impl Git {
             Self { program, at: folder.to_path_buf(), filters: Vec::new(), patience: LOOKING, aside: Vec::new() };
         git.filters = git.own_filters();
         Ok(git)
+    }
+
+    /// One that is `aside` from the first: it asks for the settings once, which every look at a folder has to.
+    pub fn apart(folder: &Path, index: &Path, objects: &Path, theirs: &[&Path]) -> Result<Self, Trouble> {
+        let program = crate::found::program("git").ok_or(Trouble::NoGit)?;
+        let git = Self { program, at: folder.to_path_buf(), filters: Vec::new(), patience: LOOKING, aside: Vec::new() };
+        Ok(git.aside(index, objects, theirs))
     }
 
     /// The same git and settings, in another folder of the repository.
@@ -90,14 +119,8 @@ impl Git {
     /// (the first of `theirs`) are only read. No filter at all runs, not the user's either: Git LFS would write into the
     /// repository. Nor does a program that merges files of some kind: such a file counts as one that can't be merged.
     pub fn aside(mut self, index: &Path, objects: &Path, theirs: &[&Path]) -> Self {
-        self.filters = self.filters_of(&[None]);
-        let drivers = ["config", "-z", "--includes", "--name-only", "--get-regexp", r"^merge\..*\.driver$"];
-        for name in self.list(&drivers).unwrap_or_default() {
-            let set = (name, "exit 1".to_string());
-            if !self.filters.contains(&set) {
-                self.filters.push(set);
-            }
-        }
+        let ask = ["config", "-z", "--includes", "--name-only", "--get-regexp", r"^(filter\..*|merge\..*\.driver)$"];
+        self.filters = switched_off(self.list(&ask).unwrap_or_default());
         let quoted = |path: &Path| {
             // A list of paths: one with the sign between them in it stands in quotes.
             let path = path.to_string_lossy();
@@ -175,27 +198,17 @@ impl Git {
     /// The filters in the repository's own settings, each set to do nothing. The user's own are for all repositories,
     /// and in none that an agent works in.
     fn own_filters(&self) -> Vec<(String, String)> {
-        self.filters_of(&[Some("--local"), Some("--worktree")])
+        self.filters_of(&["--local", "--worktree"])
     }
 
-    /// Those in the settings of these scopes (None: in any).
-    fn filters_of(&self, scopes: &[Option<&str>]) -> Vec<(String, String)> {
-        let mut off = Vec::new();
-        for scope in scopes {
-            let args = ["config"].into_iter().chain(*scope);
-            let args: Vec<_> = args.chain(["--includes", "-z", "--name-only", "--get-regexp", r"^filter\."]).collect();
+    /// Those in the settings of these scopes.
+    fn filters_of(&self, scopes: &[&str]) -> Vec<(String, String)> {
+        let of = |scope: &&str| {
             // None is no error worth a word: git says so in the same way.
-            for name in self.list(&args).unwrap_or_default() {
-                let Some((filter, _)) = name.rsplit_once('.') else { continue };
-                for (what, value) in [("smudge", ""), ("clean", ""), ("process", ""), ("required", "false")] {
-                    let set = (format!("{filter}.{what}"), value.to_string());
-                    if !off.contains(&set) {
-                        off.push(set);
-                    }
-                }
-            }
-        }
-        off
+            self.list(&["config", scope, "--includes", "-z", "--name-only", "--get-regexp", r"^filter\."])
+                .unwrap_or_default()
+        };
+        switched_off(scopes.iter().flat_map(of).collect())
     }
 
     fn command<S: AsRef<OsStr>>(&self, args: &[S]) -> Command {
