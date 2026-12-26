@@ -317,6 +317,8 @@
   "Asks to run outside Codex's sandbox": "Minta berjalan di luar sandbox Codex",
   "Writes outside the project folder": "Menulis di luar folder proyek",
   "Reads outside the project folder": "Membaca di luar folder proyek",
+  "Changes several files with one patch": "Mengubah beberapa berkas dengan satu patch",
+  "Changes a file with a patch": "Mengubah satu berkas dengan patch",
   "Unrecognized or incomplete request": "Permintaan tidak dikenali atau tidak lengkap",
   "May be sending secrets out": "Mungkin mengirim rahasia ke luar",
   "Request too long and cut — what you see isn't all of it": "Permintaan terlalu panjang dan terpotong: yang kamu lihat bukan semuanya",
@@ -488,7 +490,5 @@
   "git took too long to make the worktree.": "git terlalu lama membuat worktree.",
   "That worktree isn't there any more.": "Worktree itu sudah tidak ada.",
   "git didn't remove the worktree: {why}": "git tidak menghapus worktree: {why}",
-  "git took too long to remove the worktree.": "git terlalu lama menghapus worktree.",
-  "Changes several files with one patch": "Mengubah beberapa berkas dengan satu patch",
-  "Changes a file with a patch": "Mengubah satu berkas dengan patch"
+  "git took too long to remove the worktree.": "git terlalu lama menghapus worktree."
 }

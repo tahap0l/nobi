@@ -356,6 +356,8 @@
   "Asks to run outside Codex's sandbox": "Просит запуск вне песочницы Codex",
   "Writes outside the project folder": "Пишет за пределами папки проекта",
   "Reads outside the project folder": "Читает за пределами папки проекта",
+  "Changes several files with one patch": "Меняет несколько файлов одним патчем",
+  "Changes a file with a patch": "Меняет файл патчем",
   "Unrecognized or incomplete request": "Нераспознанный или неполный запрос",
   "May be sending secrets out": "Возможно, отправляет секреты наружу",
   "Request too long and cut — what you see isn't all of it": "Запрос слишком длинный и обрезан: вы видите не всё",
@@ -527,7 +529,5 @@
   "git took too long to make the worktree.": "git слишком долго создавал worktree.",
   "That worktree isn't there any more.": "Этого worktree больше нет.",
   "git didn't remove the worktree: {why}": "git не удалил worktree: {why}",
-  "git took too long to remove the worktree.": "git слишком долго удалял worktree.",
-  "Changes several files with one patch": "Меняет несколько файлов одним патчем",
-  "Changes a file with a patch": "Меняет файл патчем"
+  "git took too long to remove the worktree.": "git слишком долго удалял worktree."
 }

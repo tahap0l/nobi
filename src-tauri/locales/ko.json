@@ -329,6 +329,8 @@
   "Asks to run outside Codex's sandbox": "Codex 샌드박스 밖에서 실행하려고 함",
   "Writes outside the project folder": "프로젝트 폴더 밖에 씀",
   "Reads outside the project folder": "프로젝트 폴더 밖을 읽음",
+  "Changes several files with one patch": "패치 하나로 여러 파일을 변경합니다",
+  "Changes a file with a patch": "패치로 파일을 변경합니다",
   "Unrecognized or incomplete request": "알 수 없거나 불완전한 요청",
   "May be sending secrets out": "비밀 정보를 밖으로 보내고 있을 수 있음",
   "Request too long and cut — what you see isn't all of it": "요청이 너무 길어 잘림: 보이는 것이 전부가 아님",
@@ -500,7 +502,5 @@
   "git took too long to make the worktree.": "git이 워크트리를 만드는 데 너무 오래 걸렸습니다.",
   "That worktree isn't there any more.": "이 워크트리는 더는 없습니다.",
   "git didn't remove the worktree: {why}": "git이 워크트리를 제거하지 못했습니다: {why}",
-  "git took too long to remove the worktree.": "git이 워크트리를 제거하는 데 너무 오래 걸렸습니다.",
-  "Changes several files with one patch": "패치 하나로 여러 파일을 변경합니다",
-  "Changes a file with a patch": "패치로 파일을 변경합니다"
+  "git took too long to remove the worktree.": "git이 워크트리를 제거하는 데 너무 오래 걸렸습니다."
 }

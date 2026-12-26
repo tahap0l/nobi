@@ -330,6 +330,8 @@
   "Asks to run outside Codex's sandbox": "Chiede di girare fuori dalla sandbox di Codex",
   "Writes outside the project folder": "Scrive fuori dalla cartella del progetto",
   "Reads outside the project folder": "Legge fuori dalla cartella del progetto",
+  "Changes several files with one patch": "Modifica più file con una sola patch",
+  "Changes a file with a patch": "Modifica un file con una patch",
   "Unrecognized or incomplete request": "Richiesta non riconosciuta o incompleta",
   "May be sending secrets out": "Forse manda segreti all'esterno",
   "Request too long and cut — what you see isn't all of it": "Richiesta troppo lunga e tagliata: quello che vedi non è tutto",
@@ -501,7 +503,5 @@
   "git took too long to make the worktree.": "git ci ha messo troppo a creare il worktree.",
   "That worktree isn't there any more.": "Quel worktree non c'è più.",
   "git didn't remove the worktree: {why}": "git non ha rimosso il worktree: {why}",
-  "git took too long to remove the worktree.": "git ci ha messo troppo a rimuovere il worktree.",
-  "Changes several files with one patch": "Modifica più file con una sola patch",
-  "Changes a file with a patch": "Modifica un file con una patch"
+  "git took too long to remove the worktree.": "git ci ha messo troppo a rimuovere il worktree."
 }
