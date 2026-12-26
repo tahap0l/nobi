@@ -5,7 +5,8 @@
 //   npm run check:talk            # all of it, in half a minute
 //   npm run check:talk -- account # only what has that word in its name
 //
-// And what a line takes off the agenda or the timers: it goes only when its own button is pressed.
+// And what a line does by itself: what it takes off the agenda or the timers goes only when its own button is pressed,
+// a time that can't be keeps the line as it was typed, and what isn't understood goes to nobody who wasn't agreed to.
 //
 // Starts a dev server and a browser without a window of its own (browser.mjs; NOBI_EDGE names another browser). The page
 // is the app's own; Rust is pretended (IN_PLACE_OF_RUST), and everything it is asked is written down.
@@ -19,7 +20,7 @@ import { NO_BROWSER, findBrowser, sleep, visit, withPage } from "./browser.mjs";
 const root = resolve(import.meta.dirname, "..");
 
 const IN_PLACE_OF_RUST = `(() => {
-  const heard = new Map(), calls = new Map(), asked = [], looks = [], told = [], opened = [], gone = [];
+  const heard = new Map(), calls = new Map(), asked = [], looks = [], told = [], opened = [], gone = [], hushed = [];
   let next = 1, signedIn = true, looksNow = true, pictures = 0, mind = { who: "chatgpt", name: "ChatGPT", agreed: true, stays: "" };
   // The agenda and the timers, as Rust keeps them.
   let notes = [], running = [];
@@ -50,6 +51,7 @@ const IN_PLACE_OF_RUST = `(() => {
     timers: () => running,
     timer_set: ({ text, ms }) => (running = [...running, { id: "set" + next++, text, at: Date.now() + ms, length: ms }]),
     timer_stop: ({ id }) => (gone.push(id), (running = running.filter((timer) => timer.id !== id))),
+    set_dnd: ({ on, long }) => void hushed.push(on ? long : "off"),
     look_now: ({ display }) => (looks.push(display ?? null), looksNow),
     look_picture: async () => {
       const canvas = Object.assign(document.createElement("canvas"), { width: 400, height: 300 });
@@ -83,11 +85,16 @@ const IN_PLACE_OF_RUST = `(() => {
   };
   const over = (message) => line.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
   window.rust = {
-    emit, asked, looks, told, opened, gone,
+    emit, asked, looks, told, opened, gone, hushed,
     note: (id, text, days, time) => ((notes = [...notes, { id, text, date: dayIn(days), time, done: false }]), emit("agenda-changed", notes)),
     timer: (id, text, minutes, left) => ((running = [...running, { id, text, at: Date.now() + left * 60000, length: minutes * 60000 }]), emit("timers-changed", running)),
     kept: () => notes.map((note) => note.id).join(),
+    runs: () => running.map((timer) => Math.round(timer.length / 60000) + " " + timer.text).join(),
     offers: () => [...document.querySelectorAll(".offer .what")].map((el) => el.innerText),
+    marked: () => {
+      const box = document.querySelector("textarea");
+      return box.value.slice(box.selectionStart, box.selectionEnd);
+    },
     signedOut: () => void (signedIn = false),
     mind: (who, agreed = true, stays = who === "ollama" ? "here" : "") => ((mind = { who, name: who, agreed, stays }), emit("settings-changed", { language: "en" })),
     busy: () => void (looksNow = false),
@@ -425,6 +432,51 @@ const TRIALS = [
     await p.do("type('cancel the meeting tomorrow at 3')");
     const after = await p.do("offers()");
     wants(after[0].startsWith("Delete") && after[1].includes("15:00"), "the meeting is not offered first, with the reminder behind it", after.join(" / "));
+  }],
+  ["a time that can't be is asked for again, and the line stays as it was typed", async (p, wants) => {
+    await p.do("type('tomorrow at 10:75 meeting')");
+    const offers = await p.do("offers()");
+    wants(offers[0].includes("10:75"), "it isn't asked for", offers.join(" / "));
+    await p.do("enter()");
+    await sleep(200);
+    wants((await p.do("line()")) === "tomorrow at 10:75 meeting", "the line is gone", await p.do("line()"));
+    wants((await p.do("marked()")) === "10:75", "the time to type anew isn't marked", await p.do("marked()"));
+    wants((await p.do("asked.length")) === 0 && (await p.do("kept()")) === "", "it was asked about, or noted");
+  }],
+  ["a time that is taken back sets the other one, and one that is over sets nothing", async (p, wants) => {
+    await p.do("type('not in 5 minutes, in 10 minutes remind me')");
+    await p.do("enter()");
+    await sleep(300);
+    wants((await p.do("runs()")) === "10 ", "it isn't a timer of ten minutes", await p.do("runs()"));
+    await p.do("type('remind me an hour ago')");
+    const offers = await p.do("offers()");
+    wants(!offers.some((offer) => offer.startsWith("Timer")), "a timer is offered", offers.join(" / "));
+  }],
+  ["not to be disturbed for ten minutes is quiet for ten minutes, and no timer", async (p, wants) => {
+    await p.do(`type("don't disturb me for 10 minutes")`);
+    await p.do("enter()");
+    await sleep(200);
+    wants((await p.do("hushed.join()")) === "10" && (await p.do("runs()")) === "", "it isn't quiet for ten minutes", await p.do("hushed.join()"));
+  }],
+  ["a line that isn't understood goes to nobody who wasn't agreed to", async (p, wants) => {
+    await p.do("mind('chatgpt', false)");
+    await sleep(100);
+    await p.do("type('an hour ago')");
+    await p.do("enter()");
+    await sleep(300);
+    wants((await p.do("asked.length")) === 0, "it went out by itself", JSON.stringify(await p.do("asked")));
+    wants((await p.do("runs()")) === "" && (await p.do("kept()")) === "", "a timer or a note came of it");
+    await p.do("press('ChatGPT')");
+    const [first] = await p.asked(1);
+    wants(first.text.includes("an hour ago"), "the press on the name doesn't send it", first.text);
+  }],
+  ["work on a file is for whoever answers, and no note", async (p, wants) => {
+    await p.do("type('add installation steps to the README')");
+    const offers = await p.do("offers()");
+    wants(offers[0] === "Ask", "it isn't asked first", offers.join(" / "));
+    await p.do("enter()");
+    await p.asked(1);
+    wants((await p.do("kept()")) === "", "a note came of it");
   }],
 ];
 
