@@ -16,7 +16,7 @@ import { saysNot, withoutForget } from "./not";
 import PHRASES from "./own-phrases.json";
 import { rather } from "./rather";
 import { workOut, type Worked } from "./sum";
-import { TOLD_WORDS } from "./told-words";
+import { CODE_WORKS, TOLD_WORDS } from "./told-words";
 import { videoIn, type Video } from "./video";
 import { dense, fold, lengthOf, readWhen, wakes, withoutLength, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
@@ -155,20 +155,22 @@ const POINTS: Partial<Record<Lang, string>> = {
 };
 /** What says that something goes into a work: "add a chart | to my report", "raporum|a | grafik ekle", "メール|に | 署名を追加". */
 function intoWork(lang: Lang): RegExp | null {
-  const { works, into, mine } = TOLD_WORDS[lang];
-  if (!works || !into) return null;
+  const { works: own, into, mine } = TOLD_WORDS[lang];
+  if (!own || !into) return null;
+  // A file or a format is called the same everywhere: "to the README", "README'ye", "READMEに".
+  const works = `${own}|${CODE_WORKS}`;
   const any = (words = "", behind = "") => `(?:${words.split("|").map((x) => fold(x, lang)).sort((a, b) => b.length - a.length)
     .map((x) => x.replace(/~/g, "\\p{L}{0,4}").replace(/ /g, "\\s+") + (x.endsWith("'") ? "" : behind)).join("|")})`;
-  const own = mine ? any(mine) : "(?!)";
+  const ours = mine ? any(mine) : "(?!)";
   const end = "(?![\\p{L}\\p{N}])";
-  // "Mesaj|a", "raporum|a", "mektub|un sonuna"; but "mesaja cevap ver" is one's own to do.
-  if (lang === "tr") return new RegExp(`(?:^|[^\\p{L}\\p{N}])${any(works)}(?:l[ae]r)?(?:[iu]?m(?:[iu]z)?|[iu]n(?:[iu]z)?|s?[iu])?(?:[ny]?[ae]|n?[iu]n\\s+${any(into)})${end}(?!\\s+${own})`, "u");
-  if (lang === "ja" || lang === "ko") return new RegExp(`${lang === "ko" ? "(?:^|\\s)" : ""}${any(works)}\\s*${any(into)}(?!\\s*${own})`, "u");
+  // "Mesaj|a", "raporum|a", "mektub|un sonuna", "README'|ye"; but "mesaja cevap ver" is one's own to do.
+  if (lang === "tr") return new RegExp(`(?:^|[^\\p{L}\\p{N}])${any(works)}'?(?:l[ae]r)?(?:[iu]?m(?:[iu]z)?|[iu]n(?:[iu]z)?|s?[iu])?(?:[ny]?[ae]|n?[iu]n\\s+${any(into)})${end}(?!\\s+${ours})`, "u");
+  if (lang === "ja" || lang === "ko") return new RegExp(`${lang === "ko" ? "(?:^|\\s)" : ""}${any(works)}\\s*${any(into)}(?!\\s*${ours})`, "u");
   // "到这条消息", "到我的报告": only what points at it stands between them.
   if (dense(lang)) return new RegExp(`${any(into)}(?:[这這那我你他她的条條则則封份篇个個张張段本首]|最后|最後|末尾)*${any(works)}`, "u");
   const between = /^(en|es|fr|it|pt-BR)$/.test(lang) ? FREE : POINTS[lang] ?? "";
   // "Di laporan|ku": Indonesian hangs the owner on it.
-  return new RegExp(`^(?!${own}${end})(?:.*[^\\p{L}\\p{N}])?${any(into, "\\s+")}${between}${any(works)}(?:s|ku|mu|nya)?${end}`, "u");
+  return new RegExp(`^(?!${ours}${end})(?:.*[^\\p{L}\\p{N}])?${any(into, "\\s+")}${between}${any(works)}(?:s|ku|mu|nya)?${end}`, "u");
 }
 
 /** What stands in the place of "…", as it was typed; null when the line isn't of that shape. */
@@ -208,14 +210,19 @@ const BENDS: Partial<Record<Lang, RegExp>> = {
   pl: /^\p{L}{0,2}$/u,
 };
 
-/** What `text` says besides `phrase`; null when that doesn't stand in it. */
-function besides(text: string, phrase: string, lang: Lang): string | null {
+/** As a text or a part of a program is bent that something goes into: "dosya|sına", "sayfa|sındaki", "proje|mize". */
+const INTO_BENDS: Partial<Record<Lang, RegExp>> = {
+  tr: /^(?:l[ae]r)?(?:[iu]?m(?:[iu]z)?|[iu]n(?:[iu]z)?|s?[iu]n?)?(?:[yn]?[ae]|[yn]?[iu]|n?[iu]n|n?[dt][ae]n?|[dt][ae]ki|l[iu])?$/,
+};
+
+/** What `text` says besides `phrase`; null when that doesn't stand in it. `bends`: the endings it may take on. */
+function besides(text: string, phrase: string, lang: Lang, bends = BENDS[lang]): string | null {
   const at = text.indexOf(phrase);
   if (at < 0) return null;
   const [before, after] = [text.slice(0, at), text.slice(at + phrase.length)];
   if (dense(lang) || lang === "ko") return `${before} ${after}`.trim();
   const end = /^[\p{L}\p{N}]*/u.exec(after)![0];
-  if (/[\p{L}\p{N}]$/u.test(before) || (end && !BENDS[lang]?.test(end))) return null;
+  if (/[\p{L}\p{N}]$/u.test(before) || (end && !bends?.test(end))) return null;
   return `${before} ${after.slice(end.length)}`.trim();
 }
 
@@ -535,7 +542,7 @@ function isForText(note: string, lang: Lang, added: boolean): boolean {
   const { text, into } = shapesOf(lang);
   if (IN_CODE.test(note) || (added && into?.test(folded))) return true;
   if (dense(lang) || lang === "ko") return text.some((word) => folded.includes(word));
-  return folded.split(/[^\p{L}\p{N}]+/u).some((word) => text.some((of) => besides(word, of, lang) === ""));
+  return folded.split(/[^\p{L}\p{N}]+/u).some((word) => text.some((of) => besides(word, of, lang, INTO_BENDS[lang] ?? BENDS[lang]) === ""));
 }
 
 /** What everybody has a program for, by its plainest word, if `name` says nothing else: "maillerimi", "postamı" are the "mail". */
