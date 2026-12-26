@@ -1926,7 +1926,8 @@ export class OwlEngine {
       const off = Math.abs(((g.stride * 2 + 0.5) % 1) - 0.5) / (0.5 - hold);
       g.bob = gait.bob * way.bob * Math.abs(pace) * Math.max(0, 1 - off * off);
     }
-    g.sway = SWAY * over + (who.glides ? 3.3 : 1) * way.lean * pace;
+    // One that glides leans far into its way, and no further for being fast.
+    g.sway = SWAY * over + (who.glides ? Math.min(3.3 * way.lean, 0.2) : way.lean) * pace;
     let lean = own.lean * ow + g.sway + this.tug.value + this.poise.value + this.heed.value;
     if (this.narrow && who.tailOut !== undefined) {
       // No room beside its tail: what would push that out, a step to its side or a lean, is held back.
