@@ -42,8 +42,8 @@ export class Whims {
     this.rnd = rnd;
   }
 
-  /** One of `choices` at `hour`; null where there is none. */
-  pick(choices: readonly Choice[], hour: number): string | null {
+  /** One of `choices` at `hour`; null where there is none. `bias`: how much more or less often what suits a sleepy or a lively hour comes just now, whatever the hour. */
+  pick(choices: readonly Choice[], hour: number, bias?: Partial<Record<Suits, number>>): string | null {
     if (!choices.length) return null;
     // With few things to choose from it remembers less, or it would do them in turn like a clock.
     const kept = this.recent.slice(-Math.min(RECENT, Math.max(1, Math.floor((choices.length - 1) / 2))));
@@ -51,7 +51,7 @@ export class Whims {
     // Somebody who can do one thing only does it again.
     if (!open.length) open = [...choices];
     const lean = leaning(hour);
-    const plain = (c: Choice) => Math.max(0, c.weight) * (c.suits ? lean[c.suits] : 1);
+    const plain = (c: Choice) => Math.max(0, c.weight) * (c.suits ? lean[c.suits] * (bias?.[c.suits] ?? 1) : 1);
     const whole = choices.reduce((sum, c) => sum + plain(c), 0);
     for (const { name } of choices) if (!this.last.has(name)) this.last.set(name, this.turn);
     const due = open.filter((c) => plain(c) * (this.turn - (this.last.get(c.name) ?? this.turn)) > LONG * whole);
@@ -72,6 +72,11 @@ export class Whims {
   /** It has not done these for as long as anybody remembers: they come before all else, each once. */
   owes(names: readonly string[]): void {
     for (const name of names) this.last.set(name, -Infinity);
+  }
+
+  /** Whether it did that in one of its last turns. */
+  lately(name: string): boolean {
+    return this.recent.includes(name);
   }
 
   /** It has done that, asked or of its own accord: not again at once. */

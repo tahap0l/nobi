@@ -271,6 +271,16 @@ export class Stage {
   own = 0;
   /** How far a hat is pulled over the top of its head, 0..1: a crest lies down under it. */
   hat = 0;
+  /**
+   * How it is over minutes (temper.ts), for a character that shows that on itself: how fresh it is and how close
+   * to its user (0..1), and how much of having been thrown or dropped is still in it (0..1).
+   */
+  vigor = 0.7;
+  fond = 0.5;
+  ruffled = 0;
+  /** Its breath, −1 out to 1 in, and the foot its weight is on (−1 its left, 1 its right). */
+  breath = 0;
+  stance = 0;
   /** The middle line of the last `taper`, from its root to its tip. */
   readonly spine = new Float32Array(2 * 17);
 
