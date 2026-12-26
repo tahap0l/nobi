@@ -54,7 +54,7 @@ jiff = { version = "1", default-features = false, features = ["std", "tz-system"
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Media_Control",
   "Storage_Streams",
   "Wdk_System_SystemInformation",
