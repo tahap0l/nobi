@@ -211,6 +211,25 @@ export function lineOf(pool: string): string {
   return (now && chat.line(pool, now)) || "";
 }
 
+/** Who has said who it is, by the name of its kind. */
+const MET = "nobi.met";
+/** Who it is and what it is here for: each of them says it once, the first time that its bubble is opened. */
+export function introduction(): HTMLElement | null {
+  const now = around(false);
+  if (!now) return null;
+  let met: string[] = [];
+  try {
+    met = (localStorage.getItem(MET) ?? "").split(" ").filter(Boolean);
+    if (met.includes(now.theme)) return null;
+    localStorage.setItem(MET, [...met, now.theme].join(" "));
+  } catch {
+    // Where nothing can be kept it would say so every time.
+    return null;
+  }
+  const line = chat.line("intro", now);
+  return line ? spoken(line, "intro").el : null;
+}
+
 /** "Be quiet": it says so, and asks nothing more. */
 export function hush(): string {
   chat.hush();

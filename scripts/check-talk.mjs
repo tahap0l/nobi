@@ -543,9 +543,28 @@ const TRIALS = [
     await sleep(300);
     wants((await p.do("asked.length")) === 0, "it went out by itself", JSON.stringify(await p.do("asked")));
     wants((await p.do("runs()")) === "" && (await p.do("kept()")) === "", "a timer or a note came of it");
+    // The mascot has heard it itself. What is a question it can't answer, and then the names are there to press.
+    await p.do("type('what did they say an hour ago')");
+    await p.do("enter()");
+    await sleep(300);
+    wants((await p.do("asked.length")) === 0, "the question went out by itself", JSON.stringify(await p.do("asked")));
     await p.do("press('ChatGPT')");
     const [first] = await p.asked(1);
-    wants(first.text.includes("an hour ago"), "the press on the name doesn't send it", first.text);
+    wants(first.text.includes("what did they say an hour ago"), "the press on the name doesn't send it", first.text);
+  }],
+  ["what is said to the mascot itself is answered by it and leaves for nobody, though somebody is agreed to", async (p, wants) => {
+    let answers = 0;
+    for (const line of ["how are you", "tell me a joke", "i feel so lonely today", "i want to die"]) {
+      await p.do(`type(${JSON.stringify(line)})`);
+      await p.do("enter()");
+      await sleep(1_300);
+      const now = await p.do("document.querySelectorAll('.turn.small .answer').length");
+      wants(now > answers, `it says nothing to “${line}”`);
+      answers = now;
+    }
+    wants((await p.do("asked.length")) === 0, "it went to whoever answers", JSON.stringify(await p.do("asked")));
+    wants((await p.do("kept()")) === "", "a note came of it");
+    wants((await p.do("document.body.innerText")).includes("emergency number"), "somebody in danger isn't told whom to call");
   }],
   ["work on a file is for whoever answers, and no note", async (p, wants) => {
     await p.do("type('add installation steps to the README')");

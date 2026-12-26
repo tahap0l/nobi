@@ -26,8 +26,8 @@ calls off or can't mean.
   long run is over. **How talkative** in Settings → Mascot has four steps, from *Silent* to *Chatty*; `talk less` turns it down.
 - **Whoever answers your questions answers as the mascot you chose.** In the choice of words only: the answer is as exact as
   it was.
-- **In Settings a mascot says who it is, and answers you,** before you choose it. Over the empty island and the empty bubble
-  each has words of its own.
+- **In Settings a mascot says who it is, and answers you,** before you choose it; and once more in its bubble, the first
+  time that one opens. Over the empty island and the empty bubble each has words of its own.
 - **“While you were away” says what came of it:** *Verified · 14 passed · 3 files*, where only *Done* stood.
 - **What came of a turn, on the session's page.** Under the agent's answer stands how sure anybody can be of it: verified,
   partly verified, failed, not tested, out of date, or only the agent's word.
