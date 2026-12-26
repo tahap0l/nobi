@@ -893,7 +893,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         let pending = app.state::<Pending>();
         let mut map = pending.0.lock().unwrap();
         if map.is_empty() {
-            inputguard::arm(true);
+            inputguard::arm(inputguard::For::Requests, true);
         }
         map.insert(
             id.clone(),
@@ -2074,7 +2074,7 @@ fn forget(app: &AppHandle, request_id: &str) {
     let mut map = pending.0.lock().unwrap();
     map.remove(request_id);
     if map.is_empty() {
-        inputguard::arm(false);
+        inputguard::arm(inputguard::For::Requests, false);
     }
     drop(map);
     tell_waits(app);
@@ -2141,7 +2141,7 @@ fn send(app: &AppHandle, request_id: &str, reply: Reply, keep: bool) -> bool {
         let mut map = pending.0.lock().unwrap();
         let tx = if keep { map.get(request_id).map(|w| w.tx.clone()) } else { map.remove(request_id).map(|w| w.tx) };
         if map.is_empty() {
-            inputguard::arm(false);
+            inputguard::arm(inputguard::For::Requests, false);
         }
         tx
     };
@@ -2441,6 +2441,13 @@ fn back_allow(app: &AppHandle, what: &str, since: Instant, backing: Backing) -> 
         }
         .to_string()
     })
+}
+
+/// Whether a person has just pressed the button at `anchor`, which has been there `since` then: for what a click on the
+/// island starts besides an answer (checks.rs).
+pub fn press_backs(app: &AppHandle, what: &str, since: Instant, anchor: Option<Anchor>) -> Result<(), String> {
+    let guard = crate::current(app).input_guard;
+    back_allow(app, what, since, Backing::Click { hold: Duration::ZERO, guard, anchor })
 }
 
 /// What has to stand behind an allow from the island (`answer`): a press of

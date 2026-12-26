@@ -1,11 +1,11 @@
-//! git, as Nobi starts it: here and nowhere else, only to make a work tree, to say what is in one Nobi made and to
-//! take it away, with fixed arguments and none of the user's words.
+//! git, as Nobi starts it: here and nowhere else, only to make a work tree, to say what is in one Nobi made, to take it
+//! away, and to see what a turn has changed (`snap.rs`), with fixed arguments and none of the user's words.
 //!
 //! A repository's own settings can have git run programs: its hooks, a file-system monitor, the filters its files go
 //! through. An agent can write them, and what git runs for Nobi no agent was asked about. So nothing of that runs
 //! here. What the user has set for all their repositories (Git LFS, mostly) stays, and git itself fetches nothing.
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -62,19 +62,66 @@ pub struct Git {
     filters: Vec<(String, String)>,
     /// So long may it look.
     patience: Duration,
+    /// Where it keeps its index and what it writes, when that isn't the repository (`aside`).
+    aside: Vec<(&'static str, OsString)>,
 }
 
 impl Git {
     pub fn at(folder: &Path) -> Result<Self, Trouble> {
         let program = crate::found::program("git").ok_or(Trouble::NoGit)?;
-        let mut git = Self { program, at: folder.to_path_buf(), filters: Vec::new(), patience: LOOKING };
+        let mut git =
+            Self { program, at: folder.to_path_buf(), filters: Vec::new(), patience: LOOKING, aside: Vec::new() };
         git.filters = git.own_filters();
         Ok(git)
     }
 
     /// The same git and settings, in another folder of the repository.
     pub fn from(&self, folder: &Path) -> Self {
-        Self { program: self.program.clone(), at: folder.to_path_buf(), filters: self.filters.clone(), ..*self }
+        let (program, filters, aside) = (self.program.clone(), self.filters.clone(), self.aside.clone());
+        Self { program, at: folder.to_path_buf(), filters, aside, ..*self }
+    }
+
+    /// The same, looking for so long at the most.
+    pub fn within(self, patience: Duration) -> Self {
+        Self { patience, ..self }
+    }
+
+    /// The same with an index and a place for objects of its own, both outside the repository, whose own objects
+    /// (the first of `theirs`) are only read. No filter at all runs, not the user's either: Git LFS would write into the
+    /// repository. Nor does a program that merges files of some kind: such a file counts as one that can't be merged.
+    pub fn aside(mut self, index: &Path, objects: &Path, theirs: &[&Path]) -> Self {
+        self.filters = self.filters_of(&[None]);
+        let drivers = ["config", "-z", "--includes", "--name-only", "--get-regexp", r"^merge\..*\.driver$"];
+        for name in self.list(&drivers).unwrap_or_default() {
+            let set = (name, "exit 1".to_string());
+            if !self.filters.contains(&set) {
+                self.filters.push(set);
+            }
+        }
+        let quoted = |path: &Path| {
+            // A list of paths: one with the sign between them in it stands in quotes.
+            let path = path.to_string_lossy();
+            let plain = !path.contains(if cfg!(windows) { ';' } else { ':' }) && !path.starts_with('"');
+            if plain {
+                path.into_owned()
+            } else {
+                format!("\"{}\"", path.replace('\\', "\\\\").replace('"', "\\\""))
+            }
+        };
+        self.aside = vec![
+            ("GIT_INDEX_FILE", index.into()),
+            ("GIT_OBJECT_DIRECTORY", objects.into()),
+            (
+                "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                theirs
+                    .iter()
+                    .map(|path| quoted(path))
+                    .collect::<Vec<_>>()
+                    .join(if cfg!(windows) { ";" } else { ":" })
+                    .into(),
+            ),
+        ];
+        self
     }
 
     /// The same, out of time as soon as it begins.
@@ -82,6 +129,26 @@ impl Git {
     pub fn too_slow(mut self) -> Self {
         self.patience = Duration::ZERO;
         self
+    }
+
+    /// Whether there is any filter that a file could go through, switched off as it is here.
+    pub fn has_filters(&self) -> bool {
+        self.filters.iter().any(|(name, _)| name.ends_with(".clean"))
+    }
+
+    /// What git prints, byte for byte.
+    pub fn bytes<S: AsRef<OsStr>>(&self, args: &[S]) -> Result<Vec<u8>, Trouble> {
+        self.run(args, self.patience)
+    }
+
+    /// The parts of what it prints, and whether it was at one: git says so by exiting with 1 when a merge isn't.
+    pub fn agrees<S: AsRef<OsStr>>(&self, args: &[S]) -> Result<(bool, Vec<String>), Trouble> {
+        let (status, out, warned) = self.finish(args, self.patience)?;
+        if !status.success() && status.code() != Some(1) {
+            return Err(Trouble::Said(first_words(&String::from_utf8_lossy(&warned))));
+        }
+        let parts = out.split(|b| *b == 0).filter(|part| !part.is_empty());
+        Ok((status.success(), parts.map(|part| String::from_utf8_lossy(part).into_owned()).collect()))
     }
 
     /// What git prints, without the line's end.
@@ -105,9 +172,15 @@ impl Git {
     /// The filters in the repository's own settings, each set to do nothing. The user's own are for all repositories,
     /// and in none that an agent works in.
     fn own_filters(&self) -> Vec<(String, String)> {
+        self.filters_of(&[Some("--local"), Some("--worktree")])
+    }
+
+    /// Those in the settings of these scopes (None: in any).
+    fn filters_of(&self, scopes: &[Option<&str>]) -> Vec<(String, String)> {
         let mut off = Vec::new();
-        for scope in ["--local", "--worktree"] {
-            let args = ["config", scope, "--includes", "-z", "--name-only", "--get-regexp", r"^filter\."];
+        for scope in scopes {
+            let args = ["config"].into_iter().chain(*scope);
+            let args: Vec<_> = args.chain(["--includes", "-z", "--name-only", "--get-regexp", r"^filter\."]).collect();
             // None is no error worth a word: git says so in the same way.
             for name in self.list(&args).unwrap_or_default() {
                 let Some((filter, _)) = name.rsplit_once('.') else { continue };
@@ -143,6 +216,7 @@ impl Git {
                 command.env(format!("GIT_CONFIG_KEY_{n}"), name).env(format!("GIT_CONFIG_VALUE_{n}"), value);
             }
         }
+        command.envs(self.aside.iter().map(|(name, value)| (name, value)));
         command.env("PATH", crate::found::path_for(&self.program));
         // It asks nobody for a password, fetches nothing that a partial clone lacks, and speaks English, which is what
         // the log is in.
@@ -153,6 +227,15 @@ impl Git {
     }
 
     fn run<S: AsRef<OsStr>>(&self, args: &[S], within: Duration) -> Result<Vec<u8>, Trouble> {
+        let (status, said, warned) = self.finish(args, within)?;
+        if status.success() {
+            return Ok(said);
+        }
+        Err(Trouble::Said(first_words(&String::from_utf8_lossy(&warned))))
+    }
+
+    /// Runs it to its end: how it went, what it said, and what it said beside that.
+    fn finish<S: AsRef<OsStr>>(&self, args: &[S], within: Duration) -> Result<Finished, Trouble> {
         let failed = |why: std::io::Error| Trouble::Said(why.to_string());
         let mut command = self.command(args);
         command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -175,13 +258,11 @@ impl Git {
                 }
             }
         };
-        let (said, warned) = (said.join().unwrap_or_default(), warned.join().unwrap_or_default());
-        if status.success() {
-            return Ok(said);
-        }
-        Err(Trouble::Said(first_words(&String::from_utf8_lossy(&warned))))
+        Ok((status, said.join().unwrap_or_default(), warned.join().unwrap_or_default()))
     }
 }
+
+type Finished = (std::process::ExitStatus, Vec<u8>, Vec<u8>);
 
 fn reader(pipe: Option<impl Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
     std::thread::spawn(move || {

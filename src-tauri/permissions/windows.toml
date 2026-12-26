@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
+description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees, what a turn has changed and the project's own checks. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -132,6 +132,18 @@ commands.allow = [
   "update_open",
   "update_put_away",
   "update_state",
+  "turn_begins",
+  "turn_ends",
+  "turn_now",
+  "turn_restore",
+  "turn_forget",
+  "tree_clashes",
+  "checks_of",
+  "check_add",
+  "check_remove",
+  "checks_wait",
+  "check_run",
+  "check_stop",
   "undo_restore",
   # What was dropped on it (shelf.rs): numbers and names, never where a thing lies.
   "shelf_tiles",

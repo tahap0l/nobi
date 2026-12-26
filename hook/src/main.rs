@@ -93,6 +93,7 @@ const LEAD_KEYS: &[&str] =
 
 mod agents;
 mod browser;
+mod counted;
 mod foreign;
 #[cfg(target_os = "linux")]
 mod linux;

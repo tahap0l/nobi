@@ -396,6 +396,40 @@ function review(island: Island) {
   request("rv3", "rv-deploy", P.ml, "Bash", { command: critical().target }, critical());
 }
 
+/** What came of the last turn, as each of its seven words has it (`&result=verified`). */
+function resultOf(verdict: string, params: URLSearchParams) {
+  const s = State.session("a");
+  if (!s) return;
+  const file = (name: string, added: number, removed: number, over = {}) => ({
+    file: name, created: false, gone: false, added, removed, binary: false, diff: "@@ -12,3 +12,3 @@\n export const SHIPPING_FEE = 49;\n-export const FREE_FROM = 500;\n+export const FREE_FROM = 750;\n export const MAX_ITEMS = 40;", cut: false, back: true, ...over,
+  });
+  const own = { kind: "test" as const, command: "npm test", outcome: "passed" as const, counts: { passed: 14, failed: 0, skipped: 2 }, before: false };
+  const ran = (over = {}) => ({ check: "1", line: "npm test", outcome: "passed" as const, counts: [128, 0, 2] as [number, number, number], code: 0, ms: 8200, tree: "a1b2c3d4", env: "e", wrote: false, said: "", ...over });
+  const bad = ran({ outcome: "failed", counts: [125, 3, 2], code: 1, said: "not ok 17 - keeps the tabs apart\n  expected: 3\n  actual: 2\n\n# pass 125\n# fail 3\n# skipped 2" });
+  const has = ["verified", "failed", "waiting", "stale"].includes(verdict);
+  s.over = true;
+  s.prompt ||= L("ayarları sekmelere böl", "split the settings into tabs");
+  s.result = {
+    goal: s.prompt, agent: s.agent, model: s.usage?.model ?? "", ms: 252_000,
+    proof: { start: "taken", runs: verdict === "partly" ? [own] : [], commands: 9, failed: 1, untold: verdict === "said" },
+    turned: {
+      root: P.app, more: 0, print: "a1b2c3d4", why: null, shared: false, large: 0, missed: 0,
+      files: [file("src/settings/tabs.ts", 120, 31), file("src/settings/tabs.test.ts", 50, 0, { created: true }), file("src/ui/list.ts", 8, 6), file("old/panel.ts", 0, 44, { gone: true }), file("package.json", 1, 0), file("docs/settings.md", 12, 2)],
+    },
+    now: verdict === "stale" ? { same: false, files: 2, print: "ffff" } : null,
+    checks: { checks: has ? [{ id: "1", line: "npm test", env: "e", moved: false }] : [], offers: ["npm run lint", "npm run build", ...(has ? [] : ["npm test"])] },
+    ran: verdict === "failed" ? [bad] : has && verdict !== "waiting" ? [ran()] : [],
+    running: verdict === "waiting" ? { id: "1", line: "npm test", at: Date.now() - 41_000 } : null,
+    costFrom: 0.1, given: new Set(params.has("given") ? ["old/panel.ts"] : []),
+    clashes: params.has("clash") ? { others: [{ root: `${P.app}-fix`, branch: "fix-login", base: "a1b2c3d", files: ["src/settings/tabs.ts", "src/ui/list.ts"], both: [], changed: 4 }], more: 0, why: null } : null,
+    wary: false,
+  };
+  window.setTimeout(() => {
+    if (params.has("choose")) document.querySelector<HTMLElement>(".res-run")?.click();
+    if (params.has("open")) [...document.querySelectorAll<HTMLElement>(".res-fold")].pop()?.click();
+  }, 300);
+}
+
 /** One of Claude's own questions, the way the relay forwards it. */
 function question(island: Island) {
   injectHook(island, {
@@ -1147,6 +1181,8 @@ export async function runDemo(island: Island, name: string) {
         // Nobody looks for it here.
         Object.assign(State.session("a") ?? {}, { tasks, left });
       }
+      // `&result=<verdict>` says what came of the turn; `&open` with its details, `&choose` with the checks to choose from.
+      if (params.has("result")) resultOf(params.get("result") ?? "", params);
       handsOn();
       island.showSession("a");
       if (params.has("diff")) {

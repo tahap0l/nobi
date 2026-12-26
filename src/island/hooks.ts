@@ -27,6 +27,7 @@ import { treeIn, treeName, type TreeName } from "../core/launcher";
 import { backTasks } from "../core/left";
 import { LongDay } from "../core/long-day";
 import { isGoingOn, planStop, saysLimit, type ToldLimit } from "../core/plan-stop";
+import type { Counts } from "../core/result";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
 import { Speech } from "../core/speech";
@@ -42,6 +43,7 @@ import { limitLine, limitText, resetNote } from "../ui/limit-text";
 import { overLine, turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 import { look } from "./left";
+import { callOver, turnBegins, turnEnds, turnGone } from "./results";
 
 interface HookPayload {
   hook_event_name?: string;
@@ -75,6 +77,8 @@ interface HookPayload {
   nobi_unread?: { id: number; text: string }[];
   /** A call that failed, where its agent has no event of its own for that. */
   nobi_failed?: boolean;
+  /** The numbers at the end of a command's output, where it ran tests (counted.rs). */
+  nobi_tests?: Counts;
   /** Stands for the call's result: the same result, the same text (result.rs). */
   nobi_same?: string;
   /** Orders for the agent, in what it read (trap.rs). */
@@ -357,6 +361,7 @@ const TRAILS_MS = 30_000;
 function endSession(s: Session) {
   endedAt.set(s.id, Date.now());
   if (endedAt.size > 200) endedAt.delete(endedAt.keys().next().value!);
+  turnGone(s);
   State.endSession(s.id);
 }
 
@@ -815,7 +820,7 @@ function handle(island: Island, p: HookPayload) {
       // A helper that goes on after the turn is no turn.
       if (s.over && p.agent_id) break;
       // A message that waited for the end of the last turn begins the next without an event of its own.
-      if (s.over) beginTurn(s);
+      if (s.over) beginTurn(s, true);
       s.tools++;
       if (ASKS_THERE[s.agent] === tool) {
         // Its question has no other event, and only its own window can take the answer.
@@ -878,7 +883,7 @@ function handle(island: Island, p: HookPayload) {
         if (!hasCard(s) && !stillAsks(s, p)) State.setState(s, "working");
         if (event === "PostToolUseFailure") State.step(s, t("step.toolFailed"));
         else reaches(s, p.nobi_screen, true, Date.now());
-        lookForCircles(island, s, p);
+        callIsOver(island, s, p);
       }
       island.afterApprovalChange();
       break;
@@ -1074,14 +1079,15 @@ function onItsPage(s: Session): boolean {
   return State.mode === "expanded" && State.view === "session" && State.detailId === s.id;
 }
 
-/** A prompt, or whatever else sets the agent to work again: everything counts from here. */
-function beginTurn(s: Session) {
+/** A prompt, or whatever else sets the agent to work again: everything counts from here. `late`: with a call that is on its way. */
+function beginTurn(s: Session, late = false) {
   s.stopping = s.fresh = s.knowsIdle = false;
   s.over = false;
   s.helpers = 0;
   s.hands = null;
   startOver(s);
   s.turn = startTurn(s, Date.now());
+  turnBegins(s, late);
   s.lastTurn = null;
   s.answer = null;
   s.failure = null;
@@ -1186,6 +1192,7 @@ const SHELLS = /^(sh|bash|zsh|dash|fish|cmd|powershell|pwsh|env|nice|sudo|conhos
 const ASKS_THERE: Partial<Record<string, string>> = { Codex: "request_user_input", Grok: "ask_user_question" };
 
 function turnIsOver(s: Session) {
+  if (!s.over) turnEnds(s);
   s.failing = null;
   s.hands = null;
   s.over = true;
@@ -1505,8 +1512,8 @@ function startOver(s: Session) {
   s.circle = null;
 }
 
-/** A call is over: whether its agent goes around in circles. */
-function lookForCircles(island: Island, s: Session, p: HookPayload) {
+/** A call is over: what it says of the turn, and whether its agent goes around in circles. */
+function callIsOver(island: Island, s: Session, p: HookPayload) {
   if (p.is_interrupt) return;
   // Subagents work side by side: four that read the same file go in no circle.
   const who = p.agent_id ?? "";
@@ -1520,6 +1527,7 @@ function lookForCircles(island: Island, s: Session, p: HookPayload) {
     same: p.nobi_same ?? "",
     cut: p.nobi_truncated === true,
   };
+  callOver(s, { tool: call.tool, input: call.input, failed: call.failed, counts: p.nobi_tests, changed: call.changed });
   const circle = ended(rounds, call);
   if (!circle) {
     if (s.circle && leaves(s.circle, call)) s.circle = null;

@@ -9,6 +9,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use serde_json::{json, Value};
 
+use crate::counted;
 use crate::table::{self, Failed};
 use crate::trap;
 
@@ -25,7 +26,7 @@ const TAIL: usize = 128 * 1024;
 const GEMINI_STOPPED: &str = "Command cancelled by user.";
 
 /// Takes the result out of the event `map` and notes what came of the call:
-/// `nobi_failed`, `nobi_same` and `nobi_trap`.
+/// `nobi_failed`, `nobi_same`, `nobi_trap` and, of a command's, `nobi_tests`.
 pub fn read(map: &mut Fields, event: &str, provider: &str) {
     if !matches!(event, "PostToolUse" | "PostToolUseFailure") {
         return;
@@ -53,6 +54,13 @@ pub fn read(map: &mut Fields, event: &str, provider: &str) {
     }
     let text = shortened(&text);
     map.insert("nobi_same".into(), Value::String(print_of(&text)));
+    // Only a command runs tests: a file that has such a line in it has run none.
+    if map.get("tool_input").is_some_and(|input| input["command"].is_string() || input["command"].is_array()) {
+        if let Some(n) = counted::read(&text) {
+            let counts = json!({ "passed": n.passed, "failed": n.failed, "skipped": n.skipped });
+            map.insert("nobi_tests".into(), counts);
+        }
+    }
     if let Some(trap) = trap_in(map, &text) {
         map.insert("nobi_trap".into(), json!({ "kind": trap.kind, "excerpt": trap.excerpt }));
     }

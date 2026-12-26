@@ -1,0 +1,191 @@
+// What came of a turn, from its first moment to the last look at it: the folder is taken as a turn begins and as it ends
+// (snap.rs), its commands are weighed as they go by, and while its page is open somebody looks now and then whether what
+// was found still holds. What it all means is result.ts's to say.
+
+import { IslandBridge, type Anchor } from "../core/bridge";
+import { newProof, noteCall, type Counts, type Ran, type TurnResult } from "../core/result";
+import { State, type Session } from "../core/state";
+
+/** Between two looks at a page that is open; where a look takes long, so many times that. */
+const LOOK_MS = 8_000;
+const LAZY = 25;
+
+/** Agents whose word a failed command has. Of any other that is known once it has told of one. */
+const TELLS = new Set(["", "Gemini", "Copilot"]);
+
+interface Look {
+  at: number;
+  took: number;
+  busy: boolean;
+}
+const looks = new WeakMap<TurnResult, Look>();
+
+/** The turn begins. `late`: with a call that is already on its way, and may change something before anybody has looked. */
+export function turnBegins(s: Session, late = false): void {
+  s.result = null;
+  const proof = (s.proof = newProof());
+  proof.start = "taking";
+  s.costFrom = s.usage?.costUsd ?? null;
+  const folders = [...new Set([s.cwd, s.root].filter(Boolean))];
+  const take = async () => {
+    for (const cwd of folders) if (await IslandBridge.turnBegins(s.id, cwd)) return true;
+    return false;
+  };
+  void take().then((taken) => {
+    // Whatever ran while it was being taken may be in it.
+    proof.start = !taken ? "none" : late || proof.commands || s.turn.files.size ? "late" : "taken";
+  }, () => (proof.start = "none"));
+}
+
+export interface Over {
+  tool: string;
+  input: Record<string, unknown>;
+  failed: boolean;
+  counts?: Counts | null;
+  changed: boolean;
+}
+
+/** A call of the turn is over. */
+export function callOver(s: Session, { tool, input, failed, counts, changed }: Over): void {
+  if (failed) s.tellsFailures = true;
+  const command = typeof input.command === "string" ? input.command : Array.isArray(input.command) ? input.command.join(" ") : "";
+  noteCall(s.proof, { tool, command, failed, counts: counts ?? null, changed, tells: s.tellsFailures || TELLS.has(s.agent) });
+}
+
+/** The turn is over: what it changed is looked at once. */
+export function turnEnds(s: Session): void {
+  const result: TurnResult = {
+    goal: s.prompt, agent: s.agent, model: s.usage?.model ?? "", ms: s.prompt ? Math.max(0, Date.now() - s.turn.at) : null,
+    proof: s.proof, turned: null, now: null, checks: null, ran: [], running: null, costFrom: s.costFrom, given: new Set(), clashes: null, wary: s.traps.length > 0,
+  };
+  s.result = result;
+  void IslandBridge.turnEnds(s.id).then((turned) => {
+    if (s.result !== result) return;
+    // The turn's own line counts what its agent's tools have told; the folder tells of all.
+    if (s.lastTurn && turned?.print && !turned.why) {
+      const sum = (key: "added" | "removed") => turned.files.reduce((n, file) => n + file[key], 0);
+      s.lastTurn = { ...s.lastTurn, files: turned.files.length + turned.more, added: sum("added"), removed: sum("removed") };
+    }
+    result.turned = turned ?? { root: "", files: [], more: 0, print: null, why: "failed", shared: false, large: 0, missed: 0 };
+    State.notify();
+  });
+}
+
+/** Nobody will ask for it again. */
+export function turnGone(s: Session): void {
+  s.result = null;
+  void IslandBridge.turnForget(s.id);
+}
+
+/** Whether there is anything to show of it. */
+export const hasResult = (s: Session): boolean => {
+  const r = s.result;
+  return !!r?.turned && s.over && (r.turned.files.length > 0 || r.turned.more > 0 || r.proof.runs.length > 0 || r.ran.length > 0);
+};
+
+/** Looks again: is the folder as the turn left it, what are the project's checks, does another work tree stand against it. */
+export async function lookAgain(s: Session): Promise<void> {
+  const r = s.result;
+  if (!r?.turned?.root) return;
+  const look = looks.get(r) ?? { at: 0, took: 0, busy: false };
+  looks.set(r, look);
+  if (look.busy) return;
+  look.busy = true;
+  const from = performance.now();
+  const before = JSON.stringify([r.now, r.checks, r.clashes]);
+  try {
+    // While a check runs, what it writes along the way is no news.
+    const [now, checks] = await Promise.all([r.running ? null : IslandBridge.turnNow(s.id), IslandBridge.checksOf(r.turned.root)]);
+    if (now) r.now = now;
+    if (checks) r.checks = checks;
+    r.clashes = (await IslandBridge.treeClashes(r.turned.root)) ?? r.clashes;
+  } finally {
+    look.busy = false;
+    look.at = performance.now();
+    look.took = look.at - from;
+  }
+  if (s.result === r && JSON.stringify([r.now, r.checks, r.clashes]) !== before) State.notify();
+}
+
+/** This session's page is open: to be called as often as it is drawn. */
+export function lookAtResult(s: Session): void {
+  const r = s.result;
+  if (!r || !hasResult(s) || State.paused) return;
+  const look = looks.get(r);
+  if (look && (look.busy || performance.now() - look.at < Math.max(LOOK_MS, look.took * LAZY))) return;
+  void lookAgain(s);
+}
+
+/** Whether a check's button is on the screen: only then a press may stand behind one. Asked anew with every change. */
+let waits = false;
+export function checksWait(): void {
+  const s = State.mode === "expanded" && State.view === "session" && !State.paused ? State.session(State.detailId ?? "") : undefined;
+  const on = !!s && hasResult(s) && !!s.result!.checks?.checks.length && !s.result!.running;
+  if (on === waits) return;
+  waits = on;
+  void IslandBridge.checksWait(on);
+}
+
+/** Runs the project's checks. Resolves with a word for why they didn't start, or null. */
+export async function runChecks(s: Session, anchor: Anchor): Promise<string | null> {
+  const r = s.result;
+  const checks = r?.checks?.checks ?? [];
+  if (!r || r.running || !checks.length) return null;
+  r.running = { id: checks[0].id, line: checks.map((check) => check.line).join(" · "), at: Date.now() };
+  State.notify();
+  let why: string | null = null;
+  try {
+    const ran = await IslandBridge.checkRun(s.id, checks.map((check) => check.id), anchor);
+    const now = new Set(ran.map((one) => one.check));
+    r.ran = [...r.ran.filter((one) => !now.has(one.check)), ...ran];
+    for (const one of ran) State.step(s, `${mark(one)} ${one.line}`);
+  } catch (err) {
+    why = String(err).replace(/^Error:\s*/, "");
+  }
+  r.running = null;
+  State.notify();
+  await lookAgain(s);
+  return why;
+}
+
+const mark = (ran: Ran): string => (ran.outcome === "passed" ? "✓" : ran.outcome === "failed" ? "✗" : "·");
+
+export function stopChecks(s: Session): void {
+  void IslandBridge.checkStop(s.id);
+}
+
+/** The user picks a check for the project. Resolves with a word for why it can't be one, or null. */
+export async function addCheck(s: Session, line: string): Promise<string | null> {
+  const r = s.result;
+  if (!r?.turned?.root) return "project";
+  try {
+    r.checks = await IslandBridge.checkAdd(r.turned.root, line);
+    return null;
+  } catch (err) {
+    return String(err).replace(/^Error:\s*/, "");
+  } finally {
+    State.notify();
+  }
+}
+
+export async function removeCheck(s: Session, id: string): Promise<void> {
+  const r = s.result;
+  if (!r?.turned?.root) return;
+  r.checks = (await IslandBridge.checkRemove(r.turned.root, id)) ?? r.checks;
+  r.ran = r.ran.filter((ran) => ran.check !== id);
+  State.notify();
+}
+
+/** Files as they were before the turn, or, with `again`, as it left them. Resolves with those that stay as they are. */
+export async function giveBack(s: Session, files: string[], again: boolean): Promise<string[]> {
+  const r = s.result;
+  if (!r || !files.length) return [];
+  const { done, left } = (await IslandBridge.turnRestore(s.id, files, again)) ?? { done: [], left: files };
+  for (const file of done) {
+    if (again) r.given.delete(file);
+    else r.given.add(file);
+  }
+  State.notify();
+  void lookAgain(s);
+  return left;
+}

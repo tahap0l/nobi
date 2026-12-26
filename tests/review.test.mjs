@@ -72,7 +72,7 @@ test("what is wrong with a file is still told after many others were changed", a
   State.sessions = [];
   const s = State.touch("long", "/w", "w");
   const edit = (file, diff) => State.addChange(s, { file, key: file, diff, added: 1, removed: 1, created: false, cut: false, t: 1 });
-  const say = () => reviewOf(s.changes, s.olderChanges.notes).map((n) => [n.kind, n.file, ...n.what]);
+  const say = () => reviewOf(s.changes, s.olderChanges).map((n) => [n.kind, n.file, ...n.what]);
   edit("/w/config.ts", `@@\n+const key = "${"sk-ant-" + "a1B2".repeat(8)}";`);
   edit("/w/cart.test.ts", '@@\n-  it("adds up", () => {\n-  it("rounds", () => {');
   const found = [["secret", "/w/config.ts"], ["testsGone", "/w/cart.test.ts", "adds up", "rounds"]];
@@ -86,7 +86,9 @@ test("what is wrong with a file is still told after many others were changed", a
   // One of the tests turned up elsewhere after all.
   edit("/w/sum.test.ts", '@@\n+  it("rounds", () => {');
   assert.deepEqual(say(), [["secret", "/w/config.ts"], ["testsGone", "/w/cart.test.ts", "adds up"]]);
-  // The key is taken out again.
-  edit("/w/config.ts", "@@\n+const key = process.env.KEY;");
+  // Somebody comes back to the file for something else, and it leaves the list once more.
+  edit("/w/config.ts", "@@\n+// a comment");
   assert.equal(s.olderChanges.files.has("/w/config.ts"), false);
+  for (let i = 0; i < 100; i++) edit(`/w/src/c${i}.ts`, "@@\n+x");
+  assert.deepEqual(say(), [["secret", "/w/config.ts"], ["testsGone", "/w/cart.test.ts", "adds up"]], "it is still told, and once");
 });

@@ -16,7 +16,7 @@
 //! command deletes is (`undo`), and the branch stays while it has commits nobody else has. One with nothing in it goes by
 //! itself, and only then: where git or the disk doesn't say, there is something in it.
 
-mod git;
+pub mod git;
 mod name;
 
 use std::cell::Cell;

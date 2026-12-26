@@ -6,6 +6,7 @@
 // told from the diffs the island has anyway; nothing is read from disk. A line an
 // agent adds and takes away again counts for nothing, nor does a test that moved.
 
+import type { Turned } from "./result";
 import type { FileChange } from "./state";
 
 export type ReviewKind =
@@ -136,8 +137,18 @@ const slashes = (file: string) => file.replace(/\\/g, "/");
 /** A session's list of changes is a new one with every edit: what was found in the last is found again for nothing. */
 const known = new WeakMap<FileChange[], ReviewNote[]>();
 
-/** What deserves a look among a session's changes, the most important first. `older`: what was found in files that are no longer in the list. */
-export function reviewOf(changes: FileChange[], older: readonly ReviewNote[] = []): ReviewNote[] {
+/** What is kept of files that are no longer in a list: what was found in them, and the tests that were written there. */
+export interface Older {
+  notes: readonly ReviewNote[];
+  tests: ReadonlySet<string>;
+}
+const NOTHING: Older = { notes: [], tests: new Set() };
+
+/** The tests somebody wrote with these edits. */
+export const testsIn = (change: FileChange): string[] => testNames(net(change).added);
+
+/** What deserves a look among a session's changes, the most important first. */
+export function reviewOf(changes: FileChange[], older: Older = NOTHING): ReviewNote[] {
   const had = known.get(changes);
   if (had) return had;
   const notes = look(changes, older);
@@ -145,11 +156,38 @@ export function reviewOf(changes: FileChange[], older: readonly ReviewNote[] = [
   return notes;
 }
 
-function look(changes: FileChange[], older: readonly ReviewNote[]): ReviewNote[] {
+/** Notes on files that left a list, with those on one that leaves it again: what was wrong with it then still is, for all anybody knows. */
+export function withNotes(older: readonly ReviewNote[], more: readonly ReviewNote[]): ReviewNote[] {
+  const all = [...older];
+  for (const note of more) {
+    const at = all.findIndex((one) => one.kind === note.kind && one.file === note.file);
+    if (at < 0) {
+      all.unshift(note);
+      continue;
+    }
+    const what = [...new Set([...all[at].what, ...note.what])];
+    all[at] = { ...note, what, n: Math.max(all[at].n, note.n, what.length) };
+  }
+  return all;
+}
+
+const ofTurns = new WeakMap<Turned, ReviewNote[]>();
+
+/** The same for all that a turn has changed, by what git says of its folder. */
+export function turnNotes(turned: Turned): ReviewNote[] {
+  const had = ofTurns.get(turned);
+  if (had) return had;
+  const notes = look(turned.files.map((file) => ({ ...file, t: 0 })), NOTHING);
+  ofTurns.set(turned, notes);
+  return notes;
+}
+
+function look(changes: FileChange[], older: Older): ReviewNote[] {
   const files = changes.map((c) => ({ c, file: slashes(c.file), ...net(c) }));
   // A test that turned up again in another file has only moved.
-  const kept = new Set(files.flatMap((f) => testNames(f.added)));
-  const notes: ReviewNote[] = older.flatMap((note) => {
+  const kept = new Set([...older.tests, ...files.flatMap((f) => testNames(f.added))]);
+  const notes: ReviewNote[] = [];
+  const past: ReviewNote[] = older.notes.flatMap((note) => {
     if (note.kind !== "testsGone") return [note];
     const what = note.what.filter((name) => !kept.has(name));
     return what.length ? [{ ...note, what, n: what.length }] : [];
@@ -172,5 +210,5 @@ function look(changes: FileChange[], older: readonly ReviewNote[]): ReviewNote[]
     if (removed.length - added.length >= MANY_GONE) note("removed", removed.length - added.length);
     note("unfinished", count(UNFINISHED));
   }
-  return notes.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.n - a.n);
+  return withNotes(past, notes).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.n - a.n);
 }

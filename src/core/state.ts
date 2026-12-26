@@ -25,8 +25,9 @@ import { planOf, type PlanLimits, type Plans } from "./limits";
 import type { NewsLine } from "./news";
 import { NOTHING_BELOW, type Below } from "../island/way";
 import type { Recap } from "./recap";
-import { reviewOf, type ReviewNote } from "./review";
+import { reviewOf, testsIn, withNotes, type ReviewNote } from "./review";
 import { atHand, questions, type Said } from "./said";
+import { newProof, type TurnProof, type TurnResult } from "./result";
 import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-summary";
 
 export type { Settings } from "./settings-model";
@@ -147,13 +148,21 @@ export interface Session {
   deletes: SessionDelete[];
   /** Files changed this session, newest first, with their edits. */
   changes: FileChange[];
-  /** Those that didn't fit any more: by name, with what there was to look at in them. */
-  olderChanges: { files: Set<string>; notes: ReviewNote[] };
+  /** Those that didn't fit any more: by name, with what there was to look at in them, and the tests written there. */
+  olderChanges: { files: Set<string>; notes: ReviewNote[]; tests: Set<string> };
   usage: SessionUsage | null;
   /** The turn being counted: since the last prompt, or since the session was first seen. */
   turn: Turn;
   /** What the last finished turn did; null while one runs, or when it did nothing to count. */
   lastTurn: TurnSummary | null;
+  /** What of the running turn's commands is worth keeping until it is over (result.ts). */
+  proof: TurnProof;
+  /** What the session had cost as it began. */
+  costFrom: number | null;
+  /** Its agent has told of a command that failed: it would tell of the next one, too. */
+  tellsFailures: boolean;
+  /** What came of the last turn; null while one runs. */
+  result: TurnResult | null;
   /** What the agent said at the end of it; null while one runs, or when it said nothing. */
   answer: Answer | null;
   /** Why the last turn failed, in words; null when it didn't. */
@@ -654,10 +663,14 @@ class AppState {
         deleted: 0,
         deletes: [],
         changes: [],
-        olderChanges: { files: new Set(), notes: [] },
+        olderChanges: { files: new Set(), notes: [], tests: new Set() },
         usage: null,
         turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0, unasked: 0, deleted: 0 }, now),
         lastTurn: null,
+        proof: newProof(),
+        costFrom: null,
+        tellsFailures: false,
+        result: null,
         activity: null,
         answer: null,
         failure: null,
@@ -774,7 +787,8 @@ class AppState {
     // The list ends somewhere, and what is wrong with a file at its end doesn't.
     for (const gone of all.slice(MAX_CHANGES)) {
       s.olderChanges.files.add(gone.file);
-      s.olderChanges.notes = [...reviewOf([gone]), ...s.olderChanges.notes.filter((note) => note.file !== gone.file)].slice(0, MAX_OLDER_NOTES);
+      for (const name of testsIn(gone)) s.olderChanges.tests.add(name);
+      s.olderChanges.notes = withNotes(s.olderChanges.notes, reviewOf([gone])).slice(0, MAX_OLDER_NOTES);
     }
   }
 

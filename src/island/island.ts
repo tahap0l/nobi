@@ -53,6 +53,7 @@ import { EdgeClock, edgeOf } from "./edge";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import { look } from "./left";
+import { checksWait } from "./results";
 import { Light } from "./light";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
@@ -357,6 +358,7 @@ export class Island {
     State.subscribe(() => {
       this.dirty = true;
       this.ensureRunning();
+      checksWait();
     });
     // An agenda item's time has come: a nudge from the owl (Rust shows the
     // notification and has the mascot say it). Quiet hours may have begun since

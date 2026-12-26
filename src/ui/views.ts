@@ -22,7 +22,8 @@ import { prefersReducedMotion } from "../core/motion";
 import { queueSummary } from "../core/queue-summary";
 import { busiestDay } from "../core/recap";
 import type { CardModel } from "../core/recap-card";
-import { reviewOf } from "../core/review";
+import { type Turned } from "../core/result";
+import { reviewOf, turnNotes, type ReviewNote } from "../core/review";
 import { summariseTurn } from "../core/session-summary";
 import { Sound } from "../core/sound";
 import {
@@ -35,6 +36,7 @@ import { dateFormat, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
 import { CARD_H, fitRows, HEADER_H, VIEW_GAP } from "../island/layout";
 import { lookAtList, lookAtPage } from "../island/left";
+import { hasResult, lookAtResult } from "../island/results";
 import { alertLine, buildAlerts } from "./alerts";
 import { buildAsked, saidBy, type AskedActions } from "./asked";
 import { SPARK_ICON, buildAssistant } from "./assistant";
@@ -57,6 +59,7 @@ import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { buildSaidRows } from "./said-rows";
 import { stepList } from "./session-steps";
+import { buildResultCard } from "./result-card";
 import { sayIn, signOf } from "./signs";
 import { headerSign } from "./talk-sign";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
@@ -688,7 +691,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     paintBranch(r.tree, s.tree?.name ?? "", s.branch);
     paintBranch(r.branch, small ? "" : ownBranch(s));
     // Told once the turn is over: what an agent leaves half done on its way is its own business.
-    const notes = s.over ? reviewOf(s.changes, s.olderChanges.notes) : [];
+    const notes = s.over ? notesOf(s) : [];
     r.flag.hidden = !notes.length;
     if (notes.length) {
       const tip = `${t("rv.title")}\n${notes.map(reviewText).join("\n")}`;
@@ -852,6 +855,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const nowSlot = h("div", { class: "detail-now", hidden: true });
   const answerSlot = h("div", { class: "detail-answer", hidden: true });
   const gaugeSlot = h("div", { class: "detail-gauges" });
+  const result = buildResultCard(duration);
   const reviewSlot = h("div", { class: "detail-review" });
   const changesSlot = h("div", { class: "detail-changes" });
   const deletesSlot = h("div", { class: "detail-deletes" });
@@ -917,12 +921,13 @@ function buildSession(actions: ViewActions): ViewHost {
     alerts.el,
     nowSlot,
     answerSlot,
+    reviewSlot,
+    result.el,
     treeLine.el,
     tell.el,
     left.el,
     deletesSlot,
     gaugeSlot,
-    reviewSlot,
     changesSlot,
     steps,
   );
@@ -1088,6 +1093,7 @@ function buildSession(actions: ViewActions): ViewHost {
       // One way there is enough.
       if (asks) goBtn.style.display = "none";
       alerts.sync(s);
+      const card = result.sync(s) ? s.result!.turned! : null;
       tell.sync(s);
       left.sync(s.id, leftOf(s));
       paintTree(s);
@@ -1108,18 +1114,20 @@ function buildSession(actions: ViewActions): ViewHost {
       const next = JSON.stringify([
         s.id, s.steps.map((step) => step.text), s.steps[s.steps.length - 1]?.t, stepsOpen, s.state, s.over, s.prompt, State.paused, way, s.approved, s.denied, s.automatic, s.unasked, s.subagents.size,
         s.usage?.at, s.usage?.context, State.limitsOf(s)?.at, s.changes[0]?.t, [...openDiffs], s.lastTurn && turnLine(s.lastTurn), !shownAnswer,
-        s.deletes.map((d) => d.id + d.state + d.left),
+        s.deletes.map((d) => d.id + d.state + d.left), card?.print, card?.files.length,
       ]);
       if (next === key) return paintEnd();
       key = next;
       paintAge(s);
       paintNow(s);
-      const notes = reviewOf(s.changes, s.olderChanges.notes);
+      // The files of a turn that is over are on its card, from what git says; the list is for the rest of the session.
+      const listed = card && s.changes.every((c) => inTurn(card, c.file)) ? [] : s.changes;
+      const notes = notesOf(s);
       reviewSlot.replaceChildren(...(notes.length ? [reviewList(notes.slice(0, REVIEW_ROWS), (file) => showEdits(file))] : []));
       const usage = gauges(s.usage, State.limitsOf(s), way, () => actions.compact(s.id));
       refocus(gaugeSlot, usage ? [usage] : []);
       changesSlot.replaceChildren(
-        ...(s.changes.length
+        ...(listed.length
           ? [
               h("div", { class: "detail-sub", text: t("ch.title", { n: s.changes.length + s.olderChanges.files.size }) }),
               changeList(s.changes, openDiffs, (file) => {
@@ -1152,12 +1160,29 @@ function buildSession(actions: ViewActions): ViewHost {
       state.title = t("ov.lastEvent", { age: ago(Date.now() - session.lastEventAt) });
       paintAge(session);
       left.tick(Date.now());
+      result.tick();
+      if (!result.el.hidden) lookAtResult(session);
       lookAtPage(session);
       // The time it speaks of may have come.
       const what = session.limit && !State.paused ? stopText(session.limit, Date.now()) : null;
       if (what !== null && asksWhat.textContent !== what) asksWhat.textContent = what;
     },
   };
+}
+
+/** Whether a file is among those a turn has changed: a session names it by its whole path, git from the folder's top. */
+const inTurn = (turned: Turned, file: string): boolean => {
+  const name = file.replaceAll("\\", "/").toLowerCase();
+  return turned.files.some((one) => name === one.file.toLowerCase() || name.endsWith(`/${one.file.toLowerCase()}`));
+};
+
+/** What deserves a look in what a session changed. Of its last turn by all that is another in its folder, however it got there. */
+function notesOf(s: Session): ReviewNote[] {
+  const said = reviewOf(s.changes, s.olderChanges);
+  const turned = hasResult(s) ? s.result!.turned! : null;
+  if (!turned?.files.length) return said;
+  const own = turnNotes(turned);
+  return [...own, ...said.filter((note) => !own.some((one) => one.kind === note.kind && inTurn({ ...turned, files: turned.files.filter((f) => f.file === one.file) }, note.file)))];
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();

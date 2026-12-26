@@ -11,6 +11,7 @@ import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
+import type { Checks, Clashes, Given, Now, Ran, Turned } from "./result";
 import type { Said, SaidAnswer } from "./said";
 import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
@@ -1462,6 +1463,25 @@ export const IslandBridge = {
   /** A pasted file, in base64. Without one Rust looks what was copied, and returns it where it is words. */
   launchFilesPaste: (name?: string, base64?: string) => call<string>("launch_files_paste", { name, base64 }),
   launchFilesDrop: (id: string) => call<void>("launch_files_drop", { id }),
+  // ── What came of a turn (snap.rs, checks.rs, clash.rs) ──
+  /** The folder is taken as it is, for a turn that begins. False: there is nothing to take. */
+  turnBegins: (session: string, cwd: string) => call<boolean>("turn_begins", { session, cwd }),
+  turnEnds: (session: string) => call<Turned>("turn_ends", { session }),
+  /** Whether the folder still is as the turn left it. */
+  turnNow: (session: string) => call<Now>("turn_now", { session }),
+  /** Files as they were before the turn, or, with `again`, as it left them; never over what was written since. */
+  turnRestore: (session: string, files: string[], again: boolean) => call<Given>("turn_restore", { session, files, again }),
+  turnForget: (session: string) => call<void>("turn_forget", { session }),
+  treeClashes: (cwd: string) => call<Clashes>("tree_clashes", { cwd }),
+  checksOf: (cwd: string) => call<Checks>("checks_of", { cwd }),
+  /** Rejects with a word for why not: "line", "shell", "program", "project", "many". */
+  checkAdd: (cwd: string, line: string) => callOrThrow<Checks>("check_add", { cwd, line }),
+  checkRemove: (cwd: string, id: string) => call<Checks>("check_remove", { cwd, id }),
+  /** A check's button is there, or gone: a press on it has to be a person's. */
+  checksWait: (on: boolean) => call<void>("checks_wait", { on }),
+  checkRun: (session: string, ids: string[], anchor: Anchor) => callOrThrow<Ran[]>("check_run", { session, ids, anchor }),
+  checkStop: (session: string) => call<void>("check_stop", { session }),
+
   /** The worktree of Nobi's that a session's folder is in. */
   worktreeOf: (folder: string) => call<Worktree>("worktree_of", { folder }),
   /** What is in it that nothing else has: files in no commit, and commits on no other branch. */

@@ -23,7 +23,9 @@ mod busy;
 mod call;
 mod carry;
 mod chatgpt;
+mod checks;
 mod cinema;
+mod clash;
 mod claude_mod;
 mod codex;
 mod command;
@@ -103,6 +105,7 @@ mod said;
 mod selfstart;
 mod settings;
 mod shelf;
+mod snap;
 mod sounds;
 mod speech;
 mod stand;
@@ -476,7 +479,12 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     }
     if prev.undo_days != next.undo_days {
         let days = next.undo_days;
-        std::thread::spawn(move || undo::tidy(days));
+        std::thread::spawn(move || {
+            undo::tidy(days);
+            if days == 0 {
+                snap::off();
+            }
+        });
     }
     if prev.awake_agents != next.awake_agents {
         awake::look_again();
@@ -2534,6 +2542,18 @@ pub fn run() {
             nudge::nudge_waits,
             nudge::nudge_heard,
             nudge::nudge_set,
+            checks::checks_of,
+            checks::check_add,
+            checks::check_remove,
+            checks::checks_wait,
+            checks::check_run,
+            checks::check_stop,
+            clash::tree_clashes,
+            snap::turn_begins,
+            snap::turn_ends,
+            snap::turn_now,
+            snap::turn_restore,
+            snap::turn_forget,
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
@@ -2694,6 +2714,7 @@ pub fn run() {
             call::begin(handle.clone());
             update::start(&handle);
             undo::start(&handle);
+            snap::start();
             worktrees::start(&handle);
             #[cfg(feature = "cinema-test")]
             cinema::trial::begin(&handle);
@@ -2761,6 +2782,7 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     }
     // What was changed or said last is on the disk before Nobi ends.
     if let tauri::RunEvent::Exit = event {
+        checks::stop_all();
         let phone = phone::finish(app);
         pipe::left_behind(app);
         mind::finish();
@@ -2896,6 +2918,8 @@ mod tests {
             "island_put" | "island_screen" | "apps_open" => SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
+            "turn_begins" | "turn_ends" | "turn_now" | "turn_restore" | "turn_forget" | "tree_clashes"
+            | "checks_of" | "check_add" | "check_remove" | "checks_wait" | "check_run" | "check_stop" => ISLAND,
             "sessions_standing"
             | "set_focus_minutes"
             | "set_island_card"

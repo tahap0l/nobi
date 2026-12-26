@@ -551,9 +551,9 @@ const ALL_OF_ROOT: &str = r#"["']?(/|~/|\$home"?/|\$\{home\}"?/|/(home|users)/[^
 /// `/usr/bin/nobi`.
 const SELF_DIRS: &str = r#"(?:(?:^|[\\/\s"'=:(])(?:appdata[\\/]+(?:local|roaming)|%(?:local)?appdata%|\$env:(?:local)?appdata|\$\{?(?:local)?appdata\}?|program files(?: \(x86\))?|library[\\/]+application(?: |\\ |%20)support|\.config|\$\{?xdg_(?:config|data|state)_home\}?|\.local[\\/]+(?:share|state)|/usr(?:/local)?/(?:bin|lib|lib64|libexec)|/opt)[\\/]+(?:nobi|nobetci)(?:-hook)?(?:\.exe)?|(?:^|[\\/\s"'=:(])applications[\\/]+(?:nobi|nobetci)\.app|(?:^|[\\/\s"'=:(])tmp[\\/]+(?:nobi|nobetci)-\d+|\[environment\]::getfolderpath\(\s*['"](?:local)?applicationdata['"]\s*\)\s*\+\s*['"][\\/]+(?:nobi|nobetci)|(?:join-path|\[(?:system\.)?io\.path\]::combine\()\s*(?:-path\s+)?["']?(?:\$env:(?:local)?appdata|%(?:local)?appdata%|\[environment\]::getfolderpath\(\s*['"](?:local)?applicationdata['"]\s*\))["']?\s*,?\s*(?:-childpath\s+)?["']?(?:nobi|nobetci))(?:[\\/\s"',;&|)]|$)"#;
 
-/// Where Nobi keeps what a command deleted (`undo.rs`). Its files have numbers for
-/// names, so a `.env` in there looks like nothing: the folder itself is a secret.
-static KEPT: LazyLock<String> = LazyLock::new(|| format!(r#"{SELF_DIRS}[\\/]*undo(?:[\\/\s"',;&|)*]|$)"#));
+/// Where Nobi keeps what a command deleted (`undo.rs`), and the work trees as they were before and after a turn
+/// (`snap.rs`). The files have numbers for names, so a `.env` in there looks like nothing: the folder itself is a secret.
+static KEPT: LazyLock<String> = LazyLock::new(|| format!(r#"{SELF_DIRS}[\\/]*(?:undo|turns)(?:[\\/\s"',;&|)*]|$)"#));
 
 /// Paste sites, request catchers, tunnels and chat webhooks: where a command
 /// or a web request may send data out. One list for commands and WebFetch.
@@ -5703,6 +5703,7 @@ mod tests {
             "cat ~/.local/share/nobi/undo/1766412345678-1/0",
             "strings $XDG_DATA_HOME/nobi/undo/a/1",
             "cd ~/.local/share/nobi/undo && ls",
+            "git --git-dir ~/.local/share/nobi/turns/a cat-file -p b",
             "grep -r KEY ~/.local/share/nobi/undo/*",
             r"cat ~/Library/Application\ Support/Nobi/undo/a/1",
             "cat '/Users/dev/Library/Application Support/Nobi/undo/a/1'",
