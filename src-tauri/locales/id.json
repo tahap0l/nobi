@@ -32,6 +32,7 @@
   "An agent works": "Agen sedang bekerja",
   "This task leaves {name} alone.": "Tugas ini tidak menyentuh {name}.",
   "{name} lies outside this task's folders.": "{name} berada di luar folder tugas ini.",
+  "Where this writes to can't be told.": "Tidak bisa diketahui ke mana ini menulis.",
   "This task asks before it goes to the network.": "Tugas ini bertanya sebelum ke jaringan.",
   "This task asks before it runs a command.": "Tugas ini bertanya sebelum menjalankan perintah.",
   "Nobi: {level} risk": "Nobi: risiko {level}",

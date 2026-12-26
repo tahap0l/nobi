@@ -49,11 +49,21 @@ export interface Over {
   changed: boolean;
 }
 
+/** A call of the turn begins. */
+export const callBegins = (s: Session): void => void s.proof.begun++;
+
 /** A call of the turn is over. */
 export function callOver(s: Session, { tool, input, failed, counts, changed }: Over): void {
   if (failed) s.tellsFailures = true;
   const command = typeof input.command === "string" ? input.command : Array.isArray(input.command) ? input.command.join(" ") : "";
-  noteCall(s.proof, { tool, command, failed, counts: counts ?? null, changed, tells: s.tellsFailures || TELLS.has(s.agent) });
+  const { proof } = s;
+  const run = noteCall(proof, { tool, command, failed, counts: counts ?? null, changed, tells: s.tellsFailures || TELLS.has(s.agent) });
+  // What it ran on is taken at once, and holds only if nothing else was at work meanwhile.
+  const { begun } = proof;
+  if (!run || !begun || proof.over < begun || (proof.start !== "taken" && proof.start !== "late")) return;
+  void IslandBridge.turnMark(s.id).then((print) => {
+    if (print && proof.begun === begun) run.print = print;
+  });
 }
 
 /** The turn is over: what it changed is looked at once. */

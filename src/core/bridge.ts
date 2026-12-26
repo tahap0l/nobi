@@ -1473,8 +1473,8 @@ export const IslandBridge = {
   phoneDone: (line: string) => call<void>("phone_done", { line }),
   /** The bounds the user gave the task of this session, and when it began (bounds.rs); null: none. */
   boundsOf: (session: string) => call<(import("./bounds").Bounds & { at: number }) | null>("bounds_of", { session }),
-  /** Which of the files its turn changed lie outside of them. */
-  boundsCrossed: (session: string, files: string[]) => call<string[]>("bounds_crossed", { session, files }),
+  /** Which of the files its turn changed lie outside of them; their names begin at `at`. */
+  boundsCrossed: (session: string, at: string, files: string[]) => call<string[]>("bounds_crossed", { session, at, files }),
   /** What the user wants remembered of the project a folder is in (project_notes.rs). */
   projectNotes: (cwd: string) => call<{ text: string }>("project_notes", { cwd }),
   /** Writes it anew. `masked`: something in it looked like a key; `cut`: it was too long. */
@@ -1486,6 +1486,8 @@ export const IslandBridge = {
   /** The folder is taken as it is, for a turn that begins. False: there is nothing to take. */
   turnBegins: (session: string, cwd: string) => call<boolean>("turn_begins", { session, cwd }),
   turnEnds: (session: string) => call<Turned>("turn_ends", { session }),
+  /** Stands for the folder's content at this moment of the turn; null: nobody can tell. */
+  turnMark: (session: string) => call<string | null>("turn_mark", { session }),
   /** Whether the folder still is as the turn left it. */
   turnNow: (session: string) => call<Now>("turn_now", { session }),
   /** Files as they were before the turn, or, with `again`, as it left them; never over what was written since. */

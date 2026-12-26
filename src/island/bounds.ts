@@ -36,6 +36,6 @@ function timeIsUp(s: Session, { minutes }: Bounds): void {
 export async function boundsCrossed(s: Session, r: TurnResult): Promise<void> {
   const files = r.turned?.files.map((it) => it.file) ?? [];
   if (!s.bounds || !(s.bounds.only.length + s.bounds.keep.length) || !files.length) return;
-  r.outside = (await IslandBridge.boundsCrossed(s.id, files)) ?? [];
+  r.outside = (await IslandBridge.boundsCrossed(s.id, r.turned!.root, files)) ?? [];
   if (r.outside.length) State.notify();
 }

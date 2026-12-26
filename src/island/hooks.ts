@@ -45,7 +45,7 @@ import { overLine, turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 import { look } from "./left";
 import { boundsBegin, whenLate } from "./bounds";
-import { callOver, turnBegins, turnEnds, turnGone } from "./results";
+import { callBegins, callOver, turnBegins, turnEnds, turnGone } from "./results";
 
 interface HookPayload {
   hook_event_name?: string;
@@ -60,6 +60,8 @@ interface HookPayload {
    */
   nobi_level?: RiskLevel;
   /** On a result: nobody was asked about the call before it ran (brake.rs). */
+  /** Which bound of its task a call crosses that nobody could be asked about before it. */
+  nobi_crossed?: string;
   nobi_unasked?: { level: RiskLevel; label: string; target: string; mode: "auto" | "bypass" | "listed" };
   /** On a result or at the end of a turn: what the session's commands deleted, and Nobi keeps (undo.rs). */
   nobi_deleted?: DeletedFiles[];
@@ -824,6 +826,7 @@ function handle(island: Island, p: HookPayload) {
       if (s.over && p.agent_id) break;
       // A message that waited for the end of the last turn begins the next without an event of its own.
       if (s.over) beginTurn(s, true);
+      callBegins(s);
       s.tools++;
       if (ASKS_THERE[s.agent] === tool) {
         // Its question has no other event, and only its own window can take the answer.
@@ -842,6 +845,7 @@ function handle(island: Island, p: HookPayload) {
       State.step(s, stepLabel(tool, p.tool_input ?? {}), p.nobi_level, undefined, kind);
       if (kind) s.activity = { kind, doneAt: null };
       else if (s.activity) s.activity.doneAt ??= Date.now();
+      if (p.nobi_crossed) onCrossed(island, s, p.nobi_crossed);
       reaches(s, p.nobi_screen, false, Date.now());
       break;
     }
@@ -877,6 +881,7 @@ function handle(island: Island, p: HookPayload) {
         s.tasks = [...(s.tasks ?? []), ...(backTasks([said]).tasks ?? [])];
       }
       if (p.nobi_unasked) onUnasked(island, s, p.nobi_unasked);
+      if (p.nobi_crossed) onCrossed(island, s, p.nobi_crossed);
       if (p.nobi_trap) onTrap(island, s, p, p.nobi_trap);
       // OpenCode says what came of the call a stop cut short after the turn has ended:
       // nothing works any more, and nothing failed.
@@ -1515,6 +1520,7 @@ function startOver(s: Session) {
   s.rounds.clear();
   s.circle = null;
   s.late = null;
+  s.crossed.clear();
 }
 
 /** A call is over: what it says of the turn, and whether its agent goes around in circles. */
@@ -1572,6 +1578,14 @@ export function tellsWhenLate(island: Island): void {
     State.step(s, `⏳ ${text}`);
     trouble(island, s, t("fl.late", { name: s.name, time: spanOf(minutes) }), text);
   });
+}
+
+/** What an agent does outside its task's bounds that can't be asked before it: said once for each bound. */
+function onCrossed(island: Island, s: Session, why: string) {
+  if (s.crossed.has(why)) return;
+  s.crossed.add(why);
+  State.step(s, `⚠ ${why}`);
+  trouble(island, s, t("fl.crossed", { name: s.name }), why);
 }
 
 /** News that wants a look, though nobody has to decide anything. */

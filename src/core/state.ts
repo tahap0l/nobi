@@ -221,6 +221,8 @@ export interface Session {
   bounds: import("./bounds").Bounds | null;
   /** It has taken longer than these minutes it was given; null: it hasn't, or the user has seen it. */
   late: number | null;
+  /** The bounds its agent went past in this turn, where nobody could be asked before. */
+  crossed: Set<string>;
   /** It clicks and types on the user's computer or in their browser this turn (hands.ts). */
   hands: Hands | null;
   /** What each of its agents did this turn: "" is its own, the others its subagents. */
@@ -705,6 +707,7 @@ class AppState {
         circle: null,
         bounds: null,
         late: null,
+        crossed: new Set(),
         hands: null,
         rounds: new Map(),
       };

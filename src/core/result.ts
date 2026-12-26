@@ -9,7 +9,7 @@
 // Nothing is guessed. What an agent doesn't tell is said to be unknown, and unknown is
 // never as good as fine.
 
-import { proofOf, type ProofKind } from "./proof";
+import { onlyLooks, proofOf, type ProofKind } from "./proof";
 
 /** How a run went: "empty" when it ran no test at all. */
 export type Outcome = "passed" | "failed" | "empty" | "unknown";
@@ -26,8 +26,10 @@ export interface OwnRun {
   command: string;
   outcome: Outcome;
   counts: Counts | null;
-  /** The agent has written something since. */
+  /** The agent has written something since, or run a command that may have. */
   before: boolean;
+  /** Stands for the folder's content as the run was over (snap.rs `turn_mark`); null: nobody could take it in time. */
+  print: string | null;
 }
 
 /** What of a turn's commands is worth keeping until it is over. */
@@ -40,6 +42,9 @@ export interface TurnProof {
   failed: number;
   /** It ran a command whose result its agent didn't tell. */
   untold: boolean;
+  /** Calls that were heard to begin, and those that were heard to be over. */
+  begun: number;
+  over: number;
 }
 
 /** A file that a turn changed (snap.rs `File`). */
@@ -165,7 +170,7 @@ export type Verdict = "said" | "waiting" | "verified" | "partly" | "failed" | "u
 
 const MOST_RUNS = 20;
 
-export const newProof = (): TurnProof => ({ start: "none", runs: [], commands: 0, failed: 0, untold: false });
+export const newProof = (): TurnProof => ({ start: "none", runs: [], commands: 0, failed: 0, untold: false, begun: 0, over: 0 });
 
 /** Tools that run a command line, by the names the relay gives them. */
 const isCommand = (tool: string): boolean => tool === "Bash" || tool === "PowerShell";
@@ -183,40 +188,43 @@ export interface CallOver {
   tells: boolean;
 }
 
-/** A call is over: what it says about the turn. */
-export function noteCall(proof: TurnProof, call: CallOver): void {
-  if (call.changed || WRITES.test(call.tool)) for (const run of proof.runs) run.before = true;
-  if (!isCommand(call.tool)) return;
+/** A call is over: what it says about the turn. Returns the run it was, if it was one. */
+export function noteCall(proof: TurnProof, call: CallOver): OwnRun | null {
+  proof.over++;
+  if (call.changed || WRITES.test(call.tool) || (isCommand(call.tool) && !onlyLooks(call.command))) for (const run of proof.runs) run.before = true;
+  if (!isCommand(call.tool)) return null;
   proof.commands++;
   if (call.failed) proof.failed++;
   else if (!call.tells) proof.untold = true;
   const run = proofOf(call.command);
-  if (!run) return;
-  // Numbers come from what was printed: only a test run's are its own.
+  if (!run) return null;
+  // Numbers come from what was printed: only a test run's are its own. What stands beside it in the line may have
+  // printed some as well; then they can only tell against it.
   const counts = run.kind === "test" ? call.counts : null;
   const outcome: Outcome = counts
-    ? counts.failed ? "failed" : counts.passed ? (call.failed && !run.masked ? "failed" : "passed") : "empty"
+    ? counts.failed || (call.failed && !run.masked) ? "failed" : run.passed || (run.masked && run.mixed) ? "unknown" : counts.passed ? "passed" : "empty"
     : call.failed && !run.masked ? "failed"
-    : run.masked || call.failed || !call.tells ? "unknown"
+    : run.masked || run.passed || call.failed || !call.tells ? "unknown"
     : "passed";
-  proof.runs = [...proof.runs.filter((one) => one.kind !== run.kind || one.command !== run.command), { kind: run.kind, command: run.command, outcome, counts, before: false }].slice(-MOST_RUNS);
+  const own: OwnRun = { kind: run.kind, command: run.command, outcome, counts: outcome === "unknown" ? null : counts, before: false, print: null };
+  proof.runs = [...proof.runs.filter((one) => one.kind !== run.kind || one.command !== run.command), own].slice(-MOST_RUNS);
+  return own;
 }
 
+/** Stands for what lies there now, as far as anybody has looked; null: nobody can tell any more. */
+const printNow = (r: TurnResult): string | null => (r.now ? r.now.print : r.turned?.print ?? null);
 /** Whether the folder is known to be as the turn left it. */
-const stands = (r: TurnResult): boolean => {
-  const print = r.turned?.print;
-  return !!print && (r.now ? r.now.print === print : true);
-};
+const stands = (r: TurnResult): boolean => !!r.turned?.print && printNow(r) === r.turned.print;
 
 /** Whether a check's result still holds: the same content, the same command, the same computer. */
 export function isFresh(r: TurnResult, ran: Ran): boolean {
   const check = r.checks?.checks.find((one) => one.id === ran.check);
-  const now = r.now?.print ?? r.turned?.print;
+  const now = printNow(r);
   return !!check && !check.moved && !!ran.tree && !!now && ran.tree === now && check.env === ran.env && check.line === ran.line;
 }
 
-/** Whether the agent's own run was about what lies there now. Its writing through a command only the folder can show. */
-export const isOwnFresh = (r: TurnResult, run: OwnRun): boolean => !run.before && stands(r);
+/** Whether the agent's own run was about what lies there now: by the folder's content then and now, or, where nobody took it then, by what the agent has done since. */
+export const isOwnFresh = (r: TurnResult, run: OwnRun): boolean => (run.print ? run.print === printNow(r) : !run.before && stands(r));
 
 const SAYS = (outcome: Ran["outcome"]) => outcome === "passed" || outcome === "failed";
 
@@ -243,7 +251,7 @@ export function verdictOf(r: TurnResult): Verdict {
   if (ownFresh && !r.wary) return "partly";
   if (told.length || (ownTold && !r.wary)) return "stale";
   // Nobi can say that nothing was tested only where it saw every command and could tell what each was.
-  const saw = !r.proof.untold && r.proof.start !== "none";
+  const saw = !r.proof.untold && r.proof.start !== "none" && r.ms !== null;
   if (checks.length || own?.outcome === "empty" || (saw && !own)) return "untested";
   return "said";
 }

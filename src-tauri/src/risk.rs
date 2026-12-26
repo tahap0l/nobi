@@ -4401,6 +4401,28 @@ pub(crate) fn writes_over(cmd: &str, tool: &str, cwd: &str, home: &str) -> bool 
     shell::readings(cmd, dialect).iter().any(|r| shell::redirected(&r.pipes, cwd).iter().any(over))
 }
 
+/// Each path a command writes to, by where it leads, and whether there is one that nobody can tell. Not what is for the
+/// moment (`/tmp/out.txt`) or no file at all (`/dev/null`), nor a change of rights alone.
+pub(crate) fn written_by(cmd: &str, tool: &str, cwd: &str, home: &str) -> (Vec<String>, bool) {
+    let dialect =
+        if tool.eq_ignore_ascii_case("powershell") { shell::Dialect::PowerShell } else { shell::Dialect::Posix };
+    let (mut paths, mut unknown) = (Vec::new(), false);
+    for reading in shell::readings(cmd, dialect) {
+        // What runs on another computer writes there.
+        let here: Vec<_> = reading.pipes.into_iter().filter(|pipe| !pipe.elsewhere).collect();
+        let (writes, lost) = shell::writes(&here, cwd);
+        unknown |= lost;
+        for write in writes.into_iter().filter(|write| write.how != shell::How::Meta) {
+            unknown |= write.unplaced;
+            let path = leads_to(&write.path, home);
+            if !write.unplaced && !shell::is_device(&path) && !remade::in_temp(&plain(&path)) {
+                paths.push(path);
+            }
+        }
+    }
+    (paths, unknown)
+}
+
 /// Every shell command an MCP tool's arguments hand over, at any depth: a
 /// string under a command key, a program and its arguments as a list, or a
 /// `{command, args}` object — for the rules' one-command check.

@@ -13,6 +13,10 @@ export interface Proof {
   command: string;
   /** The line's own end doesn't tell how the run went. */
   masked: boolean;
+  /** Numbers in what the line printed needn't be this run's: something behind it could have written them. */
+  mixed: boolean;
+  /** Another run of its kind stands before it, and the line goes on whatever came of that one. */
+  passed: boolean;
 }
 
 interface Part {
@@ -210,6 +214,38 @@ function kindOf(words: string[]): ProofKind | null {
   return ALONE[program] ?? null;
 }
 
+/** What prints nothing of its own that could be taken for a runner's numbers. */
+function adds(words: string[]): boolean {
+  const [first = "", ...rest] = words;
+  if (/^(?:tee|true|:|exit|sleep|cd|popd)$/.test(first)) return false;
+  // Of what comes through a pipe. A file is something else, and `head` or `grep` may leave out the bad half.
+  if (/^(?:tail|cat)$/.test(first)) return rest.some((word) => !/^-|^\d+$/.test(word));
+  return !/^(?:echo|printf)$/.test(first) || rest.some((word) => /pass|fail|ok|test|succe|error/i.test(word));
+}
+
+/** Programs that write to no file of the project unless they are told to. */
+const LOOKS = /^(?:ls|ll|dir|cat|bat|head|tail|less|more|e?grep|fgrep|rg|ag|wc|which|type|where|pwd|cd|pushd|popd|echo|printf|true|false|:|test|\[|stat|file|du|df|ps|printenv|date|uname|whoami|id|sleep|diff|cmp|uniq|cut|tr|jq|column|basename|dirname|realpath|readlink|tree|export|set|exit|get-content|get-childitem|select-string)$/;
+const GIT_LOOKS = /^(?:status|diff|log|show|blame|grep|rev-parse|ls-files|ls-tree|describe|shortlog|cat-file)$/;
+/** A run that mends what it finds, or takes what it finds for right. */
+const MENDS = /^(?:--fix\S*|--write|-u|--update\S*|--snapshot-update|--bless|--allow-dirty)$/;
+
+/** Whether a command line is known to change no file. */
+export function onlyLooks(line: string): boolean {
+  if (!line || line.length > LONG) return false;
+  const parts = partsOf(line);
+  return !!parts?.length && parts.every((part) => {
+    const words = bare(part.words);
+    const written = words.some((word, i) => word.includes(">") && !/^\d?>&\d$/.test(word) && !/^(?:\d|&)?>>?\/dev\/null$/.test(word) && !(/^(?:\d|&)?>>?$/.test(word) && words[i + 1] === "/dev/null"));
+    if (written) return false;
+    const program = base(words[0] ?? "");
+    if (!program || LOOKS.test(program)) return true;
+    if (program === "git") return GIT_LOOKS.test(words[1] ?? "") && !words.some((word) => word.startsWith("--output"));
+    if (program === "find") return !words.some((word) => /^-(?:delete|exec\w*|ok\w*|fprint\w*|fls)$/.test(word));
+    if (program === "sed") return !words.some((word) => /^(?:-[a-zA-Z]*i|--in-place)/.test(word));
+    return kindOf(words) !== null && !words.some((word) => MENDS.test(word));
+  });
+}
+
 /** The last run in a command line, and what the line's end says about it. */
 export function proofOf(line: string): Proof | null {
   if (!line || line.length > LONG) return null;
@@ -224,7 +260,9 @@ export function proofOf(line: string): Proof | null {
     // What comes behind it: with `&&` alone the line only ends well when the run did.
     const rest = parts.slice(i);
     const masked = denied || rest.some((part, at) => (part.then === "|" ? !pipes : part.then === "||" || part.then === "&" || (part.then === ";" && at < rest.length - 1)));
-    return { kind, command: parts[i].text.replace(/^[({]\s*/, "").replace(/\s*\)$/, "").replace(/\s*(?:\d?>&?\s*\S+|&>\s*\S+)\s*$/g, "").trim(), masked };
+    const mixed = rest.slice(1).some((part) => adds(bare(part.words)));
+    const passed = parts.slice(0, i).some((part, at) => kindOf(bare(part.words)) === kind && parts.slice(at, i).some((one) => one.then !== "&&" && !(one.then === "|" && pipes)));
+    return { mixed, passed, kind, command: parts[i].text.replace(/^[({]\s*/, "").replace(/\s*\)$/, "").replace(/\s*(?:\d?>&?\s*\S+|&>\s*\S+)\s*$/g, "").trim(), masked };
   }
   return null;
 }

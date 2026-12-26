@@ -33,6 +33,7 @@
   "An agent works": "Er is een agent bezig",
   "This task leaves {name} alone.": "Deze taak blijft van {name} af.",
   "{name} lies outside this task's folders.": "{name} ligt buiten de mappen van deze taak.",
+  "Where this writes to can't be told.": "Waar dit naartoe schrijft, is niet te zien.",
   "This task asks before it goes to the network.": "Deze taak vraagt toestemming vóór netwerktoegang.",
   "This task asks before it runs a command.": "Deze taak vraagt toestemming vóór elke opdracht.",
   "Nobi: {level} risk": "Nobi: risico {level}",

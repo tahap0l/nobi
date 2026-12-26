@@ -168,8 +168,9 @@ pub fn tells(agent: &str) -> Tells {
 /// needs a platform that vouches for one: on Linux what is HIGH is decided by the
 /// agent's own question, or, where it has none, not at all.
 ///
-/// `can_ask`: its plugin says that it can be made to ask itself (OpenCode 2).
-pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level, can_ask: bool) -> Asks {
+/// `can_ask`: its plugin says that it can be made to ask itself (OpenCode 2). `bound`: the call crosses a bound its user
+/// has given the task, of which the agent knows nothing: the island asks, though it may ask about the same call itself.
+pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level, can_ask: bool, bound: bool) -> Asks {
     let Some(row) = known(agent) else { return Asks::No };
     if agent.is_empty() && entrypoint == DESKTOP {
         return Asks::Here(DECISION_TIMEOUT);
@@ -186,11 +187,16 @@ pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level, can_ask: bo
         Way::InItsWindow => Asks::InItsWindow,
         Way::HereElseItself if here && patient() => Asks::Here(time),
         Way::HereElseItself => Asks::InItsWindow,
-        Way::HereWhereItDoesnt if here && mode != Mode::Asks && patient() => Asks::Here(time),
+        Way::HereWhereItDoesnt if here && (bound || mode != Mode::Asks) && patient() => Asks::Here(time),
         Way::Here if here => Asks::Here(time),
         Way::Here if can_ask => Asks::InItsWindow,
         Way::Here | Way::HereWhereItDoesnt | Way::No => Asks::No,
     }
+}
+
+/// Whether there is no way to have a call of `agent` asked about before it is made.
+pub fn is_never_asked(agent: &str) -> bool {
+    known(agent).is_some_and(|row| row.way == Way::No)
 }
 
 /// How long a request of `agent` may wait for a person. None where its hook has no
@@ -318,25 +324,43 @@ mod tests {
     #[test]
     fn each_agent_is_asked_in_the_way_it_has() {
         for level in [Level::Medium, Level::High, Level::Critical] {
-            assert_eq!(asks("", "cli", Mode::Auto, level, false), Asks::Itself);
-            assert_eq!(asks("", DESKTOP, Mode::Auto, level, false), Asks::Here(DECISION_TIMEOUT));
-            assert_eq!(asks("Gemini", "", Mode::Asks, level, false), Asks::InItsWindow);
+            assert_eq!(asks("", "cli", Mode::Auto, level, false, false), Asks::Itself);
+            assert_eq!(asks("", DESKTOP, Mode::Auto, level, false, false), Asks::Here(DECISION_TIMEOUT));
+            assert_eq!(asks("Gemini", "", Mode::Asks, level, false, false), Asks::InItsWindow);
             for none in ["Cursor", "Amp", "Antigravity", "aider"] {
-                assert_eq!(asks(none, "", Mode::Asks, level, false), Asks::No, "{none}");
+                assert_eq!(asks(none, "", Mode::Asks, level, false, false), Asks::No, "{none}");
             }
-            assert_eq!(asks("Codex", "", Mode::Asks, level, false), Asks::No, "its sandbox and its own questions");
+            assert_eq!(
+                asks("Codex", "", Mode::Asks, level, false, false),
+                Asks::No,
+                "its sandbox and its own questions"
+            );
         }
         // What needs a hold is asked on the island only where a hold can be told
         // from a program's click.
         for agent in ["Copilot", "OpenCode"] {
-            assert_eq!(asks(agent, "", Mode::Asks, Level::Medium, false), Asks::Here(DECISION_TIMEOUT), "{agent}");
+            assert_eq!(
+                asks(agent, "", Mode::Asks, Level::Medium, false, false),
+                Asks::Here(DECISION_TIMEOUT),
+                "{agent}"
+            );
             let held = if inputguard::vouches_for_holds() { Asks::Here(DECISION_TIMEOUT) } else { Asks::No };
-            assert_eq!(asks(agent, "", Mode::Asks, Level::High, false), held, "{agent}");
+            assert_eq!(asks(agent, "", Mode::Asks, Level::High, false, false), held, "{agent}");
         }
         // OpenCode 2 asks itself where the island can't.
         let itself = if inputguard::vouches_for_holds() { Asks::Here(DECISION_TIMEOUT) } else { Asks::InItsWindow };
-        assert_eq!(asks("OpenCode", "", Mode::Asks, Level::Critical, true), itself);
-        assert_eq!(asks("Amp", "", Mode::Asks, Level::High, true), Asks::No);
+        assert_eq!(asks("OpenCode", "", Mode::Asks, Level::Critical, true, false), itself);
+        assert_eq!(asks("Amp", "", Mode::Asks, Level::High, true, false), Asks::No);
+        // A bound of the task's is nothing they know of: the island asks in every mode, where it can.
+        for agent in ["Vibe", "Goose", "Kimi", "Droid"] {
+            assert_eq!(asks(agent, "", Mode::Asks, Level::Low, false, true), Asks::Here(DECISION_TIMEOUT), "{agent}");
+            assert_eq!(asks(agent, "", Mode::Asks, Level::Low, false, false), Asks::No, "{agent}");
+            assert!(!is_never_asked(agent), "{agent}");
+        }
+        for agent in ["Amp", "Cursor", "Kiro"] {
+            assert_eq!(asks(agent, "", Mode::Asks, Level::Low, false, true), Asks::No, "{agent}");
+            assert!(is_never_asked(agent), "{agent}");
+        }
     }
 
     #[test]
@@ -358,7 +382,7 @@ mod tests {
     #[test]
     fn the_newer_agents_are_asked_in_the_way_each_of_them_has() {
         let held = if inputguard::vouches_for_holds() { Asks::Here(DECISION_TIMEOUT) } else { Asks::No };
-        let of = |agent: &str, mode| asks(agent, "", mode, Level::High, false);
+        let of = |agent: &str, mode| asks(agent, "", mode, Level::High, false, false);
         for mode in [Mode::Asks, Mode::Auto, Mode::Never] {
             assert_eq!(of("ZCode", mode), Asks::Itself);
             assert_eq!(of("Grok", mode), Asks::InItsWindow);

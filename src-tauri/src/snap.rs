@@ -721,12 +721,18 @@ impl Turns {
         Now { same: Some(false), files, print }
     }
 
-    /// Stands for the content of the folder at this moment of a turn. None: nobody can tell.
+    /// Stands for the content of the folder at this moment of a turn. None: nobody can tell. That it took too long here is
+    /// nothing to give the folder up for: whatever has just run may still be at work.
     fn mark(&self, session: &str) -> Option<String> {
         let place = held(&self.turns).get(session).map(|turn| turn.place.clone())?;
         let kept = self.place(&place.root);
         let mut kept = held(&kept);
-        Self::take(&place, &mut kept).ok().map(|snap| snap.print())
+        if kept.alone || kept.at.is_none() {
+            return None;
+        }
+        let (snap, much) = take(&place, PATIENCE / 2, &kept.unseen).ok()?;
+        kept.much += much;
+        Some(snap.print())
     }
 
     /// The session is over: its turn is forgotten, and with it what was kept of every folder that none is left of.
@@ -1371,7 +1377,10 @@ pub mod tests {
         repo.write("other.yml", "a: 2\n", 0);
         let turned = turns.ends("s");
         assert_eq!(turned.files.iter().map(|file| file.file.as_str()).collect::<Vec<_>>(), ["kept.yml", "other.yml"]);
-        assert_eq!(repo.git(&["ls-files", "-v"]).unwrap().lines().map(|line| &line[..1]).collect::<Vec<_>>(), ["h", "S"]);
+        assert_eq!(
+            repo.git(&["ls-files", "-v"]).unwrap().lines().map(|line| &line[..1]).collect::<Vec<_>>(),
+            ["h", "S"]
+        );
     }
 
     #[test]
@@ -1489,6 +1498,7 @@ pub mod tests {
         assert!(all_in(&store.0).iter().all(|(path, _)| !path.to_string_lossy().contains("part-")));
     }
 
+    #[cfg(unix)]
     #[test]
     fn nothing_is_written_through_a_link_and_a_link_is_not_put_back() {
         let Some((repo, store, turns)) = setup("links") else { return };

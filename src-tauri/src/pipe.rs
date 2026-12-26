@@ -495,6 +495,14 @@ pub(crate) fn parents_of(payload: &Value) -> Vec<(u32, String)> {
     above.filter_map(|p| Some((u32::try_from(p["pid"].as_u64()?).ok()?, str_of(p, "name").to_string()))).collect()
 }
 
+/// The agent itself among the processes above its relay: the first that is no shell (SHELLS in src/island/hooks.ts).
+fn agent_of(parents: &[(u32, String)]) -> Option<u32> {
+    const SHELLS: [&str; 12] =
+        ["sh", "bash", "zsh", "dash", "fish", "cmd", "powershell", "pwsh", "env", "nice", "sudo", "conhost"];
+    let is_shell = |name: &str| SHELLS.contains(&name.to_ascii_lowercase().trim_end_matches(".exe"));
+    parents.iter().find(|(_, name)| !is_shell(name)).map(|(pid, _)| *pid)
+}
+
 fn accept<C: Conn>(app: AppHandle, pipe: C) {
     let Ok(line) = IN_LINE.try_acquire() else { return turned_away() };
     tauri::async_runtime::spawn(async move {
@@ -624,7 +632,12 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     // The relay waits for a word on this one (`words.rs` there).
     let hears = payload.get(CHECK).and_then(Value::as_bool) == Some(true);
     let unread = tell::heard(str_of(&payload, "session_id"), str_of(&payload, "agent_name"), &event, hears);
-    crate::bounds::heard(str_of(&payload, "session_id"), str_of(&payload, "cwd"));
+    crate::bounds::heard(&crate::bounds::Heard {
+        session: str_of(&payload, "session_id"),
+        cwd: str_of(&payload, "cwd"),
+        starts: event == "SessionStart",
+        agent: agent_of(&parents_of(&payload)),
+    });
     if event == "UserPromptSubmit" {
         crate::post::asked(str_of(&payload, "session_id"), str_of(&payload, "prompt"));
     }
@@ -632,6 +645,15 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     crate::programs::works_for(str_of(&payload, "session_id"), &parents_of(&payload));
     if !unread.is_empty() {
         payload["nobi_unread"] = json!(unread);
+    }
+    if !hears
+        && matches!(event.as_str(), "PreToolUse" | "PostToolUse")
+        && agents::is_never_asked(str_of(&payload, "agent_name"))
+    {
+        // Nobody can ask before it: what crosses a bound of its task is at least said.
+        if let Some(why) = crossed(&settings, &payload, &app.state::<SessionGrants>()) {
+            payload["nobi_crossed"] = json!(why);
+        }
     }
     if settings.quiet_when_seen && matches!(event.as_str(), "Stop" | "StopFailure" | "PostModelRequest") {
         let pids: Vec<u32> = parents_of(&payload).into_iter().map(|(pid, _)| pid).collect();
@@ -1007,7 +1029,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             entry.decision = "none".into();
             entry.by = taken_by(reason, host).into();
             if (held.is_some() || unasked) && reason != GONE {
-                match unanswered(reason, &agent, &session) {
+                match unanswered(reason, &agent, &session, eval.bound.is_some()) {
                     Unanswered::Asks => brake::left_to_its_window(&about),
                     Unanswered::Runs => {}
                     // Said here, as the agent would just make the call.
@@ -1241,7 +1263,7 @@ async fn check<C: Conn>(
         word = brake::Word::Ask(brake::reason(&eval.assessment));
     }
     let asks = match &word {
-        brake::Word::Ask(_) => agents::asks(&agent, &entrypoint, mode, level, can_ask(payload)),
+        brake::Word::Ask(_) => agents::asks(&agent, &entrypoint, mode, level, can_ask(payload), eval.bound.is_some()),
         _ => Asks::No,
     };
     if deletes && word != brake::Word::Deny {
@@ -1275,6 +1297,10 @@ async fn check<C: Conn>(
             log::line("…but the relay was gone: the call went on unasked");
         }
     }
+    if let (Some(why), Stopped::No, false) = (&eval.bound, stopped, own || word == brake::Word::Deny) {
+        // Nobody could be asked: then at least it is said.
+        payload["nobi_crossed"] = json!(why);
+    }
     brake::starts(&call, &agent, &req, &eval, mode, (serious, stopped));
     to_island(payload, serious.then_some(level));
     if word == brake::Word::Deny {
@@ -1305,6 +1331,14 @@ fn as_a_request(payload: &mut Value, input: Value) {
 /// with its hands full the island's word may take a while.
 const HOLD_SLACK: Duration = Duration::from_secs(5);
 
+/// Which bound of its task a call crosses, for an agent that can't be asked before it.
+fn crossed(settings: &crate::settings::Settings, payload: &Value, grants: &SessionGrants) -> Option<String> {
+    let input = payload.get("tool_input").unwrap_or(&Value::Null);
+    let (tool, cwd) = (str_of(payload, "tool_name"), str_of(payload, "cwd"));
+    let req = rules::Request { tool, input, cwd, session: str_of(payload, "session_id"), truncated: false };
+    rules::evaluate(&req, settings, grants).bound
+}
+
 /// What becomes of a call the island held and nobody answered.
 enum Unanswered {
     /// Its agent asks in its own window.
@@ -1318,10 +1352,10 @@ enum Unanswered {
 /// An agent with no question of its own would make the call the moment nobody
 /// answers, and that is what the brake is there to prevent: it is refused, and the
 /// agent told why. An island that couldn't ask at all holds nobody up.
-fn unanswered(reason: &str, agent: &str, session: &str) -> Unanswered {
+fn unanswered(reason: &str, agent: &str, session: &str, bound: bool) -> Unanswered {
     if agents::asks_when_left(agent) {
         Unanswered::Asks
-    } else if matches!(reason, "unseen" | "paused") || brake::is_known_to_ask(session) {
+    } else if matches!(reason, "unseen" | "paused") || (!bound && brake::is_known_to_ask(session)) {
         Unanswered::Runs
     } else if reason == "busy" {
         Unanswered::Refused(
@@ -3277,23 +3311,27 @@ mod tests {
     fn a_held_call_nobody_answers_is_asked_elsewhere_or_refused() {
         for asks in ["", "Qwen"] {
             for reason in ["timeout", "busy", "terminal", "unseen"] {
-                assert!(matches!(unanswered(reason, asks, "held-1"), Unanswered::Asks), "{asks} {reason}");
+                assert!(matches!(unanswered(reason, asks, "held-1", false), Unanswered::Asks), "{asks} {reason}");
             }
         }
         for agent in ["Codex", "Copilot", "OpenCode"] {
             for reason in ["timeout", "busy", "terminal"] {
-                let Unanswered::Refused(why) = unanswered(reason, agent, "held-1") else { panic!("{agent} {reason}") };
+                let Unanswered::Refused(why) = unanswered(reason, agent, "held-1", false) else {
+                    panic!("{agent} {reason}")
+                };
                 assert!(why.contains("Nobi"), "{why}");
                 // One there was no room for was never shown: nobody left it unanswered.
                 assert_eq!(why.contains("nobody answered") || why.contains("cevap veren"), reason != "busy", "{why}");
             }
             for reason in ["unseen", "paused"] {
-                assert!(matches!(unanswered(reason, agent, "held-1"), Unanswered::Runs), "{agent} {reason}");
+                assert!(matches!(unanswered(reason, agent, "held-1", false), Unanswered::Runs), "{agent} {reason}");
             }
         }
         // Copilot CLI asks by itself, once it is known to.
         brake::asks_itself("held-2", true);
-        assert!(matches!(unanswered("timeout", "Copilot", "held-2"), Unanswered::Runs));
+        assert!(matches!(unanswered("timeout", "Copilot", "held-2", false), Unanswered::Runs));
+        // A bound of the task's: the agent asks about other things, and knows nothing of this.
+        assert!(matches!(unanswered("timeout", "Copilot", "held-2", true), Unanswered::Refused(_)));
         brake::forget_session("held-2");
     }
 

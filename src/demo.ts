@@ -404,7 +404,7 @@ function resultOf(verdict: string, params: URLSearchParams) {
   const file = (name: string, added: number, removed: number, over = {}) => ({
     file: name, created: false, gone: false, added, removed, binary: false, diff: "@@ -12,3 +12,3 @@\n export const SHIPPING_FEE = 49;\n-export const FREE_FROM = 500;\n+export const FREE_FROM = 750;\n export const MAX_ITEMS = 40;", cut: false, back: true, ...over,
   });
-  const own = { kind: "test" as const, command: "npm test", outcome: "passed" as const, counts: { passed: 14, failed: 0, skipped: 2 }, before: false };
+  const own = { kind: "test" as const, command: "npm test", outcome: "passed" as const, counts: { passed: 14, failed: 0, skipped: 2 }, before: false, print: null };
   const ran = (over = {}) => ({ check: "1", line: "npm test", outcome: "passed" as const, counts: [128, 0, 2] as [number, number, number], code: 0, ms: 8200, tree: "a1b2c3d4", env: "e", wrote: false, said: "", ...over });
   const bad = ran({ outcome: "failed", counts: [125, 3, 2], code: 1, said: "not ok 17 - keeps the tabs apart\n  expected: 3\n  actual: 2\n\n# pass 125\n# fail 3\n# skipped 2" });
   const has = ["verified", "failed", "waiting", "stale"].includes(verdict);
@@ -412,7 +412,7 @@ function resultOf(verdict: string, params: URLSearchParams) {
   s.prompt ||= L("ayarları sekmelere böl", "split the settings into tabs");
   s.result = {
     goal: s.prompt, agent: s.agent, model: s.usage?.model ?? "", ms: 252_000,
-    proof: { start: "taken", runs: verdict === "partly" ? [own] : [], commands: 9, failed: 1, untold: verdict === "said" },
+    proof: { start: "taken", runs: verdict === "partly" ? [own] : [], commands: 9, failed: 1, untold: verdict === "said", begun: 9, over: 9 },
     turned: {
       root: P.app, more: 0, print: "a1b2c3d4", why: null, shared: false, large: 0, missed: 0,
       files: [file("src/settings/tabs.ts", 120, 31, params.has("part") ? { diff: "@@ -12,3 +12,3 @@\n export const TABS = [\n-  \"general\",\n+  \"general\", \"agents\",\n ];\n@@ -48,4 +48,5 @@ function show(tab) {\n   const page = pages.get(tab);\n-  root.append(page);\n+  root.replaceChildren(page);\n+  remember(tab);\n }" } : {}), file("src/settings/tabs.test.ts", 50, 0, { created: true }), file("src/ui/list.ts", 8, 6), file("old/panel.ts", 0, 44, { gone: true }), file("package.json", 1, 0), file("docs/settings.md", 12, 2)],
@@ -428,7 +428,7 @@ function resultOf(verdict: string, params: URLSearchParams) {
   // `&race`: two others have the same task, one of them still at work.
   if (params.has("race")) {
     const at = (tree: string) => `${P.app}\\.nobi\\worktrees\\${tree}`;
-    raceBegan({ at: Date.now(), home: P.app, prompt: s.prompt, runs: [{ agent: "claude", name: "Claude Code", tree: "tabs" }, { agent: "codex", name: "Codex", tree: "tabs-2" }, { agent: "gemini", name: "Gemini CLI", tree: "tabs-3" }] });
+    raceBegan({ at: Date.now(), home: P.app, runs: [{ agent: "claude", name: "Claude Code", tree: "tabs" }, { agent: "codex", name: "Codex", tree: "tabs-2" }, { agent: "gemini", name: "Gemini CLI", tree: "tabs-3" }] });
     s.cwd = s.result.turned!.root = at("tabs");
     const other = State.touch("race-2", at("tabs-2"), "nobi");
     Object.assign(other, { agent: "Codex", over: true, prompt: s.prompt, result: { ...s.result, agent: "Codex", costFrom: null, ms: 390_000, turned: { ...s.result.turned!, root: at("tabs-2"), files: s.result.turned!.files.slice(0, 3) }, ran: [bad], checks: { checks: [{ id: "1", line: "npm test", env: "e", moved: false }], offers: [] } } });

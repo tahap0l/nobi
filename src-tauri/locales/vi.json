@@ -34,6 +34,7 @@
   "An agent works": "Một tác nhân đang làm việc",
   "This task leaves {name} alone.": "Việc này không đụng vào {name}.",
   "{name} lies outside this task's folders.": "{name} nằm ngoài các thư mục của việc này.",
+  "Where this writes to can't be told.": "Không thể biết lệnh này ghi vào đâu.",
   "This task asks before it goes to the network.": "Việc này hỏi trước khi dùng mạng.",
   "This task asks before it runs a command.": "Việc này hỏi trước khi chạy lệnh.",
   "Nobi: {level} risk": "Nobi: rủi ro {level}",

@@ -962,11 +962,14 @@
   "Leaves these alone": "Цього не чіпає",
   "Asks before the network": "Спитає перед виходом у мережу",
   "Asks before a command": "Спитає перед командою",
+  "Tells when it uses the network": "Повідомить про вихід у мережу",
+  "Tells when it runs a command": "Повідомить про запуск команди",
   "At most {time}": "Не більше {time}",
   "In this task, work only in: {names}": "У цьому завданні працюй лише тут: {names}",
   "Leave these alone: {names}": "Цього не чіпай: {names}",
   "Past {time}, and still at work": "Минуло {time}, а робота ще триває",
   "⏳ {name}: past {time}": "⏳ {name}: минуло {time}",
+  "⚠ {name} went past its bounds": "⚠ {name}: вихід за межі завдання",
   "Take this part back": "Скасувати цю частину",
   "Apply this part again": "Застосувати цю частину знову",
   "Outside the task's bounds": "Поза межами завдання",
@@ -1894,11 +1897,11 @@
   "An agent that waits": "Агент, що чекає",
   "The weather before you go out": "Погода перед виходом",
   "What it misread": "Що він зрозумів не так",
-  "{n} lines you said weren't meant so, on this computer. Names, addresses and numbers were taken out.": {
-    "one": "{n} фраза з позначкою «Я не про це» зберігається на цьому комп’ютері. Імена, адреси й номери прибрано.",
-    "few": "{n} фрази з позначкою «Я не про це» зберігаються на цьому комп’ютері. Імена, адреси й номери прибрано.",
-    "many": "{n} фраз із позначкою «Я не про це» зберігаються на цьому комп’ютері. Імена, адреси й номери прибрано.",
-    "other": "{n} фраз із позначкою «Я не про це» зберігаються на цьому комп’ютері. Імена, адреси й номери прибрано."
+  "{n} lines you said weren't meant so, on this computer": {
+    "one": "{n} фраза з позначкою «Я не про це» зберігається на цьому комп’ютері",
+    "few": "{n} фрази з позначкою «Я не про це» зберігаються на цьому комп’ютері",
+    "many": "{n} фраз із позначкою «Я не про це» зберігаються на цьому комп’ютері",
+    "other": "{n} фраз із позначкою «Я не про це» зберігаються на цьому комп’ютері"
   },
   "What it knows about you": "Що він про вас знає",
   "Your name": "Ваше ім’я",

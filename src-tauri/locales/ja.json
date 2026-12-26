@@ -34,6 +34,7 @@
   "An agent works": "エージェントが作業中です",
   "This task leaves {name} alone.": "このタスクでは {name} に触れません。",
   "{name} lies outside this task's folders.": "{name} はこのタスクのフォルダーの外にあります。",
+  "Where this writes to can't be told.": "どこに書き込むのか判別できません。",
   "This task asks before it goes to the network.": "このタスクでは、ネットワークに接続する前に確認します。",
   "This task asks before it runs a command.": "このタスクでは、コマンドを実行する前に確認します。",
   "Nobi: {level} risk": "Nobi: {level}リスク",

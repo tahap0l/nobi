@@ -1,18 +1,25 @@
-// What a turn came to, in one line for the phone (phone.rs `phone_done`): the project's name, how sure anybody can be of
+// What a turn came to, in one line for the phone (phone.rs `phone_done`): the project's folder, how sure anybody can be of
 // it, the tests and how many files. No command, no file and nothing that anybody has written.
 
 import { IslandBridge } from "../core/bridge";
+import { treeAt } from "../core/race";
 import { ownOf, verdictOf } from "../core/result";
 import { State, type Session } from "../core/state";
 import { t } from "../i18n/island";
 import { countsText } from "../ui/result-card";
+
+/** The folder's own name. What the session is called may be a summary of what its user wrote. */
+function projectOf(s: Session): string {
+  const at = s.root || s.cwd;
+  return (treeAt(at)?.home ?? at).split(/[\\/]/).filter(Boolean).pop() ?? "Nobi";
+}
 
 export function phoneLine(s: Session): string {
   const r = s.result;
   const own = r && ownOf(r);
   const files = r?.turned ? r.turned.files.length + r.turned.more : 0;
   const said = [r ? t(`res.v.${verdictOf(r)}`) : "", own?.counts ? countsText(own.counts) : "", files ? t("turn.files", { n: files }) : ""];
-  return `${s.failure || (r && verdictOf(r) === "failed") ? "✗" : "✓"} ${s.name}: ${said.filter(Boolean).join(" · ")}`;
+  return `${s.failure || (r && verdictOf(r) === "failed") ? "✗" : "✓"} ${projectOf(s)}: ${said.filter(Boolean).join(" · ")}`;
 }
 
 export function tellPhone(s: Session): void {

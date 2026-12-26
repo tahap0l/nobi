@@ -8,7 +8,6 @@ export interface Race {
   at: number;
   /** The project's own folder. */
   home: string;
-  prompt: string;
   /** Who works where, by the worktree's name. */
   runs: { agent: string; name: string; tree: string }[];
 }
@@ -19,7 +18,7 @@ export function readRaces(text: string | null): Race[] {
   try {
     const all: unknown = JSON.parse(text ?? "[]");
     const isRun = (r: unknown): r is Race["runs"][number] => ["agent", "name", "tree"].every((key) => typeof (r as Record<string, unknown> | null)?.[key] === "string");
-    return Array.isArray(all) ? all.filter((r): r is Race => typeof r?.at === "number" && typeof r?.home === "string" && typeof r?.prompt === "string" && Array.isArray(r?.runs) && r.runs.every(isRun)).slice(0, MOST) : [];
+    return Array.isArray(all) ? all.filter((r): r is Race => typeof r?.at === "number" && typeof r?.home === "string" && Array.isArray(r?.runs) && r.runs.every(isRun)).slice(0, MOST).map(({ at, home, runs }) => ({ at, home, runs })) : [];
   } catch {
     return [];
   }

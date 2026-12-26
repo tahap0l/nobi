@@ -423,7 +423,8 @@ function heard(news: MindNews): void {
     if (news.state === "done") {
       const { text } = readAnswer(heardText, false, strange);
       const acts = withKept(readAnswer(news.text, false, strange).acts, (text) => vault.restore(text));
-      among.push({ asked: sent, answer: news.text, own, strange, stays: at, by });
+      const its: Turn = { asked: sent, answer: news.text, own, strange, stays: at, by };
+      among.push(its);
       if (enclosed?.writes) gift.finished(text);
       const pages = strange ? null : sourcesRow(news.sources);
       const read = enclosed?.point ? readSteps(heardText) : null;
@@ -448,7 +449,9 @@ function heard(news: MindNews): void {
         const name = (who?.who === mind?.who || !who ? mind : null)?.name ?? "";
         const tellsAll = untold && name && !enclosed ? button(k("k.ask.before", { name }), () => {
           tellsOn = new Set([...tellsOn, by]);
-          among.pop();
+          // Asked anew it comes last, whatever was said since.
+          const old = among.indexOf(its);
+          if (old >= 0) among.splice(old, 1);
           answers.remove();
           ask(asked, { el, errand, who, about });
         }) : null;

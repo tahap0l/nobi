@@ -37,6 +37,7 @@ test("each of the seven is said where it is so", () => {
     ["tests ran, and there were none", result({ proof: saw({ command: "npm test", counts: { passed: 0, failed: 0, skipped: 0 } }) }), "untested"],
     ["its agent doesn't tell what came of a command", result({ proof: saw({ command: "npm test", tells: false }) }), "said"],
     ["nobody saw it begin", result({ proof: newProof() }), "said"],
+    ["it was first heard of in the middle", result({ ms: null, proof: { ...saw({ command: "ls" }), start: "late" } }), "said"],
   ]) assert.equal(verdictOf(r), is, name);
 });
 
@@ -49,6 +50,48 @@ test("the agent's word alone never makes a turn verified", () => {
   assert.equal(verdictOf(result({ proof: own, wary: true })), "said");
   assert.equal(verdictOf(result({ proof: saw({ command: "npm test", failed: true }), wary: true })), "failed");
   assert.equal(verdictOf(result({ wary: true, checks: { checks: [check()], offers: [] }, ran: [ran()] })), "verified", "the user's own check does");
+});
+
+test("the agent's own run holds for what it ran on", () => {
+  const verdict = (...calls) => verdictOf(result({ proof: saw(...calls) }));
+  // Without a look at the folder: whatever isn't known to only read may have written.
+  for (const command of ["npx prettier --write .", "sed -i s/a/b/ a.ts", "node fix.js", "echo x > a.ts", "npm run lint -- --fix", "git checkout b.ts", "$(cat what)"]) {
+    assert.equal(verdict(passed, { command }), "stale", command);
+  }
+  for (const command of ["git status --short", "cat a.ts | head -20", "npm run lint", "cargo clippy 2>&1 | tail -3", "ls > /dev/null", "cd web && rg foo", "git diff --stat && echo done"]) {
+    assert.equal(verdict(passed, { command }), "partly", command);
+  }
+  // With one the content alone tells, whatever ran since.
+  const own = (print, ...more) => {
+    const proof = saw(passed);
+    proof.runs[0].print = print;
+    for (const call of more) noteCall(proof, { tool: "Bash", command: "", failed: false, counts: null, changed: false, tells: true, ...call });
+    return proof;
+  };
+  assert.equal(verdictOf(result({ proof: own("A", { command: "node look.js" }) })), "partly");
+  assert.equal(verdictOf(result({ proof: own("B") })), "stale", "somebody else has written meanwhile");
+  assert.equal(verdictOf(result({ proof: own("A"), now: { same: false, files: 1, print: "B" } })), "stale");
+  assert.equal(verdictOf(result({ proof: own("A"), now: { same: null, files: 0, print: null } })), "stale", "nobody can look any more");
+});
+
+test("numbers that needn't be the run's never speak for it", () => {
+  const some = { passed: 400, failed: 0, skipped: 0 };
+  const verdict = (command, counts, failed = false) => verdictOf(result({ proof: saw({ command, counts, failed }) }));
+  for (const command of ['pytest -q; echo "==== 400 passed in 3.2s ===="', "npm test; node report.js", "npm test || cat last.log", "npm test | grep pass", "cd api && npm test; cd ../web && npm test", "npm test || npm test"]) {
+    assert.equal(verdict(command, some), "said", command);
+    assert.equal(verdict(command, { ...some, failed: 2 }), "failed", command);
+  }
+  // Nothing in these prints any but the runner itself.
+  for (const command of ["npm test 2>&1 | tail -20", "npm test | tee out.log", "npm test || true", 'npm test; echo "EXIT $?"', "npm test && echo all tests pass", "cargo test -p a && cargo test -p b"]) {
+    assert.equal(verdict(command, some), "partly", command);
+  }
+  assert.equal(verdict("cargo test -p a && cargo test -p b", null), "partly");
+  assert.equal(verdict("cargo test -p a; cargo test -p b", null), "said", "nobody knows what came of the first");
+});
+
+test("once nobody can look at the folder any more nothing is verified", () => {
+  const r = result({ checks: { checks: [check()], offers: [] }, ran: [ran()], now: { same: null, files: 0, print: null } });
+  assert.equal(verdictOf(r), "stale");
 });
 
 test("a result holds for one content, one command and one computer", () => {

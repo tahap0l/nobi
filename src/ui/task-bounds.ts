@@ -10,8 +10,8 @@ const PLUS_ICON = "M12 5v14M5 12h14";
 
 export interface TaskBounds {
   el: HTMLElement;
-  /** There is somebody to start, in a folder. */
-  show(on: boolean): void;
+  /** There is somebody to start, in a folder. `held`: each of them can be stopped before a call; else it can only be told of. */
+  show(on: boolean, held?: boolean): void;
   now(): Bounds;
   /** Where it is to work and what not to touch, for the message: whoever knows it doesn't have to be stopped. */
   words(): string;
@@ -25,6 +25,7 @@ export const spanOf = (minutes: number): string => (minutes % 60 ? t("time.min",
 export function buildTaskBounds(changed: () => void, back: () => void): TaskBounds {
   let bounds: Bounds = { ...NO_BOUNDS };
   let on = false;
+  let held = true;
   let open = false;
   const fold = h("button", { class: "asst-chip", type: "button", "aria-expanded": "false" }, h("span"));
   const chips = h("div", { class: "asst-choices" }, fold);
@@ -68,8 +69,8 @@ export function buildTaskBounds(changed: () => void, back: () => void): TaskBoun
     sheet.hidden = !open;
     const at = [...asks.children].indexOf(document.activeElement as HTMLElement);
     asks.replaceChildren(
-      toggle(t("bd.network"), bounds.network, () => (bounds = { ...bounds, network: !bounds.network })),
-      toggle(t("bd.commands"), bounds.commands, () => (bounds = { ...bounds, commands: !bounds.commands })),
+      toggle(t(held ? "bd.network" : "bd.networkTold"), bounds.network, () => (bounds = { ...bounds, network: !bounds.network })),
+      toggle(t(held ? "bd.commands" : "bd.commandsTold"), bounds.commands, () => (bounds = { ...bounds, commands: !bounds.commands })),
       toggle(bounds.minutes ? t("bd.time", { time: spanOf(bounds.minutes) }) : t("bd.noTime"), bounds.minutes > 0, () => (bounds = { ...bounds, minutes: nextMinutes(bounds.minutes) })),
     );
     if (at >= 0) (asks.children[at] as HTMLElement).focus();
@@ -84,9 +85,9 @@ export function buildTaskBounds(changed: () => void, back: () => void): TaskBoun
 
   return {
     el,
-    show(is) {
-      if (is === on && el.hidden === !is && asks.childElementCount) return;
-      on = is;
+    show(is, can = true) {
+      if (is === on && can === held && el.hidden === !is && asks.childElementCount) return;
+      [on, held] = [is, can];
       paint();
     },
     now: () => (on && isBound(bounds) ? bounds : NO_BOUNDS),

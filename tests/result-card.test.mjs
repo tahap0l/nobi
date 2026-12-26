@@ -10,7 +10,7 @@ const { Bridge, IslandBridge } = await import("../src/core/bridge.ts");
 const { State } = await import("../src/core/state.ts");
 const { verdictOf } = await import("../src/core/result.ts");
 const { setLang } = await import("../src/i18n/core.ts");
-const { callOver, checksWait, giveBack, lookAgain, turnBegins, turnEnds } = await import("../src/island/results.ts");
+const { callBegins, callOver, checksWait, giveBack, lookAgain, turnBegins, turnEnds } = await import("../src/island/results.ts");
 const { buildResultCard, countsText } = await import("../src/ui/result-card.ts");
 
 await setLang("en");
@@ -79,6 +79,44 @@ test("a turn is taken at both ends, and its card says what git says", async () =
   assert.equal(s.result, null);
   assert.equal(card.sync(s), false);
   assert.equal(card.el.hidden, true);
+});
+
+test("what the agent's tests ran on is taken as they end, unless something else is at work", async () => {
+  const s = State.touch("one", "/w", "w");
+  const good = (over) => ran("npm test", { counts: { passed: 14, failed: 0, skipped: 0 }, ...over });
+  let marked;
+  says.turnMark = () => new Promise((resolve) => { marked = resolve; });
+  IslandBridge.turnMark = async (...args) => (asked.push(["turnMark", ...args]), says.turnMark());
+  const marks = () => asked.filter(([name]) => name === "turnMark").length;
+  await begin(s);
+  callBegins(s), callOver(s, good());
+  await settle();
+  marked("A");
+  await settle();
+  assert.equal(s.proof.runs[0].print, "A");
+  // A formatter ran since and changed nothing: the folder says so.
+  callBegins(s), callOver(s, ran("npx prettier --write ."));
+  assert.equal(marks(), 1, "only a run is worth a look");
+  await end(s);
+  assert.equal(verdictOf(s.result), "partly");
+  says.turnEnds = turned({ print: "B" });
+  await begin(s);
+  callBegins(s), callOver(s, good());
+  await settle();
+  // The next call begins before the look is over: what it saw may be the next one's.
+  callBegins(s);
+  marked("B");
+  await settle();
+  assert.equal(s.proof.runs[0].print, null);
+  callOver(s, ran("node fix.js"));
+  await end(s);
+  assert.equal(verdictOf(s.result), "stale");
+  // Two calls side by side, and an agent that tells of no beginnings: nobody looks.
+  await begin(s);
+  callBegins(s), callBegins(s), callOver(s, good());
+  await begin(s);
+  callOver(s, good());
+  assert.equal(marks(), 2);
 });
 
 test("a beginning nobody saw in time is said to be one", async () => {
@@ -232,7 +270,7 @@ test("the phone hears how a turn ended when its user has asked for that, and of 
   const lines = [];
   IslandBridge.phoneDone = async (line) => void lines.push(line);
   const go = async () => {
-    const s = State.touch("one", "/w", "shop-web");
+    const s = State.touch("one", "/home/ada/shop-web/.nobi/worktrees/tabs", "Fix the webhook for ACME");
     await begin(s);
     callOver(s, ran("npm test -- src/secret.ts", { counts: { passed: 14, failed: 0, skipped: 2 } }));
     await end(s);
@@ -246,6 +284,20 @@ test("the phone hears how a turn ended when its user has asked for that, and of 
   await go();
   State.settings = before;
   assert.deepEqual(lines, ["✓ shop-web: Partly verified · 14 passed, 2 skipped · 1 file"]);
+});
+
+test("a part is one by git's count, whatever stands in its lines", async () => {
+  const s = State.touch("one", "/w", "w");
+  // Each of these ends a line for a pattern, and none does for git.
+  const diff = "@@ -1 +1 @@\n-a\n+b\r@@ x\u2028@@ y\n@@ -9 +9 @@\n-d\n+e";
+  says.turnEnds = turned({ files: [file("src/a.ts", { diff })] });
+  await begin(s);
+  await end(s);
+  const card = buildResultCard(String);
+  card.sync(s);
+  fire(card.el.byClass("change-row")[0], "click");
+  card.sync(s);
+  assert.equal(card.el.byClass("res-part").length, 2);
 });
 
 test("one part of a file goes back by itself, and the whole file still can", async () => {
@@ -298,7 +350,7 @@ test("agents with the same task stand side by side, and what one doesn't tell is
   const { began } = await import("../src/island/races.ts");
   const home = "/src/shop";
   const at = (tree) => `${home}/.nobi/worktrees/${tree}`;
-  began({ at: 1, home, prompt: "add a cart", runs: [{ agent: "claude", name: "Claude Code", tree: "a" }, { agent: "codex", name: "Codex", tree: "b" }, { agent: "gemini", name: "Gemini CLI", tree: "c" }] });
+  began({ at: 1, home, runs: [{ agent: "claude", name: "Claude Code", tree: "a" }, { agent: "codex", name: "Codex", tree: "b" }, { agent: "gemini", name: "Gemini CLI", tree: "c" }] });
   const one = State.touch("one", at("a"), "shop");
   const two = State.touch("two", at("b"), "shop");
   two.agent = "Codex";

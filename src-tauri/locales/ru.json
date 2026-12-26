@@ -37,6 +37,7 @@
   "An agent works": "Работает агент",
   "This task leaves {name} alone.": "Эта задача не трогает {name}.",
   "{name} lies outside this task's folders.": "{name} вне папок этой задачи.",
+  "Where this writes to can't be told.": "Не удаётся понять, куда это пишет.",
   "This task asks before it goes to the network.": "Эта задача спрашивает перед выходом в сеть.",
   "This task asks before it runs a command.": "Эта задача спрашивает перед выполнением команды.",
   "Nobi: {level} risk": "Nobi: {level} риск",

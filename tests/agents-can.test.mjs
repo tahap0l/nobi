@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const { AGENTS_CAN } = await import("../src/core/agents-can.ts");
+const { AGENTS_CAN, NEVER_HELD } = await import("../src/core/agents-can.ts");
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const NAMES = new Map(JSON.parse(read("website/data/agents.json")).map(({ id, name }) => [name, id]));
 
@@ -23,6 +23,13 @@ test("the table of what an agent can do says what the installation guide says", 
   }
   const said = Object.fromEntries(Object.entries(AGENTS_CAN).map(([id, { starts, ...can }]) => [id, can]));
   assert.deepEqual(said, told);
+});
+
+test("those that can't be held before a call are those Rust can't hold", () => {
+  const rows = read("src-tauri/src/agents.rs").split("const ROWS")[1].split("\n];")[0];
+  const never = [...rows.matchAll(/row\("[^"]+", Provider::(\w+), Way::No,/g)].map((m) => m[1].toLowerCase());
+  assert.ok(never.length > 3);
+  assert.deepEqual([...NEVER_HELD].sort(), never.sort());
 });
 
 test("those it says Nobi can start are those it starts", () => {

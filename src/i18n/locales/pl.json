@@ -990,11 +990,14 @@
   "Leaves these alone": "Tego nie rusza",
   "Asks before the network": "Pyta przed użyciem sieci",
   "Asks before a command": "Pyta przed poleceniem",
+  "Tells when it uses the network": "Powiadamia o użyciu sieci",
+  "Tells when it runs a command": "Powiadamia o uruchomieniu polecenia",
   "At most {time}": "Najwyżej {time}",
   "In this task, work only in: {names}": "W tym zadaniu pracuj tylko w: {names}",
   "Leave these alone: {names}": "Tego nie ruszaj: {names}",
   "Past {time}, and still at work": "Minęło {time}, a praca trwa",
   "⏳ {name}: past {time}": "⏳ {name}: minęło {time}",
+  "⚠ {name} went past its bounds": "⚠ {name}: przekroczono granice zadania",
   "Take this part back": "Cofnij tę część",
   "Apply this part again": "Zastosuj tę część ponownie",
   "Outside the task's bounds": "Poza granicami zadania",
@@ -1928,11 +1931,11 @@
   "An agent that waits": "Agent, który czeka",
   "The weather before you go out": "Pogoda, zanim wyjdziesz",
   "What it misread": "Co źle zrozumiała",
-  "{n} lines you said weren't meant so, on this computer. Names, addresses and numbers were taken out.": {
-    "one": "{n} wpis oznaczony „Nie o to mi chodziło”, na tym komputerze. Usunięto z niego imiona, adresy i numery.",
-    "few": "{n} wpisy oznaczone „Nie o to mi chodziło”, na tym komputerze. Usunięto z nich imiona, adresy i numery.",
-    "many": "{n} wpisów oznaczonych „Nie o to mi chodziło”, na tym komputerze. Usunięto z nich imiona, adresy i numery.",
-    "other": "{n} wpisów oznaczonych „Nie o to mi chodziło”, na tym komputerze. Usunięto z nich imiona, adresy i numery."
+  "{n} lines you said weren't meant so, on this computer": {
+    "one": "{n} wpis oznaczony „Nie o to mi chodziło”, na tym komputerze",
+    "few": "{n} wpisy oznaczone „Nie o to mi chodziło”, na tym komputerze",
+    "many": "{n} wpisów oznaczonych „Nie o to mi chodziło”, na tym komputerze",
+    "other": "{n} wpisów oznaczonych „Nie o to mi chodziło”, na tym komputerze"
   },
   "What it knows about you": "Co o tobie wie",
   "Your name": "Twoje imię",

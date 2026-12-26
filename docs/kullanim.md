@@ -168,9 +168,9 @@ Bittiğini söyleyen bir ajan yalnızca bunu söylemiştir. Cevabının altında
 | Yazan | Ne zaman |
 | --- | --- |
 | **Doğrulandı** | Proje için seçtiğin denetimlerin hepsi, dosyaların şimdiki hâlinde geçti |
-| **Kısmen doğrulandı** | Bir kısmı geçti ya da yalnızca ajanın kendi testi |
+| **Kısmen doğrulandı** | Bir kısmı ya da yalnızca ajanın kendi testi, dosyaların şimdiki hâlinde geçti |
 | **Başarısız** | Bir denetim ya da ajanın kendi testi geçmedi |
-| **Test edilmedi** | Nobi bütün komutları gördü, aralarında test yoktu |
+| **Test edilmedi** | Nobi turun tamamını gördü, komutları arasında test yoktu |
 | **Sonuç eskidi** | Bir şey geçti ya da geçmedi, ama sonra bir dosya değişti. Değişiklik geri alınırsa sonuç yeniden geçerli olur. |
 | **Ajan bitti dedi** | Daha fazlasını kimse söyleyemez: git deposu yok ya da ajan ne çalıştırdığını söylemiyor |
 
@@ -181,16 +181,19 @@ Bittiğini söyleyen bir ajan yalnızca bunu söylemiştir. Cevabının altında
 - **Dosyalar,** şimdi gerçekten başka olanlardır, onları kim yazmış olursa olsun: bir düzenleme, bir yama, bir betik.
   Nobi tur başlarken ve biterken klasöre git ile bakar, bunu deponun içine değil yanına koyar. Bir klasörde iki ajan
   çalışıyorsa bunu söyler, çünkü hangi değişikliğin kimin olduğunu kimse bilemez.
+- **Ajanın kendi testi,** üzerinde çalıştığı dosyalar için ve yalnızca kendi sayılarıyla geçerlidir:
+  `npm test; echo "14 passed"` hiçbir şeyi kanıtlamaz.
 - **Geri al.** Dosyanın yanındaki ok onu turdan önceki hâline getirir, bir daha basınca değişiklik yeniden gelir. Açık
   bir dosyada değişikliğin her parçasının kendi oku vardır; **Hepsini geri al** iki kez basılmak ister. Sonradan
   yazılan bir dosya olduğu gibi kalır; 5 MB'tan büyük ya da Git LFS gibi bir süzgeçten geçen de.
 - **Çakışmalar.** Projenin başka bir worktree'si aynı satırları değiştirdiyse adı ve dosyalarıyla söylenir: git bunu
-  bellekte dener, hiçbir şeyi birleştirmez.
+  deponun yanında dener, hiçbir şeyi birleştirmez. Bunun için sonucun sayfası açıkken o worktree'lere, senin klasörün de
+  içinde, bakar.
 - **Başka ajanla sürdür** işi devreder: ne istendi, ne değişti, hangi testler nasıl bitti; gitmeden önce okuyup
   değiştirdiğin bir mesaj olarak. Öteki aynı klasörde sürdürür.
 
-Bunun için git gerekir. Bir turun başındaki hâl, oturum ya da Nobi kapanana kadar diskinde durur; bu yüzden **Ayarlar →
-Geçmiş → Silinen dosyalar** hiçbir şey saklamıyorsa bu da kapalıdır.
+Bunun için git gerekir. Bir turun başındaki hâl, oturum ya da Nobi kapanana kadar (Nobi çökerse yeniden açılana kadar)
+diskinde durur; bu yüzden **Ayarlar → Geçmiş → Silinen dosyalar** hiçbir şey saklamıyorsa bu da kapalıdır.
 
 ## Ajanların istekleri
 
@@ -595,8 +598,9 @@ bütünüyle gösterdiğine izin verir. Adadaki kart yerinde kalır; hangisi ön
   iki adımlı doğrulamayı aç.
 - **Telegram, taşıdığı mesajı okuyabilir.** Nobi gizli görünen değerleri önce çıkarır, ama alışılmadık bir
   tanesi gözden kaçabilir. Komutlarını başkasının görmemesi gereken işlerde telefonu kapalı tut.
-- **İş bitince sonucu da gelir,** bunu açarsan: projenin adı, sonuçtan ne kadar emin olunabileceği, testler ve dosya
-  sayısı tek satırda. Ne bir komut ne bir dosya adı gider; bilgisayarın başındayken de hiçbir şey gitmez.
+- **İş bitince sonucu da gelir,** bunu açarsan: proje klasörünün adı, sonuçtan ne kadar emin olunabileceği, testler
+  ve dosya sayısı tek satırda. Ne bir komut ne bir dosya adı gider; bilgisayarın başındayken ya da masaüstü orada olup
+  olmadığını söylemiyorsa (GNOME dışında Wayland) hiçbir şey gitmez.
 - **Bir şey gelmiyor mu?** Bilgisayarın uyanık, Nobi'nin çalışıyor olması gerekir; rahatsız etme ve sessiz
   saatler telefon için de geçerlidir. Botu yalnızca Nobi kullanmalı, çünkü Telegram her mesajı tek bir
   okuyucuya verir. Karttaki **Deneme mesajı gönder** neyin yanlış olduğunu söyler.
@@ -843,7 +847,9 @@ maskelenir. Biten bir iş kartından notlara eklenebilir.
 - **Yalnız burada çalışsın:** klasörler ya da dosyalar, `src/login, tests/login`. **Bunlara dokunmasın:** `.env*, .github,
   payments`. İçinde `/` olmayan bir ad, nerede durursa dursun adı o olan her şeydir; `*` adın herhangi bir parçasının
   yerine geçer. İkisi ajana da söylenir.
-- **Ağa çıkmadan sorsun** ve **Komuttan önce sorsun**: projenin kendi denetimlerine izin verilir.
+- **Ağa çıkmadan sorsun** ve **Komuttan önce sorsun**: projenin kendi denetimlerine, iş onların yaptığını
+  değiştirmediyse, izin verilir. Cursor'ın ajanını ve Amp'i bir çağrıdan önce hiçbir kanca durduramaz: onlardan biri
+  seçiliyken bu ikisi **Ağa çıkınca haber ver** ve **Komut çalıştırınca haber ver** olur, adanın yaptığı da budur.
 - **En çok 15 dk,** iki saate kadar: süre geçer ve ajan hâlâ çalışıyorsa ada söyler. Onu durdurmaz.
 
 Bir sınırı aşan sana sorulur, onu kim geçirecek olsa da. Bu yalnızca fazladan bir sorudur: reddeden bir kural yine
@@ -997,9 +1003,10 @@ Maskot kendi anladığını, on yedi dilin hepsinde, hemen yapar ve bunun için 
 | `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |
 
 Kendi yaptığı şeyin altında **Bunu kastetmedim** durur. Yaptığını geri alır, satırın başka ne demek olabileceğini
-gösterir ve seçtiğini yapar. Satır bilgisayarına not edilir: isimler, adresler, numaralar ve anahtarlar olmadan, ne
-yapıldığı ve ne istediğinle birlikte. **Ayarlar → Maskot → Yanlış anladıkları** listeyi, ona öğretmek isteyen için bir
-dosyaya kaydeder ya da siler. Hiçbir yere gönderilmez.
+gösterir ve seçtiğini yapar. Satır, ne yapıldığı ve ne istediğinle birlikte bilgisayarına not edilir. E-posta
+ve web adresleri, telefon numaraları ve anahtarlar içinden çıkarılır; isimler de büyük harften anlaşıldığı kadar, yani
+Almancada değil. **Ayarlar → Maskot → Yanlış anladıkları** listeyi, ona öğretmek isteyen için bir dosyaya kaydeder ya da
+siler. Hiçbir yere gönderilmez.
 
 Olmayan bir saat, `yarın 10:75'te`, yeniden sorulur: satır yerinde kalır, o sözcükler de yeniden yazman için
 seçili durur.

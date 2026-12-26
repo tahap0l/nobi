@@ -44,6 +44,15 @@ test("what is set goes along with this task, and with no other", () => {
   assert.deepEqual([bounds.now(), only.value, keep.value, bounds.words()], [NO_BOUNDS, "", "", ""]);
 });
 
+test("where an agent can't be asked before a call, only that it tells is promised", () => {
+  const bounds = buildTaskBounds(() => {}, () => {});
+  const said = () => bounds.el.byClass("bounds-asks")[0].children.slice(0, 2).map((chip) => chip.textContent);
+  bounds.show(true, true);
+  assert.deepEqual(said(), ["Asks before the network", "Asks before a command"]);
+  bounds.show(true, false);
+  assert.deepEqual(said(), ["Tells when it uses the network", "Tells when it runs a command"]);
+});
+
 const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 
 test("a task that takes longer than it was given is told of once, and one that is done in time isn't", async () => {
@@ -69,7 +78,7 @@ test("a task that takes longer than it was given is told of once, and one that i
 
 test("what a turn changed outside its bounds is asked by the files themselves, and only where some were set", async () => {
   let asked = [];
-  IslandBridge.boundsCrossed = async (_, files) => ((asked = files), files.filter((file) => file.startsWith("ci")));
+  IslandBridge.boundsCrossed = async (_, at, files) => ((asked = files), files.filter((file) => file.startsWith("ci")));
   const r = { turned: { files: [{ file: "src/a.ts" }, { file: "ci.yml" }] }, outside: [] };
   const s = State.touch("bound", "/w", "w");
   await boundsCrossed(s, r);

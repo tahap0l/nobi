@@ -217,10 +217,22 @@ fn checks_in(file: &Path, cwd: &Path) -> Checks {
     Checks { checks, offers }
 }
 
-/// Whether `command` is one of the checks the user has picked for the project `cwd` is in, as they wrote it.
-pub fn is_own(cwd: &Path, command: &str) -> bool {
+/// Whether `command` is one of the checks the user has picked for the project `cwd` is in, as they wrote it, and nothing
+/// it takes its orders from was written since that moment.
+pub fn is_own(cwd: &Path, command: &str, since: u64) -> bool {
     let command = command.trim();
-    checks_in(&file(), cwd).checks.iter().any(|check| check.line == command && !check.moved)
+    if !checks_in(&file(), cwd).checks.iter().any(|check| check.line == command && !check.moved) {
+        return false;
+    }
+    let Some((root, _)) = project(cwd) else { return false };
+    let said = words(command).unwrap_or_default();
+    let mut names = ORDERS.iter().copied().chain(["package.json"]).chain(said.iter().map(String::as_str));
+    let is_new = |path: PathBuf| {
+        let at = std::fs::metadata(path).ok().filter(std::fs::Metadata::is_file).and_then(|meta| meta.modified().ok());
+        let at = at.and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok());
+        at.is_some_and(|at| u64::try_from(at.as_millis()).unwrap_or(u64::MAX) >= since)
+    };
+    !names.any(|name| is_new(root.join(name)) || is_new(cwd.join(name)))
 }
 
 /// Picks a check. The error is a word the page has a sentence for.
@@ -518,7 +530,13 @@ pub async fn checks_wait(on: bool) {
 }
 
 /// Files a runner takes its orders from: what a command does is written there, not in the command.
-const ORDERS: [&str; 24] = [
+const ORDERS: [&str; 30] = [
+    ".npmrc",
+    ".yarnrc",
+    ".yarnrc.yml",
+    ".pnpmfile.cjs",
+    "pnpm-workspace.yaml",
+    "Cargo.toml",
     "Makefile",
     "makefile",
     "GNUmakefile",
@@ -554,9 +572,8 @@ fn rewritten(line: &str, changed: &[String], scripts: &dyn Fn(&str) -> bool) -> 
         let name = file.rsplit('/').next().unwrap_or_default();
         named(file)
             || ORDERS.contains(&name)
-            || name.ends_with(".config.js")
-            || name.ends_with(".config.ts")
-            || name.ends_with(".config.mjs")
+            || name.contains(".config.")
+            || name.starts_with(".mocharc")
             || name == "package.json" && scripts(file)
     })
 }

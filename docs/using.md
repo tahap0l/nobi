@@ -169,9 +169,9 @@ An agent that says it is done has said just that. Below its answer stands how su
 | It says | When |
 | --- | --- |
 | **Verified** | All the checks you chose for the project passed, on the files as they are now |
-| **Partly verified** | Some of them did, or only the agent's own test run |
+| **Partly verified** | Some of them did, or only the agent's own test run did, on the files as they are now |
 | **Failed** | A check or the agent's own run failed |
-| **Not tested** | Nobi saw every command, and no test was among them |
+| **Not tested** | Nobi saw the whole turn, and no test was among its commands |
 | **Out of date** | Something passed or failed, and a file was changed since. When the change is taken back, it holds again. |
 | **The agent says it's done** | Nobody can tell more: no git repository, or an agent that doesn't say what it runs |
 
@@ -182,16 +182,19 @@ An agent that says it is done has said just that. Below its answer stands how su
 - **The files** are those that are others now, whoever wrote them: an edit, a patch, a script. Nobi has git look at the
   folder as the turn begins and as it ends, and keeps that beside your repository, never in it. Where two agents work
   in one folder it says so, as nobody can tell whose change is whose.
+- **The agent's own run** counts for the files it ran on, and only with its own numbers: `npm test; echo "14 passed"`
+  proves nothing.
 - **Take it back.** The arrow at a file puts it back as it was before the turn, another press applies the change again.
   An open file has an arrow at every part of its change, and **Undo all** takes two presses. A file that was written to
   since stays as it is, and so does one of more than 5 MB or one that goes through a filter like Git LFS.
 - **Clashes.** Where another worktree of the project has changed the same lines, it is named, with the files: git tries
-  that in memory and merges nothing.
+  that beside your repository and merges nothing. For this it looks at those worktrees, your own folder among them, while
+  the page of the result is open.
 - **Go on with another agent** hands the task over: what was asked, what was changed, which tests ran and how, as a
   message you read and change before it goes. The other one goes on in the same folder.
 
-This needs git. What a turn began with is kept on your disk for it, until the session or Nobi ends; so it is off while
-**Settings → History → Deleted files** keeps none.
+This needs git. What a turn began with is kept on your disk for it, until the session or Nobi ends (after a crash, until
+Nobi starts again); so it is off while **Settings → History → Deleted files** keeps none.
 
 ## Requests
 
@@ -584,8 +587,9 @@ whole. The card on the island stays, and whichever is answered first counts.
   verification.
 - **Telegram can read what passes through it.** Nobi takes out what looks like a secret first, but an unusual
   one can slip through. Leave the phone off for work whose commands nobody else may see.
-- **How a task ended comes, too,** where you switch that on: one line with the project's name, how sure one can be of the
-  result, the tests and how many files. No command and no file name goes, and nothing while you are at the computer.
+- **How a task ended comes, too,** where you switch that on: one line with the name of the project's folder, how sure one can
+  be of the result, the tests and how many files. No command and no file name goes, and nothing while you are at the
+  computer, or where the desktop doesn't tell whether you are (Wayland outside GNOME).
 - **Nothing arrives?** The computer has to be awake with Nobi running, and do not disturb and quiet hours hold
   for the phone too. The bot has to be Nobi's alone, as Telegram hands each message to one reader. **Send a
   test message** on the card says what is wrong.
@@ -834,7 +838,9 @@ before it is written down. A finished task can be added to them from its card.
 - **Works only here:** folders or files, `src/login, tests/login`. **Leaves these alone:** `.env*, .github, payments`.
   A name without a `/` is whatever is called so, wherever it lies, and `*` stands for any part of a name. The agent is
   told both.
-- **Asks before the network** and **Asks before a command**: your own checks of the project are let through.
+- **Asks before the network** and **Asks before a command**: your own checks of the project are let through, unless the
+  task has rewritten what they do. No hook can stop Cursor's agent or Amp before a call: with one of them chosen, the two
+  say **Tells when it uses the network** and **Tells when it runs a command**, and that is what the island does.
 - **At most 15 minutes,** up to two hours: when they are over and it still works, the island says so. It isn't stopped.
 
 What crosses a bound is asked about, whoever would have let it through. That is only ever one question more: a rule that
@@ -992,9 +998,10 @@ What the mascot understands by itself, in all seventeen languages, it does at on
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |
 
 **That's not what I meant** stands under what it did by itself. It takes that back, shows how else the line can be meant,
-and does what you choose. The line is noted on your computer, without names, addresses, numbers or keys, with what came
-of it and what you wanted: **Settings → Mascot → What it misread** saves the list to a file, for whoever wants to teach
-it, or deletes it. It is sent nowhere.
+and does what you choose. The line is noted on your computer, with what came of it and what you wanted. Mail and web
+addresses, phone numbers and keys are taken out of it, and names as far as a capital letter tells one, so not in German.
+**Settings → Mascot → What it misread** saves the list to a file, for whoever wants to teach it, or deletes it. It is
+sent nowhere.
 
 A time that there is none of, `tomorrow at 10:75`, is asked for again: the line stays, with those words marked
 to be typed anew.

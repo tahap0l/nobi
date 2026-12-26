@@ -962,11 +962,14 @@
   "Leaves these alone": "Это не трогает",
   "Asks before the network": "Спросит перед выходом в сеть",
   "Asks before a command": "Спросит перед командой",
+  "Tells when it uses the network": "Сообщит о выходе в сеть",
+  "Tells when it runs a command": "Сообщит о запуске команды",
   "At most {time}": "Не больше {time}",
   "In this task, work only in: {names}": "В этой задаче работай только здесь: {names}",
   "Leave these alone: {names}": "Это не трогай: {names}",
   "Past {time}, and still at work": "Прошло {time}, а работа ещё идёт",
   "⏳ {name}: past {time}": "⏳ {name}: прошло {time}",
+  "⚠ {name} went past its bounds": "⚠ {name}: выход за границы задачи",
   "Take this part back": "Отменить эту часть",
   "Apply this part again": "Применить эту часть снова",
   "Outside the task's bounds": "За границами задачи",
@@ -1903,11 +1906,11 @@
   "An agent that waits": "Агент, который ждёт",
   "The weather before you go out": "Погода перед выходом",
   "What it misread": "Что он понял не так",
-  "{n} lines you said weren't meant so, on this computer. Names, addresses and numbers were taken out.": {
-    "one": "{n} фраза с пометкой «Я не об этом» хранится на этом компьютере. Имена, адреса и номера убраны.",
-    "few": "{n} фразы с пометкой «Я не об этом» хранятся на этом компьютере. Имена, адреса и номера убраны.",
-    "many": "{n} фраз с пометкой «Я не об этом» хранятся на этом компьютере. Имена, адреса и номера убраны.",
-    "other": "{n} фраз с пометкой «Я не об этом» хранятся на этом компьютере. Имена, адреса и номера убраны."
+  "{n} lines you said weren't meant so, on this computer": {
+    "one": "{n} фраза с пометкой «Я не об этом» хранится на этом компьютере",
+    "few": "{n} фразы с пометкой «Я не об этом» хранятся на этом компьютере",
+    "many": "{n} фраз с пометкой «Я не об этом» хранятся на этом компьютере",
+    "other": "{n} фраз с пометкой «Я не об этом» хранятся на этом компьютере"
   },
   "What it knows about you": "Что он о вас знает",
   "Your name": "Ваше имя",

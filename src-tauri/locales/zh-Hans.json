@@ -34,6 +34,7 @@
   "An agent works": "有代理正在工作",
   "This task leaves {name} alone.": "这个任务不碰 {name}。",
   "{name} lies outside this task's folders.": "{name} 不在这个任务的文件夹内。",
+  "Where this writes to can't be told.": "无法判断它会写到哪里。",
   "This task asks before it goes to the network.": "这个任务在联网之前会先问你。",
   "This task asks before it runs a command.": "这个任务在运行命令之前会先问你。",
   "Nobi: {level} risk": "Nobi：{level}风险",

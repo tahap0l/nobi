@@ -2,6 +2,7 @@
 // is to do stands in the assistant's box above (assistant.ts), where the cursor is; all else was chosen last time, and is
 // one press or one key away. Rust starts it in the user's terminal (src-tauri/src/launch.rs).
 
+import { NEVER_HELD } from "../core/agents-can";
 import { IslandBridge, onEvent } from "../core/bridge";
 import { First } from "../core/first";
 import { folderLabels, offeredFolders, plausibleFolder, readFolders, rememberFolder } from "../core/launch-folders";
@@ -412,7 +413,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
     paintPlace();
     if (nobody) placeRow.hidden = true;
     notes.show(nobody ? null : folder);
-    bounds.show(!nobody && !!folder);
+    bounds.show(!nobody && !!folder, ![...(several ?? [agent().id])].some((id) => NEVER_HELD.has(id)));
     host.changed();
   }
 
@@ -503,7 +504,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
         why = `${one.name}: ${(err instanceof Error ? err.message : String(err ?? "")).replace(/^Error:\s*/, "").trim() || t("as.failed")}`;
       }
     }
-    if (runs.length > 1) raceBegan({ at: Date.now(), home: at.home, prompt: text, runs });
+    if (runs.length > 1) raceBegan({ at: Date.now(), home: at.home, runs });
     busy = false;
     if (runs.length) {
       folders = rememberFolder(folders, in_);

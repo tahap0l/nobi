@@ -33,6 +33,7 @@
   "An agent works": "Ein Agent arbeitet",
   "This task leaves {name} alone.": "Diese Aufgabe lässt {name} unberührt.",
   "{name} lies outside this task's folders.": "{name} liegt außerhalb der Ordner dieser Aufgabe.",
+  "Where this writes to can't be told.": "Wohin das schreibt, lässt sich nicht erkennen.",
   "This task asks before it goes to the network.": "Diese Aufgabe fragt vor jedem Netzwerkzugriff.",
   "This task asks before it runs a command.": "Diese Aufgabe fragt, bevor sie einen Befehl ausführt.",
   "Nobi: {level} risk": "Nobi: Risiko {level}",

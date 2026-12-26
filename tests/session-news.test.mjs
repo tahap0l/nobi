@@ -71,6 +71,20 @@ test("a message leaves the queue when it is read, and stands on the timeline", (
   assert.match(flashed.at(-1)[0], /without reading/);
 });
 
+test("a bound that nobody could be asked about is said once in a turn, by either end of the call", () => {
+  const why = "This task asks before the network.";
+  send("UserPromptSubmit");
+  send("PreToolUse", { tool_name: "Bash", tool_input: { command: "git pull" }, nobi_crossed: why });
+  send("PostToolUse", { tool_name: "Bash", tool_input: { command: "git pull" }, nobi_crossed: why });
+  assert.deepEqual(flashed, [["⚠ app went past its bounds", "warn"]]);
+  assert.equal(steps().filter((text) => text.includes(why)).length, 1);
+  assert.equal(notified.length, 1);
+  send("Stop");
+  send("UserPromptSubmit");
+  send("PostToolUse", { tool_name: "Bash", tool_input: { command: "git pull" }, nobi_crossed: why });
+  assert.equal(flashed.filter(([text]) => text.includes("bounds")).length, 2, "another turn, and news again");
+});
+
 test("a turn the user ended is no news, whatever the agent says after it", () => {
   ran("ls");
   s1().stopping = true;

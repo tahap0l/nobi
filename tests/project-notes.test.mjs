@@ -43,6 +43,19 @@ test("notes go along only when the user says so, and once", async () => {
   assert.equal(empty.withIt.hidden, true, "nothing to send");
 });
 
+test("a line that is added from a card meanwhile isn't written over by the open page", async () => {
+  pages.set("/shop", "Uses pnpm.");
+  const { page } = await make("/shop");
+  const other = await make("/else");
+  assert.equal(await noteDown("/shop", "- 26 Dec: tabs, verified"), true);
+  assert.equal(page.value, "Uses pnpm.\n- 26 Dec: tabs, verified");
+  assert.equal(other.page.value, "", "a page of another project has nothing to do with it");
+  type(page, `${page.value}!`);
+  fire(page, "blur");
+  await settle();
+  assert.equal(pages.get("/shop"), "Uses pnpm.\n- 26 Dec: tabs, verified!");
+});
+
 test("what is typed is written down a moment later, and a key isn't", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   const { notes, said, page } = await make();

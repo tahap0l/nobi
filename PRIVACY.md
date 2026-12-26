@@ -48,17 +48,20 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   you asked, without what looks like a key, and stands in the branch and the folder, too. One that is gone is
   forgotten a month later.
 - **What an agent's turn began and ended with** (`turns`), in a git repository: the files as git keeps them, beside your
-  repository and never in it, so that you see what the turn changed and can take it back. Files over 5 MB are left out,
-  and so is what git ignores. A session's goes with it, all of it when Nobi ends, and none is taken while **Settings →
-  History → Deleted files** keeps none.
+  repository and never in it, so that you see what the turn changed and can take it back. While the page of a result is
+  open, the project's other worktrees, your own folder among them, are taken the same way, to find what clashes. Files
+  over 5 MB are left out, and so is what git ignores as the turn begins. A session's goes with it, all of it when Nobi
+  ends (after a crash, when it starts again), and none is taken while **Settings → History → Deleted files** keeps none.
 - **The checks you chose for a project** (`checks.json`): the project's folder, the command and where its program lies.
   What a check said is shown and not kept.
 - **Your notes on a project** (`projects`), a page for each, as you wrote it, with what looks like a key masked. It goes
   to an agent only with a message you send it along with. **Settings → Rules** deletes them all.
-- **The bounds you gave a task** (`bounds.json`): its folder, its session's id and what you set, for two weeks.
-- **Lines the mascot read wrongly** (`misread.json`), because you pressed **That's not what I meant**: the line without
-  names, addresses, numbers and keys, the language, what came of it and what you wanted; the last 200. Nobi sends it
-  nowhere. **Settings → Mascot** saves the list to a file or deletes it.
+- **The bounds you gave a task** (`bounds.json`): its folder, its session's id, the number of its agent's process and
+  what you set, for two weeks; of a task without any only the folder, until its session is heard from.
+- **Lines the mascot read wrongly** (`misread.json`), because you pressed **That's not what I meant**: the line, the
+  language, what came of it and what you wanted; the last 200. Mail and web addresses, phone numbers and keys are taken
+  out of the line first, and names as far as a capital letter tells one: not in German, nor where there are no capital
+  letters, nor one you wrote small. Nobi sends it nowhere. **Settings → Mascot** saves the list to a file or deletes it.
 - **What you pasted for an agent** (`launch`), a picture for the most part, for a day.
 - **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
   use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
@@ -280,7 +283,7 @@ you pressed, only while such a request waits or a phone is being connected. A me
 text (the command, or the file and what goes into it), the names of the tool, the agent and the project
 folder, and the risk with its reasons. What looks like a secret is taken out first; an unusual one can slip
 through. A question or a plan is only announced, without its text. Where you switch that on, how a task ended goes there
-as well while you are away: the project's name, how sure one can be of the result, the tests and how many files. Telegram carries and stores these
+as well while you are away: the name of the project's folder, how sure one can be of the result, the tests and how many files. Telegram carries and stores these
 messages and can read them, under its own privacy policy. When a request is over, or Nobi is quit, Nobi
 replaces its message with one line that no longer holds the command; without a connection it tries again
 for some ten minutes, and after a crash the message stays until you delete it. The bot's token and name,
@@ -521,17 +524,20 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   ne zamandır orada olduğu ve yanına hangi dosyaların geldiği. Ad, istediğinin ilk sözcüklerinden, anahtara benzeyen
   bir şey alınmadan yapılır; dalın ve klasörün adında da durur. Kaldırılan bir worktree bir ay sonra unutulur.
 - **Bir ajanın turunun başındaki ve sonundaki hâl** (`turns`), bir git deposunda: dosyalar, git'in sakladığı biçimde,
-  deponun içinde değil yanında; turun neyi değiştirdiğini görebilesin ve geri alabilesin diye. 5 MB'tan büyük dosyalar
-  ve git'in yok saydıkları alınmaz. Bir oturumunki onunla, hepsi Nobi kapanınca gider; **Ayarlar → Geçmiş → Silinen
-  dosyalar** hiçbir şey saklamıyorsa hiç alınmaz.
+  deponun içinde değil yanında; turun neyi değiştirdiğini görebilesin ve geri alabilesin diye. Bir sonucun sayfası
+  açıkken projenin öteki worktree'leri de, senin klasörün aralarında, çakışanı bulmak için aynı biçimde alınır. 5 MB'tan
+  büyük dosyalar ve tur başlarken git'in yok saydıkları alınmaz. Bir oturumunki onunla, hepsi Nobi kapanınca (çökerse
+  yeniden açılınca) gider; **Ayarlar → Geçmiş → Silinen dosyalar** hiçbir şey saklamıyorsa hiç alınmaz.
 - **Bir proje için seçtiğin denetimler** (`checks.json`): projenin klasörü, komut ve programının yeri. Bir denetimin
   yazdığı gösterilir, saklanmaz.
 - **Bir proje hakkındaki notların** (`projects`), her biri için bir sayfa, senin yazdığın gibi; anahtara benzeyen yerler
   maskelenmiş olarak. Bir ajana ancak sen onu bir mesajla gönderirsen gider. **Ayarlar → Kurallar** hepsini siler.
-- **Bir işe koyduğun sınırlar** (`bounds.json`): klasörü, oturumunun kimliği ve ayarladıkların, iki hafta.
-- **Maskotun yanlış anladığı satırlar** (`misread.json`), **Bunu kastetmedim**'e bastığın için: isimler, adresler,
-  numaralar ve anahtarlar olmadan satır, dili, ne yapıldığı ve ne istediğin; son 200'ü. Nobi bunu hiçbir yere
-  göndermez. **Ayarlar → Maskot** listeyi bir dosyaya kaydeder ya da siler.
+- **Bir işe koyduğun sınırlar** (`bounds.json`): klasörü, oturumunun kimliği, ajanının işlem numarası ve ayarladıkların,
+  iki hafta; sınırsız bir işin yalnızca klasörü, oturumundan ses gelene kadar.
+- **Maskotun yanlış anladığı satırlar** (`misread.json`), **Bunu kastetmedim**'e bastığın için: satır, dili, ne yapıldığı
+  ve ne istediğin; son 200'ü. E-posta ve web adresleri, telefon numaraları ve anahtarlar önce satırdan çıkarılır; isimler
+  de büyük harften anlaşıldığı kadar: Almancada, büyük harfi olmayan yazılarda ve küçük yazdığın bir adda değil. Nobi
+  bunu hiçbir yere göndermez. **Ayarlar → Maskot** listeyi bir dosyaya kaydeder ya da siler.
 - **Bir ajan için yapıştırdıkların** (`launch`), çoğu zaman bir resim; bir gün.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin
@@ -747,8 +753,8 @@ cevaplanmayan istekleri api.telegram.org üzerinden senin açtığın bir Telegr
 düğmeye bastığını oraya sorar; bunu yalnızca böyle bir istek beklerken ya da telefon bağlanırken yapar.
 Mesajda isteğin metni (komut ya da dosya ve içine yazılacak olan), aracın, ajanın ve proje klasörünün adı,
 risk ve gerekçeleri bulunur. Gizli görünen değerler önce çıkarılır; alışılmadık bir tanesi gözden kaçabilir.
-Bir soru ya da plan, metni olmadan yalnızca haber verilir. Açarsan, sen yokken bir işin nasıl bittiği de gider: projenin
-adı, sonuçtan ne kadar emin olunabileceği, testler ve dosya sayısı. Bu mesajları Telegram taşır ve saklar, kendi
+Bir soru ya da plan, metni olmadan yalnızca haber verilir. Açarsan, sen yokken bir işin nasıl bittiği de gider: proje
+klasörünün adı, sonuçtan ne kadar emin olunabileceği, testler ve dosya sayısı. Bu mesajları Telegram taşır ve saklar, kendi
 gizlilik politikasına göre okuyabilir. İstek bitince ya da sen Nobi'yi kapatınca Nobi mesajı, komutu
 içermeyen tek bir satırla değiştirir; bağlantı yoksa on dakika kadar yeniden dener, Nobi çökerse mesaj sen
 silene kadar kalır. Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parola kasasında

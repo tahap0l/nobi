@@ -2,8 +2,9 @@
 //! and what they wanted instead. A list for whoever wants to make it better, in Nobi's data folder. It goes nowhere: the
 //! user reads it, saves it into a file or deletes it in Settings.
 //!
-//! What a line says of somebody isn't needed to see how it was read. Names, addresses, numbers and keys are taken out of
-//! it before it is written down.
+//! What a line says of somebody isn't needed to see how it was read. Addresses, numbers and keys are taken out of it before
+//! it is written down, and names as far as a capital letter tells one: not in German, where every noun has one, and not
+//! where there are none.
 
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, PoisonError};

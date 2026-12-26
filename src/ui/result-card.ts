@@ -264,7 +264,7 @@ export function buildResultCard(clock: (ms: number) => string, goOn: (s: Session
   };
   /** Its diff, each part with a way back of its own; null where the file goes back as a whole or not at all. */
   const partsOf = (s: Session, r: TurnResult, file: TurnFile): HTMLElement | null => {
-    const parts = file.diff.split(/^(?=@@ )/m);
+    const parts = file.diff.split(/\n(?=@@ )/);
     if (parts.length < 2 || !file.back || file.cut || file.created || file.gone || r.given.has(file.file)) return null;
     return h("div", { class: "res-parts" }, ...parts.map((diff, n) => {
       const given = !!r.parts.get(file.file)?.has(n);
@@ -364,6 +364,11 @@ export function buildResultCard(clock: (ms: number) => string, goOn: (s: Session
   const paintRace = (s: Session, r: TurnResult) => {
     const race = raceAt(r.turned!.root);
     const all = race ? entriesOf(race, State.sessions, (one) => turnNotes(one.turned!)) : [];
+    // What stands there of the others is to be so now, too.
+    for (const { id } of all) {
+      const other = id && id !== s.id ? State.session(id) : undefined;
+      if (other) lookAtResult(other);
+    }
     const next = JSON.stringify([s.id, all]);
     if (next === raced) return;
     raced = next;

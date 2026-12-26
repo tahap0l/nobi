@@ -987,7 +987,7 @@ fn news(line: &str) -> String {
 }
 
 /// An agent's turn is over, and its user may be somewhere else: after as long as a request waits, the phone hears how it
-/// ended. Nothing goes while somebody is at the computer; nothing is listened for because of it.
+/// ended. Nothing goes while somebody is at the computer, or where nobody can tell whether there is; nothing is listened for because of it.
 #[tauri::command]
 pub async fn phone_done(app: AppHandle, phone: State<'_, Phone>, line: String) -> Result<(), String> {
     let wants = |s: &Settings| s.phone_approvals && s.phone_done;
@@ -999,7 +999,7 @@ pub async fn phone_done(app: AppHandle, phone: State<'_, Phone>, line: String) -
     let after = Duration::from_secs(settings.phone_after_secs.into());
     tokio::time::sleep(after).await;
     let idle = tauri::async_runtime::spawn_blocking(crate::hands::idle).await.ok().flatten();
-    if idle.is_some_and(|idle| idle < after) || !wants(&crate::current(&app)) {
+    if idle.is_none_or(|idle| idle < after) || !wants(&crate::current(&app)) {
         return Ok(());
     }
     if let Some(to) = phone.0.paired().await {

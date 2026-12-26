@@ -12,6 +12,9 @@ const PLUS_ICON = "M12 5v14M5 12h14";
 /** Written down so long after the last key. */
 const REST_MS = 700;
 
+/** The page that is open somewhere hears of a line that was added from elsewhere: its next key would write over it. */
+const pages = new Set<(line: string) => Promise<void>>();
+
 export interface ProjectNotes {
   el: HTMLElement;
   /** The launcher is set to the project of this folder; null: to none. */
@@ -110,6 +113,16 @@ export function buildProjectNotes(changed: () => void, back: () => void, say: (t
     void keep();
   });
 
+  pages.add(async (line) => {
+    const at = folder;
+    if (!at) return;
+    // It may be the same project by another of its folders.
+    const its = (await IslandBridge.projectNotes(at))?.text ?? "";
+    if (folder !== at || !its.includes(line) || text.includes(line)) return;
+    page.value = text = `${text.trimEnd()}\n${line}`.trimStart();
+    paint();
+  });
+
   return {
     el,
     show(to) {
@@ -139,7 +152,9 @@ export async function noteDown(folder: string, line: string): Promise<boolean> {
   if (!notes) return false;
   try {
     const { text } = await IslandBridge.projectNotesSet(folder, `${notes.text.trimEnd()}\n${line}`.trimStart());
-    return text.includes(line.slice(0, 40));
+    const is = text.includes(line.slice(0, 40));
+    if (is) await Promise.all([...pages].map((hear) => hear(line)));
+    return is;
   } catch {
     return false;
   }
