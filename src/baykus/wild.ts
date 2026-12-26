@@ -999,20 +999,47 @@ const SQUIRREL_BIB = sym([0, -3], [9.6, -1], [13.6, 9], [14.6, 22], [11, 36], [5
 /** How full its cheeks are (`Moves.own`). */
 const cheeks = (s: Stage): number => clamp(s.own, 0, 1);
 
+/** The two sides of its tail, as it was last laid out: the side by its body, and the outer one. */
+const TAIL_IN = new Float32Array(2 * 41);
+const TAIL_OUT = new Float32Array(2 * 41);
+
 /**
- * Its tail, from where it grows up over its back: an S, its tip curled the more the less it knows what to think,
- * all of it thicker when it is alarmed. `wide`: how thick; `out`: how far to the side the whole of it is drawn, for
- * the pale edge it has on its far side.
+ * Its tail: narrow where it grows, by the ground; up beside its back, as wide as the rest of it at half its height;
+ * and curled outward at the top, its bushy tip free in the air beside its ears. The tip curls the more the less it
+ * knows what to think, and all of it is thicker when it is alarmed. `edge`: how much wider the outer side is drawn,
+ * for the pale edge it has there.
  */
-function squirrelTail(s: Stage, wide: number, out: number): void {
+function squirrelTail(s: Stage, edge: number): void {
   const wonders = clamp(Math.max(s.question, 0.8 * s.thinking, 0.6 * s.error), 0, 1);
-  const bristles = 1 + 0.22 * clamp(Math.max(s.danger, s.scare, s.puff), 0, 1);
+  const bristles = 1 + 0.2 * clamp(Math.max(s.danger, s.scare, s.puff), 0, 1);
   // It comes after the body, and its tip after the rest of it.
   const swing = 0.5 * s.wag + (s.still ? 0 : 0.5 * s.quiver);
   const tired = clamp((0.36 - s.vigor) / 0.26, 0, 1);
-  s.taper(22 + out, 44, 100, -Math.PI / 2 + 1.2 + 0.3 * swing + 0.16 * tired, wide * bristles, 0.76 * wide * bristles, (u) =>
-    (u < 0.46 ? -4.1 + 0.5 * tired : 2.3 + 2.6 * wonders) + 2 * swing * u,
-  );
+  const n = 40;
+  const long = 102;
+  let a = -Math.PI / 2 + 0.9 + 0.1 * swing;
+  let [x, y] = [16, 47];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    // Round at its tip, and bushiest just before it.
+    const round = u > 0.88 ? Math.sqrt(Math.max(0, 1 - ((u - 0.88) / 0.12) ** 2)) : 1;
+    const half = (3 + 9.4 * smooth(u / 0.46) - 2.6 * smooth((u - 0.5) / 0.4)) * bristles * round;
+    const [nx, ny] = [-Math.sin(a), Math.cos(a)];
+    TAIL_OUT[2 * i] = x + nx * (half + edge * Math.min(1, 3 * u) * round);
+    TAIL_OUT[2 * i + 1] = y + ny * (half + edge * Math.min(1, 3 * u) * round);
+    TAIL_IN[2 * i] = x - nx * half;
+    TAIL_IN[2 * i + 1] = y - ny * half;
+    const bend = u < 0.34 ? -2.3 + 0.5 * tired : u < 0.7 ? 0.2 * tired : 6.4 + 2.6 * wonders + 1.2 * tired;
+    a += (bend + 1.6 * swing * u) / n;
+    x += (Math.cos(a) * long) / n;
+    y += (Math.sin(a) * long) / n;
+  }
+  const { ctx } = s;
+  ctx.beginPath();
+  ctx.moveTo(TAIL_IN[0], TAIL_IN[1]);
+  for (let i = 1; i <= n; i++) ctx.lineTo(TAIL_IN[2 * i], TAIL_IN[2 * i + 1]);
+  for (let i = n; i >= 0; i--) ctx.lineTo(TAIL_OUT[2 * i], TAIL_OUT[2 * i + 1]);
+  ctx.closePath();
 }
 
 export const squirrel: Character = {
@@ -1029,7 +1056,7 @@ export const squirrel: Character = {
   eye: { x: 12.6, y: -13.6, r: 8.5, tall: 1.06, tilt: 0.06 },
   shoulder: { x: 16.4, y: 7 },
   bust: [36, -62, 12],
-  signs: { bang: [52, -56], z: [50, -58], dots: [51, -60], drop: [34, -32], voice: [50, -14], badge: -58 },
+  signs: { bang: [56, -64], z: [50, -58], dots: [51, -60], drop: [34, -32], voice: [50, -14], badge: -58 },
   wears: { flower: { x: 27, y: -34 } },
   neckwear(s, _C, accent, y) {
     if (accent === null) return;
@@ -1045,34 +1072,35 @@ export const squirrel: Character = {
   // Still, then three things at once, then still again; and a flick of its tail for whatever stirs beside it.
   bursts: true,
   heeds: "flicks",
+  tailOut: 0.12,
   tail(s, C) {
     const { ctx } = s;
     // Asleep it has it over itself: what stands behind it goes, and comes again when it wakes.
     const stands = 1 - smooth(s.asleep);
     if (stands < 0.02) return;
     s.fade(stands, () => {
-      squirrelTail(s, 22, 3.4);
+      squirrelTail(s, 2.8);
       ctx.fillStyle = C.light;
       ctx.fill();
-      squirrelTail(s, 21, 0);
+      squirrelTail(s, 0);
       ctx.fillStyle = s.grad("squirrel/tail", (c) => {
-        const g = c.createLinearGradient(10, 44, 34, -40);
+        const g = c.createLinearGradient(14, 46, 56, -36);
         g.addColorStop(0, C.wing);
         g.addColorStop(0.5, C.headBottom);
         g.addColorStop(1, "#F0975A");
         return g;
       });
       ctx.fill();
-      s.solid("squirrel/tail", 26, 0, 40, C.shadow, 0.5, 0.25);
-      // Long loose hair, lit from behind at its edge.
+      s.solid("squirrel/tail", 40, 0, 44, C.shadow, 0.5, 0.25);
+      // Long loose hair, lit from behind, along its outer side.
       s.fade(s.d1 * s.d2 * 0.7, () =>
         s.strokes(C.wingEdge, 0.9, (c) => {
-          const { spine } = s;
-          for (let i = 3; i < 16; i += 2) {
-            const [x, y] = [spine[2 * i], spine[2 * i + 1]];
-            const [dx, dy] = [spine[2 * i + 2] - x, spine[2 * i + 3] - y];
-            c.moveTo(x - 0.5 * dy, y + 0.5 * dx);
-            c.lineTo(x - 0.5 * dy + 0.5 * dx + 0.26 * dy, y + 0.5 * dx + 0.5 * dy - 0.26 * dx);
+          for (let i = 8; i < 37; i += 4) {
+            const [x, y] = [TAIL_OUT[2 * i], TAIL_OUT[2 * i + 1]];
+            const [dx, dy] = [TAIL_OUT[2 * i + 2] - x, TAIL_OUT[2 * i + 3] - y];
+            const far = 1.4 / Math.max(0.5, Math.hypot(dx, dy));
+            c.moveTo(x + 3.4 * far * dy, y - 3.4 * far * dx);
+            c.lineTo(x + 2 * far * dy + 2.6 * far * dx, y - 2 * far * dx + 2.6 * far * dy);
           }
         }),
       );

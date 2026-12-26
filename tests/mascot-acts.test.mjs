@@ -311,7 +311,7 @@ test("nothing it does between two tricks leaves the room it has, on the desktop 
 
 test("a tail that stands far out stays in where there is no room beside it, and swings as it always did where there is", () => {
   const tails = THEMES.filter((theme) => CAST[theme].tailOut !== undefined);
-  assert.deepEqual(tails.sort(), ["dragon", "fox", "vancat"]);
+  assert.deepEqual(tails.sort(), ["dragon", "fox", "squirrel", "vancat"]);
   for (const theme of tails) {
     const swings = (narrow) => {
       const engine = mascot(theme, 2, { rests: Infinity });
