@@ -668,9 +668,9 @@ function drawn(engine: OwlEngine, size: number, style: string): HTMLCanvasElemen
  * Rows of mascots for the README. A fixed seed and a fixed number of steps:
  * the pictures are the same on every run.
  */
-function lineup(columns: number, poses: readonly Pose[]) {
+function lineup(columns: number, poses: readonly Pose[], room = 1.16) {
   const column = Math.floor(740 / columns);
-  const size = Math.round(column / 1.16);
+  const size = Math.round(column / room);
   const grid = h("div", {
     style:
       `position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(${columns},${column}px);` +
@@ -735,6 +735,8 @@ function mascotLineup() {
     // Large enough to be looked at, and no row left half empty.
     6,
     (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) })),
+    // Antlers and a flag reach up to the row above.
+    1.32,
   );
 }
 

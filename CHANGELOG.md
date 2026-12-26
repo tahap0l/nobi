@@ -8,8 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 What an agent says it has done, and what has come of it: a card that tells the two apart. One task can go to several agents,
-or on to another one, within bounds you set. And the mascots move twice as much, and understand what a line takes back,
-calls off or can't mean.
+or on to another one, within bounds you set. And the mascots have come to life: eight new ones, all of them move twice as
+much, mind what happens to them, and talk with you.
 
 ### Added
 
@@ -22,6 +22,14 @@ calls off or can't mean.
     what ended, what failed and who waits (`what did I miss`).
   - Somebody who is sad gets no joke and no advice; somebody in danger gets one plain text and a way to a helpline.
   - What is said to it stays on your computer: it isn't written down, and goes along with no question to an AI.
+- **Eight new mascots,** thirty in all: a glass of tea on its saucer, a stag, a paper boat, a stork, a goldfish in its bowl,
+  a tortoise, a squirrel and a phoenix. Each is made of something else and moves by it: the tea stays behind when the
+  glass sets off and lies level when it leans, the boat folds where the others squash, the fish swims to the glass when
+  something is worth a look, and all of the tortoise is inside when it takes fright.
+- **They mind what happens to them.** A mascot looks at something at every moment, and its interest wanes: the mouse that
+  comes near, a card, its own feet. It is fresh or tired by the hour, each in its own way, pleased by a stroke, giggly
+  at a tickle, shaken after a throw and itself again some minutes later; and its body, its voice and its words are of
+  one mind about it. It never holds anything against you, and it doesn't pine.
 - **Two or three words beside it, without a bubble,** when you stroke it, lift it or throw it, when you come back, and when a
   long run is over. **How talkative** in Settings → Mascot has four steps, from *Silent* to *Chatty*; `talk less` turns it down.
 - **Whoever answers your questions answers as the mascot you chose.** In the choice of words only: the answer is as exact as
@@ -139,6 +147,10 @@ calls off or can't mean.
 - On the desktop the tails of the fox, the Van cat and the dragon are no longer cut off at the edge of the mascot's
   window when they wag.
 - Called to another place on foot, the mascot takes steps on the way.
+- **Linux: the mascot knows at once that it is carried.** Some window managers (Openbox) say where they have taken a
+  window only once it is let go of, and until then it sat there as if nothing were happening.
+- **The mascot's bubble fades as it closes.** It vanished at once, and could show for a moment what it had said last when
+  it opened again. On Linux its window is no longer higher than the bubble in it.
 
 ## [4.6.8] - 2026-12-26
 
