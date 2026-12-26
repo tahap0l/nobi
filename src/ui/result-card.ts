@@ -420,7 +420,7 @@ export function buildResultCard(clock: (ms: number) => string, goOn: (s: Session
     if (word) {
       const known = ["line", "shell", "program", "project", "many", "orders", "terminal_only"].includes(word);
       refused.textContent = /^(?:left|said) /.test(word)
-        ? word.split("\n").map((line) => (line.startsWith("left ") ? t("res.left", { name: line.slice(5) }) : line.slice(5))).join(" ")
+        ? word.split("\n").map((line) => (line.startsWith("left ") ? t("res.left", { name: line.slice(5) }) : line.slice(5))).join(" · ")
         : t(`res.w.${known ? word : "press"}` as "res.w.press");
       refused.classList.toggle("is-fine", word.startsWith("said ") && !word.includes("\nleft "));
     }
