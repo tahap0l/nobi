@@ -367,11 +367,21 @@ pub fn crossed(session: &str, tool: &str, input: &Value, a: &Assessment, cwd: &s
         _ => false,
     } || a.findings.iter().any(|it| NETWORK.contains(&it.category));
     if bounds.network && online {
-        return Some(pick("This task asks before it goes to the network.", "Bu görev ağa çıkmadan önce sorar.").into());
+        return Some(
+            pick(
+                "It goes to the network, and this task was to ask first.",
+                "Ağa çıkıyor; bu görevde önce sorulacaktı.",
+            )
+            .into(),
+        );
     }
     if bounds.commands && a.kind == Kind::Command && !crate::checks::is_own(Path::new(cwd), &a.target, task.at) {
         return Some(
-            pick("This task asks before it runs a command.", "Bu görev komut çalıştırmadan önce sorar.").into(),
+            pick(
+                "It runs a command, and this task was to ask first.",
+                "Komut çalıştırıyor; bu görevde önce sorulacaktı.",
+            )
+            .into(),
         );
     }
     None
@@ -646,6 +656,13 @@ mod tests {
                 .bound
                 .is_some()
         };
+        // A project in the folder for temporary files is one as well.
+        begun("bounds-temp", "/tmp/shop", bounds(&["src/login"], &[]));
+        let there = |command: &str| {
+            let input = json!({ "command": command });
+            judged(&Settings::default(), "bounds-temp", "Bash", &input, "/tmp/shop").bound.is_some()
+        };
+        assert!(there("cp src/login/a.ts src/pay/a.ts") && !there("npm test > /tmp/out.txt"));
         assert!(
             tool("mcp__files__write_file", "/w/bounds-writes/README.md")
                 && !tool("mcp__files__write_file", "/w/bounds-writes/src/login/a.ts")

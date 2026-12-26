@@ -4415,7 +4415,9 @@ pub(crate) fn written_by(cmd: &str, tool: &str, cwd: &str, home: &str) -> (Vec<S
         for write in writes.into_iter().filter(|write| write.how != shell::How::Meta) {
             unknown |= write.unplaced;
             let path = leads_to(&write.path, home);
-            if !write.unplaced && !shell::is_device(&path) && !remade::in_temp(&plain(&path)) {
+            // A project may lie in the folder for temporary files itself.
+            let passes = || remade::in_temp(&plain(&path)) && outside(&path, cwd, home);
+            if !write.unplaced && !shell::is_device(&path) && !passes() {
                 paths.push(path);
             }
         }
