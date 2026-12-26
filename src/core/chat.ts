@@ -256,7 +256,7 @@ export interface Reply {
   felt: Felt | null;
   offers: Offer[];
   /** What it does, too. */
-  does?: "trick" | "day" | "less";
+  does?: "trick" | "day" | "less" | "chatty";
   /** Something of the user's own is in it: it goes nowhere with the next question. */
   own: boolean;
   /** Nothing of it is to be said any other way: the one text for somebody in danger. */
@@ -308,7 +308,7 @@ const SIDES = ["heads", "tails"] as const;
 const THROWS = ["rock", "paper", "scissors"] as const;
 
 type Expects =
-  | { of: "how" | "day" | "what" | "game" | "coin" | "rps" | "trick" | "yes" | "more" }
+  | { of: "how" | "day" | "what" | "game" | "coin" | "rps" | "trick" | "chatty" | "yes" | "more" }
   /** Its trick or a game, whichever it has spoken of. */
   | { of: "pastime"; game: boolean }
   | { of: "number"; is: number };
@@ -368,7 +368,7 @@ export class Chat {
     const digits = /^\s*\d{1,2}\s*[.!]?\s*$/.test(line);
     switch (expects.of) {
       case "number": return digits;
-      case "coin": case "rps": case "game": case "trick": case "pastime": case "yes": return false;
+      case "coin": case "rps": case "game": case "trick": case "chatty": case "pastime": case "yes": return false;
       case "more": return !isForTheHead(line, lang);
       case "how": case "day": return !!howIs(line, lang);
       // Whatever they are at: it is wished well. Somebody who can think has more to say to it.
@@ -449,6 +449,7 @@ export class Chat {
         if (word === "thanks") return this.reply(["thanks"], a, { felt: "thanks", gesture: "soft" });
         if (!word && isForTheHead(raw, a.lang)) return null;
         return this.reply([LOW.has(word as Intent) ? "sad" : "more"], a, { gesture: "soft", again: true, keep: false, expects: { of: "more" } });
+      case "chatty": return word === "yes" || word === "ok" ? this.reply(["wellyes"], a, { gesture: "yes", does: "chatty" }) : null;
       case "trick": case "pastime":
         if ((word === "yes" || word === "ok") && expects.of === "pastime" && expects.game) return this.to("play", a, a.at.getTime());
         if (word === "yes" || word === "ok") return this.reply(["wellyes"], a, { gesture: "yes", does: "trick" });
@@ -539,7 +540,7 @@ export class Chat {
       case "less":
         this.hush();
         return this.reply([what], a, { ...base, does: "less" });
-      case "talkative": return this.reply([what], a, { ...base, offers: [{ do: "chatty" }] });
+      case "talkative": return this.reply([what], a, { ...base, offers: [{ do: "chatty" }], expects: { of: "chatty" } });
       case "yes": return this.reply(["wellyes"], a, base);
       case "no": return this.reply(["wellno"], a, base);
       case "night": case "bye": this.asked = 0; return this.reply([what], a, base);

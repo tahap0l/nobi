@@ -638,6 +638,7 @@ async function chats(asked: string): Promise<void> {
   if (reply.does === "trick") void Bridge.buddyDo("trick");
   if (reply.does === "day") el.append(dayView(null));
   if (reply.does === "less") void Bridge.chatLevel(lessThan(State.settings.talkLevel));
+  if (reply.does === "chatty") void Bridge.chatLevel("chatty");
   if (reply.crisis && mind?.agreed) {
     const { name } = mind;
     said.el.querySelector(".acts")?.append(button(k("k.chat.with", { name }), () => ask(asked)));

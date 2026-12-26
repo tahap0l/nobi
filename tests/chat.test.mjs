@@ -87,6 +87,16 @@ test("a yes to a game is a game, and to a trick a trick", () => {
   }
 });
 
+test("it talks more only after a yes to that", () => {
+  const c = chat();
+  const does = (line) => c.answer(line, around()).does;
+  assert.equal(does("talk more"), undefined);
+  assert.equal(does("yes"), "chatty");
+  assert.equal(does("yes"), undefined, "once");
+  does("talk more");
+  assert.equal(does("no"), undefined);
+});
+
 test("told to be quiet, or sleepy, it asks nothing", () => {
   const c = chat(0.5);
   c.hush();
