@@ -221,7 +221,9 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     ],
   },
   { tab: "maskot", title: "says.title", rows: [{ label: "says.level" }, { label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.rain" }] },
-  { tab: "maskot", title: "muse.title", rows: [{ label: "muse.who" }, { label: "muse.often" }, { label: "muse.now" }, { label: "muse.wish" }, { label: "muse.is" }, { label: "muse.favourite" }, { label: "muse.keeps", fk: "fold:museKept" }, { label: "muse.diary", fk: "fold:musePages" }] },
+  { tab: "maskot", title: "muse.title", rows: [{ label: "muse.often" }] },
+  { tab: "maskot", title: "muse.keeps", fk: "fold:museKept", rows: [{ label: "muse.keeps.on" }] },
+  { tab: "maskot", title: "muse.diary", fk: "fold:musePages" },
   { tab: "maskot", title: "me.title", rows: [{ label: "me.name" }, { label: "me.birthday" }, { label: "misread.title" }] },
 
   // Who answers

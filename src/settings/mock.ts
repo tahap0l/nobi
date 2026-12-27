@@ -2243,7 +2243,8 @@ export async function createMockApi(): Promise<Api> {
 
   // ?muse=1: the mascot has a mind of its own, some days old.
   const ago = (days: number) => Date.now() - days * 86_400_000;
-  const muse: MuseBook = q.has("muse") ? {
+  let museBook: MuseBook | null = null;
+  const itsBook = (): MuseBook => (museBook ??= q.has("muse") ? {
     kept: [
       { id: 3, kind: "said", text: L(["cuma günü sınavım var", "I have an exam on Friday"]), at: ago(3) / 1000, by: "openai", weight: 0.8, used: 0, uses: 2, told: 0 },
       { id: 5, kind: "was", text: "window", at: ago(2) / 1000, by: "here", weight: 0.4, used: 0, uses: 0, told: 0 },
@@ -2254,7 +2255,7 @@ export async function createMockApi(): Promise<Api> {
       { day: dayName(ago(2)), text: "", rows: [["morning", "watch", 25], ["afternoon", "finished", 3], ["evening", "stroked", 1], ["evening", "rest", 40]] },
     ],
     lines: [],
-  } : { kept: [], pages: [], lines: [] };
+  } : { kept: [], pages: [], lines: [] });
   if (q.has("muse")) {
     settings = sanitize({ ...settings, muse: true });
     emit("settings-changed", settings);
@@ -2280,12 +2281,13 @@ export async function createMockApi(): Promise<Api> {
       emit("undo-changed", null);
       return { files, left, beside: beside ? ["index (old copy).ts"] : [] };
     },
-    museRead: async () => clone(muse),
+    museRead: async () => clone(itsBook()),
     museForget: async (what: "kept" | "page", id: number | null) => {
+      const muse = itsBook();
       if (what === "kept") muse.kept = id === null ? [] : muse.kept.filter((one) => one.id !== id);
       else muse.pages = id === null ? [] : muse.pages.filter((one) => one.day !== id);
     },
-    museShare: async () => { for (const one of muse.kept) one.by = ""; },
+    museShare: async () => { for (const one of itsBook().kept) one.by = ""; },
     misreadCount: async () => 2,
     misreadExport: async () => "/home/you/nobi-misread.json",
     misreadForget: async () => {},

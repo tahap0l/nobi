@@ -189,7 +189,6 @@ export interface Settings {
   muse: boolean;
   museOften: MuseOften;
   museKeeps: boolean;
-  museDiary: boolean;
   /** The pages of the island's dashboard that are not shown (ISLAND_PAGES). */
   islandHidden: string[];
   /** The card that is open under the sessions, or "" (the island keeps it). */
@@ -397,7 +396,6 @@ export const DEFAULT_SETTINGS: Settings = {
   muse: false,
   museOften: "normal",
   museKeeps: true,
-  museDiary: true,
   islandHidden: [],
   islandPage: "",
   weatherUnits: "auto",

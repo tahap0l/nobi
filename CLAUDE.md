@@ -114,6 +114,13 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   something. Who is sad gets no joke, no question and no advice, and is never handed to an AI by itself; `crisis` is one text for all characters, and a
   change to it or to the words it is told by is read by somebody who speaks the language. What is said there has `stays: "here"`: it leaves with no
   question. A new phrase must be no wish (`tests/chat-words.test.mjs`).
+- **Its own mind chooses and phrases; what happened is ours to know** (`muse.rs`, `src/core/muse.ts`, `muse-self.ts`, `src/island/muse.ts`; off until switched
+  on). Instinct (touch, card, danger) never waits for it. What it is about (`src/baykus/aim.ts`) the rules choose for everybody, and a thought only begins
+  another one of the six. A prompt holds sentences of ours and the user's own words out of `mind.json`, fenced: no name, project, title or song; a new
+  thing that can happen needs a weight (`WEIGHS`) and, if it is told, a sentence (`TOLD`). An answer is read against closed lists, and what isn't on
+  them is nothing. It keeps only what stands letter for letter in the line the user typed (`quoted`), and tells one service nothing that another heard
+  (`mayHear`). A page of its diary is made of rows that were counted. The budget and the moment are Rust's (`muse_may`), the lines it says by itself
+  count as words beside it, and nothing about it can touch a request.
 - **How much it says of its own accord is one setting** (`talk_level`, `chat.rs`): a word without a bubble, to a hand or for a moment, passes
   `say` there and `quiet::reason` first. The pages ask for one by its name and never bring the words.
 - **What the mascot says by itself goes through `nudge.rs`** (the moment) and `src/island/nudges.ts` (the words): never past `quiet::reason`, never into typing, three times a

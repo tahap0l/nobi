@@ -317,7 +317,6 @@ pub struct Settings {
     pub muse: bool,
     pub muse_often: String,
     pub muse_keeps: bool,
-    pub muse_diary: bool,
     /// The cards of the island the user does not want to see (`widgets::PAGES`).
     pub island_hidden: Vec<String>,
     /// The card that is open under the sessions, or "". Kept by the island as it is pressed.
@@ -522,7 +521,6 @@ impl Default for Settings {
             muse: false,
             muse_often: "normal".into(),
             muse_keeps: true,
-            muse_diary: true,
             island_hidden: Vec::new(),
             island_page: String::new(),
             island_idle: "edge".into(),

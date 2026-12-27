@@ -10,7 +10,8 @@
 //! yes to it: by pressing its name, by signing in, by saving a key.
 //!
 //! What the mascot is to do for the user comes back as words, too (`src/core/mind.ts`), and is done when
-//! the user presses it. Neither question nor answer is kept anywhere by Nobi.
+//! the user presses it. Neither question nor answer is kept anywhere by Nobi, but for what the mascot's own mind
+//! makes of it once that is switched on (`muse.rs`).
 
 pub mod heard;
 pub mod keys;

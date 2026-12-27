@@ -491,7 +491,7 @@ pub fn muse_used(ids: Vec<u32>, told: bool) {
 pub fn muse_page(app: AppHandle, page: Option<Page>) {
     let s = crate::current(&app);
     let (day, _) = today();
-    change(|own| own.night(page.filter(|_| s.muse && s.muse_diary), day));
+    change(|own| own.night(page.filter(|_| s.muse), day));
     told(&app);
 }
 

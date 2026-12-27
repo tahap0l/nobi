@@ -38,7 +38,14 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   computer, written down nowhere, and goes along with no question to an AI; of a talk with somebody who is sad not even
   its own lines are counted. What your agents are doing it asks of the island as the bubble opens, and keeps in memory.
   Beside that lies how the mascot feels: three numbers, and the last eight things that happened to it (a stroke, a throw)
-  with their times, without a word that was typed or said.
+  with their times, without a word that was typed or said; and what it is about, one of six words, until when. With its own
+  mind switched on, all this is as described [below](#the-mascots-own-mind).
+- **What the mascot remembers, and its diary** (`mind.json`), once you switch on its own mind: up to 40 things you told it, in
+  your own words, each with its day and whom you had told it; 20 things that happened (*sat on a window for the first
+  time*); its diary of the last 90 days; the last 20 lines it said of its own accord; and how often it thought today. In
+  the storage of the island's page lie what happened to it in the last two days, with the times, and what it has become:
+  its favourite move, the hour you usually come, and three leanings. An export of your settings leaves all of it out.
+  You see it, and delete it one by one or all together, in **Settings → Mascot → A mind of its own**.
 - **Your other calendars,** if you add any: their names, colors and reminders and the mail address they
   belong to, where the calendar's address or GNOME says so, by which Nobi knows the invitations you declined
   (`calendars.json`), and the last copy of each (`calendars`), so that the day is there without a
@@ -261,6 +268,30 @@ Nothing of it is written to history or to the log.
 the day from api.frankfurter.dev, which gathers what central banks publish. It asks for all of them at once
 and does the sum itself, so nobody learns which currency you wanted or how much of it; the service sees your
 connection's IP address. The rates stay in memory and are not written down.
+
+## The mascot's own mind
+
+**A mind of its own** in **Settings → Mascot** is off until you switch it on, and works only while somebody you chose
+answers your questions. Then Nobi asks that same one, without being asked by you, and nobody else:
+
+- **Now and then, what the mascot should be about next:** at most 6, 12 or 24 times a day, as you set it, and half as often
+  where a model on this computer answers. What goes along is put together from sentences of Nobi's own: which mascot it is
+  and how it feels, the hour and the weekday, what happened to it in the last hours (*2 min ago: the user stroked you*),
+  what it did today, and its wish for the day. Where it may say something, up to four things you told it go along, and what
+  it said lately. Of your agents it says at most that they work, have finished or have failed: never which, where or on
+  what. Never which song plays, what is open on your screen, or your name.
+- **Once a day, a page of its diary,** from what happened to it the day before, and up to three things you told it that day.
+- **What you say to it in small talk** (*how are you*, *tell me a joke*), which otherwise is answered on your computer. Along
+  go what it is about, how it feels, and up to six things that it remembers of you. A line in which somebody is
+  ill, sad or in danger is answered on your computer as before.
+
+**What you told one service it doesn't tell another.** What the mascot remembers goes only to the one you had told it, and to a
+model on your computer, until you press **Share with …** in Settings. It keeps nothing that Nobi recognizes as a password, a key or
+a card number. Under an answer that made it remember something stands *I'll remember that*, with a cross that has it
+forgotten; with **Remember what I tell it** switched off nothing new comes in, and none of it goes along.
+
+What comes back is read for words from a fixed list and for one short line. Nothing in it can run anything, open
+anything, or answer a request.
 
 ## Ask here and Prompt Studio
 
@@ -522,7 +553,13 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   hiçbir yere yazılmaz, yapay zekâya giden bir soruyla da gitmez; üzgün olan biriyle konuşurken kendi söyledikleri bile
   sayılmaz. Ajanlarının ne yaptığını balon açılırken adaya sorar ve yalnızca bellekte tutar. Bunun yanında maskotun nasıl
   hissettiği durur: üç sayı ve başından geçen son sekiz şey (okşanmak, fırlatılmak) saatleriyle; yazılan ya da söylenen
-  hiçbir söz yok.
+  hiçbir söz yok. Bir de o sıra neyle meşgul olduğu: altı sözden biri ve ne zamana kadar. Kendi aklı açıkken bütün
+  bunlar [aşağıda](#maskotun-kendi-aklı) anlatıldığı gibidir.
+- **Maskotun hatırladıkları ve günlüğü** (`mind.json`), kendi aklını açınca: ona anlattıklarından en çok 40'ı, senin
+  sözlerinle, günüyle ve kime söylediğinle; başından geçen 20 şey (*ilk kez bir pencereye oturdu*); son 90 günün günlüğü;
+  kendiliğinden söylediği son 20 söz; bugün kaç kez düşündüğü. Adanın sayfasına ait depoda da son iki günde başından
+  geçenler saatleriyle ve nasıl biri olduğu durur: en sevdiği hareket, genelde geldiğin saat, üç eğilim. Ayarlarını dışa
+  aktarınca hiçbiri dosyaya yazılmaz. Hepsini **Ayarlar → Maskot → Kendi aklı**'nda görür, tek tek ya da topluca silersin.
 - **Öteki takvimlerin,** eklersen: adları, renkleri, hatırlatmaları ve, takvimin adresi ya da GNOME
   söylüyorsa, ait oldukları e-posta adresi; Nobi reddettiğin davetleri ondan tanır (`calendars.json`). Bir
   de gün bağlantı yokken de görünsün diye her birinin son kopyası (`calendars`). Kopyaların yanında, yeniden
@@ -740,6 +777,30 @@ Bunların hiçbiri geçmişe ya da günlüğe yazılmaz.
 bankalarının yayımladıklarını toplayan api.frankfurter.dev'den alır. Hepsini birden ister, hesabı kendisi
 yapar; hangi parayı ve ne kadarını sorduğunu kimse öğrenmez. Servis bağlantının IP adresini görür. Kurlar
 bellekte durur, bir yere yazılmaz.
+
+## Maskotun kendi aklı
+
+**Ayarlar → Maskot**'taki **Kendi aklı** sen açana kadar kapalıdır ve yalnızca sorularını yanıtlaması için seçtiğin biri varken
+çalışır. O zaman Nobi, sen sormadan da, yalnızca ona sorar:
+
+- **Arada bir, maskotun bundan sonra neyle meşgul olacağını:** ayarına göre günde en çok 6, 12 ya da 24 kez; bu bilgisayardaki
+  bir model yanıtlıyorsa bunun yarısı kadar. Giden, Nobi'nin kendi cümlelerinden kurulur: hangi maskot olduğu, nasıl
+  hissettiği, saat ve haftanın günü, son saatlerde başından geçenler (*2 dakika önce: kullanıcı seni okşadı*), bugün ne
+  yaptığı ve günlük dileği. Bir şey söyleyebileceği zaman ona anlattıklarından en çok dördü ve son söyledikleri de gider.
+  Ajanların için en fazla çalıştıkları, bitirdikleri ya da hata verdikleri söylenir: hangisi, nerede ve ne üzerinde
+  olduğu hiçbir zaman. Hangi şarkının çaldığı, ekranında ne açık olduğu ve adın da hiçbir zaman gitmez.
+- **Günde bir kez günlüğünün bir sayfasını,** önceki gün başından geçenlerden ve o gün ona anlattıklarından en çok üçünden.
+- **Sohbet ederken ona yazdıklarını** (*nasılsın*, *bana bir şaka yap*); bunlar yoksa bilgisayarında cevaplanır. Yanında neyle
+  meşgul olduğu, nasıl hissettiği ve senden hatırladığı en çok altı şey gider. Birinin hasta, üzgün ya da tehlikede
+  olduğunu söyleyen bir satır eskisi gibi bilgisayarında cevaplanır.
+
+**Bir servise anlattığını ötekine söylemez.** Maskotun hatırladığı yalnızca onu söylediğin servise ve bilgisayarındaki bir modele
+gider; Ayarlar'da **… ile paylaş**'a basana kadar. Nobi'nin parola, anahtar ya da kart numarası olarak tanıdığı hiçbir şeyi
+saklamaz. Bir şeyi aklında tuttuğu cevabın altında *Aklımda* yazar, yanındaki çarpı onu unutturur; **Söylediklerimi
+hatırlasın** kapalıyken yeni bir şey eklenmez, olanlar da hiçbir soruyla gitmez.
+
+Gelen yanıt, belli bir listedeki sözler ve tek bir kısa cümle için okunur. İçindeki hiçbir şey bir şey çalıştıramaz,
+açamaz ya da bir isteği yanıtlayamaz.
 
 ## Burada sor ve Mesaj Atölyesi
 

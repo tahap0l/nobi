@@ -7,6 +7,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **A mind of its own for the mascot,** off until you switch it on in Settings → Mascot. Whoever answers your questions, a
+  model on your own computer included, now and then thinks for the mascot, and it decides for itself: what it is about, whether it
+  has something to say, what it wishes for today.
+  - It remembers what you tell it, in your own words, with a cross beside it to have it forgotten, and lets go of what never comes up
+    again. What one service heard it doesn't tell another.
+  - It becomes somebody over the weeks: a favourite move, an hour at which it comes over, a little more talkative or playful or close.
+  - It keeps a diary of what did happen, a page a day, to read in Settings.
+  - In small talk it answers out of all that. Your name, your projects and what is on your screen never go along; nothing it
+    comes up with can press a button, open anything or answer a request.
+- **Every mascot is about something,** with or without an AI: it keeps you company, watches the work, looks around, plays, rests or minds
+  its own business, and you can tell by where it goes and how it sits.
+
 ## [4.7.0] - 2026-12-27
 
 What an agent says it has done, and what has come of it: a card that tells the two apart. One task can go to several agents,

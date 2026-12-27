@@ -74,22 +74,20 @@ const did = ([part, what, n]: Row): string =>
   `${t(`muse.part.${part}`)}: ${t(`muse.row.${what}`)}${inMinutes(what) ? ` (${fmtMinutes(n)})` : n > 1 && what !== "window" && what !== "hours" ? ` ×${n}` : ""}`;
 const dayOf = ({ day }: DiaryPage): number => new Date(Math.floor(day / 10_000), Math.floor(day / 100) % 100 - 1, day % 100, 12).getTime();
 
-function diary(s: Settings): HTMLElement {
-  const flip = toggle(s.museDiary, (on) => { update((x) => (x.museDiary = on)); rerender("maskot"); }, { label: t("muse.diary.on"), fk: "museDiary" });
+function diary(): HTMLElement | null {
   const pages = book?.pages ?? [];
   const page = (one: DiaryPage) =>
     h("article", { class: "diary-page" },
       h("header", {}, h("h3", { text: fmtDay(dayOf(one)) }), iconButton("close", t("common.remove"), () => void api.museForget("page", one.day).then(look), { fk: `musePage:${one.day}` })),
       // Nobody put it into words: then it is what it did, one below the other.
       one.text ? h("p", { text: one.text }) : h("ul", {}, ...one.rows.map((it) => h("li", { text: did(it) }))));
-  return fold("musePages", t("muse.diary"), counted(pages.length, s.museDiary),
-    row(t("muse.diary.on"), null, flip),
-    ...pages.map(page),
-    pages.length ? h("div", { class: "btn-row" }, confirms("musePagesForget", "muse.deleteAll", () => api.museForget("page", null))) : null);
+  if (!pages.length) return null;
+  return fold("musePages", t("muse.diary"), String(pages.length),
+    ...pages.map(page), h("div", { class: "btn-row" }, confirms("musePagesForget", "muse.deleteAll", () => api.museForget("page", null))));
 }
 
-/** What it is about, what it wishes and what it has become, side by side: the mascot, and nothing to set. */
-function portrait(is: Became | null, shows: (what: string) => void): HTMLElement | null {
+/** What it is about, what it wishes, what it has become and with whom it thinks, side by side: the mascot, and nothing to set. */
+function portrait(is: Became | null, shows: (what: string) => void): HTMLElement {
   const aim = aims().now();
   const part = (label: MsgKey, ...what: (string | HTMLElement)[]) => h("div", {}, h("dt", { text: t(label) }), h("dd", {}, ...what));
   const parts = [
@@ -98,8 +96,9 @@ function portrait(is: Became | null, shows: (what: string) => void): HTMLElement
     is ? part("muse.is", character(is)) : null,
     is && is.hour !== null ? part("muse.hour", fmtClock(new Date(2026, 0, 1, is.hour).getTime())) : null,
     is?.favourite ? part("muse.favourite", button(t("muse.show"), { kind: "subtle", small: true, fk: "museShow", onClick: () => shows(is.favourite!) })) : null,
-  ].filter((one) => one !== null);
-  return parts.length ? h("dl", { class: "portrait" }, ...parts) : null;
+    part("muse.who", who?.agreed ? who.name : t("muse.nobody"), button(t("muse.choose"), { kind: "subtle", small: true, fk: "museWho", onClick: () => go("yapayzeka") })),
+  ];
+  return h("dl", { class: "portrait" }, ...parts);
 }
 
 /** `shows`: the mascot on the page does this small thing. */
@@ -108,7 +107,6 @@ export function museCard(s: Settings, shows: (what: string) => void): HTMLElemen
   if (!s.muse) return card({ title: t("muse.title"), icon: "sparkle", actions: [flip], cls: "switched" });
   if (!looked) look();
   const is = became();
-  const thinks = !!who?.agreed;
   const starts = inlineConfirm({
     label: t("muse.over"), small: true, fk: "museOver", question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"),
     onConfirm: async () => { localStorage.removeItem("nobi.became"); localStorage.removeItem("nobi.self"); rerender("maskot"); },
@@ -116,10 +114,9 @@ export function museCard(s: Settings, shows: (what: string) => void): HTMLElemen
   return card(
     { title: t("muse.title"), icon: "sparkle", actions: [flip], cls: "switched its-mind" },
     portrait(is, shows),
-    row(t("muse.who"), null, h("div", { class: "me-word" }, thinks ? who!.name : t("muse.nobody"), button(t("muse.choose"), { kind: "subtle", small: true, fk: "museWho", onClick: () => go("yapayzeka") }))),
-    thinks ? row(t("muse.often"), null, segmented(MUSE_OFTEN.map((how) => [how, t(`muse.often.${how}`)] as const), s.museOften, (how) => update((x) => (x.museOften = how)), { label: t("muse.often"), fk: "museOften" })) : null,
+    who?.agreed ? row(t("muse.often"), null, segmented(MUSE_OFTEN.map((how) => [how, t(`muse.often.${how}`)] as const), s.museOften, (how) => update((x) => (x.museOften = how)), { label: t("muse.often"), fk: "museOften" })) : null,
     remembers(s),
-    diary(s),
+    diary(),
     is ? h("div", { class: "btn-row" }, starts) : null,
   );
 }

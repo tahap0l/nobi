@@ -338,7 +338,6 @@ const M = {
   "muse.was.hours": ["Çok uzun bir çalışma günüydü", "A very long day of work"],
   "muse.was.back": ["Günler sonra geri döndün", "You came back after days"],
   "muse.diary": ["Günlüğü", "Its diary"],
-  "muse.diary.on": ["Günlük tutsun", "Keep a diary"],
   "muse.deleteAll": ["Hepsini sil", "Delete all"],
   "muse.part.night": ["Gece", "Night"],
   "muse.part.morning": ["Sabah", "Morning"],

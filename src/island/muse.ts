@@ -221,7 +221,7 @@ async function night(): Promise<void> {
     if (raw) page = readNight(raw, asks);
   }
   become(wakesAs(was, today, page.wish ?? own(wishes), page.step ?? (who?.agreed ? null : steps[0] ?? null)));
-  void Bridge.musePage({ day: dayName(from), text: State.settings.museDiary ? page.text ?? "" : "", rows });
+  void Bridge.musePage({ day: dayName(from), text: page.text ?? "", rows });
 }
 
 // ── Now and then ─────────────────────────────────────────────────────────────

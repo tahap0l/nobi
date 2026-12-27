@@ -101,7 +101,8 @@ aracın](docs/kurulum.md#başka-bir-araç) oturumlarının adada nasıl görüne
 Otuz tane var: baykuştan Kangal'a, robottan çay bardağına ve Zümrüdüanka'ya. Ajanının ne yaptığını ve bir isteğin
 ne kadar riskli olduğunu adada ya da [masaüstünde](docs/kullanim.md#masaüstündeki-maskot) gösterirler. “Nasılsın” de
 ya da bir şaka iste; seçtiğin maskot [kendi diliyle cevap verir](docs/kullanim.md#onunla-sohbet): anında, çevrimdışı,
-hesapsız.
+hesapsız. İstersen sorularını yanıtlayan yapay zekâ ona [bir akıl](docs/kullanim.md#kendi-aklı) da verir: neyle
+meşgul olacağına kendisi karar verir, anlattığını hatırlar, bir dileği olur ve günlük tutar.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/mascots-day.webp"><img src="docs/media/tr/mascots.webp" width="760" alt="Beş sırada otuz maskot, her biri başka bir ruh hâlinde: alarmdaki şahin, Kangal ve nazar boncuğu, üç küçük yardımcıyı havada çeviren ahtapot, büyüteçli tilki, kulaklıklı Van kedisi, dizüstü bilgisayarlı robot, tabağında bir çay bardağı, su birikintisinde bir kâğıt gemi, kavanozunda bir Japon balığı ve Zümrüdüanka aralarında"></picture>

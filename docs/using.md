@@ -996,9 +996,33 @@ warm, the Van cat a little proud.
 - With somebody connected, your question goes to them as ever, and they answer as the mascot you chose would. What only
   may be small talk goes to them too; a line that surely is one, and one about being sad, stays with the mascot.
 - What is said between the two of you stays on this computer. It isn't written down, and goes along with no question
-  you put to an AI later.
+  you put to an AI later; [a mind of its own](#a-mind-of-its-own) changes that, if you switch it on.
 
 In **Settings → Mascot** you can say something to any of them before you choose.
+
+### A mind of its own
+
+A mascot is always about something: it keeps you company, watches the agents work, looks around, plays, rests, or minds its own
+business. Who isn't connected to an AI has that too; simple rules choose it by the hour, by its mood and by what you did
+with it. With **Settings → Mascot → A mind of its own** switched on, whoever answers your questions thinks for it now and
+then, and it makes up its own mind:
+
+- **It decides what it is about.** Thrown twice, it may want to be left alone for a while; stroked, it may come closer.
+  A small sign rises over its head when it has made up its mind.
+- **It says something of its own,** seldom: twice a day at most, four times if you have it *Chatty*, and never at *Silent* or *A little*.
+- **It answers you out of that.** `how are you`, `what are you doing`, `tell me a joke` get no line that was written beforehand, but what
+  it thinks just then. Without a connection, and when nobody can answer, it falls back on its own lines.
+- **It remembers what you tell it,** in your own words: say `I have an exam on Friday`, and *I'll remember that* stands under its answer, with a
+  cross to have it forgotten. It forgets by itself what never comes up again.
+- **It has a wish each day,** such as to sit on a window or to hear a song. Make it come true and it shows.
+- **It becomes somebody.** A move it is praised for often becomes its favourite, it comes over at the hour you usually have time for it, and it
+  grows a little more talkative, playful or close, one small step in a night and two in a week at most.
+- **It keeps a diary.** In the morning it writes a page about the day before, out of what did happen.
+
+**How often it thinks** sets how much of your plan or key it uses: 6, 12 or 24 short questions a day at most; a model on your own computer is
+asked half as often, and never while a laptop runs on its battery. The card shows what it is about, what it wishes, what it has become, everything it
+remembers and every page, and deletes any of it. What goes along and what never does is in the
+[privacy policy](../PRIVACY.md#the-mascots-own-mind).
 
 ### Asking the mascot
 
