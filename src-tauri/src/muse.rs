@@ -85,6 +85,8 @@ struct Thinks {
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 struct Own {
+    /// It has sat on a window: there is one first time, also when it was made to forget it.
+    sat: bool,
     kept: Vec<Kept>,
     pages: Vec<Page>,
     lines: Vec<Line>,
@@ -111,6 +113,8 @@ const MOST_LINES: usize = 20;
 const LONGEST_PAGE: usize = 440;
 /// What may have happened, and what a row of a page may be (`WAS` in muse.ts, `ROWS` and `PARTS` in muse-self.ts).
 const WAS: [&str; 5] = ["window", "wish", "hat", "hours", "back"];
+/// The one of them that can be only once.
+const FIRST: &str = "window";
 const ROWS: [&str; 16] = [
     "company", "watch", "explore", "play", "rest", "own", "stroked", "talked", "thrown", "naps", "window", "tricks",
     "hats", "finished", "hours", "came",
@@ -169,6 +173,9 @@ impl Own {
         };
         if !is_one || by.is_empty() || by.len() > 80 {
             return false;
+        }
+        if text == FIRST && std::mem::replace(&mut self.sat, true) {
+            return true;
         }
         let same = text.to_lowercase();
         if let Some(one) = self.kept.iter_mut().find(|one| one.kind == kind && one.text.to_lowercase() == same) {
@@ -664,6 +671,25 @@ mod tests {
         });
         assert!((15..25).contains(&nights.unwrap()), "said once it is gone after about three weeks");
         assert!(!own.kept.is_empty());
+    }
+
+    #[test]
+    fn there_is_one_first_time() {
+        let mut own = Own::default();
+        assert!(own.keep("was", FIRST, "here", NOW));
+        assert!(own.keep("was", FIRST, "here", NOW + 5) && own.kept.len() == 1);
+        assert_eq!(
+            (own.kept[0].at, own.kept[0].weight),
+            (NOW, WAS_WEIGHS),
+            "the second is no reason to think of the first"
+        );
+        own.kept.clear();
+        assert!(
+            own.keep("was", FIRST, "here", NOW + 9) && own.kept.is_empty(),
+            "nor is it one after all was forgotten"
+        );
+        // What the user says is theirs, whatever the word is.
+        assert!(own.keep("said", "window seats are the best", "openai", NOW));
     }
 
     #[test]
