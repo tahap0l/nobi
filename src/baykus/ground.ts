@@ -42,11 +42,18 @@ export const SIGNS: Record<Ground, Signs> = {
   },
 };
 
+let stands: Ground = "any";
 let signs = SIGNS.any;
 
 /** For every mascot of the page, from the next frame on. */
 export function standOn(ground: Ground): void {
+  stands = ground;
   signs = SIGNS[ground];
+}
+
+/** What the page's mascots stand before. */
+export function standsOn(): Ground {
+  return stands;
 }
 
 export function signColors(): Signs {

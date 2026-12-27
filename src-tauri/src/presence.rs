@@ -413,6 +413,8 @@ pub struct Dropped {
     /// How far past the edge it was, in the window's widths: the window has just
     /// been moved back by that, and the drawing starts from there.
     pub past: f64,
+    /// The hand has put it on a window, where it sits from now on.
+    pub seat: bool,
 }
 
 /// A hand has carried it, and let go of it: where, and how large it is. `put`: that hand had put it where it
@@ -433,17 +435,17 @@ pub fn thrown(app: &AppHandle, put: bool) -> bool {
 /// It was put down. Past a side of the screen it slips behind it, on the upper edge of a window it sits, and
 /// anywhere else it stands in the open. On the main thread.
 pub fn dropped(app: &AppHandle, put: bool) -> Dropped {
-    let open = Dropped { edge: "", past: 0.0 };
+    let open = Dropped { edge: "", past: 0.0, seat: false };
     let Some((at, size)) = carried(app, put) else { return open };
     let slips = slips(at, size, &buddy::displays(app));
     if slips.is_none() && stand::taken(app) && perch::put(app) {
-        return open;
+        return Dropped { seat: true, ..open };
     }
     let (edge, to, past) = slips.unwrap_or(("", at, 0.0));
     stand::put(app, to, crate::current(app).buddy_size, edge);
     lives_at(app, to, edge);
     crate::stroll::set_down(app, to, size);
-    Dropped { edge, past }
+    Dropped { edge, past, seat: false }
 }
 
 /// The page has found out by itself that the user let go of it, where the system doesn't say (`hold.rs`).
