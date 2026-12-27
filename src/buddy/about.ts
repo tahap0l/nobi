@@ -359,6 +359,61 @@ export class About {
   }
 }
 
+/** A sign waits so long (ms) to hear whether somebody speaks where it would stand, when nobody is known to. */
+export const LISTENS_MS = 700;
+/** What stood there has gone: the sign rises so long after (ms). */
+export const CLEAR_MS = 300;
+/** A sign that has found no room for so long (ms) is let go of: what it was for is over. */
+export const SIGN_WAITS_MS = 15_000;
+
+/**
+ * The sign that is to stand over its head, until there is room for it. Its bubble, and the two or three words it
+ * says to a hand, stand exactly there, and such a word comes a moment after what it is for: a sign that rose at
+ * once would be covered before anybody saw it. So it waits a moment to hear whether somebody speaks, rises when
+ * that has gone, and is let go of when that takes too long. The latest one wins. Whoever keeps one says when
+ * nothing of its own may stand there at all (`drop`): a request, danger, sleep.
+ */
+export class Signs {
+  private it: { sign: Sign; since: number; clearAt: number } | null = null;
+
+  /** One waits. */
+  get on(): boolean {
+    return this.it !== null;
+  }
+
+  /** `sign` is to stand over its head; whatever waited before it is forgotten. */
+  ask(sign: Sign, now: number): void {
+    this.it = { sign, since: now, clearAt: now + LISTENS_MS };
+  }
+
+  /** Nothing is to stand there any more. */
+  drop(): void {
+    this.it = null;
+  }
+
+  /**
+   * The sign that rises now; null while it waits, and when nothing does. `taken`: something stands where it would,
+   * or is about to, or there is no room for it just now.
+   */
+  step(now: number, taken: boolean): Sign | null {
+    const { it } = this;
+    if (it === null) return null;
+    if (now - it.since > SIGN_WAITS_MS) {
+      this.it = null;
+      return null;
+    }
+    if (taken) {
+      it.clearAt = Infinity;
+      return null;
+    }
+    // Room again: a moment after what stood there has gone.
+    if (it.clearAt === Infinity) it.clearAt = now + CLEAR_MS;
+    if (now < it.clearAt) return null;
+    this.it = null;
+    return it.sign;
+  }
+}
+
 /** So far to the side, and so far up or down, its eyes rest on something that is there. */
 const TURNS = 0.55;
 const RISES = 0.32;

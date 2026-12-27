@@ -49,7 +49,7 @@ import { BUDDY_ROAM, type Settings } from "../core/settings-model";
 import { Sound, type SoundName } from "../core/sound";
 import { guardWebview } from "../core/webview";
 import { DANCE_MS, Spring } from "../core/anim";
-import { About, dozes, regardOf, type World } from "./about";
+import { About, Signs, dozes, regardOf, type World } from "./about";
 import { covers, outlineOf, rectsOf, type Outline } from "./outline";
 import { Leisure, isThere, pace, type Roam } from "./outings";
 import {
@@ -1036,8 +1036,9 @@ function frame(now: number) {
     wish = asked = null;
     lay = mouse;
     alone = false;
-    // Whatever it was in the middle of is over; and now and then it dreams of its day.
+    // Whatever it was in the middle of is over, and no sign waits for one that sleeps; now and then it dreams of its day.
     about?.interrupted();
+    signWaits.drop();
     dreamsSoon();
     looksIn(leisure.nap(reach(), hour(), aimBody().sleeps));
   }
@@ -1120,15 +1121,33 @@ let sitsAtWork = false;
 /** A hand, or its user's word, is what stirs it just now. */
 let byHand = false;
 
+/** Whether something of its own may be shown at all: never while something waits for its user, asleep, or while its user wants quiet. */
+const maySign = () => !asleep && !gone && !calls(islandMood) && !owl.quiet;
 /**
- * Whether a sign may stand over its head: never over its bubble or while something waits for its user, not where
- * there is no room for one, and not while its user wants quiet.
+ * Whether there is room over its head: its bubble, and a word it says to a hand, stand exactly there, and a word
+ * it has asked for is about to; in a hand, in the air and behind an edge there is none.
  */
-const maySign = () => !asleep && !gone && !talks && !shows && !scene && !thrown && !carried && tuck.value < 0.3 && !calls(islandMood) && !owl.quiet;
+const signRoom = () => !talks && !wordComes() && !shows && !scene && !thrown && !carried && tuck.value < 0.3;
+/** The sign that waits for that room (about.ts), and the timer that looks whether there is some. */
+const signWaits = new Signs();
+let signLooks: number | null = null;
+const SIGN_LOOKS_MS = 120;
 
-/** A sign of what it has in mind, over its head for a moment. */
+/** A sign of what it has in mind, over its head for a moment: once there is room for it, and never over what it says. */
 function signs(sign: Sign) {
-  if (maySign() && owl.sign(sign)) wake();
+  if (!maySign()) return;
+  signWaits.ask(sign, performance.now());
+  signLooks ??= window.setInterval(signRises, SIGN_LOOKS_MS);
+}
+
+/** Looks whether the sign that waits may rise; while none waits, nobody looks. */
+function signRises() {
+  if (!maySign()) signWaits.drop();
+  const sign = signWaits.step(performance.now(), !signRoom());
+  if (sign !== null && owl.sign(sign)) wake();
+  if (signWaits.on || signLooks === null) return;
+  window.clearInterval(signLooks);
+  signLooks = null;
 }
 
 /** It turns its eyes to its user, away from them, or to where the agents work. */
@@ -1344,12 +1363,16 @@ const SAYS_TO: ReadonlySet<string> = new Set(["stroke", "tickle", "poke", "lift"
 const WORD_MS = 450;
 const WORDS_MS = 5_000;
 let spokeAt = -Infinity;
+/** It has asked for a word and not heard that it keeps it to itself: for so long (ms) one may come up over its head yet. */
+let wordAt = -Infinity;
+const WORD_COMES_MS = 2_500;
+const wordComes = () => performance.now() - wordAt < WORD_COMES_MS;
 /** Two or three words beside it, without a bubble (src/talk/, "thought"). Not into its talk, and not while somebody waits for the user. */
 function word(what: string): void {
   if (talks || calls(islandMood) || performance.now() - spokeAt < WORDS_MS) return;
-  spokeAt = performance.now();
+  spokeAt = wordAt = performance.now();
   // What it kept to itself doesn't stand in the way of the next.
-  window.setTimeout(() => void Bridge.chatThought(what).then((said) => { if (said === false) spokeAt = -Infinity; }), WORD_MS);
+  window.setTimeout(() => void Bridge.chatThought(what).then((said) => { if (said === false) spokeAt = wordAt = -Infinity; }), WORD_MS);
 }
 /** When a hand last stroked or tickled it (performance.now()). */
 let strokedAt = -Infinity;
@@ -1726,8 +1749,11 @@ function islandSays(mood: OwlMood) {
     planStroll();
   }
   islandMood = mood;
-  // What waits for its user, and what went wrong, comes before anything it is about.
-  if (calls(mood)) about?.interrupted();
+  // What waits for its user, and what went wrong, comes before anything it is about: no act, and no sign that waited.
+  if (calls(mood)) {
+    about?.interrupted();
+    signWaits.drop();
+  }
   if (mood === "working" || mood === "thinking") {
     // The agents set to work: with nothing to be about, it makes up its mind.
     if (worksSince === null) about?.works();
@@ -1842,10 +1868,15 @@ async function main() {
   };
   await onEvent<typeof talks>("buddy-talks", (now) => {
     if (talks === "thinks" && now === "open") owl.triggerEmote("happy");
-    // Its bubble opens over it: a look up at that. Whatever stood over its head is gone: that is where the bubble hangs.
+    // Its bubble opens over it: a look up at that. Whatever stood over its head is gone: that is where the bubble
+    // hangs. A sign that was cut short comes back when there is room again.
     if (!talks && now) owl.attend(0.15, 0.9, 1, 0.9);
+    const cut = now && !asleep ? owl.showing : null;
     if (now) owl.unsign();
+    // The word it had asked for is up, or its bubble is: from here on that says whether there is room.
+    wordAt = -Infinity;
     talks = now;
+    if (cut !== null) signs(cut);
     occupy();
     // Somebody talks with it: that is a hand on it, too.
     byHand = !!now;
