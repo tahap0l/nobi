@@ -110,6 +110,10 @@ test("the rules choose by how it is: the same for the same numbers, and never wh
   alone.reading = { ...alone.reading, mood: "lonely" };
   const lonely = of(alone);
   assert.ok(lonely.rest > lonely.company && lonely.explore === 0 && lonely.play === 0, JSON.stringify(lonely));
+  // Its user is busy with the agents, and has had no hand for it since they began: it looks on all the same, half the time.
+  const busy = of({ ...alone, works: true });
+  assert.ok(busy.watch > 140 && busy.watch < 260 && busy.rest > busy.company && busy.explore === 0 && busy.play === 0, JSON.stringify(busy));
+  assert.equal(of({ ...alone, works: true, self: { ...MIDDLE, close: 0 } }).watch, 0);
 });
 
 test("out of sorts it keeps to itself for ten minutes, and holds nothing against anybody after that", () => {
