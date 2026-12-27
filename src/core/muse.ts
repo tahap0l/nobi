@@ -290,10 +290,6 @@ export interface ThoughtSees {
   lastAct: Act | null;
 }
 
-/** What whoever thinks is told it is: one line of plain letters, as the ones in mind.rs. */
-export const INNER_VOICE =
-  "You are the inner voice of Nobi, a small mascot that lives on the user's desktop. Nobody reads what you write here but the mascot itself. You decide what it is about next, and you answer with one small JSON object and nothing else. You have no access to the computer, and you know only what the notes below say.";
-
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const pad = (n: number) => String(n).padStart(2, "0");
 const one = <T>(all: readonly T[], rnd: () => number): T => all[Math.min(all.length - 1, Math.floor(rnd() * all.length))];

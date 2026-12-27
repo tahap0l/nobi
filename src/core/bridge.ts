@@ -945,8 +945,8 @@ export const Bridge = {
   museMay: () => call<Answerer & { speaks: boolean }>("muse_may"),
   /** Whether it has a day to look back on, and may do so now. */
   museNight: () => call<boolean>("muse_night"),
-  /** Asks whoever thinks for it. Null: nobody could say anything, or something else came first. */
-  museAsk: (night: boolean, what: string, text: string) => call<string>("muse_ask", { night, what, text }),
+  /** Asks whoever thinks for it, for a page of its diary at `night`. Null: nobody could say anything, or something else came first. */
+  museAsk: (night: boolean, text: string) => call<string>("muse_ask", { night, text }),
   museRead: () => call<MuseBook>("muse_read"),
   /** Something to remember: the user's own words, which `by` has heard, or something that happened. */
   museKeep: (kind: "said" | "was", text: string, by: string) => call<boolean>("muse_keep", { kind, text, by }),

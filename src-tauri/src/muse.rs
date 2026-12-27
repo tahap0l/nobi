@@ -73,6 +73,9 @@ struct Thinks {
     rests: i64,
     /// The last day it has looked back on, as `day`.
     night: u32,
+    /// How often it has tried to since: the day it tried on, and how many times.
+    tried_on: u32,
+    tried: u8,
     /// Lines of its own: on which day, how many and when the last one; how many in a row ran out unread, and until when
     /// there is none for that.
     said_on: u32,
@@ -304,6 +307,15 @@ impl Thinks {
         self.times < often.most && !(0..often.gap).contains(&gone) && !(1..=24 * 3600).contains(&rests)
     }
 
+    /// Whether it may look back on the day before, `day` having begun: it counts as tried.
+    fn tries(&mut self, day: u32) -> bool {
+        if self.tried_on != day {
+            (self.tried_on, self.tried) = (day, 0);
+        }
+        self.tried = self.tried.saturating_add(1);
+        self.night != day && self.tried <= TRIES
+    }
+
     fn begins(&mut self, now: i64, day: u32) {
         self.is_on(day);
         self.times += 1;
@@ -391,15 +403,26 @@ pub fn muse_night(app: AppHandle) -> bool {
     s.muse && s.buddy && t.hour >= 5 && book(|book| book.now.thinks.night) != day && is_a_moment(&s)
 }
 
+/// What whoever thinks for it is told it is. Ours and not the page's: a program is told it on its command line, which on
+/// Windows goes through a .cmd file (`whoever_asks_says_what_the_program_is…` in mind.rs).
+pub const INNER_VOICE: &str = "You are the inner voice of Nobi, a small mascot that lives on the user's desktop. \
+     Nobody reads what you write here but the mascot itself. You decide what it is about next, and you answer with one \
+     small JSON object and nothing else. You have no access to the computer, and you know only what the notes below say.";
+/// The same, for whoever writes a page of its diary.
+pub const DIARIST: &str = "You are Nobi, a small mascot that lives on the user's desktop. You are writing a page of \
+     your own diary. You have no access to the computer, and you know only what the notes below say.";
+/// So often a night is tried, when something else came first or nobody answered.
+const TRIES: u8 = 3;
+
 /// The longest question there is of this kind, and the longest answer: both are short.
 const MOST_ASKED: usize = 12_000;
 const MOST_ANSWERED: usize = 4_000;
 
-/// Asks whoever answers the user's questions: `what` it is, and `text`. None: this is no moment for it any more, or
+/// Asks whoever answers the user's questions, for a page of its diary at `night`. None: this is no moment for it any more, or
 /// nobody could say anything.
 #[tauri::command]
-pub async fn muse_ask(app: AppHandle, night: bool, what: String, text: String) -> Option<String> {
-    if text.len() > MOST_ASKED || what.len() > MOST_ASKED {
+pub async fn muse_ask(app: AppHandle, night: bool, text: String) -> Option<String> {
+    if text.len() > MOST_ASKED {
         return None;
     }
     let looks = app.clone();
@@ -409,8 +432,11 @@ pub async fn muse_ask(app: AppHandle, night: bool, what: String, text: String) -
         let ((day, _), now) = (today(), presence::unix());
         is_a_moment(&s).then(|| {
             change(|own| {
-                let may = night || own.thinks.may(now, day, often(&s.muse_often, who.is_here()));
-                if may && !night {
+                if night {
+                    return own.thinks.tries(day);
+                }
+                let may = own.thinks.may(now, day, often(&s.muse_often, who.is_here()));
+                if may {
                     own.thinks.begins(now, day);
                 }
                 may
@@ -421,7 +447,7 @@ pub async fn muse_ask(app: AppHandle, night: bool, what: String, text: String) -
         return None;
     }
     let began = std::time::Instant::now();
-    match mind::quick(&app, &what, &text).await {
+    match mind::quick(&app, if night { DIARIST } else { INNER_VOICE }, &text).await {
         Ok(said) => {
             log::line(format!("the mascot has thought for {} ms", began.elapsed().as_millis()));
             book(|book| book.now.thinks.failed = 0);
@@ -603,6 +629,15 @@ mod tests {
         let mut thinks = Thinks { day: DAY, ..Thinks::default() };
         thinks.fails(NOW, true, 9 * 3600);
         assert!(!thinks.may(NOW + 8 * 3600, DAY, normal()), "a plan that is used up is left alone at once");
+    }
+
+    #[test]
+    fn a_night_is_tried_three_times_and_is_over_once_there_is_a_page() {
+        let mut own = Own::default();
+        assert_eq!([1, 2, 3, 4].map(|_| own.thinks.tries(DAY)), [true, true, true, false]);
+        assert!(own.thinks.tries(DAY + 1));
+        own.night(None, DAY + 1);
+        assert!(!own.thinks.tries(DAY + 1) && own.thinks.tries(DAY + 2));
     }
 
     #[test]

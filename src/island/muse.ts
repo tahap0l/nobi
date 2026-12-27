@@ -15,11 +15,11 @@ import { Bridge, onEvent, type MuseBook } from "../core/bridge";
 import { familyOf, natureOf } from "../core/character";
 import { makerOf } from "../core/mind";
 import {
-  INNER_VOICE, isTold, LONG_QUIET, readThought, remembered, RUNS_OUT, thoughtFor, Urge,
+  isTold, LONG_QUIET, readThought, remembered, RUNS_OUT, thoughtFor, Urge,
   type Happened, type Thinker, type ThoughtSees, type Trace,
 } from "../core/muse";
 import {
-  born, dayName, dayNumber, DIARIST, isBecame, likedFor, lookBack, metAt, nightFor, readNight, rowsOf, stepsFor, wakesAs, wishesFor,
+  born, dayName, dayNumber, isBecame, likedFor, lookBack, metAt, nightFor, readNight, rowsOf, stepsFor, wakesAs, wishesFor,
   type Became, type Day,
 } from "../core/muse-self";
 import { State } from "../core/state";
@@ -167,7 +167,7 @@ async function think(): Promise<void> {
     offered: AIMS.filter((aim) => mayAim(aim, sees)), wish: is.wished === today && !is.cameTrue ? is.wish : null, leans: is.leans,
     kept: State.settings.museKeeps ? remembered(book.kept.filter((one) => !one.told), thinkerOf(may.who, may.stays), now, getLang(), 4) : [], said: book.lines, speaks: may.speaks, lastAct,
   };
-  const raw = await Bridge.museAsk(false, INNER_VOICE, thoughtFor(told));
+  const raw = await Bridge.museAsk(false, thoughtFor(told));
   if (!raw) return;
   urge.rest();
   waits = 0;
@@ -217,7 +217,7 @@ async function night(): Promise<void> {
       lang: getLang(), is: natureOf(State.settings.mascotTheme), weekday: dateFormat({ weekday: "long" }, "en").format(from), rows,
       came: was.cameTrue && was.wished === today - 1 ? was.wish : null, kept: told, now, leans: [], wishes, steps,
     };
-    const raw = await Bridge.museAsk(true, DIARIST, nightFor(asks));
+    const raw = await Bridge.museAsk(true, nightFor(asks));
     if (raw) page = readNight(raw, asks);
   }
   become(wakesAs(was, today, page.wish ?? own(wishes), page.step ?? (who?.agreed ? null : steps[0] ?? null)));

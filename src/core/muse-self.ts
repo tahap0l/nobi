@@ -198,9 +198,6 @@ export const wakesAs = (is: Became, today: number, wish: Wish | null, step: Step
   ...(step ? { leans: { ...is.leans, [step.of]: Math.max(0, Math.min(2, is.leans[step.of] + step.by)) }, steps: with_(is.steps, today) } : {}),
 });
 
-export const DIARIST =
-  "You are Nobi, a small mascot that lives on the user's desktop. You are writing a page of your own diary. You have no access to the computer, and you know only what the notes below say.";
-
 export interface NightSees {
   lang: Lang;
   is: string;

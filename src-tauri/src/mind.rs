@@ -1357,7 +1357,8 @@ mod tests {
     #[test]
     fn whoever_asks_says_what_the_program_is_in_one_line_of_plain_letters() {
         let editor = crate::prompts::instructions("Claude Code");
-        for text in [WHAT_YOU_ARE, crate::assistant::assistant_instructions(), &editor] {
+        let muse = [crate::muse::INNER_VOICE, crate::muse::DIARIST];
+        for text in [WHAT_YOU_ARE, crate::assistant::assistant_instructions(), &editor, muse[0], muse[1]] {
             assert!(!text.contains(['\n', '\r', '%', '"', '^', '&', '|', '<', '>']) && text.len() < 2_000, "{text}");
         }
     }

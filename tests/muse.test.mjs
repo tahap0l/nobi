@@ -9,7 +9,7 @@ import { natureOf } from "../src/core/character.ts";
 import { MASCOT_THEMES } from "../src/core/mascot-theme.ts";
 import { question } from "../src/core/mind.ts";
 import {
-  ENOUGH, INNER_VOICE, isNewLine, isTold, LONG_QUIET, mayHear, mindPart, NEWS, NO_THOUGHT, quoted, readSpoken, readThought, remembered, RUNS_OUT, SAYS_IT, sayable, thoughtFor, Urge, WEIGHS, WISHES, withName,
+  ENOUGH, isNewLine, isTold, LONG_QUIET, mayHear, mindPart, NEWS, NO_THOUGHT, quoted, readSpoken, readThought, remembered, RUNS_OUT, SAYS_IT, sayable, thoughtFor, Urge, WEIGHS, WISHES, withName,
 } from "../src/core/muse.ts";
 import { isSaying } from "../src/baykus/saying.ts";
 
@@ -72,7 +72,6 @@ test("what goes out consists of its own sentences: no name, no title, nothing ty
     assert.ok(it.offered.includes(example.aim) && ACTS.includes(example.act) && example.act !== "nod" && example.say === "", "the example is harmless, and was offered");
     if (!it.speaks) assert.ok(!text.includes("<remembered>") && !text.includes("exam"), "what it won't speak of it isn't told either");
   }
-  assert.ok(!/["%^&|<>]/.test(INNER_VOICE) && !INNER_VOICE.includes("\n"), "one line of plain letters, for a program that is called through a .cmd file");
 });
 
 test("what it remembers can't end the place it stands in", () => {
