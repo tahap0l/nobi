@@ -213,6 +213,10 @@ export function isNewLine(line: string, said: readonly string[], lang: Lang): bo
   });
 }
 
+/** Small models slip into English, whatever they were asked for. Words that no other language here has, two of them. */
+export const isEnglish = (text: string): boolean =>
+  new Set(text.toLowerCase().match(/(?<![\p{L}'’])(?:the|my|you|your|are|and|with|this|that|have|been|it's|i'm)(?!\p{L})/gu)).size >= 2;
+
 const MOST_LINE = 90;
 /** One line it may say: short, plain, and nothing in it to press or to follow. Whole, or not at all. */
 export function sayable(raw: unknown, lang: Lang, most = MOST_LINE): string | null {
@@ -221,6 +225,7 @@ export function sayable(raw: unknown, lang: Lang, most = MOST_LINE): string | nu
   const long = Array.from(line).length;
   if (long < 2 || long > (dense(lang) ? Math.ceil(most / 2) : most) || /[\n\r\u0000-\u001f\u007f]/.test(line)) return null;
   if (/::|https?:|www\.|[@#*_=\\/<>|`[\]]/i.test(line) || /[{}]/.test(line.replace(/\{name\}/g, "")) || (line.match(/\d/g)?.length ?? 0) > 4) return null;
+  if (lang !== "en" && isEnglish(line)) return null;
   return (line.match(/[.!?…。！？]+(?=\s|$|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])/gu)?.length ?? 0) <= 2 ? line : null;
 }
 
@@ -323,7 +328,7 @@ export function thoughtFor(sees: ThoughtSees, rnd: () => number = Math.random): 
     "for: minutes, 10 to 60.",
     `act: one small thing to do first: ${ACTS.filter((act) => act !== sees.lastAct || act === "none").join(", ")}.`,
     sees.speaks
-      ? `say: leave it empty nearly always. Only if you have something of your own to say to the user: one short sentence in ${LANGS[lang]}, under ${MOST_LINE} letters, in your own voice. No greeting, no advice, no question about their work, nothing that is not written above.`
+      ? `say: one short sentence of your own to the user in ${LANGS[lang]}, under ${MOST_LINE} letters, where something above gives you one: what you noticed, remember or fancy. Concrete, and in your own voice. You have been quiet for a while, so you may speak; where there is nothing to say, leave it empty. No greeting, no advice, no praise, no question about their work, and nothing happened that is not written above.`
       : "say: leave it empty.",
     ...(sees.speaks && kept.length ? ["about: if what you say is about something you remember, its number, like m12. Else leave it empty."] : []),
     "again: in how many minutes you would like to think again, 15 to 240.",
@@ -423,9 +428,10 @@ export function mindNotes({ aim, leans, wish, keeps, named }: Minded): string[] 
     leans.close === 2 ? "You are fond of the user, and it shows." : "",
     wish ? `You have a wish of your own today: ${WISHED[wish]}. Speak of it only if you are asked what you would like.` : "",
     "You have tastes of your own, as your kind would: weather, songs, hours of the day. You have no opinion on the user, on their work or on other people.",
+    "Be concrete, and yourself: rather one small thing that you see, do or fancy than a phrase that anybody could say. No praise and no comfort out of a card.",
     `Begin with one word in square brackets for how you say it: ${SAYS_IT.map((word) => `[${word}]`).join(", ").replace(/, (\S+)$/, " or $1")}.`,
     named ? "To call the user by name, write {name}: it is put in on their computer." : "",
-    keeps ? "If the user's line tells you something about themselves or their life that will still be worth knowing next week, end with one line of its own, exactly in this form, with their own words copied letter for letter: ::keep the words. One at most, and seldom. Never a password, a number or an address, and nothing about illness, grief, money, faith or politics." : "",
+    keeps ? "Does the user's line tell you something about themselves or their life that will still be worth knowing next week: a plan, a name, something they like? Then end with one line of its own: ::keep and their own words, copied letter for letter. For the line \"wish me luck, I have an exam on Friday\" that is ::keep I have an exam on Friday. One at most, and nothing where there is nothing. Never a password, a number or an address, and nothing about illness, grief, money, faith or politics." : "",
   ].filter(Boolean);
 }
 export const mindPart = (kept: readonly Kept[], now: number): string | null =>

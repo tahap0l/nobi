@@ -111,6 +111,7 @@ test("a page is a page or nothing, and what was picked was offered", () => {
   assert.deepEqual(read(`<think>x</think>"${page}"\n\n- ::wish: nap\n::lean none`), { text: page, wish: "nap", step: null });
   assert.deepEqual(read(`${page}\n::wish hat\n::lean talk+`), { text: page, wish: null, step: null }, "neither was offered");
   for (const bad of ["", "Kısa.", "x".repeat(430), "Bak: https://a.b/c, çok güzel bir yer orası.", "# Cumartesi\nSabah yanındaydım, o çalıştı durdu."]) assert.equal(read(`${bad}\n::wish song`).text, null, bad);
+  assert.equal(read("I sat with the user all morning, and it was good. In the evening I got my window.\n::wish song").text, null, "and not in another language");
   assert.equal(read("::wish song").wish, "song", "without a page there may still be a wish");
 });
 

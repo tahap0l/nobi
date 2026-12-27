@@ -120,6 +120,13 @@ test("a line of its own is short, plain and has nothing to press", () => {
   assert.equal(sayable("ランプは、ぼくが持っているよ。", "ja"), "ランプは、ぼくが持っているよ。");
 });
 
+test("a line in English is none for somebody who has another language", () => {
+  assert.equal(sayable("My eyes are closing, I will nap a while.", "tr"), null);
+  assert.equal(sayable("My eyes are closing, I will nap a while.", "en"), "My eyes are closing, I will nap a while.");
+  // What other languages have in common with it doesn't count.
+  for (const [line, lang] of [["Was will der Mond von mir?", "de"], ["De lamp is van mij, of niet?", "nl"], ["I gatti dormono, e io no.", "it"], ["Me gusta la lámpara a esta hora.", "es"], ["Fındık diye bir köpeğin var, aklımda.", "tr"]]) assert.equal(sayable(line, lang), line);
+});
+
 test("it doesn't nag, and doesn't say nearly the same again", () => {
   for (const [line, lang] of [["Time to take a break.", "en"], ["Don't forget your exam.", "en"], ["Biraz mola ver.", "tr"], ["Sınavını unutma!", "tr"], ["Yardımcı olabilir miyim?", "tr"]]) assert.ok(!isNewLine(line, [], lang), line);
   assert.ok(!isNewLine("Lambayı yine ben tutuyorum.", ["Lambayı ben tutarım, sen yaz."], "tr"));
