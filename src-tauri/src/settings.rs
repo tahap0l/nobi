@@ -312,6 +312,12 @@ pub struct Settings {
     /// How much the mascot says of its own accord (`chat::LEVELS`): "silent", "little", "normal" or "chatty". It
     /// answers whatever stands here.
     pub talk_level: String,
+    /// The mascot has a mind of its own (`muse.rs`): it thinks now and then with whoever answers the user's questions,
+    /// how often (`muse::OFTEN`), whether it remembers what they tell it, and whether it keeps a diary.
+    pub muse: bool,
+    pub muse_often: String,
+    pub muse_keeps: bool,
+    pub muse_diary: bool,
     /// The cards of the island the user does not want to see (`widgets::PAGES`).
     pub island_hidden: Vec<String>,
     /// The card that is open under the sessions, or "". Kept by the island as it is pressed.
@@ -513,6 +519,10 @@ impl Default for Settings {
             says_waits: true,
             says_rain: true,
             talk_level: "normal".into(),
+            muse: false,
+            muse_often: "normal".into(),
+            muse_keeps: true,
+            muse_diary: true,
             island_hidden: Vec::new(),
             island_page: String::new(),
             island_idle: "edge".into(),
@@ -667,6 +677,9 @@ impl Settings {
         }
         if !crate::chat::LEVELS.contains(&self.talk_level.as_str()) {
             self.talk_level = "normal".into();
+        }
+        if !crate::muse::OFTEN.contains(&self.muse_often.as_str()) {
+            self.muse_often = "normal".into();
         }
         self.buddy_away = self.buddy_away.max(crate::presence::UNTIL_CALLED);
         self.dnd_until = if self.dnd { self.dnd_until.max(0) } else { 0 };

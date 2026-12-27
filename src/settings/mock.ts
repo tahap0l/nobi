@@ -49,6 +49,9 @@
 // In the console: __mockStale() makes the next hook write fail as a stale preview;
 // __mockRemoveHooks() removes every hook connection behind the window's back.
 
+import { aims } from "../baykus/aim-link";
+import { born, dayName, dayNumber, type Became } from "../core/muse-self";
+import type { MuseBook } from "../core/bridge";
 import type {
   AuditFilter,
   AuditStats,
@@ -2238,6 +2241,27 @@ export async function createMockApi(): Promise<Api> {
           },
         ];
 
+  // ?muse=1: the mascot has a mind of its own, some days old.
+  const ago = (days: number) => Date.now() - days * 86_400_000;
+  const muse: MuseBook = q.has("muse") ? {
+    kept: [
+      { id: 3, kind: "said", text: "cuma günü sınavım var", at: ago(3) / 1000, by: "openai", weight: 0.8, used: 0, uses: 2, told: 0 },
+      { id: 5, kind: "was", text: "window", at: ago(2) / 1000, by: "here", weight: 0.4, used: 0, uses: 0, told: 0 },
+      { id: 6, kind: "said", text: "kahveyi şekersiz içerim", at: ago(1) / 1000, by: "openai", weight: 0.6, used: 0, uses: 0, told: 0 },
+    ],
+    pages: [
+      { day: dayName(ago(1)), text: "Sabah yanındaydım; işe daldı, ben de sustum. Öğleden sonra beni pencereye oturttu, oradan bütün masa görünüyordu. İki kere sevildim, saymadım ama biliyorum.", rows: [["morning", "company", 80], ["afternoon", "window", 1], ["afternoon", "stroked", 2]] },
+      { day: dayName(ago(2)), text: "", rows: [["morning", "watch", 25], ["afternoon", "finished", 3], ["evening", "stroked", 1], ["evening", "rest", 40]] },
+    ],
+    lines: [],
+  } : { kept: [], pages: [], lines: [] };
+  if (q.has("muse")) {
+    settings = sanitize({ ...settings, muse: true });
+    const is = born("dry");
+    localStorage.setItem("nobi.became", JSON.stringify({ ...is, leans: { talk: 0, play: 1, close: 2 }, hour: 16, favourite: "headturn", wish: "window", wished: dayNumber(Date.now()) } satisfies Became));
+    aims().begin({ aim: "company", minutes: 30, act: "nod" }, "thought");
+  } else localStorage.removeItem("nobi.became");
+
   const api: Api = {
     mock: true,
     undoList: async () => {
@@ -2255,6 +2279,12 @@ export async function createMockApi(): Promise<Api> {
       emit("undo-changed", null);
       return { files, left, beside: beside ? ["index (old copy).ts"] : [] };
     },
+    museRead: async () => clone(muse),
+    museForget: async (what: "kept" | "page", id: number | null) => {
+      if (what === "kept") muse.kept = id === null ? [] : muse.kept.filter((one) => one.id !== id);
+      else muse.pages = id === null ? [] : muse.pages.filter((one) => one.day !== id);
+    },
+    museShare: async () => { for (const one of muse.kept) one.by = ""; },
     misreadCount: async () => 2,
     misreadExport: async () => "/home/you/nobi-misread.json",
     misreadForget: async () => {},

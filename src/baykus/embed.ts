@@ -23,6 +23,8 @@ export interface EmbeddedMascot {
   poke(): void;
   /** One of the things only this mascot does (tricks.ts). */
   trick(): void;
+  /** One of the small things it does of its own accord, by its name (`OwlEngine.repertoire`). */
+  act(name: string): void;
   /** It says something of that kind for so many seconds. */
   say(kind: Saying, seconds: number): void;
   destroy(): void;
@@ -180,6 +182,10 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     },
     trick() {
       engine.play("own");
+      refresh();
+    },
+    act(name) {
+      engine.act(name);
       refresh();
     },
     say(kind, seconds) {

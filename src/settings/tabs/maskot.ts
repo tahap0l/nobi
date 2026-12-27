@@ -18,6 +18,7 @@ import { t, tn, type MsgKey } from "../i18n";
 import { mascotPicker } from "../mascot-picker";
 import { outfitPicker } from "../outfit-picker";
 import { rerender, type Tab } from "../nav";
+import { leaveMuse, museCard } from "../muse";
 import { stageTalk } from "../stage-talk";
 import { settings, update } from "../store";
 import { button, card, fmtClock, fmtPct, iconButton, inlineConfirm, row, segmented, select, slider, textInput, toast, toggle } from "../ui";
@@ -293,7 +294,7 @@ onReducedMotion(() => rerender("maskot"));
 function render(): HTMLElement {
   const s = settings();
   Me.load();
-  return h("div", { class: "tab-body" }, stageCard(s), deskCard(s), s.buddy ? saysCard(s) : null, knowsCard());
+  return h("div", { class: "tab-body" }, stageCard(s), deskCard(s), s.buddy ? saysCard(s) : null, s.buddy ? museCard(s, (what) => stage?.mascot?.act(what)) : null, knowsCard());
 }
 
 export const maskotTab: Tab = {
@@ -302,5 +303,8 @@ export const maskotTab: Tab = {
   subtitle: () => t("maskot.subtitle"),
   icon: "mascot",
   render,
-  onHide: stopStage,
+  onHide: () => {
+    stopStage();
+    leaveMuse();
+  },
 };

@@ -107,6 +107,9 @@ export interface AppRule {
 
 export const TALK_LEVELS = ["silent", "little", "normal", "chatty"] as const;
 export type TalkLevel = (typeof TALK_LEVELS)[number];
+/** How often the mascot thinks for itself (`muse::OFTEN`). */
+export const MUSE_OFTEN = ["little", "normal", "often"] as const;
+export type MuseOften = (typeof MUSE_OFTEN)[number];
 
 export interface Settings {
   // General
@@ -182,6 +185,11 @@ export interface Settings {
   saysRain: boolean;
   /** How much the mascot says of its own accord (chat.rs `LEVELS`). It answers whatever stands here. */
   talkLevel: TalkLevel;
+  /** It has a mind of its own (src/core/muse.ts): how often it thinks, whether it remembers, whether it keeps a diary. */
+  muse: boolean;
+  museOften: MuseOften;
+  museKeeps: boolean;
+  museDiary: boolean;
   /** The pages of the island's dashboard that are not shown (ISLAND_PAGES). */
   islandHidden: string[];
   /** The card that is open under the sessions, or "" (the island keeps it). */
@@ -386,6 +394,10 @@ export const DEFAULT_SETTINGS: Settings = {
   saysWaits: true,
   saysRain: true,
   talkLevel: "normal",
+  muse: false,
+  museOften: "normal",
+  museKeeps: true,
+  museDiary: true,
   islandHidden: [],
   islandPage: "",
   weatherUnits: "auto",

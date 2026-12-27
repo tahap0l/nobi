@@ -108,6 +108,20 @@ fn say(app: &AppHandle, what: &str, touched: bool) -> bool {
     true
 }
 
+/// Whether the mascot may say something of its own mind (`muse.rs`): that is one of its moments like any other, and
+/// is counted with them.
+pub fn own_line(app: &AppHandle) -> bool {
+    let s = crate::current(app);
+    let Some(limit) = limit(&s.talk_level, false) else { return false };
+    let now = presence::unix();
+    let mut said = SAID.lock().unwrap_or_else(PoisonError::into_inner);
+    if hold::has_it() || !said.may(&limit, false, now) || !is_free(&s) {
+        return false;
+    }
+    said.moments.push(now);
+    true
+}
+
 /// In the next pause within a minute, or not at all.
 pub fn moment(app: &AppHandle, what: String) {
     if limit(&crate::current(app).talk_level, false).is_none() {

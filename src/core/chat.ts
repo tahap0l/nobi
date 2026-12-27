@@ -376,6 +376,11 @@ export class Chat {
     }
   }
 
+  /** Somebody is having a bad time: what they write stays here. */
+  isLow(now: number): boolean {
+    return now < this.low;
+  }
+
   /** "Be quiet" was said: nothing more is asked in this talk. */
   hush(): void {
     this.hushed = true;
