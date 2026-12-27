@@ -313,7 +313,7 @@ pub struct Settings {
     /// answers whatever stands here.
     pub talk_level: String,
     /// The mascot has a mind of its own (`muse.rs`): it thinks now and then with whoever answers the user's questions,
-    /// how often (`muse::OFTEN`), whether it remembers what they tell it, and whether it keeps a diary.
+    /// how often (`muse::OFTEN`), and whether it remembers what they tell it.
     pub muse: bool,
     pub muse_often: String,
     pub muse_keeps: bool,
@@ -2063,6 +2063,9 @@ mod tests {
         file["purpose"] = "".into();
         file["phoneDone"] = false.into();
         file["talkLevel"] = "normal".into();
+        file["muse"] = false.into();
+        file["museOften"] = "normal".into();
+        file["museKeeps"] = true.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);
