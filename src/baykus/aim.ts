@@ -116,16 +116,19 @@ export function choose(sees: AimSees, rnd: () => number): Chosen {
     [w.own, w.rest] = [0.6, 0.4];
   } else if (worn(r) || night(sees)) {
     [w.rest, w.company] = [0.7, 0.3];
-  } else if (r.mood === "lonely") {
-    // Nobody has been there for long: it rests, and doesn't pine.
-    [w.rest, w.company, w.own] = [0.5, 0.3, 0.2];
   } else {
-    [w.company, w.own, w.explore] = [0.6 + 0.15 * (self.close - 1), 0.25 - 0.1 * (self.close - 1), 0.15];
-    if (r.mood === "bored" || r.mood === "curious") w.explore += 0.5;
-    if (r.mood === "playful") w.play = 0.5;
-    if (self.play === 2) w.play += 0.25;
-    // Half the time, while there is work to look at; one that keeps its distance looks on from where it is.
-    if (sees.works && self.close >= 1) w.watch = w.company + w.own + w.explore + w.play;
+    if (r.mood === "lonely") {
+      // Nobody has been there for long: it rests, and doesn't pine.
+      [w.rest, w.company, w.own] = [0.5, 0.3, 0.2];
+    } else {
+      [w.company, w.own, w.explore] = [0.6 + 0.15 * (self.close - 1), 0.25 - 0.1 * (self.close - 1), 0.15];
+      if (r.mood === "bored" || r.mood === "curious") w.explore += 0.5;
+      if (r.mood === "playful") w.play = 0.5;
+      if (self.play === 2) w.play += 0.25;
+    }
+    // Half the time, while there is work to look at, also for one nobody has had a hand for since it began; one that
+    // keeps its distance looks on from where it is.
+    if (sees.works && self.close >= 1) w.watch = w.company + w.own + w.explore + w.play + w.rest;
   }
   for (const aim of AIMS) if (!mayAim(aim, sees)) w[aim] = 0;
   const [before, lately] = last.slice(-2);

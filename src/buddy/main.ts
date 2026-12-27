@@ -14,7 +14,9 @@
 // Left alone it finds things to do in its place (the engine: owl.ts), and now and
 // then it sets out: a few steps at a walk, at a run, in hops or on tiptoe, or
 // down under its window's edge for a look about (`outings.ts` says when and how,
-// Rust whether and where to).
+// Rust whether and where to). What it is about for the next while has a say in
+// all of that (`about.ts`): where it goes, where its eyes rest, how soon it nods
+// off; it begins with an act and ends with one, and asleep it dreams of its day.
 //
 // Like the island it draws only while something moves: once it has nodded off
 // (two minutes of calm, or as soon as Nobi is paused or not to disturb) the
@@ -27,8 +29,13 @@
 // and a hidden WebView2 page still gets frames.
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isAim, isSign, NO_BODY, type Aim, type Body, type Heads, type Rests, type Sign } from "../baykus/aim";
+import { aims } from "../baykus/aim-link";
+import { Answers } from "../baykus/answers";
+import { dreamOf, fresh, isDays, remembers, saw, was, type Days } from "../baykus/dreams";
 import { GROUND, OwlEngine, WAYS, nextFrame, type Activity, type OwlEmote, type OwlMood, type OwlNews, type Touch } from "../baykus/owl";
 import { Stroke } from "../baykus/stroke";
+import { dayOf } from "../baykus/temper";
 import { mascot } from "../baykus/temper-link";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
@@ -42,6 +49,7 @@ import { BUDDY_ROAM, type Settings } from "../core/settings-model";
 import { Sound, type SoundName } from "../core/sound";
 import { guardWebview } from "../core/webview";
 import { DANCE_MS, Spring } from "../core/anim";
+import { About, dozes, regardOf, type World } from "./about";
 import { covers, outlineOf, rectsOf, type Outline } from "./outline";
 import { Leisure, isThere, pace, type Roam } from "./outings";
 import {
@@ -60,7 +68,7 @@ const LANDING_MS = 180;
  * events, so a hand that rests and drags on is told apart this way.
  */
 const RELEASE_MS = 1500;
-/** Calm for this long and the mascot falls asleep (and the loop stops). */
+/** Calm for this long and the mascot falls asleep (and the loop stops); sooner where it is about to rest (`dozeMs`). */
 const DOZE_MS = 120_000;
 /** Chosen to be livelier, it shows that soon. */
 const SHOWS_IT_MS = 1_500;
@@ -134,6 +142,14 @@ owl.temper = self.temper;
 /** When it sets out and how, and how long it naps (`outings.ts`). */
 const leisure = new Leisure(Math.random);
 const hour = () => new Date().getHours();
+/** What it is about, the same in every window (aim-link.ts), and what its body makes of that (about.ts): there from `main` on. */
+const link = aims();
+let about: About | null = null;
+const aimBody = (): Body => about?.body ?? NO_BODY;
+/** Calm for this long it falls asleep: two minutes, whatever it is about, and sooner where that is a rest. */
+const dozeMs = () => DOZE_MS * dozes(aimBody());
+/** How it answered what it was asked the last time: not that way again (answers.ts). */
+const answers = new Answers(Math.random);
 /** What its user says to the system's wish for less movement (`Settings.buddyMotion`). */
 let motion: Settings["buddyMotion"] = "auto";
 /** It keeps still. Whatever moves in this window asks here; the engine is told (`applySettings`), and Rust asks itself (hold.rs). */
@@ -436,15 +452,30 @@ function moving(): boolean {
   return scene !== null || thrown !== null || riddenAt > 0 || ![tuck, zoom, footX, footY].every((spring) => spring.settled);
 }
 
-/** Where it came to stand when the user let go of it, past a side of the screen or in the open. */
+/** Where it came to stand when the user let go of it, past a side of the screen or in the open; `seat`: on a window, where it sits from now on. */
 interface Dropped {
   edge: Settings["buddyEdge"];
   past: number;
+  seat?: boolean;
+}
+
+/** When its user last got it onto a window (performance.now()): Rust may say so twice, for the hand and for the fall that followed. */
+let seatedAt = -Infinity;
+const SEATED_ONCE_MS = 4_000;
+
+/** Its user has put it on a window, or thrown it onto one: it sits there from now on, and that is something to it. */
+function seated() {
+  const now = performance.now();
+  if (now - seatedAt < SEATED_ONCE_MS) return;
+  seatedAt = now;
+  self.feel("seat");
 }
 
 /** Past a side of the screen it hides behind that. */
 function dropped(at: Dropped | null) {
   if (!at) return;
+  // Let go of a little above the edge, it falls onto it first: then it sits when it is down (`fly`).
+  if (at.seat && !thrown) seated();
   const was = edge;
   edge = at.edge;
   // Rust has just moved the window back onto the screen: the drawing goes on from where it was.
@@ -493,6 +524,7 @@ function fly(way: NonNullable<typeof thrown>, now: number) {
   if (ms < flight.ms) return;
   if (flight.dizzy) felt("shake");
   thrown = null;
+  if (flight.seat) seated();
   if (landings(flight, 0, flight.ms).some((hard) => hard >= 0.3)) word("throw");
 }
 
@@ -524,18 +556,36 @@ function halfway(there: boolean) {
 /** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, its trick, or a dance. The island needs its place: "aside". It hangs in the air: "fall". Something is to be seen on the screen: "show", and "back" from there. */
 function told(what: string) {
   if (what === "trick" || what === "dance") {
+    byHand = true;
     halt();
     islandMood = "idle";
     stir(true);
-    const seconds = owl.perform(what === "trick" ? "own" : "dance");
+    // The same request, another answer: how it sets about it has to do with what it is about, and is not how it did the last time.
+    const how = still() ? "now" : answers.to(what, { aim: about?.aim ?? null, mood: self.read().mood });
+    let leads = 0;
+    if (how === "yawn") {
+      owl.yawn();
+      leads = LEADS_IN_MS.yawn;
+    } else if (how === "look") {
+      looksTo(aimBody().lean.looks ?? "you");
+      leads = LEADS_IN_MS.look;
+    } else if ((how === "nod" || how === "shrug") && owl.act(how)) leads = LEADS_IN_MS[how];
+    asked = { what: what === "trick" ? "own" : "dance", at: performance.now() + leads, glad: how === "glad" };
     // From behind the edge it comes out for it.
-    outUntil = Math.max(outUntil, performance.now() + 1000 * seconds);
+    outUntil = Math.max(outUntil, performance.now() + leads + 1_000);
+    if (leads === 0) performs();
     return;
   }
   if (what === "nap") {
     napping = !napping && !asleep;
-    if (napping) doze();
-    else stir(true);
+    if (napping) {
+      // Told to: it rests, and whoever wants to know what it is about hears that.
+      about?.napped();
+      doze();
+    } else {
+      byHand = true;
+      stir(true);
+    }
     return;
   }
   // Not out of somebody's hand.
@@ -554,9 +604,39 @@ function told(what: string) {
     if (way) {
       stroll = { from: performance.now(), until: performance.now() + way.ms, flies: way.flies, side: way.flies ? 0 : way.side };
       owl.gait = "walk";
-    } else if (what === "come") owl.triggerEmote("happy");
+    } else if (what === "come") {
+      // It is there already: glad to be called, and not in the way it was glad the last time.
+      const how = answers.to("come", { aim: about?.aim ?? null, mood: self.read().mood });
+      if (how === "wave") owl.wave();
+      else if (how === "cheer" || !owl.act("nod")) owl.triggerEmote("happy");
+    }
+    // Called to its user's side, it keeps them company.
+    if (what === "come") about?.called();
+    // The island's need of its place and something to show are nobody's hand on it.
+    byHand = what === "come" || what === "home" || what === "edge";
     stir(true);
   });
+}
+
+/** A number it was asked for and has not begun: which, when it begins (performance.now()), and whether it is glad of it afterwards. */
+let asked: { what: "own" | "dance"; at: number; glad: boolean } | null = null;
+/** What it does first takes so long (ms). */
+const LEADS_IN_MS = { yawn: 1_500, look: 800, nod: 1_100, shrug: 1_300 } as const;
+
+/** Now it does what it was asked for. */
+function performs() {
+  const it = asked;
+  asked = null;
+  if (!it) return;
+  const seconds = owl.perform(it.what);
+  outUntil = Math.max(outUntil, performance.now() + 1000 * seconds);
+  if (it.glad && seconds > 0) {
+    window.setTimeout(() => {
+      if (asleep || gone || moodNow() !== "idle" || owl.playing) return;
+      owl.triggerEmote("happy");
+      wake();
+    }, 1000 * seconds + 150);
+  }
 }
 
 // ── On its own ──────────────────────────────────────────────────────────────
@@ -582,9 +662,53 @@ let typing = false;
 /** Its eyes are on the mouse. */
 let follows = false;
 
-/** `first`: it has just come, or is up again; it sets out sooner. */
+/** How far it goes where it goes at all. */
+const reach = (): Roam => (roam === "far" ? "far" : "near");
+
+/** `first`: it has just come, or is up again; it sets out sooner. Where what it is about keeps it in its place, never. */
 function planStroll(first = false) {
-  strollAt = performance.now() + leisure.wait(roam === "far" ? "far" : "near", hour(), first);
+  strollAt = performance.now() + leisure.wait(reach(), hour(), first, aimBody().tilt);
+}
+
+/** A hand that has just stroked it is worth staying for, and one that has just thrown it is not worth a walk. In a game the kind hand is what it runs about for. */
+const ROUGH = ["throw", "drop", "shake"] as const;
+const KEEPS_IT = ["stroke", "tickle", "kind", "praise", ...ROUGH] as const;
+
+/** The agents are at work, as the island says. */
+const atWork = (mood: OwlMood): boolean => mood === "working" || mood === "thinking";
+
+/**
+ * Whether this is a moment to set out: not from under a hand, not beside somebody's words, and never where it is
+ * to keep to its place. `forWork`: it goes to look on where the agents work, which is while they do.
+ */
+function maySetOut(now: number, forWork = false): boolean {
+  if (edge || scene || thrown) return false;
+  const near = hovered || (mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR);
+  const isHand = near && now - mouseMovedAt < MOUSE_LIES_MS;
+  // The island may be asleep while somebody has just woken this one.
+  const calm = moodNow() === "idle" || (forWork && atWork(moodNow()));
+  if (roam === "still" || !calm || knits() || carried || down || isHand || typing || still() || owl.saying) return false;
+  return self.temper.recalls(about?.aim === "play" ? ROUGH : KEEPS_IT) <= STAYS;
+}
+
+/** Rust has it on its way: this draws the feet, or the wings. */
+function setsOut(how: string, way: { side: number; ms: number; flies: boolean; pace: number }) {
+  // Away from under a mouse that lies there; not every page hears that this has left it.
+  hovered = false;
+  const side = way.flies ? 0 : way.side;
+  stroll = { from: performance.now(), until: performance.now() + way.ms, flies: way.flies, side };
+  // Its steps are those of the pace Rust takes it there at: for a few steps that is a walk, whatever it felt like.
+  owl.gait = how in WAYS && WAYS[how as keyof typeof WAYS].speed === way.pace ? (how as keyof typeof WAYS) : "walk";
+  wentTo = Math.sign(way.side);
+  self.did(how);
+  self.feel("walk", how === "run" ? 2 : 1);
+  wake();
+}
+
+/** The side what it is about lies on, as far as this page knows: its user's pointer, or away from it. 0: nobody knows. */
+function sideOf(to: Heads | Rests | null): number {
+  if (mouse === null || Math.abs(mouse[0]) < 0.3) return 0;
+  return to === "you" || to === "halfway" ? Math.sign(mouse[0]) : to === "away" ? -Math.sign(mouse[0]) : 0;
 }
 
 /** Out of a stroll where it is, and up from under its window's edge: grabbed, or something happened. */
@@ -593,7 +717,16 @@ function halt() {
   if (!stroll) return;
   stroll = null;
   owl.walk = 0;
+  arrives();
   void Bridge.buddyHalt();
+}
+
+/** On its way to where the agents work it has put its own work down; there, or stopped, it takes it up again. */
+let toWork = false;
+function arrives() {
+  if (!toWork) return;
+  toWork = false;
+  owl.setMood(moodNow());
 }
 
 /**
@@ -606,52 +739,43 @@ function wander(now: number) {
       if (stroll.flies) owl.land(1);
       stroll = null;
       owl.walk = 0;
+      arrives();
     } else owl.walk = stroll.side * pace((now - stroll.from) / (stroll.until - stroll.from));
     return;
   }
   if (now < strollAt) return;
-  // One of the small things it does between two tricks is let go of for it.
-  if (owl.playing) return void (strollAt = now + AFTER_TRICK_MS);
+  // One of the small things it does between two tricks is let go of for it; a number it was asked for and an act of its own come first.
+  if (owl.playing || asked !== null || about?.acts) return void (strollAt = now + AFTER_TRICK_MS);
   const meant = means;
   means = null;
   planStroll();
-  if (edge || scene || thrown) return;
-  const near = hovered || (mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR);
-  const isHand = near && now - mouseMovedAt < MOUSE_LIES_MS;
-  // The island may be asleep while somebody has just woken this one.
-  if (roam === "still" || moodNow() !== "idle" || knits() || carried || down || isHand || typing || still() || owl.saying) return;
-  // A hand that has just stroked it is worth staying for, and one that has just thrown it is not worth a walk.
-  if (self.temper.recalls(["stroke", "tickle", "kind", "praise", "throw", "drop", "shake"]) > STAYS) return;
+  if (!maySetOut(now)) return;
+  // What it is about has a say in how it goes, and where it heads.
+  const { tilt } = aimBody();
   if (meant === null && owl.minds) {
     // It wants to go somewhere: first it looks where to. Not the way it went the last time, more often than not.
-    const how = showsIt ? "walk" : leisure.next(roam, hour());
-    const side = wentTo !== 0 && Math.random() < 0.7 ? -wentTo : Math.random() < 0.5 ? -1 : 1;
+    const how = showsIt ? "walk" : leisure.next(reach(), hour(), tilt);
+    const side = sideOf(tilt.to) || (wentTo !== 0 && Math.random() < 0.7 ? -wentTo : Math.random() < 0.5 ? -1 : 1);
     means = { how, side };
     strollAt = now + LOOKS_FIRST_MS[0] + LOOKS_FIRST_MS[1] * Math.random();
     if (how === "peek") owl.attend(0, -0.9, 0.9, 0.6);
     else owl.attend(0.9 * side, -0.05, 0.9, 0.7);
     return;
   }
-  const how = meant?.how ?? (showsIt ? "walk" : leisure.next(roam, hour()));
+  const how = meant?.how ?? (showsIt ? "walk" : leisure.next(reach(), hour(), tilt));
   showsIt = false;
-  void Bridge.buddyStroll(how).then((way) => {
+  void Bridge.buddyStroll(how, tilt.to ?? undefined).then((way) => {
     if (!way) return;
     if (carried || down || thrown || scene || moodNow() !== "idle") {
       if (!thrown) void Bridge.buddyHalt();
       return;
     }
+    if (how !== "peek") return setsOut(how, way);
     // Away from under a mouse that lies there; not every page hears that this has left it.
     hovered = false;
-    if (how === "peek") scene = { kind: "peek", at: performance.now(), away: AWAY_S[0] + AWAY_S[1] * Math.random() };
-    else {
-      const side = way.flies ? 0 : way.side;
-      stroll = { from: performance.now(), until: performance.now() + way.ms, flies: way.flies, side };
-      // Its steps are those of the pace Rust takes it there at: for a few steps that is a walk, whatever it felt like.
-      owl.gait = WAYS[how as keyof typeof WAYS].speed === way.pace ? (how as keyof typeof WAYS) : "walk";
-      wentTo = Math.sign(way.side);
-    }
+    scene = { kind: "peek", at: performance.now(), away: AWAY_S[0] + AWAY_S[1] * Math.random() };
     self.did(how);
-    self.feel("walk", how === "run" ? 2 : 1);
+    self.feel("walk", 1);
     wake();
   });
 }
@@ -697,21 +821,31 @@ function follow(now: number) {
     const looks = interested || owl.minds;
     owl.lookX = looks ? Math.tanh(at[0] / 2.4) : 0;
     owl.lookY = looks ? Math.tanh(at[1] / 2.4) : 0;
+    // Where its eyes rest between two looks: on its user's side, or where the agents work, by what it is about.
+    if (aimBody().lean.looks === "work" && performance.now() - workAskedAt > WORK_EVERY_MS) void asksForWork();
+    else regards();
   });
 }
 
-/** Wakes the mascot up: something happened. One told to nap sleeps through all but what is `loud`. */
-function stir(loud = false) {
+/** Wakes the mascot up: something happened. One told to nap sleeps through all but what is `loud`. `own`: it gets up by itself. */
+function stir(loud = false, own = false) {
+  const hand = byHand;
+  byHand = false;
   if (napping && !loud) return;
   napping = false;
   lastStir = performance.now();
   // Somebody woke it who let it sleep for half an hour.
   if (asleep && loud && self.read().since > 30 * 60) word("woke");
   if (asleep) self.feel("wake");
+  const slept = asleep;
   asleep = false;
   sleepsOn();
+  wakesFromDream();
   comesUp();
   owl.setMood(moodNow());
+  // Up again: with nothing to be about it makes up its mind, and one that a hand has woken has rested.
+  if (slept && hand) about?.woken();
+  else if (slept && (own || !calls(islandMood))) about?.gotUp();
   wake();
 }
 
@@ -766,17 +900,17 @@ function looksUp() {
 /** A nap that nothing has ended is over: it yawns, stretches (or waves to somebody who is back), and is up for a while. */
 function wakesUp(how: Roam) {
   const back = alone;
-  stir();
-  // Nobody has stirred it: it nods off again sooner than after a hand.
-  lastStir = performance.now() - DOZE_MS + leisure.up(how);
+  stir(false, true);
+  // Nobody has stirred it: it nods off again sooner than after a hand, and never later.
+  lastStir = performance.now() - dozeMs() + Math.min(dozeMs(), leisure.up(how, aimBody().sleeps));
   owl.yawn();
   wishes(back ? "wave" : "stretch", 1_900);
   planStroll(true);
 }
 
-/** What is going on; while nothing is, its own thoughts. To show something it puts down its work. */
+/** What is going on; while nothing is, its own thoughts. To show something it puts down its work, and so it does on its way to where the agents work. */
 function moodNow(): OwlMood {
-  const mood = islandMood === "sleeping" || (shows && !calls(islandMood)) ? "idle" : islandMood;
+  const mood = islandMood === "sleeping" || ((shows || toWork) && !calls(islandMood)) ? "idle" : islandMood;
   return talks === "thinks" && (mood === "idle" || mood === "listening") ? "thinking" : mood;
 }
 
@@ -791,10 +925,11 @@ function dance() {
   const now = performance.now();
   danceUntil = now + DANCE_MS;
   owl.setMusic(true);
-  lastStir = Math.max(lastStir, now + DANCE_MS + AFTER_SONG_MS - DOZE_MS);
+  lastStir = Math.max(lastStir, now + DANCE_MS + AFTER_SONG_MS - dozeMs());
   if (asleep) {
     asleep = false;
     sleepsOn();
+    wakesFromDream();
     owl.setMood(moodNow());
   }
   wake();
@@ -869,7 +1004,7 @@ function mayDoze(): boolean {
  */
 function scheduleDoze() {
   if (dozeTimer != null || asleep || !mayDoze() || carried) return;
-  const left = DOZE_MS - (performance.now() - lastStir);
+  const left = dozeMs() - (performance.now() - lastStir);
   dozeTimer = window.setTimeout(() => {
     dozeTimer = null;
     wake();
@@ -893,21 +1028,28 @@ function frame(now: number) {
   }
   // On its way it gets there first: asleep it would go on walking, on the spot. And it is up from under its window's edge.
   const under = scene?.kind === "peek" || scene?.kind === "up";
-  if (!asleep && (napping || mayDoze()) && !carried && !stroll && !under && now - lastStir > DOZE_MS) {
+  if (!asleep && (napping || mayDoze()) && !carried && !stroll && !under && now - lastStir > dozeMs()) {
     asleep = true;
     self.feel("sleep");
     means = null;
     owl.setMood("sleeping");
-    wish = null;
+    wish = asked = null;
     lay = mouse;
     alone = false;
-    looksIn(leisure.nap(roam === "far" ? "far" : "near", hour()));
+    // Whatever it was in the middle of is over; and now and then it dreams of its day.
+    about?.interrupted();
+    dreamsSoon();
+    looksIn(leisure.nap(reach(), hour(), aimBody().sleeps));
   }
 
   if (!asleep) {
+    // What it was asked for comes before whatever else is due.
+    if (asked && now >= asked.at) performs();
     wander(now);
     follow(now);
     if (wish && now >= wish.from && (now > wish.until || owl.act(wish.act))) wish = null;
+    about?.step();
+    notes(now);
   }
   act(now, dt);
   if (gone) {
@@ -962,6 +1104,203 @@ function paint(on: CanvasRenderingContext2D, fine: number) {
     on.translate(-body / 2, -height);
   }
   owl.draw(on, body, height);
+}
+
+// ── What it is about ─────────────────────────────────────────────────────────
+
+/** The agents were last at work then (performance.now()); for so long after that there is still work to look on at. */
+let workedAt = -Infinity;
+const WORKS_MS = 120_000;
+/** On which side they work, as Rust last said: −1, 1, 0 where it sits on their window, null where nobody knows; and when it was last asked. */
+let workSide: number | null = null;
+let workAskedAt = -Infinity;
+const WORK_EVERY_MS = 45_000;
+/** It has flown to the window they work in, and sits there. */
+let sitsAtWork = false;
+/** A hand, or its user's word, is what stirs it just now. */
+let byHand = false;
+
+/**
+ * Whether a sign may stand over its head: never over its bubble or while something waits for its user, not where
+ * there is no room for one, and not while its user wants quiet.
+ */
+const maySign = () => !asleep && !gone && !talks && !shows && !scene && !thrown && !carried && tuck.value < 0.3 && !calls(islandMood) && !owl.quiet;
+
+/** A sign of what it has in mind, over its head for a moment. */
+function signs(sign: Sign) {
+  if (maySign() && owl.sign(sign)) wake();
+}
+
+/** It turns its eyes to its user, away from them, or to where the agents work. */
+function looksTo(where: Rests) {
+  if (where === "work") {
+    return void asksForWork().then(() => {
+      if (workSide === null || asleep) return;
+      owl.attend(0.9 * workSide, workSide === 0 ? -0.6 : 0.2, 1, 0.9);
+      wake();
+    });
+  }
+  const side = sideOf(where);
+  owl.attend(0.85 * side, side === 0 ? 0.15 : mouse ? 0.6 * Math.tanh(mouse[1] / 2.4) : 0, 1, 0.9);
+}
+
+/** Asks Rust on which side the agents work. */
+async function asksForWork(): Promise<void> {
+  workAskedAt = performance.now();
+  const way = await Bridge.buddyStroll("look", "work");
+  workSide = way ? Math.sign(way.side) : sitsAtWork ? 0 : null;
+  regards();
+}
+
+/** Where its eyes rest from now on, by what it is about. */
+function regards() {
+  const { looks } = aimBody().lean;
+  const pointer = mouse === null || hovered ? null : ([Math.tanh(mouse[0] / 2.4), Math.tanh(mouse[1] / 2.4)] as const);
+  owl.regard = regardOf(looks, pointer, workSide, owl.regard);
+}
+
+/** It sets out for where what it is about has it go: like any stroll, when this is a moment for one. */
+function goes(to: Heads, then: (went: boolean) => void) {
+  const work = to === "work";
+  if (stroll || !maySetOut(performance.now(), work)) return then(false);
+  // Not down under its window's edge for it: on foot, in one of its ways, and not the one it went in last.
+  const how = leisure.next(reach(), hour(), { wait: 1, outings: { ...aimBody().tilt.outings, peek: 0 }, to });
+  void Bridge.buddyStroll(how, to).then((way) => {
+    if (!way) return then(false);
+    if (carried || down || thrown || scene || !(moodNow() === "idle" || (work && atWork(moodNow())))) {
+      if (!thrown) void Bridge.buddyHalt();
+      return then(false);
+    }
+    sitsAtWork = work && way.flies;
+    // Whatever it had in its hands for the agents' work is put down for the way.
+    toWork = work;
+    if (work) owl.setMood(moodNow());
+    setsOut(how, way);
+    then(true);
+  });
+}
+
+/** What the page knows and can do for what the mascot is about (about.ts). */
+const world: World = {
+  now: () => performance.now(),
+  // Idle; and one that is about the agents' work may set out for it while they are at it.
+  free: () =>
+    !asleep && !gone && !napping && (moodNow() === "idle" || (about?.aim === "watch" && atWork(moodNow()))) && !talks && !carried && !down && !dragging &&
+    !thrown && !scene && !stroll && !typing && !owl.quiet && !owl.saying && !shows && asked === null && tuck.value < 0.3,
+  awake: () => !asleep && !gone,
+  busy: () => stroll !== null || owl.playing || owl.doing !== null,
+  rules: () => roam !== "still" && !still() && !napping,
+  sees: () => {
+    const now = new Date();
+    // Behind an edge, and where it keeps still, it goes nowhere: what it may be about is what its eyes can do.
+    const far = edge || still() ? "still" : roam;
+    const works = worksSince !== null || performance.now() - workedAt < WORKS_MS;
+    return {
+      now: now.getTime(), hour: now.getHours() + now.getMinutes() / 60, day: dayOf((theme ?? "owl") as MascotTheme), reading: self.read(), works,
+      roam: far, last: link.past(), self: link.self(),
+    };
+  },
+  wears(body, aim) {
+    owl.leans(aim === null ? null : body.lean);
+    isAbout(aim);
+    if (aim !== "watch") [workSide, sitsAtWork] = [null, false];
+    regards();
+    // Where it stays for it, nothing is due any more; where it may go again, something is. What was due stays due.
+    if (body.tilt.wait === Infinity) [strollAt, means] = [Infinity, null];
+    else if (strollAt === Infinity) planStroll(true);
+    wake();
+  },
+  look: looksTo,
+  act: (name) => {
+    const begun = owl.act(name);
+    if (begun) wake();
+    return begun;
+  },
+  cheer: () => owl.triggerEmote("happy"),
+  go: goes,
+  sign: signs,
+};
+
+// ── It dreams of its day ─────────────────────────────────────────────────────
+
+const DREAMS = "nobi.dreams";
+/** What has happened to it today, as far as its dreams go (dreams.ts). */
+let days: Days = fresh(Date.now());
+/** What it is about, and since when (ms since 1970): what it was about for long leaves its sign. */
+let holds: { aim: Aim; from: number } | null = null;
+/** What it dreamt of last; the timer of the dream to come; and how often it dreams as it falls asleep, where it has something to dream of. */
+let dreamt: Sign | null = null;
+let dreamIn: number | null = null;
+const DREAMS_OFTEN = 0.7;
+/** So long after it has nodded off (ms: at least, and up to so much more): its eyes are shut by then. */
+const DREAMS_IN_MS = [2_600, 1_400] as const;
+/** It takes in what has happened to it so often (ms); and so much of its sign something that came true leaves in its day. */
+const NOTES_EVERY_MS = 5_000;
+const JOY_LEAVES = 2;
+let notedAt = -Infinity;
+
+function keepDays(next: Days) {
+  if (next === days) return;
+  const changed = next.day !== days.day || next.at !== days.at || next.seen.some((much, i) => much !== days.seen[i]);
+  days = next;
+  if (!changed) return;
+  try {
+    localStorage.setItem(DREAMS, JSON.stringify(days));
+  } catch {
+    // Full, or forbidden: then it dreams of what has happened since this window came.
+  }
+}
+
+/** What an earlier run of today left. */
+function recallDays() {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(DREAMS) ?? "null");
+    if (isDays(kept)) days = kept;
+  } catch {
+    // Nothing that can be read: a day with nothing in it yet.
+  }
+}
+
+/** What its temper has kept since the last look goes into its day. */
+function notes(now: number) {
+  if (now - notedAt < NOTES_EVERY_MS) return;
+  notedAt = now;
+  keepDays(remembers(days, self.temper.state.felt, Date.now()));
+}
+
+/** It is about something else now: what it was about goes into its day. */
+function isAbout(aim: Aim | null) {
+  const now = Date.now();
+  if (holds !== null && holds.aim !== aim) keepDays(was(days, holds.aim, (now - holds.from) / 60_000, now));
+  if (holds?.aim !== aim) holds = aim === null ? null : { aim, from: now };
+}
+
+/** Nothing rises over one that Nobi has put to sleep (paused, or not to disturb: the island says so), nor in a quiet hour or a call. */
+const mayDream = () => asleep && !gone && !document.hidden && !talks && !owl.quiet && islandMood !== "sleeping";
+
+/** It has nodded off: now and then it dreams of its day, a moment later. */
+function dreamsSoon() {
+  wakesFromDream();
+  notedAt = -Infinity;
+  notes(performance.now());
+  if (!mayDream() || Math.random() >= DREAMS_OFTEN) return;
+  dreamIn = window.setTimeout(() => {
+    dreamIn = null;
+    if (!mayDream()) return;
+    const now = Date.now();
+    // What it is about counts as far as it has come with it.
+    const day = holds === null ? days : was(days, holds.aim, (now - holds.from) / 60_000, now);
+    const sign = dreamOf(day, now, Math.random, dreamt);
+    if (sign === null || !owl.dream(sign)) return;
+    dreamt = sign;
+    wake();
+  }, DREAMS_IN_MS[0] + DREAMS_IN_MS[1] * Math.random());
+}
+
+/** No dream is to come any more: it is up. */
+function wakesFromDream() {
+  if (dreamIn != null) window.clearTimeout(dreamIn);
+  dreamIn = null;
 }
 
 // ── Pointer: look, poke, drag, open ─────────────────────────────────────────
@@ -1118,6 +1457,7 @@ canvas.addEventListener("pointermove", (e) => {
     isUp();
     if (moved) dragOver();
   }
+  byHand = true;
   if (down && !dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_SLOP) {
     dragged = true;
     dragging = true;
@@ -1160,9 +1500,12 @@ function press(e: MouseEvent) {
   if (caught) {
     stopsShort();
     felt("catch");
-    owl.triggerEmote("happy");
+    // Caught again, it is not glad in the way it was the last time.
+    const how = answers.to("catch", { aim: about?.aim ?? null, mood: self.read().mood });
+    owl.triggerEmote(how === "love" ? "love" : how === "phew" ? "surprised" : "happy");
   }
   // Whatever it was told before, a hand on it wakes it.
+  byHand = true;
   stir(true);
 }
 canvas.addEventListener("pointerdown", (e) => {
@@ -1184,6 +1527,7 @@ canvas.addEventListener("pointerup", (e) => {
   isUp();
   if (moved) dragOver();
   if (caught && !dragged && e.button === 0) void Bridge.buddyFall();
+  byHand = true;
   stir();
 });
 
@@ -1215,6 +1559,7 @@ canvas.addEventListener("click", (e) => {
     // Behind the edge it comes out to hear.
     outUntil = performance.now() + OUT_MS;
     window.setTimeout(wake, OUT_MS + 20);
+    byHand = true;
     stir(true);
     void Bridge.talkToggle();
     return;
@@ -1227,6 +1572,7 @@ canvas.addEventListener("click", (e) => {
     window.setTimeout(wake, OUT_MS + 20);
     felt("poke");
     says("poke");
+    byHand = true;
     stir(true);
   }, POKE_DELAY_MS);
 });
@@ -1259,7 +1605,11 @@ canvas.addEventListener("dblclick", () => {
     pokedAt = -Infinity;
     owl.triggerEmote("happy");
   }
-  owl.wave();
+  // It says so with a wave; the next time with a nod, or a hop.
+  const how = answers.to("hello", { aim: about?.aim ?? null, mood: self.read().mood });
+  if (how === "hop") owl.triggerEmote("happy");
+  else if (how === "wave" || !owl.act("nod")) owl.wave();
+  byHand = true;
   stir();
   if (click === "talk") void Bridge.talkClose();
   void Bridge.buddyOpenIsland();
@@ -1364,18 +1714,25 @@ let worksSince: number | null = null;
 function rested() {
   const since = worksSince;
   worksSince = null;
+  if (since !== null) workedAt = performance.now();
   if (since !== null && performance.now() - since > LONG_WORK_MS) wishes("stretch", 900);
 }
 
 /** The island's mood (`buddy-mood`). */
 function islandSays(mood: OwlMood) {
-  if (mood !== islandMood) {
+  // One on its way to where the agents work goes on while they do.
+  if (mood !== islandMood && !(toWork && atWork(mood))) {
     halt();
     planStroll();
   }
   islandMood = mood;
-  if (mood === "working" || mood === "thinking") worksSince ??= performance.now();
-  else if (mood === "idle" || mood === "sleeping") rested();
+  // What waits for its user, and what went wrong, comes before anything it is about.
+  if (calls(mood)) about?.interrupted();
+  if (mood === "working" || mood === "thinking") {
+    // The agents set to work: with nothing to be about, it makes up its mind.
+    if (worksSince === null) about?.works();
+    worksSince ??= performance.now();
+  } else if (mood === "idle" || mood === "sleeping") rested();
   // The island lets "finished" and "error" fade after a few seconds; so do we,
   // even if the island itself has folded away and stopped looking.
   if (settle != null) window.clearTimeout(settle);
@@ -1419,6 +1776,20 @@ async function main() {
   });
   // Switched while it stands there: what stood still goes on, or comes to rest.
   onReducedMotion(wake);
+
+  recallDays();
+  about = new About(link, world);
+  // Something came true (aim-link.ts): it is glad, its sign stands over its head, and it does what it likes best.
+  // Asleep, or with something else to mind, it shows nothing; it is part of its day all the same, and it may dream of it.
+  link.onJoy = (sign) => {
+    keepDays(saw(days, sign, JOY_LEAVES, Date.now()));
+    if (!maySign()) return;
+    signs(sign);
+    owl.triggerEmote("happy");
+    const { favourite } = link.self();
+    if (favourite !== null) wishes(favourite, 1_400);
+    wake();
+  };
 
   const boot = await Bridge.boot();
   if (boot) {
@@ -1471,10 +1842,13 @@ async function main() {
   };
   await onEvent<typeof talks>("buddy-talks", (now) => {
     if (talks === "thinks" && now === "open") owl.triggerEmote("happy");
-    // Its bubble opens over it: a look up at that.
+    // Its bubble opens over it: a look up at that. Whatever stood over its head is gone: that is where the bubble hangs.
     if (!talks && now) owl.attend(0.15, 0.9, 1, 0.9);
+    if (now) owl.unsign();
     talks = now;
     occupy();
+    // Somebody talks with it: that is a hand on it, too.
+    byHand = !!now;
     stir(true);
   });
   // A file is held over Nobi: whatever it was doing, that is more interesting. Then it is gone, or eaten (given.rs).
@@ -1548,6 +1922,23 @@ async function main() {
       touch: (kind: Touch, at?: number, much?: number) => { felt(kind, at, much); stir(true); },
       attend: (x: number, y: number, much?: number, hold?: number) => { owl.attend(x, y, much, hold); wake(); },
       dance,
+      /** `nobiBuddy.aim("watch")`: it is about that from now on, as if a thought of its own had chosen it (or `"rules"`, `"hand"`); `.about()` says what it is about. */
+      aim: (what: string, by: "rules" | "thought" | "hour" | "hand" = "thought", minutes = 20) => {
+        if (isAim(what)) link.begin({ aim: what, minutes, act: "none" }, by);
+      },
+      about: () => ({ aim: about?.aim ?? null, body: aimBody(), regard: owl.regard, days }),
+      /** `nobiBuddy.sign("heart")`: that sign over its head; `.joy("window")`: something came true; `.dream("note")`: asleep, it dreams of that. */
+      sign: (what: string) => { if (isSign(what)) signs(what); },
+      joy: (what: string) => link.rejoice(what),
+      dream: (what: string) => {
+        if (!isSign(what)) return;
+        islandSays("sleeping");
+        window.setTimeout(() => { if (owl.dream(what)) wake(); }, 2_600);
+      },
+      /** `nobiBuddy.works(true)`: the agents are at work, or no more. */
+      works: (on: boolean) => islandSays(on ? "working" : "idle"),
+      /** `nobiBuddy.roams("far")`: how far it may go. */
+      roams: (how: Settings["buddyRoam"]) => { roam = how; planStroll(true); wake(); },
       /** `nobiBuddy.talk(0, 0.8)`: how loud the user is and how loud it is itself; without, the talk is over. */
       talk: (user = 0, own: number | null = null) => { [owl.loud, owl.voice] = [user, own]; wake(); },
       emote: (e: OwlEmote) => {
