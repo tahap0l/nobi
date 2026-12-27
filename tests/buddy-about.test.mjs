@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 const { AIMS, MIDDLE, NO_BODY, SIGN_OF, bodyOf } = await import("../src/baykus/aim.ts");
 const { linkAims } = await import("../src/baykus/aim-link.ts");
 const { Temper } = await import("../src/baykus/temper.ts");
-const { About, Beats, CALLED_MIN, HOUR_MIN, NAP_MIN, PATIENCE_MS, dozes, regardOf } = await import("../src/buddy/about.ts");
+const { About, Beats, CALLED_MIN, CLEAR_MS, HOUR_MIN, LISTENS_MS, NAP_MIN, PATIENCE_MS, SIGN_WAITS_MS, Signs, dozes, regardOf } = await import("../src/buddy/about.ts");
 
 const S = 1000;
 const MIN = 60 * S;
@@ -664,6 +664,135 @@ test("two calm minutes are the most before it nods off, whatever it is about; at
   assert.equal(dozes({ ...NO_BODY, sleeps: { doze: 0, nap: 1, up: 1 } }), 0.1);
 });
 
+// ── A sign waits for room over its head ──────────────────────────────────────
+
+/**
+ * A sign is asked for at 0, and looked for every tenth of a second for `seconds`: when it rises (ms), each time it
+ * does. `speaks`: from when until when (ms) a word or its bubble stands where it would; `then`: what else happens,
+ * at its moment.
+ */
+function rises(signs, seconds, speaks = [], then = () => {}) {
+  const rose = [];
+  for (let now = 0; now <= seconds * 1000; now += 100) {
+    then(now);
+    const taken = speaks.some(([from, until]) => now >= from && now < until);
+    const sign = signs.step(now, taken);
+    if (sign !== null) rose.push([sign, now]);
+  }
+  return rose;
+}
+
+test("nobody speaks: a sign waits a moment to hear whether somebody will, and rises then, once", () => {
+  const signs = new Signs();
+  assert.equal(signs.on, false);
+  assert.deepEqual(rises(signs, 5), [], "a sign nobody asked for");
+  signs.ask("heart", 0);
+  assert.equal(signs.on, true);
+  const rose = rises(signs, 20);
+  assert.equal(rose.length, 1);
+  assert.equal(rose[0][0], "heart");
+  assert.ok(rose[0][1] >= LISTENS_MS && rose[0][1] <= LISTENS_MS + 100, `after ${rose[0][1]} ms`);
+  assert.equal(signs.on, false);
+  // Long enough for a word that comes right after a touch, and no longer than a moment.
+  assert.ok(LISTENS_MS >= 600 && LISTENS_MS <= 1000);
+});
+
+test("a word comes up 300 ms after the joy: the sign waits until it has gone, and rises then", () => {
+  // Put on a window: the wish comes true at once, and the two or three words for being put down come a moment later.
+  const signs = new Signs();
+  signs.ask("window", 0);
+  const rose = rises(signs, 20, [[300, 4300]]);
+  assert.deepEqual(rose.map(([sign]) => sign), ["window"]);
+  const [, at] = rose[0];
+  assert.ok(at >= 4300 + CLEAR_MS && at <= 4300 + CLEAR_MS + 100, `the word went at 4300 ms, and the sign rose at ${at}`);
+  // Not while the word stood there, in any of its moments.
+  for (let now = 300; now < 4300; now += 100) {
+    const one = new Signs();
+    one.ask("window", 0);
+    assert.deepEqual(rises(one, now / 1000, [[300, 4300]]), [], `over the word, ${now} ms in`);
+  }
+  // A word that was up already, and one that comes just as the sign would have risen: the same.
+  for (const from of [-500, 0, LISTENS_MS - 100]) {
+    const one = new Signs();
+    one.ask("heart", 0);
+    const [[, then]] = rises(one, 20, [[from, 3000]]);
+    assert.ok(then >= 3000 + CLEAR_MS && then <= 3100 + CLEAR_MS, `a word from ${from} ms: the sign at ${then}`);
+  }
+  // Two words, one after the other: after the last of them.
+  const two = new Signs();
+  two.ask("spark", 0);
+  assert.deepEqual(rises(two, 20, [[300, 2000], [2100, 5000]]), [["spark", 5000 + CLEAR_MS]]);
+});
+
+test("the latest one wins: what waited before it is forgotten", () => {
+  const signs = new Signs();
+  signs.ask("heart", 0);
+  const rose = rises(signs, 20, [[300, 3000]], (now) => {
+    if (now === 1500) signs.ask("window", now);
+  });
+  assert.deepEqual(rose, [["window", 3000 + CLEAR_MS]]);
+  // With nobody speaking the new one listens for its own moment.
+  const quick = new Signs();
+  quick.ask("heart", 0);
+  assert.deepEqual(rises(quick, 20, [], (now) => {
+    if (now === 400) quick.ask("note", now);
+  }), [["note", 400 + LISTENS_MS]]);
+});
+
+test("a sign that finds no room for fifteen seconds is let go of: what it was for is over", () => {
+  // Its bubble is open, and stays open.
+  const signs = new Signs();
+  signs.ask("heart", 0);
+  assert.deepEqual(rises(signs, 60, [[200, 40_000]]), []);
+  assert.equal(signs.on, false);
+  assert.deepEqual(rises(signs, 5), [], "it comes after all, long after");
+  // A word of a few seconds is waited for; one that ends just before the fifteen seconds are over, too.
+  const late = new Signs();
+  late.ask("moon", 0);
+  assert.equal(rises(late, 30, [[200, SIGN_WAITS_MS - 1000]]).length, 1);
+  const over = new Signs();
+  over.ask("moon", 0);
+  assert.equal(rises(over, 30, [[200, SIGN_WAITS_MS + 100]]).length, 0);
+  assert.ok(SIGN_WAITS_MS >= 10_000 && SIGN_WAITS_MS <= 20_000);
+});
+
+test("a request, danger or sleep lets go of it at once: nothing rises afterwards", () => {
+  for (const at of [0, 300, 2000]) {
+    const signs = new Signs();
+    signs.ask("eye", 0);
+    assert.deepEqual(rises(signs, 30, [[300, 2500]], (now) => {
+      if (now === at) signs.drop();
+    }), [], `dropped at ${at} ms`);
+    assert.equal(signs.on, false);
+  }
+});
+
+test("the page keeps a sign from what it says: it waits for its bubble, a word, and one it has asked for", () => {
+  const main = readFileSync(new URL("../src/buddy/main.ts", import.meta.url), "utf8");
+  // Room over its head: not while its bubble or a word is up, nor while a word it asked for may still come.
+  const room = /const signRoom = \(\) => ([^;]+);/.exec(main)?.[1] ?? "";
+  for (const needs of ["!talks", "!wordComes()", "!shows", "!scene", "!thrown", "!carried"]) assert.ok(room.includes(needs), `room without ${needs}`);
+  // It has asked for a word (a hand was on it): until it hears that it keeps that to itself, one may come.
+  assert.match(main, /spokeAt = wordAt = performance\.now\(\);/);
+  assert.match(main, /if \(said === false\) spokeAt = wordAt = -Infinity;/);
+  // Every sign goes through the one that waits: a thought's, and what came true.
+  assert.equal(main.split("owl.sign(").length - 1, 1, "a sign that asks nobody");
+  assert.match(main, /signWaits\.ask\(sign, performance\.now\(\)\);/);
+  assert.match(main, /sign: signs,/);
+  // A request, what went wrong and sleep let go of it at once; so does all else that keeps a sign from being shown.
+  const calls = main.slice(main.indexOf("if (calls(mood)) {"), main.indexOf("if (calls(mood)) {") + 120);
+  assert.ok(calls.includes("signWaits.drop();"), calls);
+  const sleeps = main.slice(main.indexOf('owl.setMood("sleeping");'), main.indexOf("dreamsSoon();", main.indexOf('owl.setMood("sleeping");')));
+  assert.ok(sleeps.includes("signWaits.drop();"), "asleep, a sign still waits");
+  assert.match(main, /if \(!maySign\(\)\) signWaits\.drop\(\);/);
+  // Its bubble opens over a sign that stands there: the sign goes, and comes back when there is room again.
+  assert.match(main, /const cut = now && !asleep \? owl\.showing : null;\s+if \(now\) owl\.unsign\(\);/);
+  assert.match(main, /if \(cut !== null\) signs\(cut\);/);
+  // Nobody looks while nothing waits.
+  assert.match(main, /signLooks \?\?= window\.setInterval\(signRises, SIGN_LOOKS_MS\);/);
+  assert.match(main, /window\.clearInterval\(signLooks\);\s+signLooks = null;/);
+});
+
 // ── The page ─────────────────────────────────────────────────────────────────
 
 test("the page lets nothing of this past what always came first", () => {
@@ -676,13 +805,13 @@ test("the page lets nothing of this past what always came first", () => {
   assert.ok(/moodNow\(\) === "idle"/.test(free), "free while something else is its business");
   // The rules choose only where it may move about, and what waits for its user ends whatever it was in the middle of.
   assert.match(main, /rules: \(\) => roam !== "still" && !still\(\) && !napping,/);
-  assert.match(main, /if \(calls\(mood\)\) about\?\.interrupted\(\);/);
+  assert.match(main, /if \(calls\(mood\)\) \{\s+about\?\.interrupted\(\);/);
   // Two calm minutes stay the most: the page asks `dozes`, which never gives more than all of them.
   assert.match(main, /const dozeMs = \(\) => DOZE_MS \* dozes\(aimBody\(\)\);/);
   assert.match(main, /const DOZE_MS = 120_000;/);
-  // A sign of its own never stands over its bubble, over a request, or in a quiet hour.
+  // A sign of its own never stands over a request, over one that sleeps, or in a quiet hour; and never over its bubble.
   const sign = /const maySign = \(\) => ([^;]+);/.exec(main)?.[1] ?? "";
-  for (const needs of ["!asleep", "!gone", "!talks", "!shows", "!scene", "!thrown", "!carried", "!calls(islandMood)", "!owl.quiet"]) assert.ok(sign.includes(needs), `a sign without ${needs}`);
+  for (const needs of ["!asleep", "!gone", "!calls(islandMood)", "!owl.quiet"]) assert.ok(sign.includes(needs), `a sign without ${needs}`);
   assert.match(main, /if \(now\) owl\.unsign\(\);/);
   // It sets out for what it is about like for any stroll: through the one question to Rust, and by the one rule for when.
   assert.equal(main.split("Bridge.buddyStroll(").length - 1, 4, "a stroll, whether to wake, a way to where it is about to be, and a look where that lies");

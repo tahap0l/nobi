@@ -28,6 +28,11 @@ const IN_PLACE_OF_RUST = `(() => {
   const emit = (event, payload) => (heard.get(event) ?? []).forEach((id) => calls.get(id)({ event, id: 0, payload }));
   const chosen = JSON.parse(new URL(location.href).searchParams.get("chosen") ?? "{}");
   const settings = import("/src/core/settings-model.ts").then((model) => ({ ...model.DEFAULT_SETTINGS, mascotOutfit: "none", soundEnabled: false, ...chosen }));
+  // Each page begins about nothing, on a day on which nothing has happened yet, whatever the page before it left; "day" has it remember one.
+  for (const key of ["nobi.aim", "nobi.aims", "nobi.joy", "nobi.dreams"]) localStorage.removeItem(key);
+  const day = new URL(location.href).searchParams.get("day");
+  if (day) localStorage.setItem("nobi.dreams", day);
+  const kept = (key) => JSON.parse(localStorage.getItem(key) ?? "null");
   const rust = (window.rust = {
     emit, asked, there: false,
     /** Where the mouse is from its face, and whether somebody types. */
@@ -45,12 +50,47 @@ const IN_PLACE_OF_RUST = `(() => {
       return frames;
     },
     carried: () => document.getElementById("mascot").classList.contains("dragging"),
+    /** On which side the agents work, as Rust says when it is only asked to look: -1, 1, or 0 for nowhere. */
+    work: -1,
+    /** What it is about, as every window reads it (aim-link.ts); null: nothing. */
+    aim() {
+      const it = kept("nobi.aim");
+      return it && it.until > Date.now() ? it : null;
+    },
+    /** Another window has it be about this from now on: a thought of its own, unless somebody else is named. */
+    begins(aim, by = "thought", minutes = 20) {
+      const from = Date.now();
+      localStorage.setItem("nobi.aim", JSON.stringify({ v: 1, aim, minutes, act: "none", from, until: from + minutes * 60000, by, n: (kept("nobi.aim")?.n ?? 0) + 1 }));
+      window.dispatchEvent(new StorageEvent("storage", { key: "nobi.aim" }));
+    },
+    /** Something came true, as another window says it (aim-link.ts). */
+    joy(sign) {
+      localStorage.setItem("nobi.joy", JSON.stringify([sign, Date.now(), (kept("nobi.joy")?.[2] ?? 0) + 1]));
+      window.dispatchEvent(new StorageEvent("storage", { key: "nobi.joy" }));
+    },
+    /** How it set out and where it headed, each time it asked to; what it only asked to look at is left out. */
+    ways: () => asked.filter((call) => call.cmd === "buddy_stroll" && !["look", "wake", "peek"].includes(call.args.how)).map((call) => [call.args.how, call.args.to ?? null]),
+    /** How often this is among the last things that happened to it (temper-link.ts). */
+    felt: (what) => (kept("nobi.temper")?.felt ?? []).filter((one) => one.what === what).length,
+    /** How many dots in the top of its window are of the colour its signs have (signs.ts). */
+    async signed() {
+      const [{ ownTint }, { CAST }, { standsOn }, { mascotTheme }] = await Promise.all([import("/src/baykus/signs.ts"), import("/src/baykus/cast.ts"), import("/src/baykus/ground.ts"), settings]);
+      const tint = ownTint(CAST[mascotTheme].colors, standsOn());
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(tint.slice(i, i + 2), 16));
+      const canvas = document.getElementById("mascot");
+      const at = canvas.getBoundingClientRect();
+      const fine = canvas.width / at.width;
+      const dots = canvas.getContext("2d").getImageData(Math.round(-at.left * fine), Math.round(-at.top * fine), Math.round(innerWidth * fine), Math.round(0.3 * innerHeight * fine)).data;
+      let n = 0;
+      for (let i = 0; i < dots.length; i += 4) if (dots[i + 3] > 200 && Math.abs(dots[i] - r) + Math.abs(dots[i + 1] - g) + Math.abs(dots[i + 2] - b) < 36) n++;
+      return n;
+    },
   });
   const answers = {
     boot: async () => ({ settings: await settings, systemLang: "en", platform: "windows", carries: true }),
     buddy_ready: () => void setTimeout(() => (emit("buddy-come", null), (rust.there = true))),
     buddy_cursor: () => rust.mouse,
-    buddy_stroll: () => rust.stroll,
+    buddy_stroll: ({ how }) => (how === "look" ? (rust.work ? { side: rust.work, ms: 0, flies: false, pace: 0 } : null) : rust.stroll),
     buddy_travel: () => ({ side: 1, ms: 500, flies: true }),
     buddy_lift: () => new Promise((done) => setTimeout(done, rust.slow, true)),
   };
@@ -68,6 +108,16 @@ const IN_PLACE_OF_RUST = `(() => {
 
 /** The middle of its body in the page, which is as large as its window at 100 %. */
 const BODY = [62, 95];
+
+/** The most dots of its signs' colour that stand over its head in so many looks, one every fifth of a second. */
+async function overHead(p, times) {
+  let most = 0;
+  for (let i = 0; i < times; i++) {
+    most = Math.max(most, await p.rust("signed()"));
+    await sleep(200);
+  }
+  return most;
+}
 
 /** Each has a page of its own. \`p\` does what a user or Rust does; \`wants\` throws with what went wrong. */
 const TRIALS = [
@@ -288,6 +338,188 @@ const TRIALS = [
     await p.system("less");
     await is("calm", "that was no word against the system");
   }],
+  ["it comes up about nothing, and strolls as it always did: heading nowhere", async (p, wants) => {
+    await p.start();
+    wants((await p.rust("aim()")) === null, "it is about something before anything has happened");
+    await p.rust("ahead(45000)");
+    const { args } = await p.asks("buddy_stroll", "it doesn't stroll");
+    wants(args.to == null, "its stroll heads somewhere", JSON.stringify(args));
+    await sleep(2500);
+    wants((await p.rust("aim()")) === null, "a stroll has it be about something");
+  }],
+  ["up from a nap it makes up its mind, once and by the rules; told to keep to its place, it doesn't", async (p, wants) => {
+    for (const roam of ["far", "still"]) {
+      await p.start({ buddyRoam: roam });
+      await p.rust("ahead(121000)");
+      await sleep(4500);
+      wants((await p.rust("frames(1200)")) === 0, "it doesn't sleep");
+      // Something wakes it that is nobody's hand.
+      await p.rust("emit('buddy-emote', 'happy')");
+      await sleep(6500);
+      const aim = await p.rust("aim()");
+      if (roam === "still") {
+        wants(aim === null, "told to keep to its place, it is given something to be about all the same", JSON.stringify(aim));
+        continue;
+      }
+      wants(aim?.by === "rules", "it is about nothing", JSON.stringify(aim));
+      const known = await p.run(`import("/src/baykus/aim.ts").then(({ AIMS, MINUTES }) => AIMS.includes("${aim.aim}") && ${aim.minutes} <= MINUTES["${aim.aim}"][1])`);
+      wants(known, "nobody knows such an aim, or for so long", JSON.stringify(aim));
+      await sleep(3000);
+      wants((await p.rust("aim()"))?.n === aim.n, "it makes up its mind again at once");
+    }
+  }],
+  ["a thought has it be about something: its sign stands over its head for a moment, and never while a request waits", async (p, wants) => {
+    await p.start();
+    const bare = await overHead(p, 4);
+    await p.rust("begins('own')");
+    // It listens for a moment whether somebody speaks there, and rises then.
+    const signed = await overHead(p, 9);
+    wants(signed > bare + 40, "no sign over its head", `${bare} dots of that colour there, then ${signed}`);
+    await sleep(2200);
+    const after = await overHead(p, 4);
+    wants(after <= bare + 15, "its sign stays", `${bare} dots before it, ${after} long after`);
+    // A request waits: nothing of its own stands there, and it goes nowhere.
+    await p.rust("emit('buddy-mood', 'approval')");
+    await sleep(1500);
+    const asks = await overHead(p, 3);
+    await p.run("(rust.asked.length = 0, 1)");
+    await p.rust("begins('company')");
+    const meanwhile = await overHead(p, 12);
+    wants(meanwhile <= asks + 15, "a sign of its own stands over a request", `${asks} dots there, then ${meanwhile}`);
+    wants((await p.rust("ways()")).length === 0, "it sets out while a request waits");
+    wants((await p.rust("aim()"))?.aim === "company", "what the thought began is lost");
+  }],
+  ["a word stands where its sign would: the sign waits, rises once the word has gone, and a request lets go of it", async (p, wants) => {
+    await p.start();
+    const bare = await overHead(p, 3);
+    // Something came true, and a moment later it says two or three words to the hand: as when it is put on a window.
+    await p.rust("joy('window')");
+    await sleep(300);
+    await p.rust("emit('buddy-talks', 'open')");
+    const under = await overHead(p, 12);
+    wants(under <= bare + 15, "its sign stands where its words are", `${bare} dots of that colour there, then ${under}`);
+    await p.rust("emit('buddy-talks', '')");
+    const after = await overHead(p, 7);
+    wants(after > bare + 40, "the words have gone, and its sign with them", `${bare} dots of that colour there, then ${after}`);
+    await sleep(2600);
+    // Again; but now a request comes while the words are up.
+    await p.rust("joy('heart')");
+    await sleep(300);
+    await p.rust("emit('buddy-talks', 'open')");
+    await sleep(600);
+    await p.rust("emit('buddy-mood', 'approval')");
+    await sleep(400);
+    await p.rust("emit('buddy-talks', '')");
+    await sleep(600);
+    const asks = await overHead(p, 2);
+    await p.rust("emit('buddy-mood', 'idle')");
+    const later = await overHead(p, 10);
+    wants(later <= Math.max(asks, bare) + 15, "a sign that a request has let go of comes back", `${later} dots of that colour`);
+  }],
+  ["the agents work and it is to look on: it asks where, goes there once, and stays", async (p, wants) => {
+    await p.start({ buddyRoam: "far" });
+    await p.rust("emit('buddy-mood', 'working')");
+    await sleep(400);
+    await p.rust("begins('watch', 'rules')");
+    await p.asks("buddy_stroll", "it asks Rust nothing");
+    await sleep(2600);
+    const asked = await p.run("rust.asked.filter((call) => call.cmd === 'buddy_stroll').map((call) => [call.args.how, call.args.to ?? null])");
+    wants(asked.some(([how, to]) => how === "look" && to === "work"), "it doesn't ask where they work", JSON.stringify(asked));
+    const ways = await p.rust("ways()");
+    wants(ways.length === 1 && ways[0][1] === "work" && ["walk", "run", "hop", "sneak"].includes(ways[0][0]), "it doesn't set out for the work, once", JSON.stringify(ways));
+    // There it stays: no stroll is due while it looks on.
+    await sleep(1500);
+    await p.rust("ahead(60000)");
+    await sleep(1500);
+    wants((await p.rust("ways()")).length === 1, "it strolls off from the work", JSON.stringify(await p.rust("ways()")));
+    wants((await p.rust("times('buddy_travel')")) === 0, "it travels, which may keep a place");
+    wants((await p.rust("aim()"))?.aim === "watch", "it is about something else");
+  }],
+  ["a request that comes while it is on its way to the work stops it", async (p, wants) => {
+    await p.start({ buddyRoam: "far" });
+    await p.rust("stroll.ms = 6000");
+    await p.rust("emit('buddy-mood', 'working')");
+    await sleep(400);
+    await p.rust("begins('watch', 'rules')");
+    for (let i = 0; i < 100 && !(await p.rust("ways()")).length; i++) await sleep(50);
+    wants((await p.rust("ways()")).length === 1, "it doesn't set out for the work");
+    await sleep(300);
+    wants((await p.rust("times('buddy_halt')")) === 0, "it stops by itself");
+    await p.rust("emit('buddy-mood', 'approval')");
+    await p.asks("buddy_halt", "it walks on while a request waits");
+    await sleep(9000);
+    wants((await p.rust("ways()")).length === 1, "it sets out again while the request waits", JSON.stringify(await p.rust("ways()")));
+  }],
+  ["at rest it nods off after forty calm seconds; whatever else it is about, two minutes stay two minutes", async (p, wants) => {
+    await p.start();
+    await p.rust("begins('rest', 'hand', 40)");
+    // It goes home and yawns first.
+    await sleep(4500);
+    await p.rust("ahead(45000)");
+    await sleep(4500);
+    wants((await p.rust("frames(1200)")) === 0, "at rest it is still up after forty calm seconds");
+    await p.start();
+    await p.rust("begins('company')");
+    await sleep(3000);
+    await p.rust("ahead(100000)");
+    await sleep(4500);
+    wants((await p.rust("frames(1200)")) > 6, "it sleeps before two minutes are over");
+    await p.rust("ahead(30000)");
+    await sleep(4500);
+    wants((await p.rust("frames(1200)")) === 0, "what it is about keeps it up past two calm minutes");
+  }],
+  ["asleep it dreams of its day for a few seconds, and then draws nothing; put to sleep by a pause, it doesn't dream", async (p, wants) => {
+    await p.start();
+    // A day with a kind hand in it (dreams.ts).
+    const day = await p.run(`import("/src/baykus/dreams.ts").then(({ fresh }) => JSON.stringify({ ...fresh(Date.now() - 1000), seen: [4, 0, 0, 0, 0, 0] }))`);
+    for (const paused of [false, true]) {
+      await p.start({}, `&day=${encodeURIComponent(day)}`);
+      // It dreams whenever it may: the dice are taken out of it.
+      await p.run("(Math.random = () => 0.2, 1)");
+      await p.rust(paused ? "emit('buddy-mood', 'sleeping')" : "ahead(121000)");
+      await sleep(4200);
+      const drawn = await p.rust("frames(1500)");
+      if (paused) {
+        wants(drawn === 0, "paused, something rises over it all the same", `${drawn} drawings`);
+        continue;
+      }
+      wants(drawn >= 12 && drawn <= 70, "it has a day behind it and no dream, or its dream is drawn like a game", `${drawn} drawings in a second and a half`);
+      await sleep(5500);
+      wants((await p.rust("frames(1200)")) === 0, "it goes on drawing after its dream");
+    }
+  }],
+  ["put on a window by a hand, that is something to it, once; let go of in the open, it is nothing of the kind", async (p, wants) => {
+    await p.start();
+    const before = await p.rust("felt('seat')");
+    await p.rust("emit('buddy-dropped', { edge: '', past: 0 })");
+    await sleep(600);
+    wants((await p.rust("felt('seat')")) === before, "let go of in the open, it takes that for a seat");
+    await p.rust("emit('buddy-dropped', { edge: '', past: 0, seat: true })");
+    await p.rust("emit('buddy-dropped', { edge: '', past: 0, seat: true })");
+    await sleep(1200);
+    wants((await p.rust("felt('seat')")) === before + 1, "a seat is nothing to it, or two of them", `${before} before, ${await p.rust("felt('seat')")} after`);
+  }],
+  ["where it keeps still, whatever it is about draws nothing and goes nowhere; told to keep to its place, it only looks", async (p, wants) => {
+    await p.system("less");
+    await p.start();
+    await p.rust("begins('explore')");
+    await sleep(2500);
+    await p.rust("ahead(45000)");
+    await sleep(1500);
+    wants((await p.rust("frames(1200)")) === 0, "it draws for what it is about");
+    wants((await p.rust("times('buddy_stroll')")) === 0, "it wants to go somewhere");
+    wants((await p.rust("times('buddy_cursor')")) === 0, "it looks after the mouse");
+    await p.system("");
+    await p.start({ buddyRoam: "still" });
+    await p.rust("emit('buddy-mood', 'working')");
+    await sleep(400);
+    await p.rust("begins('watch')");
+    await sleep(3000);
+    await p.rust("ahead(45000)");
+    await sleep(2500);
+    wants((await p.rust("ways()")).length === 0, "told to keep to its place, it sets out for what it is about", JSON.stringify(await p.rust("ways()")));
+    wants((await p.rust("aim()"))?.aim === "watch", "it isn't about it any more");
+  }],
 ];
 
 const browser = findBrowser();
@@ -328,9 +560,9 @@ try {
         await until(ready, why);
       },
       /** Its page is up, it has come, and it stands there. */
-      async start(chosen = {}) {
+      async start(chosen = {}, more = "") {
         if (process.env.NOBI_MASCOT) chosen = { mascotTheme: process.env.NOBI_MASCOT, ...chosen };
-        await p.open(`/buddy.html?chosen=${encodeURIComponent(JSON.stringify(chosen))}`, "!!window.rust?.there", "the mascot doesn't come up");
+        await p.open(`/buddy.html?chosen=${encodeURIComponent(JSON.stringify(chosen))}${more}`, "!!window.rust?.there", "the mascot doesn't come up");
         await sleep(1800);
         await run("(rust.asked.length = 0, 1)");
       },

@@ -93,7 +93,7 @@ test("each of the six is drawn for each of the thirty at every size, over its he
         assert.equal(engine.sign(sign), true);
         assert.equal(engine.showing, sign);
         let seen = 0;
-        for (let t = 0; t < 1.8; t += 0.1) {
+        for (let t = 0; t < 2.2; t += 0.1) {
           step(0.1);
           const far = reach(colours);
           if (far === null) continue;
@@ -102,9 +102,10 @@ test("each of the six is drawn for each of the thirty at every size, over its he
           assert.ok(far.top >= DESK.top && far.left >= DESK.left && far.right <= DESK.right, `${where}: out of its window: ${JSON.stringify(far)}`);
           assert.ok(far.bottom <= eye.y - eye.r + 3, `${where}: over its eyes: down to ${far.bottom.toFixed(1)}, and they begin at ${(eye.y - eye.r).toFixed(1)}`);
           // Large enough to be read: a sixth of its width across, or as high.
-          if (t > 0.4 && t < 1.2) assert.ok(Math.max(far.right - far.left, far.bottom - far.top) >= 14, `${where}: ${JSON.stringify(far)}`);
+          if (t > 0.4 && t < 1.6) assert.ok(Math.max(far.right - far.left, far.bottom - far.top) >= 14, `${where}: ${JSON.stringify(far)}`);
         }
-        assert.ok(seen >= 12, `${theme} at ${w}, ${sign}: seen in ${seen} of 18 looks`);
+        // For a moment, and long enough to be seen by somebody who looks up at it.
+        assert.ok(seen >= 16, `${theme} at ${w}, ${sign}: seen in ${seen} of 22 looks`);
         step(0.3);
         assert.equal(engine.showing, null, `${theme}: ${sign} stays`);
         assert.equal(reach(colours), null);
@@ -267,6 +268,37 @@ test("a sign is in the colours of the ground the page stands on, and asleep noth
   assert.ok(engine.pause(96) >= 25, `in the first moment every ${engine.pause(96)} ms`);
   step(1.5);
   assert.ok(engine.pause(96) >= 55, `it hardly moves, and is drawn every ${engine.pause(96)} ms`);
-  step(4);
+  step(3);
+  assert.equal(engine.pause(96), 25, "it goes as it came");
+  step(1);
   assert.ok(!engine.busy && engine.showing === null, "after its dream it draws on");
+
+  // A sign over its head: every other frame while it rises and while it fades, and less often while it stands there.
+  const awake = mascot("owl");
+  awake.step(2);
+  const before = awake.engine.pause(96);
+  awake.engine.sign("heart");
+  awake.step(0.3);
+  assert.equal(awake.engine.pause(96), 25);
+  awake.step(0.9);
+  assert.ok(awake.engine.pause(96) >= 45 && awake.engine.pause(96) <= before, `while it stands every ${awake.engine.pause(96)} ms`);
+  awake.step(0.75);
+  assert.equal(awake.engine.pause(96), 25);
+  awake.step(0.5);
+  assert.equal(awake.engine.showing, null);
+  awake.step(3);
+  assert.equal(awake.engine.pause(96), before, "afterwards as often as before");
+  // With less movement it only waits there for its end.
+  const still = mascot("owl", 96, { still: true });
+  still.step(1);
+  still.engine.sign("heart");
+  still.step(1.2);
+  assert.ok(still.engine.pause(96) >= 100, `it stands still, and is drawn every ${still.engine.pause(96)} ms`);
+  still.step(1.5);
+  assert.ok(still.engine.showing === null && !still.engine.busy);
+  still.engine.setMood("sleeping");
+  still.step(3);
+  still.engine.dream("moon");
+  still.step(2);
+  assert.ok(still.engine.pause(96) >= 200, `its dream stands still, and is drawn every ${still.engine.pause(96)} ms`);
 });

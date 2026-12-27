@@ -286,9 +286,18 @@ const Z_ROOM = 10;
 /** The edge round a sign, in owl units. */
 const SIGN_EDGE = 1.7;
 /** A sign of what it has in mind stands over its head for so long (s), and a dream beside it. */
-const SIGN_S = 1.8;
+const SIGN_S = 2.2;
 const DREAM_S = 5.5;
-/** A dream is drawn so often (ms): nothing in it is quick. */
+/**
+ * A sign has risen after so long (s) and fades for so long at its end; between the two it is drawn so often (ms),
+ * and where nothing moves so often: there it only waits for its end. The same for a dream, in which nothing is quick.
+ */
+const SIGN_UP_S = 0.9;
+const SIGN_OFF_S = 0.45;
+const SIGN_MS = 50;
+const SIGN_STILL_MS = 250;
+const DREAM_UP_S = 1;
+const DREAM_OFF_S = 0.7;
 const DREAM_MS = 60;
 /** How large such a sign is, in owl units; and the cloud of a dream (so wide and so high before its puffs), with the sign in it. */
 const SIGN_SIZE = 19;
@@ -1637,8 +1646,11 @@ export class OwlEngine {
   pause(w: number): number {
     const small = w < TRICK_SIZE ? 1 : 0;
     if (this.brisk) return small ? HALF_RATE_MS : EVERY_FRAME_MS;
-    // A sign rises and fades; a dream hardly moves.
-    if (this.signed !== null) return this.signed.dream && this.signed.t > 1 ? DREAM_MS : HALF_RATE_MS;
+    // What stands over its head, or in its dream: every other frame while it comes and goes.
+    const signs = this.signPause();
+    if (signs <= HALF_RATE_MS) return HALF_RATE_MS;
+    // A sleeper's breath is slow enough to be drawn as often as its dream.
+    if (this.signed?.dream) return signs;
     // One of the small things between two tricks, or what it does while it speaks: every other frame shows it as well.
     if (this.trick !== null || this.gesture !== null || this.tickleW.value > 0.05) return HALF_RATE_MS;
     const v = (spring: Spring, reach: number) => Math.abs(spring.velocity) * reach;
@@ -1664,7 +1676,16 @@ export class OwlEngine {
     if (this.prop === "knit" && !small && untilDip(this.t) === 0) fast = Math.max(fast, DRIFT.eyes);
     if (this.blinkT >= 0) return HALF_RATE_MS;
     const long = LONG_PAUSE_MS[small] / Math.max(this.live, 0.5);
-    return clamp(Math.min((UNSEEN[small] * 1e5) / (fast * w), 1e3 * this.before), HALF_RATE_MS, long);
+    return Math.min(signs, clamp(Math.min((UNSEEN[small] * 1e5) / (fast * w), 1e3 * this.before), HALF_RATE_MS, long));
+  }
+
+  /** How long a drawing may wait for what stands over its head or in its dream (ms): it sways a little while it stands there. Infinity: nothing does. */
+  private signPause(): number {
+    const { signed } = this;
+    if (signed === null) return Infinity;
+    const { t, dur, dream } = signed;
+    const [up, off, stands] = dream ? [DREAM_UP_S, DREAM_OFF_S, DREAM_MS] : [SIGN_UP_S, SIGN_OFF_S, SIGN_MS];
+    return t > up && t < dur - off ? (this.fStill ? SIGN_STILL_MS : stands) : HALF_RATE_MS;
   }
 
   /** Seconds until it does something quick by itself (a blink, a twitch, a shake), so that no drawing comes late for that. */
