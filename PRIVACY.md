@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](#nobi-gizlilik-politikası)
 
-**Last updated: December 25, 2026**
+**Last updated: December 27, 2026**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and prepare messages
 for AI agents, with a mascot that lends a hand with the rest of the day. It runs on your computer and does
@@ -37,6 +37,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   one again soon: a number for each, and the day of the last hello. What you say to it in small talk is answered on this
   computer, written down nowhere, and goes along with no question to an AI; of a talk with somebody who is sad not even
   its own lines are counted. What your agents are doing it asks of the island as the bubble opens, and keeps in memory.
+  Beside that lies how the mascot feels: three numbers, and the last eight things that happened to it (a stroke, a throw)
+  with their times, without a word that was typed or said.
 - **Your other calendars,** if you add any: their names, colors and reminders and the mail address they
   belong to, where the calendar's address or GNOME says so, by which Nobi knows the invitations you declined
   (`calendars.json`), and the last copy of each (`calendars`), so that the day is there without a
@@ -77,7 +79,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
 - **What the island shows again when it starts:** the folder, name, branch, terminal and process numbers
   of up to 24 sessions on its list, of the agents that don't keep that themselves, as Claude Code does;
   the last plan limits Claude Code and Codex reported; the last eight folders you started an agent in, and
-  what you chose for each project there; whom you asked last from the island (the place, not the question);
+  what you chose for each project there; the folders and agents of the last twelve tasks you gave to several at once
+  (not the task); whom you asked last from the island (the place, not the question);
   and which week's recap and which version's news you have seen.
 - **How much room your disk had,** one number a day for the last 30 days, and whether you were told that it
   is nearly full (`machine.json`): from these the System card says in how many days there is none left.
@@ -484,7 +487,7 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 [English](#nobi-privacy-policy) · **Türkçe**
 
-**Son güncelleme: 25 Aralık 2026**
+**Son güncelleme: 27 Aralık 2026**
 
 Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin mesajları
 hazırlamana yardımcı olan bir masaüstü uygulamasıdır; maskotu da günün geri kalanında el uzatır.
@@ -517,7 +520,9 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
 - **Maskotun kendi sözlerinden hangilerini söylediği** (balonunun sayfasına ait depoda), aynısını kısa sürede yeniden
   duymayasın diye: her söz için bir sayı ve son selamın günü. Sohbet ederken ona yazdıkların bu bilgisayarda cevaplanır,
   hiçbir yere yazılmaz, yapay zekâya giden bir soruyla da gitmez; üzgün olan biriyle konuşurken kendi söyledikleri bile
-  sayılmaz. Ajanlarının ne yaptığını balon açılırken adaya sorar ve yalnızca bellekte tutar.
+  sayılmaz. Ajanlarının ne yaptığını balon açılırken adaya sorar ve yalnızca bellekte tutar. Bunun yanında maskotun nasıl
+  hissettiği durur: üç sayı ve başından geçen son sekiz şey (okşanmak, fırlatılmak) saatleriyle; yazılan ya da söylenen
+  hiçbir söz yok.
 - **Öteki takvimlerin,** eklersen: adları, renkleri, hatırlatmaları ve, takvimin adresi ya da GNOME
   söylüyorsa, ait oldukları e-posta adresi; Nobi reddettiğin davetleri ondan tanır (`calendars.json`). Bir
   de gün bağlantı yokken de görünsün diye her birinin son kopyası (`calendars`). Kopyaların yanında, yeniden
@@ -557,7 +562,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
 - **Adanın açılınca yeniden gösterdikleri:** listesindeki en çok 24 oturumun klasörü, adı, dalı,
   terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un ve
   Codex'in bildirdiği son plan limitleri; ajan başlattığın son sekiz klasör ve orada her proje için
-  seçtiklerin; adadan son kimlere sorduğun (soruların değil); hangi haftanın özetini ve hangi sürümün
+  seçtiklerin; birkaç ajana birden verdiğin son on iki işin klasörleri ve ajanları (işin kendisi değil); adadan son
+  kimlere sorduğun (soruların değil); hangi haftanın özetini ve hangi sürümün
   yeniliklerini gördüğün.
 - **Diskinde ne kadar yer olduğu,** son 30 gün için günde bir sayı, bir de dolmak üzere olduğunun sana
   söylenip söylenmediği (`machine.json`): Sistem kartı diskin kaç günde dolacağını bundan çıkarır.

@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.7.0] - 2026-12-27
+
 What an agent says it has done, and what has come of it: a card that tells the two apart. One task can go to several agents,
 or on to another one, within bounds you set. And the mascots have come to life: eight new ones, all of them move twice as
 much, mind what happens to them, and talk with you.
@@ -819,7 +821,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.8...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.7.0...HEAD
+[4.7.0]: https://github.com/tahap0l/nobi/compare/v4.6.8...v4.7.0
 [4.6.8]: https://github.com/tahap0l/nobi/compare/v4.6.7...v4.6.8
 [4.6.7]: https://github.com/tahap0l/nobi/compare/v4.6.6...v4.6.7
 [4.6.6]: https://github.com/tahap0l/nobi/compare/v4.6.5...v4.6.6

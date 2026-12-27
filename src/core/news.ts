@@ -6,12 +6,12 @@ import type { MascotTheme } from "./mascot-theme";
 import type { MsgKey } from "../i18n/island";
 
 /** The newest version with something to say. */
-export const NEWS_OF = "4.6.9";
+export const NEWS_OF = "4.7.0";
 
 /** Drawn above the lines of the version that brought them, and what is said of them. */
 export const NEWCOMERS: Readonly<Record<string, { who: readonly MascotTheme[]; text: MsgKey }>> = {
   "4.6.0": { who: ["robot", "ghost", "astronaut", "lantern", "nazar", "cactus", "mushroom", "cloud"], text: "news.mascots" },
-  "4.6.9": { who: ["tea", "stag", "paperboat", "stork", "goldfish", "tortoise", "squirrel", "phoenix"], text: "news.cast" },
+  "4.7.0": { who: ["tea", "stag", "paperboat", "stork", "goldfish", "tortoise", "squirrel", "phoenix"], text: "news.cast" },
 };
 
 export interface NewsLine {
@@ -38,9 +38,9 @@ export const NEWS: readonly NewsLine[] = [
   { of: "4.6.5", title: "news.voice", text: "news.voiceText", voice: true },
   { of: "4.6.5", title: "news.left", text: "news.leftText" },
   { of: "4.6.5", title: "news.scripts", text: "news.scriptsText" },
-  { of: "4.6.9", title: "news.chat", text: "news.chatText" },
-  { of: "4.6.9", title: "news.proof", text: "news.proofText" },
-  { of: "4.6.9", title: "news.race", text: "news.raceText" },
+  { of: "4.7.0", title: "news.chat", text: "news.chatText" },
+  { of: "4.7.0", title: "news.proof", text: "news.proofText" },
+  { of: "4.7.0", title: "news.race", text: "news.raceText" },
 ];
 /** So many beside each other can be read. */
 const MOST = 3;
@@ -64,8 +64,8 @@ function compared(a: string, b: string): number {
  * of what came before. `voice`: the spoken commands that went with 4.6.5 were in use here.
  */
 export function newsFor(version: string, seen: string | null, wayland = false, voice = false): NewsLine[] {
-  // Another 4.x brings its own.
-  if (parts(version)[0] !== parts(NEWS_OF)[0] || parts(version)[1] !== parts(NEWS_OF)[1]) return [];
+  // One after that brings its own.
+  if (parts(version)[0] !== parts(NEWS_OF)[0] || parts(version)[1] > parts(NEWS_OF)[1]) return [];
   const told = wayland ? NEWS.filter((line) => line.wayland !== null).map((line) => ({ ...line, text: line.wayland ?? line.text })) : NEWS;
   const fresh = told.filter((line) => (voice || !line.voice) && compared(line.of, seen ?? "0") > 0 && compared(line.of, version) <= 0);
   const older = fresh.filter((line) => line.of !== fresh[fresh.length - 1]?.of);
