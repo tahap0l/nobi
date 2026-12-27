@@ -1805,6 +1805,7 @@ async function main() {
 
   recallDays();
   about = new About(link, world);
+  about.cameUp();
   // Something came true (aim-link.ts): it is glad, its sign stands over its head, and it does what it likes best.
   // Asleep, or with something else to mind, it shows nothing; it is part of its day all the same, and it may dream of it.
   link.onJoy = (sign) => {

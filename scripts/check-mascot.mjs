@@ -30,6 +30,9 @@ const IN_PLACE_OF_RUST = `(() => {
   const settings = import("/src/core/settings-model.ts").then((model) => ({ ...model.DEFAULT_SETTINGS, mascotOutfit: "none", soundEnabled: false, ...chosen }));
   // Each page begins about nothing, on a day on which nothing has happened yet, whatever the page before it left; "day" has it remember one.
   for (const key of ["nobi.aim", "nobi.aims", "nobi.joy", "nobi.dreams"]) localStorage.removeItem(key);
+  // What it does when it is about nothing is tried of one that stays so: only where a check asks for it ("comes") does it
+  // make up its mind soon after it has come up.
+  if (!new URL(location.href).searchParams.has("comes")) import("/src/buddy/about.ts").then(({ About }) => { About.prototype.cameUp = () => {}; });
   const day = new URL(location.href).searchParams.get("day");
   if (day) localStorage.setItem("nobi.dreams", day);
   const kept = (key) => JSON.parse(localStorage.getItem(key) ?? "null");
@@ -338,14 +341,13 @@ const TRIALS = [
     await p.system("less");
     await is("calm", "that was no word against the system");
   }],
-  ["it comes up about nothing, and strolls as it always did: heading nowhere", async (p, wants) => {
-    await p.start();
+  ["it comes up about nothing, looks round, and has soon made up its mind by the rules", async (p, wants) => {
+    await p.start({}, "&comes=1");
     wants((await p.rust("aim()")) === null, "it is about something before anything has happened");
     await p.rust("ahead(45000)");
-    const { args } = await p.asks("buddy_stroll", "it doesn't stroll");
-    wants(args.to == null, "its stroll heads somewhere", JSON.stringify(args));
     await sleep(2500);
-    wants((await p.rust("aim()")) === null, "a stroll has it be about something");
+    const aim = await p.rust("aim()");
+    wants(aim?.by === "rules", "it is about nothing", JSON.stringify(aim));
   }],
   ["up from a nap it makes up its mind, once and by the rules; told to keep to its place, it doesn't", async (p, wants) => {
     for (const roam of ["far", "still"]) {

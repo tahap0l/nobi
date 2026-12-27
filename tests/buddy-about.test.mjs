@@ -223,6 +223,25 @@ test("at its start it is about nothing, and stays so until something happens", (
   assert.equal(about.acts, false);
 });
 
+test("come up on the desktop it looks round for half a minute, and then makes up its mind", () => {
+  const { about, link, pass } = page({ seed: 7 });
+  about.cameUp();
+  pass(20);
+  assert.equal(about.aim, null);
+  pass(20);
+  assert.equal(link.now()?.by, "rules");
+  // Told to keep to its place it is given nothing to be about; and what an earlier run left holds.
+  const still = page();
+  still.is.rules = false;
+  still.about.cameUp();
+  still.pass(60);
+  assert.equal(still.link.now(), null);
+  const left = page({ kept: { aim: "own", minutes: 20 } });
+  left.about.cameUp();
+  left.pass(60);
+  assert.equal(left.about.aim, "own");
+});
+
 test("what an earlier run left, or another window began before this one came, it goes on with: without an act", () => {
   const { about, did, pass, world } = page({ kept: { aim: "own", minutes: 20 } });
   assert.equal(about.aim, "own");

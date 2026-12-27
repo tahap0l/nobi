@@ -3,8 +3,9 @@
 // six things it may be about, and what each does to a body, are in src/baykus/aim.ts; which one holds is the same
 // in every window (aim-link.ts). Only this window lets the rules choose, and only this one acts.
 //
-// It makes up its mind when it gets up from a nap, when the agents set to work, and when what it was about is
-// over. A thought of its own (src/core/muse.ts) may begin something at any time, and so may its user's word.
+// It makes up its mind soon after it has come up, when it gets up from a nap, when the agents set to work, and when
+// what it was about is over. A thought of its own (src/core/muse.ts) may begin something at any time, and so may its
+// user's word.
 //
 // Nothing here asks Rust, draws or keeps time: main.ts does, through `World`, and this can be tried without a
 // window. What a hand, a request, the bubble, somebody's typing and quiet forbid, they forbid here as everywhere:
@@ -138,6 +139,8 @@ export class Beats {
 const LOOKS_EVERY_MS = 5_000;
 /** So long (ms) after what it was about is over it makes up its mind again: its last act comes first. */
 const AFTER_MS = [5_000, 4_000] as const;
+/** It has come up on the desktop: it looks round for so long before it makes up its mind. */
+const COMES_MS = [22_000, 16_000] as const;
 /** So long after it has got up: it yawns and stretches first. */
 const UP_MS = 4_200;
 /** The agents set to work: it looks up so long after. */
@@ -155,7 +158,7 @@ const LEAVES_HOME: readonly Aim[] = ["watch", "explore"];
 
 /**
  * What it is about, as its body has it. `link`: the record every window shares; `rnd`: numbers from 0 to 1.
- * Whoever makes one calls `step` while the mascot is awake, and tells it what only the page hears of: `gotUp`,
+ * Whoever makes one calls `step` while the mascot is awake, and tells it what only the page hears of: `cameUp`, `gotUp`,
  * `woken`, `works`, `called`, `napped`, `interrupted`.
  */
 export class About {
@@ -273,6 +276,11 @@ export class About {
     this.leaves = ends;
     this.link.begin(what, by);
     this.leaves = false;
+  }
+
+  /** It has just come up on the desktop. With nothing left of an earlier run to be about, it soon makes up its mind. */
+  cameUp(): void {
+    if (this.link.now() === null) this.choosesAt = this.w.now() + COMES_MS[0] + COMES_MS[1] * this.rnd();
   }
 
   /** It has got up from a nap, by itself. With nothing to be about, it makes up its mind. */
