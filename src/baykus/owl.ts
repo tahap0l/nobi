@@ -1114,7 +1114,7 @@ export class OwlEngine {
     this.kick(this.ruffle, 10);
     const side = this.rnd() < 0.5 ? -1 : 1;
     this.kick(this.jolt, 3 * side);
-    this.kick(this.slosh, 2.6 * side);
+    if (this.who.sloshes) this.kick(this.slosh, 2.6 * side);
     if (this.dizzyT >= 0) return;
     const oldest = Math.min(this.pokes[0], this.pokes[1], this.pokes[2]);
     if (t - oldest <= 1.2) {
@@ -1134,7 +1134,7 @@ export class OwlEngine {
     this.kick(this.squash, 9 * strength);
     this.kick(this.ruffle, 3 * strength);
     // Now up one side, now up the other.
-    this.kick(this.slosh, (this.sloshed >= 0 ? -2.2 : 2.2) * strength);
+    if (this.who.sloshes) this.kick(this.slosh, (this.sloshed >= 0 ? -2.2 : 2.2) * strength);
   }
 
   /** What it stands on goes along so fast, in its own widths and heights a second (right and down are +); 0, 0: no more. */
@@ -1788,6 +1788,8 @@ export class OwlEngine {
     this.hushW.target = (this.quiet || this.hushed) && this.mood === "idle" ? 1 : 0;
     if (this.hushW.settled) this.hushW.set(this.hushW.target);
     else this.hushW.step(dt);
+    // What holds nothing liquid has nothing that swings: a spring that nobody steps would never come to rest.
+    if (!this.who.sloshes) this.slosh.set(0);
     if (this.who.sloshes) {
       // Where its body is to the side, with what leans taken along: what is liquid goes the other way, and swings.
       const out =
@@ -2211,8 +2213,11 @@ export class OwlEngine {
     // One that is alive blinks in twos now and then, and slower and oftener in twos the more worn out it is.
     const tired = clamp((0.45 - this.vigor) / 0.3, 0, 1);
     this.blinkLen *= 1 + 0.7 * tired;
-    const again = !this.blinkedTwice && !one && (this.nextBlink - 2.4) / 4 < 0.14 + 0.3 * tired;
+    const twos = 0.14 + 0.3 * tired;
+    const again = !this.blinkedTwice && !one && (this.nextBlink - 2.4) / 4 < twos;
+    // Its lids are shut no more of the time for that: what the second blink and the slower ones take, the pauses give back.
     if (again) this.nextBlink = 0.12;
+    else this.nextBlink *= Math.min(1.8, (1 + 0.7 * tired) * (1 + twos));
     this.blinkedTwice = again;
   }
 

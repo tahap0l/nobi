@@ -368,7 +368,29 @@ test("one that is alive blinks in twos now and then, and slower and oftener in t
   const [fresh, worn] = [blinks(10), blinks(2)];
   assert.ok(fresh.n > 60 && worn.n > 60, `it hardly blinks: ${fresh.n} and ${worn.n}`);
   assert.ok(fresh.close >= 3 && fresh.close < 0.34 * fresh.n, `fresh, ${fresh.close} of ${fresh.n} in twos; worn out ${worn.close} of ${worn.n}`);
-  assert.ok(worn.close > 1.5 * fresh.close, `worn out it blinks in twos no oftener: ${worn.close} and ${fresh.close}`);
+  assert.ok(worn.close / worn.n > 1.3 * (fresh.close / fresh.n), `worn out no more of its blinks are in twos: ${worn.close} of ${worn.n}, and ${fresh.close} of ${fresh.n}`);
+  assert.ok(worn.n * worn.len < 1.25 * fresh.n * fresh.len, `its lids are shut for longer in all: ${worn.n * worn.len} and ${fresh.n * fresh.len} s`);
   assert.ok(Math.max(fresh.longest, worn.longest) <= 2, "it flutters its lids");
   assert.ok(worn.len > 1.25 * fresh.len, `worn out it blinks no slower: ${worn.len} and ${fresh.len}`);
+});
+
+test("what holds nothing liquid costs nothing for it: after a landing and a poke an owl is drawn as seldom as before them", () => {
+  /** How long it may wait for its next drawing once it has come to rest, in ms. */
+  const rests = (theme, stir) => {
+    const engine = new OwlEngine(4);
+    engine.ambient = false;
+    engine.setSkin(theme);
+    engine.draw(canvas(), 96, 152);
+    for (let i = 0; i < 120; i++) engine.update(1 / 60);
+    if (stir) {
+      engine.land(1);
+      engine.poke();
+    }
+    for (let i = 0; i < 60 * 20; i++) engine.update(1 / 60);
+    return engine.pause(96);
+  };
+  for (const theme of ["owl", "fox", "squirrel", "goldfish", "tea"]) {
+    const [calm, stirred] = [rests(theme, false), rests(theme, true)];
+    assert.ok(stirred >= calm - 0.5, `${theme}: every ${stirred.toFixed(0)} ms after a landing, every ${calm.toFixed(0)} ms before`);
+  }
 });
