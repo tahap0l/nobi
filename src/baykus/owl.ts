@@ -19,15 +19,18 @@ import type { MascotTheme } from "../core/mascot-theme";
 import { prefersReducedMotion } from "../core/motion";
 import type { Outfit } from "../core/outfit";
 import { doneOf, type Pastime, type Piece } from "../core/pastime";
+import { isSign, RESTS_LEAST, type Lean, type Sign } from "./aim";
+import { Answers } from "./answers";
 import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
 import { Clothes, ceiling } from "./clothes";
 import { dance } from "./dance";
 import { Gaze } from "./gaze";
-import { signColors } from "./ground";
+import { signColors, standsOn, type Ground } from "./ground";
 import { dip, knitting, umbrella, untilDip } from "./pastimes";
 import { book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
 import { smallThings } from "./quirks";
 import { GESTURES, syllables, type Gesture, type Saying, type Told } from "./saying";
+import { drawBubble, drawCloud, drawSign, ownTint, type Inks } from "./signs";
 import { NECK_Y, Stage, type Glow } from "./stage";
 import { dayOf, type Mood, type Temper } from "./temper";
 import { EVERYONE, OWN, type Kicks, type Moves, type Trick } from "./tricks";
@@ -282,6 +285,17 @@ const Z_FAR = 58;
 const Z_ROOM = 10;
 /** The edge round a sign, in owl units. */
 const SIGN_EDGE = 1.7;
+/** A sign of what it has in mind stands over its head for so long (s), and a dream beside it. */
+const SIGN_S = 1.8;
+const DREAM_S = 5.5;
+/** A dream is drawn so often (ms): nothing in it is quick. */
+const DREAM_MS = 60;
+/** How large such a sign is, in owl units; and the cloud of a dream (so wide and so high before its puffs), with the sign in it. */
+const SIGN_SIZE = 19;
+const CLOUD = [30, 21] as const;
+const DREAMT = 14.5;
+/** The line round a dream's cloud. */
+const CLOUD_RIM = 1.1;
 
 /** The edge of a sign: a faint sign has none, or it would be a smudge of its own on a ground that is not its colour. */
 function signEdge(ctx: CanvasRenderingContext2D, width: number): void {
@@ -781,6 +795,21 @@ export class OwlEngine {
   /** What time it is, for its temper (ms). */
   clock: () => number = Date.now;
   private readonly gaze: Gaze;
+  /** How it took a hand the last time: not that way again (answers.ts). */
+  private readonly takes: Answers;
+  /** What it is about just now has a say in how it stands there (`leans`); null: none, and all is as it always was. */
+  private lean: Lean | null = null;
+  /**
+   * Where its eyes rest between two looks, from its face (−1 to 1; right and up are +): on whoever it keeps company,
+   * on the work it watches. Null: ahead. Only one that minds what goes on has such a place (`aware`).
+   */
+  regard: readonly [number, number] | null = null;
+  /** The small things there are to choose from with that taken in. */
+  private leant: readonly Choice[] = [];
+  /** What stands over its head, or beside it as a dream: which sign, how far into it (s), and for how long. */
+  private signed: { what: Sign; t: number; dur: number; dream: boolean } | null = null;
+  /** What its signs are drawn in before each ground, as far as that has been worked out. */
+  private inks: Partial<Record<Ground, Inks>> = {};
   /** Its temper as it was last read, and when (in its own seconds): once a second is often enough. */
   private vigor = 0.7;
   private keen = 0.5;
@@ -888,6 +917,8 @@ export class OwlEngine {
     this.whims = new Whims(this.rndIdle);
     this.numbers = new Whims(this.rndIdle);
     this.gaze = new Gaze(mulberry32(s ^ 0x2545f491 ^ (seed === undefined ? Date.now() & 0x7fffffff : 0)));
+    // A stream of its own: what it did when it was left alone stays as it was for a given seed.
+    this.takes = new Answers(mulberry32(s ^ 0x1b873593));
     this.learn();
     const rest = MOOD_POSE.idle;
     for (const k of PARAMS) {
@@ -935,6 +966,7 @@ export class OwlEngine {
     if (who === this.who) return;
     this.who = who;
     this.signs = { ...SIGN_AT, ...who.signs };
+    this.inks = {};
     this.theme = who === CAST[theme] ? theme : "owl";
     this.trick = this.pending = null;
     this.learn();
@@ -952,6 +984,79 @@ export class OwlEngine {
     ];
     // Who it is comes first: what only its kind does, before what everybody does.
     this.whims.owes(own.map(({ name }) => name));
+    this.retilt();
+  }
+
+  /** The small things to choose from, as often as what it is about has them come: "own" stands for those only its kind has. */
+  private retilt(): void {
+    const small = this.lean?.small;
+    if (small === undefined) {
+      this.leant = this.choices;
+      return;
+    }
+    const own = new Set(smallThings(this.theme).own.map(({ name }) => name));
+    const times = (name: string): number => small[name] ?? (own.has(name) ? small.own ?? 1 : 1);
+    this.leant = this.choices.map((choice) => ({ ...choice, weight: choice.weight * times(choice.name) })).filter(({ weight }) => weight > 0);
+  }
+
+  /**
+   * What it is about has a say in how it stands there from now on (aim.ts): where its eyes are, which small things
+   * come more often, and how long it rests between two numbers. Null: none any more.
+   */
+  leans(lean: Lean | null): void {
+    if (lean === this.lean) return;
+    this.lean = lean;
+    this.retilt();
+    // Its next number comes by the new measure, and not at once because the old one ran out meanwhile.
+    this.nextTrick = this.restsNow * (0.6 + 0.9 * this.rndIdle());
+  }
+
+  /** How long it rests at least between two numbers just now, in seconds; Infinity: it does none. */
+  private get restsNow(): number {
+    const times = this.lean?.rests ?? 1;
+    return times === 1 ? this.rests : Math.max(RESTS_LEAST, this.rests * times);
+  }
+
+  /** Something waits for its user, or it shows what they decided: nothing of its own stands over its head then. */
+  private get needed(): boolean {
+    return this.mood === "approval" || this.mood === "danger" || this.mood === "question" || this.emote === "approve" || this.emote === "deny";
+  }
+
+  /**
+   * Its mind is made up, or something came true: `what` rises over its head, for `seconds`. Whether it does: never
+   * while something waits for its user. With reduced motion it only fades in and out.
+   */
+  sign(what: Sign, seconds = SIGN_S): boolean {
+    if (!isSign(what) || this.needed) return false;
+    this.signed = { what, t: 0, dur: Math.max(0.6, seconds), dream: false };
+    return true;
+  }
+
+  /** Asleep, it dreams of `what`: for `seconds` that stands where its z's are. Whether it does: only a sleeper dreams. */
+  dream(what: Sign, seconds = DREAM_S): boolean {
+    if (!isSign(what) || this.mood !== "sleeping") return false;
+    this.signed = { what, t: 0, dur: Math.max(2, seconds), dream: true };
+    return true;
+  }
+
+  /** Whatever stands over its head, or in its dream, is gone at once: its bubble opens there. */
+  unsign(): void {
+    this.signed = null;
+  }
+
+  /** The sign that stands over its head or in its dream just now; null: none. */
+  get showing(): Sign | null {
+    return this.signed?.what ?? null;
+  }
+
+  /**
+   * The colour of its own that its signs are drawn in before the ground its page stands on, and that ground's for the
+   * rest. In the cloud of a dream it knows what lies behind them: the cloud, which is as light or as dark as that ground.
+   */
+  private signInks(dreamt = false): Inks {
+    const stands = standsOn();
+    const ground = dreamt && stands === "any" ? "light" : stands;
+    return (this.inks[ground] ??= { tint: ownTint(this.who.colors, ground), ground: signColors().edge });
   }
 
   setMood(m: OwlMood): void {
@@ -1125,7 +1230,9 @@ export class OwlEngine {
       this.temper?.feel("shake", 0.6, this.clock(), this.hour());
       this.onDizzy?.();
     } else {
-      this.triggerEmote("annoyed");
+      // Poked again it does not make the face it made the last time; and one that is fond of the hand takes it as a game.
+      const how = this.takes.to("poke", { mood: this.temper === null ? null : this.feels });
+      this.triggerEmote(how === "start" ? "surprised" : how === "giggle" ? "happy" : how === "hoot" ? "hoot" : "annoyed");
     }
   }
 
@@ -1183,6 +1290,15 @@ export class OwlEngine {
    */
   act(name: string): boolean {
     if (this.fStill || this.playing || !this.free) return false;
+    // "trick": its number; "own": a small thing only its kind has, and not the one it did last.
+    if (name === "trick") {
+      this.play("own");
+      return this.playing || this.trick !== null;
+    }
+    if (name === "own") {
+      const own = smallThings(this.theme).own;
+      name = (own.find((one) => !this.whims.lately(one.name)) ?? own[0])?.name ?? name;
+    }
     const trick = this.small.find((small) => small.name === name) ?? [OWN[this.theme], ...EVERYONE].find((number) => number.name === name);
     if (trick) {
       this.start(trick, false);
@@ -1288,12 +1404,41 @@ export class OwlEngine {
         this.exert = Math.min(1.5, this.exert + 0.12);
         break;
       case "lift":
-        this.kick(this.squash, -2.5);
-        this.kick(this.ruffle, 5);
-        this.scare.velocity += 9 * (0.5 + 0.5 * Math.min(1.5, much));
+        // The first time it starts. Lifted again it knows the hand, and likes the ride or lets it happen.
+        switch (this.takes.to("lift", { mood: this.temper === null ? null : this.feels })) {
+          case "ride":
+            this.kick(this.squash, -2.5);
+            this.kick(this.ruffle, 3);
+            this.joy.velocity += 7 * (0.5 + 0.5 * this.fond);
+            break;
+          case "limp":
+            this.kick(this.squash, 2);
+            this.kick(this.ruffle, 2.5);
+            this.scare.velocity += 3;
+            break;
+          default:
+            this.kick(this.squash, -2.5);
+            this.kick(this.ruffle, 5);
+            this.scare.velocity += 9 * (0.5 + 0.5 * Math.min(1.5, much));
+        }
         break;
       case "setdown":
-        this.joy.velocity += 8 * (0.6 + 0.8 * this.fond);
+        // Glad to stand again; the next time it shakes its feathers into place, or looks up at the hand that put it there.
+        switch (this.takes.to("setdown", { mood: this.temper === null ? null : this.feels })) {
+          case "settle":
+            this.springs[P.wingL].velocity += 2.4;
+            this.springs[P.wingR].velocity += 1.6;
+            this.ruffle.velocity += 2.5;
+            this.joy.velocity += 3;
+            break;
+          case "look":
+            if (this.alive) this.gaze.attend(0.5 * clamp(at, -1, 1), 0.85, 1, 0.9);
+            this.blink();
+            this.joy.velocity += 4;
+            break;
+          default:
+            this.joy.velocity += 8 * (0.6 + 0.8 * this.fond);
+        }
         break;
       case "drop":
         this.kick(this.ruffle, 6);
@@ -1374,7 +1519,7 @@ export class OwlEngine {
   setRests(seconds: number): void {
     if (seconds === this.rests) return;
     this.rests = seconds;
-    this.nextTrick = seconds * (0.6 + 0.9 * this.rndIdle());
+    this.nextTrick = this.restsNow * (0.6 + 0.9 * this.rndIdle());
   }
 
   /** One of its numbers is on, or about to be: a trick or a dance, and none of the small things between them. */
@@ -1442,7 +1587,7 @@ export class OwlEngine {
     if (this.moodW[this.moodI] < 0.995 || this.yawnT >= 0 || this.chewT >= 0 || !this.gapeW.settled) return false;
     if (this.mouth > 0.002 || !this.speaks.settled || !this.attends.settled) return false;
     if (!this.reach.settled || (this.points !== null && !this.fStill && this.pointT < 1.5)) return false;
-    if (this.gesture !== null || this.stops > 0) return false;
+    if (this.gesture !== null || this.stops > 0 || this.signed !== null) return false;
     if (!this.hushW.settled || (this.who.sloshes && !this.slosh.settled)) return false;
     if (!this.stance.settled || !this.petW.settled || !this.tickleW.settled || !this.heldW.settled || !this.scare.settled || !this.joy.settled) return false;
     if (this.holds !== this.prop || !this.propW.settled || !this.musicW.settled) return false;
@@ -1492,6 +1637,8 @@ export class OwlEngine {
   pause(w: number): number {
     const small = w < TRICK_SIZE ? 1 : 0;
     if (this.brisk) return small ? HALF_RATE_MS : EVERY_FRAME_MS;
+    // A sign rises and fades; a dream hardly moves.
+    if (this.signed !== null) return this.signed.dream && this.signed.t > 1 ? DREAM_MS : HALF_RATE_MS;
     // One of the small things between two tricks, or what it does while it speaks: every other frame shows it as well.
     if (this.trick !== null || this.gesture !== null || this.tickleW.value > 0.05) return HALF_RATE_MS;
     const v = (spring: Spring, reach: number) => Math.abs(spring.velocity) * reach;
@@ -1582,6 +1729,8 @@ export class OwlEngine {
     if (this.chewT >= 0 && (this.chewT += dt) > CHEW_DUR) this.chewT = -1;
     this.gapeW.target = this.gape ? 1 : 0;
     this.gapeW.step(dt);
+    // What stands over its head goes when its time is over, and at once when something waits for its user; a dream goes with the sleep.
+    if (this.signed !== null && ((this.signed.t += dt) >= this.signed.dur || (this.signed.dream ? this.mood !== "sleeping" : this.needed))) this.signed = null;
     this.stepHop(dt);
     this.stepBlink(dt);
     this.stepIdle(dt);
@@ -1603,7 +1752,16 @@ export class OwlEngine {
     // Pose targets: mood, then emote overlay, then transient overrides.
     const tg = this.target;
     tg.set(MOOD_POSE[this.mood]);
-    if (this.temper !== null && this.mood === "idle" && !still) this.bearing(tg);
+    if (this.mood === "idle" && !still) {
+      if (this.temper !== null) this.bearing(tg);
+      // What it is about shows in how it carries itself: heavy lids before a nap, its head up and its ears pricked where it looks on.
+      const { lean } = this;
+      if (lean !== null) {
+        tg[P.open] *= lean.lids;
+        tg[P.nod] += lean.head;
+        tg[P.tuft] += lean.ears;
+      }
+    }
     if (this.prop !== null) this.workPose(tg, clamp(this.propW.value, 0, 1));
     this.pointT = this.points ? this.pointT + dt : 0;
     if (this.points) this.pointPose(tg, this.points);
@@ -1688,7 +1846,10 @@ export class OwlEngine {
       const taken =
         this.trick !== null || this.walk !== 0 || this.prop !== null || this.gesture !== null || this.petW.target > 0 || this.tickleW.target > 0 ||
         this.heeds > 0 || this.emote !== null || this.pokeT >= 0 || this.dizzyT >= 0;
-      this.gaze.step(dt, { px: hx, py: hy, curiosity: this.keen, energy: this.vigor, shy: this.shy, wanders: this.free, taken });
+      const { lean } = this;
+      const [keen, shy] = lean === null ? [this.keen, this.shy] : [clamp(this.keen + lean.keen, 0, 1), Math.max(this.shy, lean.shy)];
+      const [rx, ry] = this.regard ?? [0, 0];
+      this.gaze.step(dt, { px: hx, py: hy, curiosity: keen, energy: this.vigor, shy, wanders: this.free, taken, rx, ry });
       [ex, ey, hx, hy] = [this.gaze.x, this.gaze.y, this.gaze.hx, this.gaze.hy];
       // Eyes that go far take a blink along, more often than not.
       if (this.gaze.jumped > 0.5 && this.rndIdle() < 0.55) this.blink();
@@ -2277,7 +2438,7 @@ export class OwlEngine {
     }
     if (this.nextTrick <= 0 && seen && this.idleWait >= BETWEEN && !sore) {
       // Its own trick every other time, and in between one that all of them know: not the one of last time.
-      this.nextTrick = this.rests * (1 + 0.9 * this.rndIdle()) * drowsy(hour);
+      this.nextTrick = this.restsNow * (1 + 0.9 * this.rndIdle()) * drowsy(hour);
       this.idleWait = 0;
       if (this.lastOwn) {
         const next = this.numbers.pick(EVERYONE.map(({ name, suits }) => ({ name, weight: 1, suits })), hour);
@@ -2296,7 +2457,10 @@ export class OwlEngine {
       return;
     }
     this.nextIdle = clamp(SMALL_REST * this.rests, SMALL_GAP[0], SMALL_GAP[1]) * (0.7 + 0.9 * this.rndIdle()) * drowsy(hour) * slow * this.rhythm();
-    const name = this.whims.pick(this.choices, hour, this.temper === null ? undefined : { sleepy: 1 + 2.5 * tired, lively: sore ? 0.2 : 0.5 + 0.9 * this.vigor });
+    const { lean } = this;
+    const own = this.temper === null ? undefined : { sleepy: 1 + 2.5 * tired, lively: sore ? 0.2 : 0.5 + 0.9 * this.vigor };
+    const bias = lean === null ? own : { sleepy: (own?.sleepy ?? 1) * lean.sleepy, lively: (own?.lively ?? 1) * lean.lively };
+    const name = this.whims.pick(this.leant, hour, bias);
     const small = this.small.find((it) => it.name === name);
     if (small) this.begin(small, false);
     else if (name !== null) this.twitch(name, this.rndIdle() < 0.5 ? -1 : 1);
@@ -3258,13 +3422,16 @@ export class OwlEngine {
     // Sleeping: z's drifting up and to the right, as many as have room for themselves, three at most. With reduced
     // motion they stand still.
     const zw = W[M_SLEEP];
+    // A dream stands where they are, and they give way to it.
+    const dream = this.signed !== null && this.signed.dream ? this.signed : null;
+    const dreams = dream === null ? 0 : envelope(dream.t, dream.dur, 0.5, 0.9);
     if (zw > 0.02) {
       const rise = Math.min(33, at.z[1] - top - 4);
       const drift = Math.min(15, Z_FAR - at.z[0]);
       const many = clamp(Math.floor(Math.max(rise, drift) / (Z_ROOM * k)), 1, 3);
       for (let i = 0; i < many; i++) {
         const q = still ? (i + 0.5) / many : (t / 2.6 + i / many) % 1;
-        const a = (still ? 0.85 : Math.sin(Math.PI * q)) * zw;
+        const a = (still ? 0.85 : Math.sin(Math.PI * q)) * zw * (1 - dreams);
         if (a < 0.02) continue;
         const sz = (3.4 + 3.6 * q) * k;
         const x = at.z[0] + out + q * drift + (still ? 0 : Math.sin(q * 5 + i) * 2);
@@ -3277,6 +3444,7 @@ export class OwlEngine {
         ctx.lineTo(x + sz / 2, y + sz / 2);
         lineSign(ctx, FX.z, lw, edge);
       }
+      if (dream !== null) this.drawDream(ctx, dream, zw, k, top);
     }
 
     // Danger: a bold red "!" to the right of the head, beating with the shake.
@@ -3384,6 +3552,8 @@ export class OwlEngine {
       }
     }
 
+    if (this.signed !== null && !this.signed.dream) this.drawSign(ctx, this.signed, k, top);
+
     // Reaction particles. The one being replaced keeps playing while it fades.
     if (this.prevEmote !== null) {
       const fade = 1 - smooth(this.xfadeT, 0, XFADE);
@@ -3391,6 +3561,59 @@ export class OwlEngine {
     }
     if (this.emote !== null) this.drawEmoteFx(ctx, this.emote, this.emoteT, 1, k, lw, d1);
     ctx.globalAlpha = 1;
+  }
+
+  /**
+   * What it has in mind, over its head, where the badge of a decision would stand (the two are never there together):
+   * it pops up, rises a little, stands and fades. With reduced motion it only fades in and out.
+   */
+  private drawSign(ctx: CanvasRenderingContext2D, { what, t, dur }: { what: Sign; t: number; dur: number }, k: number, top: number): void {
+    const still = this.fStill;
+    const alpha = seg(t, 0, still ? 0.3 : 0.08) * (1 - seg(t, dur - 0.4, dur));
+    const pop = still ? 1 : t < 0.34 ? Ease.back(seg(t, 0, 0.34)) : 1;
+    const size = SIGN_SIZE * k;
+    if (alpha < 0.01 || pop < 0.03) return;
+    const edge = SIGN_EDGE * k;
+    const rise = still ? 0 : 5 * Ease.out(seg(t, 0, 0.5)) + 0.8 * Math.sin(3 * (t - 0.5)) * seg(t, 0.5, 0.9);
+    // Over its head, and never out of the room above it.
+    const y = Math.max(this.badgeY - (k - 1) * 4 - rise, top + size / 2 + edge + 0.5);
+    ctx.globalAlpha = alpha;
+    drawSign(ctx, what, 0, y, size * pop, this.signInks(), edge * Math.min(1, pop));
+  }
+
+  /**
+   * What it dreams of, where its z's are: two bubbles lead up to a small cloud with the sign in it, as far up and to
+   * the side as its window goes. It grows there, sways a little and is gone again; with reduced motion it only fades
+   * in and out.
+   */
+  private drawDream(ctx: CanvasRenderingContext2D, { what, t, dur }: { what: Sign; t: number; dur: number }, zw: number, k: number, top: number): void {
+    const still = this.fStill;
+    const at = this.signs.z;
+    const FX = signColors();
+    const inks = this.signInks(true);
+    const rim = CLOUD_RIM * k;
+    const [w, h] = [CLOUD[0] * k, CLOUD[1] * k];
+    // How far its puffs reach from its middle.
+    const [wide, high] = [0.34 * w + 0.3 * h + rim, 0.54 * h + rim];
+    const cx = Math.min(at[0] + 10 * k, Z_FAR + 5 - wide);
+    const cy = Math.max(top + high + 0.5, at[1] - 23 * k);
+    // It goes as it came: the cloud first, and the bubbles after it.
+    const out = dur - t;
+    const fade = still ? seg(t, 0, 0.5) * seg(out, 0, 0.6) : 1;
+    const grows = (from: number, ends: number): number => (still ? 1 : Math.min(Ease.back(seg(t, from, from + 0.34)), seg(out, ends, ends + 0.22)));
+    for (const [i, far] of [0.2, 0.52].entries()) {
+      const grown = grows(0.24 * i, 0.2 * (1 - i));
+      if (grown < 0.03 || fade < 0.02) continue;
+      ctx.globalAlpha = zw * fade;
+      drawBubble(ctx, lerp(at[0], cx - 0.2 * w, far), lerp(at[1], cy + 0.5 * h, far), (1.5 + 1.1 * i) * k * grown, FX.edge, FX.z, 0.8 * rim);
+    }
+    const grown = grows(0.5, 0.42);
+    if (grown < 0.03 || fade < 0.02) return;
+    ctx.globalAlpha = zw * fade;
+    const sway = still ? 0 : seg(t, 1, 1.8);
+    const [x, y] = [cx + 0.9 * sway * Math.sin(0.9 * t), cy + 0.7 * sway * Math.sin(1.4 * t)];
+    drawCloud(ctx, x, y, w * grown, h * grown, FX.edge, FX.z, rim);
+    drawSign(ctx, what, x + 0.02 * w, y + 0.01 * h, DREAMT * k * grown, inks, 0);
   }
 
   /** Where the badge of a decision stands: over a tall head in the open, and inside the folded island whatever the head. */
