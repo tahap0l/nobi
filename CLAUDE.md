@@ -236,6 +236,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **What a mascot does between two tricks** (`src/baykus/`, `src/buddy/outings.ts`, `src-tauri/src/stroll.rs`): small things of its own, by the hour, never
   the same one twice; its feet go exactly as fast as its window. After two calm minutes it sleeps and draws nothing, and what wakes it for a moment
   is looked at every few minutes, never by a loop. `scripts/check-mascot.mjs` and the tests of the outings hold it inside its window.
+  What it is about (`src/baykus/aim.ts`, `src/buddy/about.ts`) leans all of that and never lengthens the two minutes; a sign over its head and
+  a dream as it nods off are drawn for a few seconds, never over its bubble or a request, and then nothing again.
 - **The mascot moves when its user says so** (`src/core/lively.ts`). While the system asks for less movement it keeps still, *How lively* says
   *Calm*, and *Normal* or *Lively* chosen there is the user's word against that (`buddyMotion`). Whatever moves in its window asks `still()`
   there or `hold::is_still`, never `prefers-reduced-motion`; the island and the settings go by the system.

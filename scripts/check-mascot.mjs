@@ -30,6 +30,8 @@ const IN_PLACE_OF_RUST = `(() => {
   const settings = import("/src/core/settings-model.ts").then((model) => ({ ...model.DEFAULT_SETTINGS, mascotOutfit: "none", soundEnabled: false, ...chosen }));
   // Each page begins about nothing, on a day on which nothing has happened yet, whatever the page before it left; "day" has it remember one.
   for (const key of ["nobi.aim", "nobi.aims", "nobi.joy", "nobi.dreams"]) localStorage.removeItem(key);
+  // "calm": nothing has happened to it either, whatever hands the pages before had on it.
+  if (new URL(location.href).searchParams.has("calm")) localStorage.removeItem("nobi.temper");
   const day = new URL(location.href).searchParams.get("day");
   if (day) localStorage.setItem("nobi.dreams", day);
   const kept = (key) => JSON.parse(localStorage.getItem(key) ?? "null");
@@ -339,7 +341,7 @@ const TRIALS = [
     await is("calm", "that was no word against the system");
   }],
   ["it comes up about nothing, and strolls as it always did: heading nowhere", async (p, wants) => {
-    await p.start();
+    await p.start({}, "&calm");
     wants((await p.rust("aim()")) === null, "it is about something before anything has happened");
     await p.rust("ahead(45000)");
     const { args } = await p.asks("buddy_stroll", "it doesn't stroll");
