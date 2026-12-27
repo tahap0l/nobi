@@ -3,7 +3,7 @@
 import type { Kept } from "../core/muse";
 
 export const REMEMBERS: Kept[] = [
-  { id: 1, kind: "said", text: "cuma günü sınavım var", at: Date.now() / 1000 - 3 * 86_400, by: "openai", weight: 0.75, used: 0, uses: 1, told: 0 },
+  { id: 1, kind: "said", text: "cuma günü sınavım var", at: Date.now() - 3 * 86_400_000, by: "openai", weight: 0.75, used: 0, uses: 1, told: 0 },
 ];
 const SAYS: [RegExp, string][] = [
   [/sınav|exam/i, "[soft] Cuma günü, evet. Ben o gece ayaktayım; lambayı sen yakarsın.\n::keep sınavdan sonra tatile çıkıyorum"],

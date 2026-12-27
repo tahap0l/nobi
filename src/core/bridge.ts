@@ -598,7 +598,7 @@ export interface DiaryPage {
   text: string;
   rows: readonly Row[];
 }
-/** All that its own mind has kept (muse.rs `Shown`), the pages with the latest first. */
+/** All that its own mind has kept (muse.rs `Shown`), its times in ms, the pages with the latest first. */
 export interface MuseBook {
   kept: Kept[];
   pages: DiaryPage[];

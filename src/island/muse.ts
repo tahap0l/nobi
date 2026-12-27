@@ -154,6 +154,16 @@ function seesNow(now: number): AimSees {
 
 const middle = ([least, most]: readonly [number, number]): number => Math.round((least + most) / 2);
 
+/** The line it says is over: read, answered, or gone by itself. After this long nobody waits for that any more. */
+const SAID_BY_MS = 20_000;
+let saidIt: (() => void) | null = null;
+const isSaid = () => new Promise<void>((done) => {
+  const wait = window.setTimeout(done, SAID_BY_MS);
+  saidIt = () => { window.clearTimeout(wait); window.setTimeout(done, AFTER_IT_MS); };
+});
+/** And a breath after it. */
+const AFTER_IT_MS = 600;
+
 async function think(): Promise<void> {
   const may = await Bridge.museMay();
   if (!may) return;
@@ -174,13 +184,17 @@ async function think(): Promise<void> {
   const it = readThought(raw, told);
   const at = Date.now();
   if (it.again) notBefore = at + it.again * 60_000;
+  // It says it first: over its head there is room for one thing, and one who has something to say says it and goes.
+  if (it.say && (await Bridge.museSay(it.say))) {
+    if (it.about !== null) void Bridge.museUsed([it.about], true);
+    await isSaid();
+  }
   const aim = it.aim === "same" ? told.aim?.aim ?? null : it.aim;
   // Somebody may have begun something with it meanwhile: a hand comes before its own ideas.
   if (aim && !mascot().read().asleep) {
     aims().begin({ aim, minutes: it.minutes ?? middle(MINUTES[aim]), act: it.act ?? "none" }, "thought");
     if (it.act && it.act !== "none") lastAct = it.act;
   }
-  if (it.say && (await Bridge.museSay(it.say)) && it.about !== null) void Bridge.museUsed([it.about], true);
 }
 
 // ── A day is over ────────────────────────────────────────────────────────────
@@ -291,6 +305,8 @@ export function hearMind(): void {
   void onEvent<boolean>("muse-heard", (read) => {
     days = { ...days, read: days.read + Number(read), unread: days.unread + Number(!read) };
     keep(DAY, days);
+    saidIt?.();
+    saidIt = null;
   });
   // "Start over", in Settings.
   window.addEventListener("storage", (e) => {

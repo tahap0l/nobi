@@ -58,7 +58,7 @@ function remembers(s: Settings): HTMLElement {
   const flip = toggle(s.museKeeps, (on) => { update((x) => (x.museKeeps = on)); rerender("maskot"); }, { label: t("muse.keeps.on"), fk: "museKeeps" });
   const kept = [...(book?.kept ?? [])].sort((a, b) => b.at - a.at);
   const line = (one: Kept) =>
-    row(one.kind === "said" ? quoted(one.text) : t(`muse.was.${one.text}` as MsgKey), fmtDay(one.at * 1000), iconButton("close", t("common.remove"), () => void api.museForget("kept", one.id).then(look), { fk: `museKept:${one.id}` }), "said-row");
+    row(one.kind === "said" ? quoted(one.text) : t(`muse.was.${one.text}` as MsgKey), fmtDay(one.at), iconButton("close", t("common.remove"), () => void api.museForget("kept", one.id).then(look), { fk: `museKept:${one.id}` }), "said-row");
   const by = who && who.stays !== "here" ? (who.stays || ({ chatgpt: "openai", codex: "openai", claude: "anthropic", gemini: "google" } as Record<string, string>)[who.who] || who.who) : null;
   // Something of it has been heard by somebody else only: whoever answers now doesn't know it unless the user says so.
   const share = by && who?.agreed && kept.some((one) => one.kind === "said" && one.by && one.by !== by)

@@ -469,6 +469,7 @@ pub async fn muse_ask(app: AppHandle, night: bool, text: String) -> Option<Strin
 // ── What the pages ask for ───────────────────────────────────────────────────
 
 /// All of it, as Settings shows it and a thought is put together from it.
+/// All of it, as a page gets it: with its times in milliseconds, which is what a page counts in (the file has seconds).
 #[derive(Serialize)]
 pub struct Shown {
     kept: Vec<Kept>,
@@ -476,9 +477,19 @@ pub struct Shown {
     lines: Vec<Line>,
 }
 
+impl From<&Own> for Shown {
+    fn from(own: &Own) -> Self {
+        let ms = |at: i64| at.saturating_mul(1000);
+        let kept =
+            own.kept.iter().map(|one| Kept { at: ms(one.at), used: ms(one.used), told: ms(one.told), ..one.clone() });
+        let lines = own.lines.iter().map(|line| Line { at: ms(line.at), ..line.clone() });
+        Shown { kept: kept.collect(), pages: own.pages.clone(), lines: lines.collect() }
+    }
+}
+
 #[tauri::command(async)]
 pub fn muse_read() -> Shown {
-    book(|book| Shown { kept: book.now.kept.clone(), pages: book.now.pages.clone(), lines: book.now.lines.clone() })
+    book(|book| Shown::from(&book.now))
 }
 
 fn told(app: &AppHandle) {
@@ -725,6 +736,21 @@ mod tests {
         );
         // What the user says is theirs, whatever the word is.
         assert!(own.keep("said", "window seats are the best", "openai", NOW));
+    }
+
+    #[test]
+    fn a_page_hears_of_it_in_its_own_time() {
+        let mut own = Own::default();
+        own.keep("said", "I have an exam on Friday", "openai", NOW);
+        own.used(1, true, NOW + 60);
+        own.lines.push(Line { at: NOW + 70, text: "Hm.".into() });
+        let shown = Shown::from(&own);
+        let one = &shown.kept[0];
+        assert_eq!((one.at, one.used, one.told), (NOW * 1000, (NOW + 60) * 1000, (NOW + 60) * 1000));
+        assert_eq!(shown.lines[0].at, (NOW + 70) * 1000);
+        // What it never brought up it never did, in any time.
+        own.kept[0].told = 0;
+        assert_eq!(Shown::from(&own).kept[0].told, 0);
     }
 
     #[test]
