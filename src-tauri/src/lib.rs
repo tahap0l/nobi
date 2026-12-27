@@ -3258,6 +3258,8 @@ mod tests {
     #[test]
     fn what_the_pages_keep_is_the_users_alone() {
         use std::os::unix::fs::PermissionsExt;
+        // Both folders lie in the home folder, which other tests point somewhere else meanwhile.
+        let _lock = hooks::home_lock();
         let folder = pages_folder(&context().config().identifier);
         assert_eq!(folder.file_name().unwrap(), "io.github.tahap0l.nobi");
         assert_eq!(folder.parent(), settings::local_dir().parent(), "beside Nobi's own");
