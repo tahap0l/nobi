@@ -1009,7 +1009,8 @@ Van kedisi biraz nazlı.
 
 Maskotun hep bir meşguliyeti vardır: yanında durur, ajanların işini izler, etrafa bakınır, oynar, dinlenir ya da kendi hâlinde
 takılır. Hiç yapay zekâ bağlamamış olanda da böyledir; bunu saate, ruh hâline ve ona yaptıklarına bakan basit kurallar
-seçer. **Ayarlar → Maskot → Kendi aklı** açıkken ise sorularını kim yanıtlıyorsa arada bir onun yerine düşünür ve maskot kararını
+seçer. Neyle meşgul olduğu gittiği yerden, baktığı taraftan ve başını tutuşundan anlaşılır; uyurken de gününü rüyasında görür:
+okşadıysan bir kalp, bir pencereye oturduysa bir pencere. **Ayarlar → Maskot → Kendi aklı** açıkken ise sorularını kim yanıtlıyorsa arada bir onun yerine düşünür ve maskot kararını
 kendi verir:
 
 - **Neyle meşgul olacağına karar verir.** İki kez fırlatılınca bir süre yalnız kalmak isteyebilir, okşanınca yanına sokulabilir.

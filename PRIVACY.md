@@ -38,7 +38,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   computer, written down nowhere, and goes along with no question to an AI; of a talk with somebody who is sad not even
   its own lines are counted. What your agents are doing it asks of the island as the bubble opens, and keeps in memory.
   Beside that lies how the mascot feels: three numbers, and the last eight things that happened to it (a stroke, a throw)
-  with their times, without a word that was typed or said; and what it is about, one of six words, until when. With its own
+  with their times, without a word that was typed or said; what it is and lately was about, each one of six words with its times; and six
+  numbers for the day it dreams of, one for each sign (a heart for a stroke, a window for one it sat on). With its own
   mind switched on, all this is as described [below](#the-mascots-own-mind).
 - **What the mascot remembers, and its diary** (`mind.json`), once you switch on its own mind: up to 40 things you told it, in
   your own words, each with its day and whom you had told it; 20 things that happened (*sat on a window for the first
@@ -553,8 +554,9 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   hiçbir yere yazılmaz, yapay zekâya giden bir soruyla da gitmez; üzgün olan biriyle konuşurken kendi söyledikleri bile
   sayılmaz. Ajanlarının ne yaptığını balon açılırken adaya sorar ve yalnızca bellekte tutar. Bunun yanında maskotun nasıl
   hissettiği durur: üç sayı ve başından geçen son sekiz şey (okşanmak, fırlatılmak) saatleriyle; yazılan ya da söylenen
-  hiçbir söz yok. Bir de o sıra neyle meşgul olduğu: altı sözden biri ve ne zamana kadar. Kendi aklı açıkken bütün
-  bunlar [aşağıda](#maskotun-kendi-aklı) anlatıldığı gibidir.
+  hiçbir söz yok. Bir de şimdi ve az önce neyle meşgul olduğu, altı sözden biri, saatleriyle; ve rüyasında göreceği gün için altı
+  sayı, her işarete bir tane (okşanınca kalp, oturduğu pencere için pencere). Kendi aklı açıkken bütün bunlar
+  [aşağıda](#maskotun-kendi-aklı) anlatıldığı gibidir.
 - **Maskotun hatırladıkları ve günlüğü** (`mind.json`), kendi aklını açınca: ona anlattıklarından en çok 40'ı, senin
   sözlerinle, günüyle ve kime söylediğinle; başından geçen 20 şey (*ilk kez bir pencereye oturdu*); son 90 günün günlüğü;
   kendiliğinden söylediği son 20 söz; bugün kaç kez düşündüğü. Adanın sayfasına ait depoda da son iki günde başından

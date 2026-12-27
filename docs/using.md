@@ -1004,7 +1004,8 @@ In **Settings → Mascot** you can say something to any of them before you choos
 
 A mascot is always about something: it keeps you company, watches the agents work, looks around, plays, rests, or minds its own
 business. Who isn't connected to an AI has that too; simple rules choose it by the hour, by its mood and by what you did
-with it. With **Settings → Mascot → A mind of its own** switched on, whoever answers your questions thinks for it now and
+with it. You can tell what it is about by where it goes, where it looks and how it holds its head; and asleep it dreams of its
+day: a heart if you stroked it, a window if it sat on one. With **Settings → Mascot → A mind of its own** switched on, whoever answers your questions thinks for it now and
 then, and it makes up its own mind:
 
 - **It decides what it is about.** Thrown twice, it may want to be left alone for a while; stroked, it may come closer.

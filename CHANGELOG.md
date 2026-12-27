@@ -19,7 +19,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - In small talk it answers out of all that. Your name, your projects and what is on your screen never go along; nothing it
     comes up with can press a button, open anything or answer a request.
 - **Every mascot is about something,** with or without an AI: it keeps you company, watches the work, looks around, plays, rests or minds
-  its own business, and you can tell by where it goes and how it sits.
+  its own business, and you can tell by where it goes, where it looks and how it holds its head. Asleep it dreams of its day.
+- **The same touch or request isn't answered twice the same way.** Lifted again it enjoys the ride, called again it waves.
+- **It feels that you put it on a window.**
 
 ## [4.7.0] - 2026-12-27
 
