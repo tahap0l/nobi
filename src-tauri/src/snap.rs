@@ -268,7 +268,7 @@ fn filtered(git: &Git, names: &[String]) -> Result<HashSet<String>, Why> {
         ask.extend(some.iter().map(String::as_str));
         // A name, "filter", and what it says.
         let said = git.list(&ask)?;
-        let has = said.chunks_exact(3).filter(|one| one[2] != "unspecified" && one[2] != "unset");
+        let has = said.as_chunks::<3>().0.iter().filter(|one| one[2] != "unspecified" && one[2] != "unset");
         found.extend(has.map(|one| one[0].clone()));
     }
     Ok(found)
@@ -315,7 +315,7 @@ fn between(place: &Place, git: &Git, from: &Snap, to: &Snap, unseen: &Unseen) ->
         }
     }
     let mut files: Vec<File> = Vec::new();
-    for pair in raw.chunks_exact(2) {
+    for pair in raw.as_chunks::<2>().0 {
         let (kind, name) = (pair[0].rsplit(' ').next().unwrap_or_default(), pair[1].as_str());
         let (added, removed) = lines.get(name).copied().unwrap_or((Some(0), Some(0)));
         let was = || {
@@ -797,7 +797,9 @@ impl Turns {
         let parted = git.say(&["merge-base", &tree.head()?, &home.head()?]).ok()?;
         let raw = git.list(&["diff-tree", "-r", "--no-renames", "-z", "--raw", &parted, &made]).ok()?;
         let changed: Vec<(bool, String)> = raw
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|pair| {
                 ([0, 1].iter().all(|n| pair[0].split(' ').nth(*n).is_some_and(is_file_or_none)), pair[1].clone())
             })
