@@ -1131,7 +1131,10 @@
   "Manage usage": "Kelola pemakaian",
   "Others": "Lainnya",
   "Your server": "Servermu",
-  "Nobody": "Tidak ada",
+  "Nobody": {
+    "@muse.nobody": "Belum ada",
+    "other": "Tidak ada"
+  },
   "Answer with {name}": "Jawab dengan {name}",
   "Thinking…": "Sedang berpikir…",
   "Looking on the web…": "Mencari di web…",

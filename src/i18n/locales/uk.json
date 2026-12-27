@@ -1500,7 +1500,10 @@
   "Manage usage": "Керувати витратою",
   "Others": "Інші",
   "Your server": "Ваш сервер",
-  "Nobody": "Ніхто",
+  "Nobody": {
+    "@muse.nobody": "Ні з ким",
+    "other": "Ніхто"
+  },
   "Answer with {name}": "Хай відповість {name}",
   "Thinking…": "Думаю…",
   "Looking on the web…": "Шукаю в інтернеті…",
@@ -1753,7 +1756,10 @@
   "How lively": "Наскільки жвавий",
   "Only when needed": "Лише коли треба",
   "Calm": "Спокійний",
-  "Normal": "Звичайний",
+  "Normal": {
+    "@muse.often.normal": "Звичайно",
+    "other": "Звичайний"
+  },
   "Lively": "Жвавий",
   "Hidden now; it comes back around {at}.": "Зараз сховано; повернеться близько {at}.",
   "Hidden now; it waits for you to call it.": "Зараз сховано; чекає, доки ви його покличете.",
@@ -1923,7 +1929,10 @@
   "What it says by itself": "Про що він каже сам",
   "How talkative": "Наскільки балакучий",
   "Silent": "Мовчазний",
-  "A little": "Небагатослівний",
+  "A little": {
+    "@muse.often.little": "Рідко",
+    "other": "Небагатослівний"
+  },
   "Chatty": "Балакучий",
   "Good morning, and the day": "Доброго ранку й плани на день",
   "What happened while you were away": "Що сталося, поки вас не було",

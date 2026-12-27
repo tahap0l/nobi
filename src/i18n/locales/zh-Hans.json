@@ -1587,7 +1587,10 @@
   "What it says by itself": "它会主动说什么",
   "How talkative": "话多话少",
   "Silent": "不说话",
-  "A little": "少说",
+  "A little": {
+    "@muse.often.little": "偶尔",
+    "other": "少说"
+  },
   "Chatty": "话多",
   "Good morning, and the day": "早安问候和今天的安排",
   "What happened while you were away": "你不在时发生的事",

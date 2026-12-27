@@ -1587,7 +1587,10 @@
   "What it says by itself": "它會主動說什麼",
   "How talkative": "話多話少",
   "Silent": "不說話",
-  "A little": "少說",
+  "A little": {
+    "@muse.often.little": "偶爾",
+    "other": "少說"
+  },
   "Chatty": "愛聊天",
   "Good morning, and the day": "早安問候和今天的行程",
   "What happened while you were away": "你不在時發生的事",

@@ -1525,7 +1525,10 @@
   "Manage usage": "Zarządzaj użyciem",
   "Others": "Inne",
   "Your server": "Twój serwer",
-  "Nobody": "Nikt",
+  "Nobody": {
+    "@muse.nobody": "Z nikim",
+    "other": "Nikt"
+  },
   "Answer with {name}": "Niech odpowie {name}",
   "Thinking…": "Myślę…",
   "Looking on the web…": "Szukam w sieci…",
@@ -1783,6 +1786,7 @@
   "Only when needed": "Tylko w razie potrzeby",
   "Calm": "Spokojna",
   "Normal": {
+    "@muse.often.normal": "Normalnie",
     "@genel.buddy.lively.normal": "Normalna",
     "@says.level.normal": "Normalna",
     "other": "Zwykły"
@@ -1958,7 +1962,10 @@
   "What it says by itself": "Co mówi sama z siebie",
   "How talkative": "Jak bardzo rozmowna",
   "Silent": "Milcząca",
-  "A little": "Małomówna",
+  "A little": {
+    "@muse.often.little": "Rzadko",
+    "other": "Małomówna"
+  },
   "Chatty": "Rozmowna",
   "Good morning, and the day": "Dzień dobry i plan dnia",
   "What happened while you were away": "Co się działo, kiedy cię nie było",
