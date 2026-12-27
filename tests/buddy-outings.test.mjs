@@ -136,3 +136,73 @@ test("somebody is there when the mouse has moved since it fell asleep", () => {
   assert.equal(isThere(null, [1, 2]), false, "nobody knows where it was");
   assert.equal(isThere([1, 2], null), false, "nobody knows where it is");
 });
+
+// ── What it is about has a say (src/baykus/aim.ts) ───────────────────────────
+
+const { AIMS, MIDDLE, bodyOf } = await import("../src/baykus/aim.ts");
+
+test("what it is about tilts its outings: more of some, none of others, and where nothing is tilted all is as it was", () => {
+  const plain = new Leisure(seeded(21));
+  const same = new Leisure(seeded(21));
+  const nothing = { wait: 1, outings: {}, to: null };
+  for (let i = 0; i < 50; i++) {
+    assert.equal(plain.next("near", DAY), same.next("near", DAY, nothing));
+    assert.equal(plain.wait("near", DAY), same.wait("near", DAY, false, nothing));
+    assert.equal(plain.nap("far", DAY), same.nap("far", DAY, { doze: 1, nap: 1, up: 1 }));
+    assert.equal(plain.up("far"), same.up("far", { doze: 1, nap: 1, up: 1 }));
+  }
+  const share = (aim, roam = "far") => {
+    const leisure = new Leisure(seeded(13));
+    const { tilt } = bodyOf(aim);
+    const all = many(800, () => leisure.next(roam, DAY, tilt));
+    return Object.fromEntries(["walk", "sneak", "hop", "run", "peek"].map((name) => [name, all.filter((it) => it === name).length / all.length]));
+  };
+  // Beside its user it doesn't run, and hops little; in a game it hops and runs more than it walks.
+  const [company, play, explore, own] = [share("company"), share("play"), share("explore"), share("own")];
+  assert.equal(company.run, 0);
+  assert.ok(company.hop < 0.2 && company.hop < own.hop + own.run && company.walk > 0.4, JSON.stringify(company));
+  assert.ok(play.hop > play.walk && play.hop + play.run > 0.5, JSON.stringify(play));
+  assert.ok(explore.peek > 2 * company.peek && explore.run > own.run, JSON.stringify(explore));
+  // How long it waits: longer beside its user, shorter on a look around, and for ever where it rests or looks on.
+  const waits = (aim) => {
+    const leisure = new Leisure(seeded(17));
+    return mean(many(200, () => leisure.wait("near", DAY, false, bodyOf(aim).tilt)));
+  };
+  assert.ok(waits("company") > 1.5 * waits("explore") && waits("explore") < waits("own"), `${waits("company")}, ${waits("explore")}, ${waits("own")}`);
+  for (const aim of ["rest", "watch"]) assert.equal(waits(aim), Infinity, `${aim} sets out`);
+  for (const aim of AIMS) {
+    for (const self of [MIDDLE, { favourite: "nod", hour: 9, play: 2, close: 2 }, { favourite: null, hour: null, play: 0, close: 0 }]) {
+      const leisure = new Leisure(seeded(19));
+      const { tilt, sleeps } = bodyOf(aim, self);
+      for (let i = 0; i < 100; i++) {
+        assert.ok(["walk", "sneak", "hop", "run", "peek"].includes(leisure.next("near", DAY, tilt)), aim);
+        assert.ok(leisure.wait("far", NIGHT, i % 2 === 0, tilt) > 0 && leisure.nap("near", NIGHT, sleeps) > 0 && leisure.up("near", sleeps) > 0, aim);
+      }
+    }
+  }
+});
+
+test("resting it naps twice as long and is up half as long; whatever it is about, a nap is longer than what follows it", () => {
+  const of = (aim) => {
+    const leisure = new Leisure(seeded(23));
+    const { sleeps } = bodyOf(aim);
+    return [mean(many(300, () => leisure.nap("near", DAY, sleeps))), mean(many(300, () => leisure.up("near", sleeps)))];
+  };
+  const [[nap, up], [restNap, restUp], [, companyUp]] = [of("own"), of("rest"), of("company")];
+  assert.ok(Math.abs(restNap / nap - 2) < 0.2 && Math.abs(restUp / up - 0.5) < 0.1, `${restNap / nap} and ${restUp / up}`);
+  assert.ok(Math.abs(companyUp / up - 1.5) < 0.2, `${companyUp / up}`);
+  for (const aim of AIMS) assert.ok(of(aim)[0] > of(aim)[1], aim);
+});
+
+test("where it is to keep to its place nothing sends it anywhere, and where it heads never becomes where it lives", () => {
+  // The page asks for no stroll while it is still (wander), and Rust gives none before it has looked where to.
+  const command = rust.slice(rust.indexOf("pub fn buddy_stroll("), rust.indexOf("/// A place to sit on each of the windows"));
+  assert.ok(command.indexOf("_ => return None") > 0 && command.indexOf("_ => return None") < command.indexOf("let to ="), "still: no stroll, whatever it heads for");
+  assert.ok(/let to = to\.as_deref\(\)\.filter\(\|to\| TO\.contains\(to\)\);/.test(command), "a word nobody knows is none");
+  const words = /const TO: \[&str; \d\] = \[([^\]]*)\];/.exec(rust)[1].split(",").map((word) => word.trim().replace(/"/g, ""));
+  const heads = new Set(AIMS.map((aim) => [0, 1, 2].map((close) => bodyOf(aim, { ...MIDDLE, close }).tilt.to)).flat().filter(Boolean));
+  for (const beat of AIMS.flatMap((aim) => [...bodyOf(aim).first, ...bodyOf(aim).last])) if ("go" in beat) heads.add(beat.go);
+  assert.deepEqual([...heads].sort(), [...words].sort(), "both sides have the same words for where it heads");
+  // Its place is its user's to choose: nothing in a stroll keeps one.
+  for (const keeps of ["lives_at(", "buddy_pos =", "presence::keep("]) assert.ok(!rust.includes(keeps), `stroll.rs has ${keeps}`);
+});

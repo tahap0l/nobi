@@ -2,6 +2,7 @@
 // fast its feet go on the way, how long a nap is and how long it is up after one. Nothing here asks Rust or draws:
 // main.ts does, and this can be tried without a window.
 
+import type { Going, Sleeps, Tilt } from "../baykus/aim";
 import type { Way } from "../baykus/owl";
 import { Whims, drowsy, type Choice } from "../baykus/whims";
 
@@ -60,7 +61,11 @@ export function isThere(was: readonly [number, number] | null, now: readonly [nu
   return was !== null && now !== null && Math.hypot(now[0] - was[0], now[1] - was[1]) > MOVED;
 }
 
-/** What it feels like, and when: the same for the same numbers. */
+/** One that is about nothing in particular (src/baykus/aim.ts): everything as it always was. */
+const PLAIN: Tilt = { wait: 1, outings: {}, to: null };
+const AS_EVER: Sleeps = { doze: 1, nap: 1, up: 1 };
+
+/** What it feels like, and when: the same for the same numbers. What it is about has a say in all of it. */
 export class Leisure {
   private readonly rnd: () => number;
   private readonly whims: Whims;
@@ -75,24 +80,26 @@ export class Leisure {
     return least + this.rnd() * more;
   }
 
-  /** How long it stands about before it next sets out, ms. */
-  wait(roam: Roam, hour: number, first = false): number {
-    return (first ? FIRST : 1) * this.some(WAITS[roam]) * drowsy(hour);
+  /** How long it stands about before it next sets out, ms; Infinity: it stays where it is. */
+  wait(roam: Roam, hour: number, first = false, tilt: Tilt = PLAIN): number {
+    return (first ? FIRST : 1) * this.some(WAITS[roam]) * drowsy(hour) * tilt.wait;
   }
 
-  /** What it sets out to do this time: not what it did the last time. */
-  next(roam: Roam, hour: number): Outing {
-    return (this.whims.pick(OUTINGS[roam], hour) ?? "walk") as Outing;
+  /** What it sets out to do this time: not what it did the last time, and nothing that what it is about leaves out. */
+  next(roam: Roam, hour: number, tilt: Tilt = PLAIN): Outing {
+    const times = (name: string): number => tilt.outings[name as Going] ?? 1;
+    const choices = tilt === PLAIN ? OUTINGS[roam] : OUTINGS[roam].map((choice) => ({ ...choice, weight: choice.weight * times(choice.name) })).filter(({ weight }) => weight > 0);
+    return (this.whims.pick(choices, hour) ?? "walk") as Outing;
   }
 
   /** How long it sleeps before it looks whether somebody is there, ms. */
-  nap(roam: Roam, hour: number): number {
-    return this.some(NAPS[roam]) * (drowsy(hour) > 1 ? SOUND : 1);
+  nap(roam: Roam, hour: number, sleeps: Sleeps = AS_EVER): number {
+    return this.some(NAPS[roam]) * (drowsy(hour) > 1 ? SOUND : 1) * sleeps.nap;
   }
 
   /** How long it is up after a nap that nothing has ended, ms. */
-  up(roam: Roam): number {
-    return this.some(UP[roam]);
+  up(roam: Roam, sleeps: Sleeps = AS_EVER): number {
+    return this.some(UP[roam]) * sleeps.up;
   }
 
   /** Nobody was there: how long until it looks again, ms. */

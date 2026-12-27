@@ -943,9 +943,10 @@ export const Bridge = {
   /**
    * The desktop mascot feels like moving, and `how` (at a walk without it). Rust picks where to, moves its window, and
    * says what to draw meanwhile: `pace` times as fast as at a walk. "peek" and "wake" go nowhere: it only asks whether
-   * this is a moment to duck under its window's edge, or to wake from a nap by itself. Null: it stays.
+   * this is a moment to duck under its window's edge, or to wake from a nap by itself. Null: it stays. `to`: where it
+   * heads, for one that is about something (`Heads` in src/baykus/aim.ts); no further than it may go anyway.
    */
-  buddyStroll: (how?: string) => call<{ side: number; ms: number; flies: boolean; pace: number }>("buddy_stroll", { how }),
+  buddyStroll: (how?: string, to?: string) => call<{ side: number; ms: number; flies: boolean; pace: number }>("buddy_stroll", { how, to }),
   /** A hand is on it, or something happened: the stroll is over. */
   buddyHalt: () => call<void>("buddy_halt"),
   /** Where the mouse is from its face, in its own widths (right and up are +), whether somebody types, and whether its user wants quiet. */
@@ -965,7 +966,7 @@ export const Bridge = {
   /** Caught in the air, it was let go of without being carried anywhere: it falls on. */
   buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
-  buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number }>("buddy_dropped"),
+  buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number; seat: boolean }>("buddy_dropped"),
   /** On its own to behind the nearer edge, home, here beside the pointer, out of the island's way, to what it is to show, or back from there; at once if it keeps still (`less` as for its menu). Says what to draw on the way. */
   buddyTravel: (place: "edge" | "home" | "here" | "aside" | "show" | "back", less: boolean) =>
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, less }),

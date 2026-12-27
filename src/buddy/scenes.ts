@@ -102,12 +102,13 @@ export function tuckFor(out: number): number {
   return clamp(out / OUT, 0, 1.4);
 }
 
-/** Thrown, or fallen off something (`fling.rs`): how long that takes (ms), what it hits when and how hard (0..1), how often it turns over on the way to the first of them, to the left if less than none, and whether it is dizzy then. */
+/** Thrown, or fallen off something (`fling.rs`): how long that takes (ms), what it hits when and how hard (0..1), how often it turns over on the way to the first of them, to the left if less than none, whether it is dizzy then, and whether a hand has sent it onto a window, where it sits from then on. */
 export interface Flight {
   ms: number;
   hits: [number, number][];
   turns: number;
   dizzy: boolean;
+  seat?: boolean;
 }
 
 /** How far round it has turned after `ms` in the air (rad): quickly at first, and it is the right way up when it comes down. */

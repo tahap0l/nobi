@@ -41,9 +41,19 @@ const SNEAK_TO: f64 = 1.4;
 /// edge of its window and look out again, or to wake from a nap that nothing has ended.
 const PEEK: &str = "peek";
 const WAKE: &str = "wake";
+/// And what it asks when it only wants to turn its eyes to where it would head: on which side that lies.
+const LOOK: &str = "look";
 /// In the air: this many a second, and never longer than so many seconds.
 const FLY: f64 = 3.2;
 const FLIGHT: (f64, f64) = (1.1, 3.4);
+/// Where the page may ask a stroll to head, by what the mascot is about (`Heads` in src/baykus/aim.ts): to the side of
+/// its user's pointer, half as far, there and off again as in a game, to where the agents work, away from the pointer,
+/// or home. A word nobody knows is none: it goes where it likes.
+const TO: [&str; 6] = ["you", "halfway", "about", "work", "away", "home"];
+/// Beside its user it stops so many of its widths short of the pointer: nobody wants it under their hand.
+const BESIDE: f64 = 1.6;
+/// Home on foot from no further than so many of its widths along its line; from further off it flies.
+const HOME_ON_FOOT: f64 = 3.0;
 
 /// The stroll that is on: raising it ends any other.
 static TURN: AtomicU64 = AtomicU64::new(0);
@@ -104,6 +114,27 @@ fn pace_of(how: Option<&str>) -> f64 {
     GAITS.iter().find(|(name, _)| Some(*name) == how).map_or(1.0, |(_, pace)| *pace)
 }
 
+/// Where a stroll on foot heads.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Heads {
+    /// Wherever the dice say.
+    Anywhere,
+    /// To one side: its left, or its right.
+    Side { left: bool },
+    /// Towards this place for its window's left edge, as far as it may go.
+    Towards(f64),
+}
+
+/// How it sets out: whether it may go far, how many times as fast as at a walk it would like to go on foot, where it
+/// heads, and how much of its reach it uses for that (1: all of it).
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Means {
+    far: bool,
+    pace: f64,
+    heads: Heads,
+    leash: f64,
+}
+
 /// A place on a window, the top-left of its own there, and which window that is.
 type Seat = (Pair, u64);
 
@@ -111,17 +142,13 @@ type Seat = (Pair, u64);
 /// when it may go `far`, now and then through the air to the foot of the screen
 /// or onto a window (`seats`: a place on each, and which one it is), and back
 /// home. `chance` are two numbers in 0..1. None when there is no room.
-/// `size`: as wide as its window, and as tall as it stands in it. Whether it may
-/// go far, and how many times as fast as at a walk it would like to go on foot.
-fn way(
-    at: Pair,
-    home: Pair,
-    size: Pair,
-    room: Rect,
-    seats: &[Seat],
-    (far, pace): (bool, f64),
-    chance: Pair,
-) -> Option<Way> {
+/// `size`: as wide as its window, and as tall as it stands in it. `means`: whether it may
+/// go far, how many times as fast as at a walk it would like to go on foot, and where it
+/// heads. One that heads somewhere goes on foot, and no further from where it lives than
+/// it may go anyway: towards a place as far as that lets it, and not at all when it is as
+/// good as there.
+fn goes(at: Pair, home: Pair, size: Pair, room: Rect, seats: &[Seat], means: Means, chance: Pair) -> Option<Way> {
+    let Means { far, pace, heads, leash } = means;
     let (w, tall) = size;
     let (left, right) = (room.0, room.0 + room.2 - w);
     if right <= left {
@@ -129,7 +156,7 @@ fn way(
     }
     let floor = room.1 + room.3 - tall;
     let away = (at.0 - home.0).hypot(at.1 - home.1);
-    if far && chance.0 < 0.45 {
+    if far && heads == Heads::Anywhere && chance.0 < 0.45 {
         // Home from wherever it is, or off to somewhere along the bottom, and every other time to a window.
         let (window, chance) =
             if seats.is_empty() { (false, chance.1) } else { (chance.1 < 0.5, 2.0 * chance.1 % 1.0) };
@@ -149,14 +176,25 @@ fn way(
         }
     }
     // Round where it lives; while it is away on the floor of a wide screen, round where it is.
-    let middle = if far && away > 1.5 * w { at.0 } else { home.0 };
-    let reach = if far { 2.6 } else { 1.3 } * w;
+    // One that heads somewhere keeps to where it lives: it follows nobody across the screen.
+    let middle = if far && heads == Heads::Anywhere && away > 1.5 * w { at.0 } else { home.0 };
+    let reach = if far { 2.6 } else { 1.3 } * w * leash.clamp(0.0, 1.0);
     let (low, high) = ((middle - reach).max(left), (middle + reach).min(right));
-    // The side with more room, more often than not: it does not pace at a wall.
     let (to_low, to_high) = ((at.0 - low).max(0.0), (high - at.0).max(0.0));
-    let goes_left = chance.0 < to_low / (to_low + to_high).max(1.0);
-    let span = if goes_left { to_low } else { to_high };
-    let distance = span * (0.45 + 0.55 * chance.1);
+    let some_of = |span: f64| span * (0.45 + 0.55 * chance.1);
+    let (goes_left, distance) = match heads {
+        // The side with more room, more often than not: it does not pace at a wall.
+        Heads::Anywhere => {
+            let goes_left = chance.0 < to_low / (to_low + to_high).max(1.0);
+            (goes_left, some_of(if goes_left { to_low } else { to_high }))
+        }
+        Heads::Side { left } => (left, some_of(if left { to_low } else { to_high })),
+        // No further out than its reach, or than where it stands if that is further: and never past the place itself.
+        Heads::Towards(x) => {
+            let to = x.max(low.min(at.0)).min(high.max(at.0));
+            (to < at.0, (to - at.0).abs())
+        }
+    };
     // On tiptoe it takes its time: not all the way.
     let distance = if pace < 1.0 { distance.min(SNEAK_TO * w) } else { distance };
     if distance < 0.35 * w {
@@ -247,11 +285,102 @@ fn is_shooed(at: (f64, f64), size: (f64, f64)) -> bool {
     all.iter().any(|(day, place)| *day == today() && same_place(*place, at, size))
 }
 
+/// Where it heads on foot for a word of the page's (`TO`), and how much of its reach it uses for that. `mouse`: where
+/// the pointer is, if anybody knows; `work`: the windows where agents work, the front one first. None: it stays where
+/// it is, as there is nowhere to go for that.
+fn heading(to: Option<&str>, at: Pair, wide: f64, mouse: Option<Pair>, work: &[Rect]) -> Option<(Heads, f64)> {
+    let middle = at.0 + wide / 2.0;
+    // Its middle so many widths short of the pointer, on the side it comes from; none: it is there, or nobody knows
+    // where the pointer is.
+    let beside = mouse.and_then(|mouse| {
+        let side = if mouse.0 >= middle { 1.0 } else { -1.0 };
+        let x = mouse.0 - side * BESIDE * wide - wide / 2.0;
+        ((x - at.0) * side > 0.0).then_some(Heads::Towards(x))
+    });
+    let off = mouse.map_or(Heads::Anywhere, |mouse| Heads::Side { left: mouse.0 >= middle });
+    match to {
+        Some("you") => beside.map(|heads| (heads, 1.0)),
+        Some("halfway") => beside.map(|heads| (heads, 0.5)),
+        // In a game it comes over, and from beside its user it is off again.
+        Some("about") => Some((beside.unwrap_or(off), 1.0)),
+        Some("away") => Some((off, 1.0)),
+        Some("work") => work.first().map(|window| (Heads::Towards(window.0 + window.2 / 2.0 - wide / 2.0), 1.0)),
+        _ => Some((Heads::Anywhere, 1.0)),
+    }
+}
+
+/// On which side `to` lies for one that stands at `at` and lives at `home`: -1 its left, 1 its right, 0 where it is,
+/// or where nobody knows.
+fn side_of(to: Option<&str>, at: Pair, wide: f64, home: Pair, mouse: Option<Pair>, work: &[Rect]) -> i32 {
+    let middle = at.0 + wide / 2.0;
+    let towards = |x: f64| i32::from(x > middle + 0.5 * wide) - i32::from(x < middle - 0.5 * wide);
+    match to {
+        Some("you" | "halfway" | "about") => mouse.map_or(0, |mouse| towards(mouse.0)),
+        Some("away") => mouse.map_or(0, |mouse| -towards(mouse.0)),
+        Some("work") => work.first().map_or(0, |window| towards(window.0 + window.2 / 2.0)),
+        Some("home") => towards(home.0 + wide / 2.0),
+        _ => 0,
+    }
+}
+
+/// The seat on the window in front of the others where agents work (`work`: their numbers, the front one first).
+fn seat_at_work(seats: &[Seat], work: &[u64]) -> Option<Seat> {
+    work.iter().find_map(|window| seats.iter().find(|(_, on)| on == window).copied())
+}
+
+/// The way home on foot, for one that stands on its own line and no further off than a walk is worth.
+fn home_on_foot(at: Pair, home: Pair, wide: f64) -> Option<Way> {
+    let distance = (home.0 - at.0).abs();
+    let walks = (0.35 * wide..=HOME_ON_FOOT * wide).contains(&distance) && (home.1 - at.1).abs() < 2.0;
+    let ms = (distance / (WALK * wide) * 1000.0) as u64;
+    walks.then_some(Way { from: at, to: home, ms, flies: false, on: None, pace: 1.0 })
+}
+
+/// Home, for one that is about something there (`TO`): off a window it visits through the air, along its own line on
+/// foot, from anywhere else through the air. Where a hand has put it, it stays; and so does one that is there, and one
+/// that stands aside for the island or the settings, whose place its own is for now.
+fn goes_home(app: &AppHandle, win: WebviewWindow, at: Pair, home: Pair, size: Pair) -> Option<Stroll> {
+    if ASIDE.load(Ordering::SeqCst) && !matches!(stands_aside(app), Some((_, Why::Home))) {
+        return None;
+    }
+    if perch::is_seated() {
+        if !perch::visits() {
+            return None;
+        }
+        perch::rise();
+        return fly(app, at, home, size.0, false);
+    }
+    let Some(way) = home_on_foot(at, home, size.0) else {
+        let is_there = (home.0 - at.0).hypot(home.1 - at.1) < 0.35 * size.0;
+        return if is_there { None } else { fly(app, at, home, size.0, false) };
+    };
+    stand::fit(app);
+    let handle = app.clone();
+    carry(win, way, move |there| {
+        if there {
+            buddy::go_home(&handle);
+        }
+    })
+}
+
+/// Sets out along `way`; at the end of one that leads onto a window, it sits there, on a visit.
+fn sets_out(app: AppHandle, win: WebviewWindow, way: Way) -> Option<Stroll> {
+    stand::fit(&app);
+    carry(win, way, move |there| {
+        if let (true, Some(on), Some((foot, _))) = (there, way.on, stand::body()) {
+            perch::sit(&app, on, foot, true);
+        }
+    })
+}
+
 /// The mascot feels like moving, and `how` (`GAITS`; without: at a walk). Answers with what to draw, or nothing when
 /// it is to stay (switched off, hidden, no room, somebody types). To `PEEK` or to `WAKE` it goes nowhere: the answer
-/// only says that nothing speaks against it.
+/// only says that nothing speaks against it. `to`: where it heads, for one that is about something (`TO`); it goes no
+/// further for that than it may go anyway, and where it lives stays where its user put it. To `LOOK` it goes nowhere
+/// either, also where it is to keep to its place: the answer says on which side `to` lies, or nothing when that is
+/// where it stands.
 #[tauri::command]
-pub fn buddy_stroll(app: AppHandle, how: Option<String>) -> Option<Stroll> {
+pub fn buddy_stroll(app: AppHandle, how: Option<String>, to: Option<String>) -> Option<Stroll> {
     let s = crate::current(&app);
     // A film, a presentation, a call or a quiet hour: nothing hops about in it.
     // Behind the edge it stays where it hides.
@@ -259,9 +388,12 @@ pub fn buddy_stroll(app: AppHandle, how: Option<String>) -> Option<Stroll> {
     if stays || crate::quiet::reason_at_once(&s).is_some() {
         return None;
     }
+    let looks = how.as_deref() == Some(LOOK);
     let far = match s.buddy_roam.as_str() {
         "near" => false,
         "far" => true,
+        // Its eyes are its own, wherever it stands.
+        _ if looks => false,
         _ => return None,
     };
     let win = buddy::window(&app).filter(|w| s.buddy && w.is_visible().unwrap_or(false))?;
@@ -269,7 +401,8 @@ pub fn buddy_stroll(app: AppHandle, how: Option<String>) -> Option<Stroll> {
     let home = buddy::home(&app, &s).unwrap_or(at);
     let room = beside(stand::room(&app, foot)?, settings(&app), at, size);
     let room = beside(room, island(&app), at, size);
-    if mouse(&app).is_some_and(crate::hands::type_now) {
+    let pointer = mouse(&app);
+    if pointer.is_some_and(crate::hands::type_now) {
         return None;
     }
     if let Some(what) = how.as_deref().filter(|how| [PEEK, WAKE].contains(how)) {
@@ -277,25 +410,61 @@ pub fn buddy_stroll(app: AppHandle, how: Option<String>) -> Option<Stroll> {
         let may = what == WAKE || !perch::is_seated();
         return may.then_some(Stroll { side: 0, ms: 0, flies: false, pace: 0.0 });
     }
-    if perch::is_seated() {
-        // Where a hand has put it, it stays; from a visit of its own it goes home.
-        if !perch::visits() {
+    let to = to.as_deref().filter(|to| TO.contains(to));
+    // The windows where agents were heard from lately, the front one first.
+    let at_work = |pane: &crate::desk::Pane| pane.framed && crate::quiet::is_at_work(pane.owner);
+    let work: Vec<_> =
+        if to == Some("work") { perch::panes().into_iter().filter(at_work).collect() } else { Vec::new() };
+    if looks {
+        // Nothing moves for a look.
+        let windows: Vec<Rect> = work.iter().map(|pane| pane.at).collect();
+        let side = side_of(to, at, size.0, home, pointer, &windows);
+        return (side != 0).then_some(Stroll { side, ms: 0, flies: false, pace: 0.0 });
+    }
+    if to == Some("home") {
+        return goes_home(&app, win, at, home, size);
+    }
+    if to == Some("work") && work.is_empty() {
+        return None;
+    }
+    let visits = perch::is_seated();
+    if visits {
+        // Where a hand has put it, it stays, and so does one that sits where it wants to be; from any other visit of
+        // its own it goes home.
+        if !perch::visits() || perch::sits_on().is_some_and(|on| work.iter().any(|pane| pane.id == on)) {
             return None;
         }
         perch::rise();
-        return fly(&app, at, home, size.0, false);
+        if to != Some("work") {
+            return fly(&app, at, home, size.0, false);
+        }
     }
     let seats = if far { seats(&app, size) } else { Vec::new() };
-    let tall = (size.0, body.tall);
-    let pace = pace_of(how.as_deref());
-    let go = |_| way(at, home, tall, room, &seats, (far, pace), dice()).filter(|way| !is_shooed(way.to, size));
-    let way = (0..6).find_map(go)?;
-    stand::fit(&app);
-    carry(win, way, move |there| {
-        if let (true, Some(on), Some((foot, _))) = (there, way.on, stand::body()) {
-            perch::sit(&app, on, foot, true);
+    if to == Some("work") {
+        let windows: Vec<u64> = work.iter().map(|pane| pane.id).collect();
+        // Not where its user has carried it away from today.
+        if let Some((seat, on)) = seat_at_work(&seats, &windows).filter(|(seat, _)| !is_shooed(*seat, size)) {
+            let distance = (seat.0 - at.0).hypot(seat.1 - at.1);
+            let way =
+                Way { from: at, to: seat, ms: in_the_air(distance, size.0), flies: true, on: Some(on), pace: 1.0 };
+            return (distance >= 0.5 * size.0).then(|| sets_out(app, win, way)).flatten();
         }
-    })
+        // From another window there is no way on foot to it.
+        if visits {
+            return fly(&app, at, home, size.0, false);
+        }
+    }
+    let tall = (size.0, body.tall);
+    let windows: Vec<Rect> = work.iter().map(|pane| pane.at).collect();
+    let (heads, leash) = heading(to, at, size.0, pointer, &windows)?;
+    // On foot it heads somewhere along the line it lives on: from anywhere else it comes home first.
+    if heads != Heads::Anywhere && (at.1 - home.1).abs() >= 2.0 {
+        return goes_home(&app, win, at, home, size);
+    }
+    let means = Means { far, pace: pace_of(how.as_deref()), heads, leash };
+    let go = |_| goes(at, home, tall, room, &seats, means, dice()).filter(|way| !is_shooed(way.to, size));
+    let way = (0..6).find_map(go)?;
+    sets_out(app, win, way)
 }
 
 /// A place to sit on each of the windows there are, but not in front of Nobi's own.
@@ -742,6 +911,250 @@ mod tests {
     /// Every pair of chances on a grid.
     fn grid() -> impl Iterator<Item = (f64, f64)> {
         (0..20).flat_map(|a| (0..20).map(move |b| (f64::from(a) / 20.0, f64::from(b) / 20.0)))
+    }
+
+    /// The way of one that heads nowhere in particular, as it was asked for before there was anywhere to head.
+    fn way(
+        at: Pair,
+        home: Pair,
+        size: Pair,
+        room: Rect,
+        seats: &[Seat],
+        (far, pace): (bool, f64),
+        chance: Pair,
+    ) -> Option<Way> {
+        goes(at, home, size, room, seats, Means { far, pace, heads: Heads::Anywhere, leash: 1.0 }, chance)
+    }
+
+    /// The same as it was written before the mascot was about anything, word for word: what `goes` has to come to for
+    /// one that heads nowhere.
+    fn as_ever(
+        at: Pair,
+        home: Pair,
+        size: Pair,
+        room: Rect,
+        seats: &[Seat],
+        (far, pace): (bool, f64),
+        chance: Pair,
+    ) -> Option<Way> {
+        let (w, tall) = size;
+        let (left, right) = (room.0, room.0 + room.2 - w);
+        if right <= left {
+            return None;
+        }
+        let floor = room.1 + room.3 - tall;
+        let away = (at.0 - home.0).hypot(at.1 - home.1);
+        if far && chance.0 < 0.45 {
+            let (window, chance) =
+                if seats.is_empty() { (false, chance.1) } else { (chance.1 < 0.5, 2.0 * chance.1 % 1.0) };
+            let (to, on) = if away > 1.5 * w {
+                (home, None)
+            } else if window {
+                let (to, on) = seats[(chance * seats.len() as f64) as usize % seats.len()];
+                (to, Some(on))
+            } else {
+                ((left + chance * (right - left), floor), None)
+            };
+            let to = (to.0.clamp(left, right), to.1);
+            let distance = (to.0 - at.0).hypot(to.1 - at.1);
+            if distance >= 1.2 * w {
+                let seconds = (distance / (FLY * w)).clamp(FLIGHT.0, FLIGHT.1);
+                return Some(Way { from: at, to, ms: (seconds * 1000.0) as u64, flies: true, on, pace: 1.0 });
+            }
+        }
+        let middle = if far && away > 1.5 * w { at.0 } else { home.0 };
+        let reach = if far { 2.6 } else { 1.3 } * w;
+        let (low, high) = ((middle - reach).max(left), (middle + reach).min(right));
+        let (to_low, to_high) = ((at.0 - low).max(0.0), (high - at.0).max(0.0));
+        let goes_left = chance.0 < to_low / (to_low + to_high).max(1.0);
+        let span = if goes_left { to_low } else { to_high };
+        let distance = span * (0.45 + 0.55 * chance.1);
+        let distance = if pace < 1.0 { distance.min(SNEAK_TO * w) } else { distance };
+        if distance < 0.35 * w {
+            return None;
+        }
+        let pace = if distance < RUN_FROM * w { pace.min(1.0) } else { pace };
+        let to = (at.0 + if goes_left { -distance } else { distance }, at.1);
+        Some(Way { from: at, to, ms: (distance / (WALK * pace * w) * 1000.0) as u64, flies: false, on: None, pace })
+    }
+
+    #[test]
+    fn one_that_is_about_nothing_goes_as_it_always_went() {
+        // Where it lives in the middle, at a wall, and out of the room altogether (the settings have its place); on its
+        // line, away on the floor, and beside what stands in its way.
+        let rooms = [ROOM, (700.0, 0.0, 1220.0, 1040.0), (0.0, 0.0, 600.0, 1040.0), (0.0, 0.0, 120.0, 1040.0)];
+        let mut ways = 0;
+        for room in rooms {
+            for home in [(900.0, 500.0), (0.0, 884.0), (1796.0, 884.0), (300.0, 200.0)] {
+                for at in [home, (home.0 + 260.0, home.1), (home.0 - 300.0, home.1), (720.0, 884.0), (100.0, 884.0)] {
+                    for means in [(false, 1.0), (false, 0.55), (true, 1.0), (true, 1.7), (true, 1.15)] {
+                        for seats in [&SEATS[..], &[]] {
+                            for chance in grid() {
+                                let now = way(at, home, SIZE, room, seats, means, chance);
+                                assert_eq!(now, as_ever(at, home, SIZE, room, seats, means, chance), "{at:?} {home:?}");
+                                ways += usize::from(now.is_some());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(ways > 20_000, "{ways} ways were compared");
+    }
+
+    #[test]
+    fn towards_its_user_it_stops_short_of_the_pointer_and_keeps_to_where_it_lives() {
+        let home = (900.0, 500.0);
+        for (far, reach) in [(false, 1.3), (true, 2.6)] {
+            for pointer in [0.0, 300.0, 700.0, 950.0, 1100.0, 1500.0, 1919.0] {
+                for (word, share) in [("you", 1.0), ("halfway", 0.5)] {
+                    // From where it lives, and from as far off as a look around has taken it.
+                    for start in [home.0, home.0 - 2.5 * SIZE.0, home.0 + 2.5 * SIZE.0] {
+                        let mut at = (start, home.1);
+                        for _ in 0..4 {
+                            let Some((heads, leash)) = heading(Some(word), at, SIZE.0, Some((pointer, 300.0)), &[])
+                            else {
+                                break;
+                            };
+                            assert_eq!(leash, share);
+                            let means = Means { far, pace: 1.0, heads, leash };
+                            let Some(w) = goes(at, home, SIZE, ROOM, &SEATS, means, (0.2, 0.7)) else { break };
+                            assert!(!w.flies && w.on.is_none() && w.to.1 == home.1, "on foot, along its line: {w:?}");
+                            assert!(w.to.0 >= 0.0 && w.to.0 <= 1920.0 - 124.0, "{w:?}");
+                            let most = (reach * share * SIZE.0).max((at.0 - home.0).abs());
+                            assert!((w.to.0 - home.0).abs() <= most + 0.5, "{word}, far {far}: no further out: {w:?}");
+                            let (was, is) = (at.0 + SIZE.0 / 2.0 - pointer, w.to.0 + SIZE.0 / 2.0 - pointer);
+                            assert!(
+                                is.abs() >= BESIDE * SIZE.0 - 0.5 || is.abs() >= was.abs(),
+                                "under the hand: {w:?}"
+                            );
+                            at = w.to;
+                        }
+                        // Where it has come to stand, it stands: it doesn't pace beside its user.
+                        let more =
+                            heading(Some(word), at, SIZE.0, Some((pointer, 300.0)), &[]).and_then(|(heads, leash)| {
+                                goes(at, home, SIZE, ROOM, &SEATS, Means { far, pace: 1.0, heads, leash }, (0.2, 0.7))
+                            });
+                        assert_eq!(more, None, "{word}, far {far}, pointer {pointer}, from {start}");
+                    }
+                }
+            }
+        }
+        // Nobody knows where the pointer is: it stays. And beside the pointer already, it has nowhere to go.
+        assert_eq!(heading(Some("you"), home, SIZE.0, None, &[]), None);
+        assert_eq!(heading(Some("you"), home, SIZE.0, Some((home.0 + 1.5 * SIZE.0, 0.0)), &[]), None);
+    }
+
+    #[test]
+    fn in_a_game_it_comes_over_is_off_again_and_comes_back() {
+        let home = (900.0, 500.0);
+        for far in [false, true] {
+            for pointer in [300.0, 1500.0] {
+                let mouse = Some((pointer, 300.0));
+                let side = if pointer > home.0 { 1.0 } else { -1.0 };
+                let step = |at: Pair, chance: Pair| {
+                    let (heads, leash) = heading(Some("about"), at, SIZE.0, mouse, &[]).expect("a game goes somewhere");
+                    (heads, goes(at, home, SIZE, ROOM, &SEATS, Means { far, pace: 1.15, heads, leash }, chance))
+                };
+                // Over to its user, as far as it may go.
+                let (heads, over) = step(home, (0.9, 0.9));
+                let over = over.expect("it comes over");
+                assert!(
+                    matches!(heads, Heads::Towards(_)) && (over.to.0 - home.0) * side > 0.0 && !over.flies,
+                    "{over:?}"
+                );
+                // Brought all the way, it stands beside the pointer: from there it is off, on foot, and no further than ever.
+                let there = (pointer - side * BESIDE * SIZE.0 - SIZE.0 / 2.0, home.1);
+                let (heads, off) = step(there, (0.9, 0.9));
+                assert_eq!(heads, Heads::Side { left: side > 0.0 }, "away from the pointer");
+                if let Some(off) = off {
+                    assert!((off.to.0 - there.0) * side < 0.0 && !off.flies && off.on.is_none(), "{off:?}");
+                    let reach = if far { 2.6 } else { 1.3 } * SIZE.0;
+                    assert!((off.to.0 - home.0).abs() <= reach.max((there.0 - home.0).abs()) + 0.5, "{off:?}");
+                    // And from there it comes back.
+                    let (heads, back) = step(off.to, (0.9, 0.9));
+                    assert!(matches!(heads, Heads::Towards(_)), "{heads:?}");
+                    assert!(back.is_none_or(|back| (back.to.0 - off.to.0) * side > 0.0), "{back:?}");
+                }
+                // Never under the hand, and never off the screen, whatever the dice say.
+                let mut at = home;
+                for (i, chance) in grid().enumerate().take(120) {
+                    let Some(w) = step(at, chance).1 else { continue };
+                    assert!(!w.flies && w.to.1 == home.1 && w.to.0 >= 0.0 && w.to.0 <= 1920.0 - SIZE.0, "{i}: {w:?}");
+                    let (was, is) = (at.0 + SIZE.0 / 2.0 - pointer, w.to.0 + SIZE.0 / 2.0 - pointer);
+                    assert!(is.abs() >= BESIDE * SIZE.0 - 0.5 || is.abs() >= was.abs(), "{i}: under the hand: {w:?}");
+                    at = w.to;
+                }
+            }
+        }
+        // Without a pointer a game is a stroll like any other.
+        assert_eq!(heading(Some("about"), home, SIZE.0, None, &[]), Some((Heads::Anywhere, 1.0)));
+    }
+
+    #[test]
+    fn it_looks_to_the_side_where_what_it_is_about_lies() {
+        let (home, at) = ((900.0, 500.0), (600.0, 500.0));
+        let window = (1300.0, 100.0, 500.0, 400.0);
+        let side = |to: &str, mouse: Option<Pair>, work: &[Rect]| side_of(Some(to), at, SIZE.0, home, mouse, work);
+        for to in ["you", "halfway", "about"] {
+            assert_eq!((side(to, Some((100.0, 0.0)), &[]), side(to, Some((1500.0, 900.0)), &[])), (-1, 1), "{to}");
+            assert_eq!(side(to, Some((at.0 + 80.0, 0.0)), &[]), 0, "{to}: over its head is no side");
+            assert_eq!(side(to, None, &[]), 0, "{to}: nobody knows where the pointer is");
+        }
+        assert_eq!((side("away", Some((100.0, 0.0)), &[]), side("away", Some((1500.0, 0.0)), &[])), (1, -1));
+        assert_eq!(side("work", None, &[window, (0.0, 0.0, 300.0, 300.0)]), 1, "the one in front");
+        assert_eq!(side("work", Some((0.0, 0.0)), &[]), 0, "nobody works");
+        assert_eq!(side("work", None, &[(at.0 - 200.0, 0.0, 500.0, 400.0)]), 0, "it sits on it, or stands below it");
+        assert_eq!((side("home", None, &[]), side_of(Some("home"), home, SIZE.0, home, None, &[])), (1, 0));
+        assert_eq!((side("anywhere", Some((0.0, 0.0)), &[window]), side_of(None, at, SIZE.0, home, None, &[])), (0, 0));
+    }
+
+    #[test]
+    fn away_from_the_pointer_is_the_other_side_and_no_further_than_ever() {
+        let home = (900.0, 500.0);
+        for pointer in [200.0, 1700.0] {
+            let (heads, leash) = heading(Some("away"), home, SIZE.0, Some((pointer, 0.0)), &[]).unwrap();
+            assert_eq!((heads, leash), (Heads::Side { left: pointer > home.0 }, 1.0));
+            for chance in grid() {
+                let means = Means { far: false, pace: 1.0, heads, leash };
+                let Some(w) = goes(home, home, SIZE, ROOM, &[], means, chance) else { continue };
+                assert_eq!(w.to.0 < home.0, pointer > home.0, "{w:?}");
+                assert!(!w.flies && (w.to.0 - home.0).abs() <= 1.3 * SIZE.0 + 0.5, "{w:?}");
+            }
+        }
+        // Without a pointer it goes where it likes, as without a word; and a word nobody knows is none.
+        assert_eq!(heading(Some("away"), home, SIZE.0, None, &[]), Some((Heads::Anywhere, 1.0)));
+        assert_eq!(heading(None, home, SIZE.0, Some((0.0, 0.0)), &[]), Some((Heads::Anywhere, 1.0)));
+        assert!(!TO.contains(&"here") && !TO.contains(&"edge"), "nothing here moves where it lives");
+        assert!(![PEEK, WAKE, LOOK].iter().any(|word| GAITS.iter().any(|(gait, _)| gait == word) || TO.contains(word)));
+    }
+
+    #[test]
+    fn to_the_work_it_takes_the_front_window_where_agents_are_and_no_other() {
+        // The windows 7 and 8 have a seat each; agents work in 8 and in 9, which is in front and has no room on it.
+        assert_eq!(seat_at_work(&SEATS, &[9, 8]), Some(SEATS[1]));
+        assert_eq!(seat_at_work(&SEATS, &[7, 8]), Some(SEATS[0]), "the one in front");
+        assert_eq!(seat_at_work(&SEATS, &[9]), None);
+        assert_eq!(seat_at_work(&SEATS, &[]), None, "nobody works: it sits on no window for that");
+        assert_eq!(seat_at_work(&[], &[7]), None);
+        // On foot it goes towards the middle of that window, as far as it may; with nobody at work, nowhere.
+        let home = (900.0, 500.0);
+        let window = (1300.0, 100.0, 500.0, 400.0);
+        let (heads, leash) = heading(Some("work"), home, SIZE.0, None, &[window, (0.0, 0.0, 300.0, 300.0)]).unwrap();
+        assert_eq!((heads, leash), (Heads::Towards(1300.0 + 250.0 - 62.0), 1.0));
+        let w = goes(home, home, SIZE, ROOM, &[], Means { far: false, pace: 1.0, heads, leash }, (0.5, 0.5)).unwrap();
+        assert!(w.to.0 > home.0 && w.to.0 <= home.0 + 1.3 * SIZE.0 + 0.5 && !w.flies, "{w:?}");
+        assert_eq!(heading(Some("work"), home, SIZE.0, Some((0.0, 0.0)), &[]), None);
+    }
+
+    #[test]
+    fn home_on_foot_along_its_line_and_through_the_air_from_anywhere_else() {
+        let home = (900.0, 500.0);
+        let walk = home_on_foot((900.0 - 2.0 * SIZE.0, 500.0), home, SIZE.0).expect("two widths are a walk");
+        assert!(!walk.flies && walk.to == home && walk.ms > 2_000 && walk.ms < 5_000, "{walk:?}");
+        assert_eq!(home_on_foot((900.0 + 20.0, 500.0), home, SIZE.0), None, "it is there");
+        assert_eq!(home_on_foot((900.0 - 4.0 * SIZE.0, 500.0), home, SIZE.0), None, "too far for a walk");
+        assert_eq!(home_on_foot((700.0, 884.0), home, SIZE.0), None, "from the floor of the screen it flies");
     }
 
     #[test]

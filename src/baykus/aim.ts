@@ -85,7 +85,7 @@ const AGAIN_MS = 40 * 60_000;
 
 const ROUGH: readonly Feeling[] = ["throw", "drop", "shake"];
 /** A hand or a word that was kind, and is still felt. */
-const KIND: readonly Feeling[] = ["stroke", "tickle", "catch", "kind", "praise", "laugh", "thanks", "greeting", "talk", "name", "fed", "setdown"];
+const KIND: readonly Feeling[] = ["stroke", "tickle", "catch", "kind", "praise", "laugh", "thanks", "greeting", "talk", "name", "fed", "setdown", "seat"];
 const feels = (r: Reading, whats: readonly Feeling[]): boolean => r.lately.some(({ what }) => whats.includes(what));
 const worn = (r: Reading): boolean => r.mood === "sleepy" || r.mood === "tired";
 const sore = (r: Reading): boolean => r.mood === "sulky" || r.mood === "shaken";
@@ -143,8 +143,8 @@ export function choose(sees: AimSees, rnd: () => number): Chosen {
 
 /** How it may set out (`OUTINGS` in src/buddy/outings.ts). */
 export type Going = "walk" | "run" | "hop" | "sneak" | "peek";
-/** Where an outing heads: to its user's side, half of that way, to where the agents work, away from the pointer, or home. */
-export type Heads = "you" | "halfway" | "work" | "away" | "home";
+/** Where an outing heads: to its user's side, half of that way, there and off again as in a game, to where the agents work, away from the pointer, or home (`TO` in stroll.rs). */
+export type Heads = "you" | "halfway" | "about" | "work" | "away" | "home";
 
 /** What an aim makes of its outings: how many times as long it waits before one (Infinity: it stays), how many times as often each kind comes, and where they head. */
 export interface Tilt {
@@ -152,6 +152,9 @@ export interface Tilt {
   outings: Readonly<Partial<Record<Going, number>>>;
   to: Heads | null;
 }
+
+/** Where its eyes rest between two looks: on its user, on where the agents work, off to the side its user is not on. */
+export type Rests = "you" | "work" | "away";
 
 /** What it makes of how the mascot stands there (owl.ts). */
 export interface Lean {
@@ -166,9 +169,22 @@ export interface Lean {
   lively: number;
   /** How many times as long it rests between two numbers; Infinity: it does none. */
   rests: number;
+  /**
+   * How it carries itself: how many times as far open its eyes are (less than 1: heavy lids), how far its head hangs
+   * (in hundredths of its width; less than none: it holds it up), and how far up its ears are (added, of −1 to 1).
+   */
+  lids: number;
+  head: number;
+  ears: number;
+  /** Where its eyes rest; null: ahead, as ever. */
+  looks: Rests | null;
 }
 
-/** What it makes of its sleep: how many times the calm minutes before it nods off (Infinity: it stays up), as long a nap, and as long up after one. */
+/**
+ * What it makes of its sleep: how many times the calm minutes before it nods off, as long a nap, and as long up after
+ * one. After two calm minutes it sleeps, whatever it is about (the page keeps to that): an aim only has it nod off
+ * sooner, never later.
+ */
 export interface Sleeps {
   doze: number;
   nap: number;
@@ -176,7 +192,7 @@ export interface Sleeps {
 }
 
 /** One beat of an act: a look somewhere, a small thing or a number by its name ("own": the first that only its kind has, "trick": its number), a joy, or setting out. */
-export type Beat = { look: "you" | "work" | "away" } | { act: string } | { emote: "happy" } | { go: Heads };
+export type Beat = { look: Rests } | { act: string } | { emote: "happy" } | { go: Heads };
 
 /** All an aim does to the body, and the acts it begins and ends with. */
 export interface Body {
@@ -187,14 +203,14 @@ export interface Body {
   last: readonly Beat[];
 }
 
-const PLAIN: Lean = { keen: 0, shy: 0, small: {}, sleepy: 1, lively: 1, rests: 1 };
+const PLAIN: Lean = { keen: 0, shy: 0, small: {}, sleepy: 1, lively: 1, rests: 1, lids: 1, head: 0, ears: 0, looks: null };
 const AS_EVER: Sleeps = { doze: 1, nap: 1, up: 1 };
 
 const BODIES: Record<Aim, Body> = {
   // Turned to its user, and on its user's side of where it lives.
   company: {
     tilt: { wait: 1.6, outings: { sneak: 1.3, hop: 0.3, run: 0, peek: 0.3 }, to: "you" },
-    lean: { ...PLAIN, keen: 0.2, small: { nod: 2, glance: 1.5 }, rests: 1.5 },
+    lean: { ...PLAIN, keen: 0.2, small: { nod: 2, glance: 1.5 }, rests: 1.5, ears: 0.12, looks: "you" },
     sleeps: { ...AS_EVER, up: 1.5 },
     first: [{ look: "you" }, { act: "nod" }],
     last: [],
@@ -202,7 +218,7 @@ const BODIES: Record<Aim, Body> = {
   // Where the agents work, and its eyes on that: it goes there once and stays.
   watch: {
     tilt: { wait: Infinity, outings: {}, to: "work" },
-    lean: { ...PLAIN, keen: 0.3, small: { glance: 2, tilt: 2, ear: 2 }, lively: 0.3, rests: Infinity },
+    lean: { ...PLAIN, keen: 0.3, small: { glance: 2, tilt: 2, ear: 2 }, lively: 0.3, rests: Infinity, head: -1, ears: 0.3, looks: "work" },
     sleeps: AS_EVER,
     first: [{ look: "work" }, { go: "work" }],
     last: [{ act: "stretch" }, { go: "home" }],
@@ -210,23 +226,23 @@ const BODIES: Record<Aim, Body> = {
   // On its way, more often than not.
   explore: {
     tilt: { wait: 0.6, outings: { sneak: 1.5, peek: 2, run: 0.6 }, to: null },
-    lean: { ...PLAIN, keen: 0.3, small: { around: 3, twice: 2 } },
-    sleeps: { ...AS_EVER, doze: 4 },
+    lean: { ...PLAIN, keen: 0.3, small: { around: 3, twice: 2 }, head: -0.6, ears: 0.2 },
+    sleeps: AS_EVER,
     first: [{ act: "around" }],
     last: [{ go: "home" }, { act: "sigh" }],
   },
   // Up and about, beside its user.
   play: {
-    tilt: { wait: 0.7, outings: { hop: 3, run: 2, walk: 0.6 }, to: "you" },
-    lean: { ...PLAIN, small: { hop: 2, wiggle: 2 }, lively: 1.5, rests: 0.6 },
-    sleeps: { ...AS_EVER, doze: Infinity },
+    tilt: { wait: 0.7, outings: { hop: 3, run: 2, walk: 0.6 }, to: "about" },
+    lean: { ...PLAIN, small: { hop: 2, wiggle: 2 }, lively: 1.5, rests: 0.6, head: -1.2, ears: 0.4, looks: "you" },
+    sleeps: AS_EVER,
     first: [{ act: "hop" }, { emote: "happy" }],
     last: [{ act: "settle" }],
   },
   // At home, and asleep before long.
   rest: {
     tilt: { wait: Infinity, outings: {}, to: "home" },
-    lean: { ...PLAIN, small: { yawn: 2, sigh: 2 }, sleepy: 3, lively: 0.2, rests: Infinity },
+    lean: { ...PLAIN, small: { yawn: 2, sigh: 2 }, sleepy: 3, lively: 0.2, rests: Infinity, lids: 0.74, head: 2, ears: -0.3 },
     sleeps: { doze: 1 / 3, nap: 2, up: 0.5 },
     first: [{ go: "home" }, { act: "yawn" }],
     last: [{ act: "stretch" }],
@@ -234,7 +250,7 @@ const BODIES: Record<Aim, Body> = {
   // A step away, its eyes on its own things.
   own: {
     tilt: { wait: 1.3, outings: { hop: 0.5, run: 0.3 }, to: "away" },
-    lean: { ...PLAIN, shy: 0.6, small: { own: 2, glance: 0.5 } },
+    lean: { ...PLAIN, shy: 0.6, small: { own: 2, glance: 0.5 }, lids: 0.93, head: 0.8, ears: -0.1, looks: "away" },
     sleeps: AS_EVER,
     first: [{ look: "away" }, { act: "own" }],
     last: [{ look: "you" }],

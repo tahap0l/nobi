@@ -202,6 +202,11 @@ test("what an aim does to the body is something every one of the thirty can do, 
         for (const times of [tilt.wait, lean.rests, sleeps.doze]) assert.ok(times > 0, `${aim}: × ${times}`);
         for (const times of [lean.sleepy, lean.lively, sleeps.nap, sleeps.up]) assert.ok(times > 0 && Number.isFinite(times), `${aim}: × ${times}`);
         assert.ok(lean.shy >= 0 && lean.shy <= 1 && Math.abs(lean.keen) <= 0.5);
+        // After two calm minutes it sleeps, whatever it is about: an aim only has it nod off sooner.
+        assert.ok(sleeps.doze <= 1, `${aim}: it stays up ${sleeps.doze} times as long`);
+        // How it carries itself stays within what a face can do, and its eyes rest on something there is.
+        assert.ok(lean.lids > 0.6 && lean.lids <= 1 && Math.abs(lean.head) <= 2.5 && Math.abs(lean.ears) <= 0.5, `${aim}: ${lean.lids}, ${lean.head}, ${lean.ears}`);
+        assert.ok([null, "you", "work", "away"].includes(lean.looks), `${aim} looks at ${lean.looks}`);
         if (self.favourite) assert.equal(lean.small[self.favourite], 3 * (bodyOf(aim).lean.small[self.favourite] ?? 1), "its favourite comes three times as often");
       }
     }
@@ -211,6 +216,19 @@ test("what an aim does to the body is something every one of the thirty can do, 
   assert.ok(bodyOf("play", { ...MIDDLE, play: 2 }).lean.lively > bodyOf("play").lean.lively);
   // What it rests in, and where it looks on, it doesn't set out again and does no number.
   for (const aim of ["rest", "watch"]) assert.deepEqual([bodyOf(aim).tilt.wait, bodyOf(aim).lean.rests], [Infinity, Infinity], aim);
+  // Each of them can be told from the others by where it is, where its eyes rest or how it carries itself.
+  const seen = AIMS.map((aim) => {
+    const { tilt, lean, sleeps } = bodyOf(aim);
+    return JSON.stringify([tilt.to, lean.looks, lean.lids < 1, Math.sign(lean.head), sleeps.doze < 1]);
+  });
+  assert.equal(new Set(seen).size, AIMS.length, seen.join(" "));
+  // Resting it is low and heavy-lidded and nods off sooner; looking on and at play its head is up and its ears are pricked.
+  const [rest, watch, play, own] = ["rest", "watch", "play", "own"].map((aim) => bodyOf(aim));
+  assert.ok(rest.lean.lids < 0.85 && rest.lean.head > 1 && rest.lean.ears < 0 && rest.sleeps.doze < 0.5 && rest.sleeps.nap > 1.5);
+  for (const up of [watch, play]) assert.ok(up.lean.head < -0.5 && up.lean.ears > 0.2 && up.lean.lids === 1);
+  assert.deepEqual([watch.lean.looks, play.lean.looks, own.lean.looks, rest.lean.looks, bodyOf("explore").lean.looks, bodyOf("company").lean.looks], ["work", "you", "away", null, null, "you"]);
+  // In a game it comes over and is off again; beside its user it only comes.
+  assert.deepEqual([play.tilt.to, bodyOf("company", { ...MIDDLE, close: 2 }).tilt.to], ["about", "you"]);
 });
 
 test("it begins with an act and ends with one; where it is to be calm it only looks", () => {

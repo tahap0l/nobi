@@ -12,8 +12,8 @@ import type { MascotTheme } from "../core/mascot-theme";
 
 /** Everything that can happen to it. */
 export const FEELINGS = [
-  // Touch.
-  "stroke", "tickle", "poke", "lift", "hold", "setdown", "drop", "throw", "catch", "shake",
+  // Touch; "seat": its user has put it on a window.
+  "stroke", "tickle", "poke", "lift", "hold", "setdown", "seat", "drop", "throw", "catch", "shake",
   // Company: the pointer came by, its bubble was opened and somebody typed or spoke, and they went.
   "near", "talk", "left",
   // Words; "shush": be quiet, not now. An order, and no unkindness.
@@ -90,6 +90,7 @@ const EFFECTS: Record<Feeling, Effect> = {
   lift: [0.02, 0.04, 0, 0, 60],
   hold: [0, 0.01, 0.02, -0.05, 90],
   setdown: [0, 0, 0.04, -0.2, 180],
+  seat: [0.01, 0.05, 0.05, -0.2, 300],
   drop: [-0.02, 0, -0.06, 0.4, 240],
   throw: [-0.05, 0.02, -0.1, 0.55, 300],
   catch: [0.02, 0.03, 0.05, -0.3, 120],
@@ -125,12 +126,12 @@ const EFFECTS: Record<Feeling, Effect> = {
 
 /** Somebody was there: a hand, a word, the pointer. */
 const COMPANY: ReadonlySet<Feeling> = new Set<Feeling>([
-  "stroke", "tickle", "poke", "lift", "hold", "setdown", "drop", "throw", "catch", "shake", "near", "talk",
+  "stroke", "tickle", "poke", "lift", "hold", "setdown", "seat", "drop", "throw", "catch", "shake", "near", "talk",
   "kind", "harsh", "thanks", "greeting", "laugh", "asked", "praise", "name", "shush", "fed",
 ]);
 /** What leaves it shaken for a moment, and what it is fond after. */
 const ROUGH: readonly Feeling[] = ["throw", "drop", "shake"];
-const GENTLE: readonly Feeling[] = ["stroke", "kind", "praise", "thanks", "tickle", "catch", "setdown", "fed"];
+const GENTLE: readonly Feeling[] = ["stroke", "kind", "praise", "thanks", "tickle", "catch", "setdown", "seat", "fed"];
 const FUN: readonly Feeling[] = ["tickle", "laugh", "catch", "song"];
 
 /** So many of the last things that happened are kept. */
