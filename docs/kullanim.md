@@ -986,6 +986,10 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
 cevap verir; hemen, internetsiz, hesap istemeden ve kimseye sormadan. Her biri kendince: baykuş kuru konuşur, Kangal sıcak,
 Van kedisi biraz nazlı.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/chat-day.webp"><img src="media/tr/chat.webp" width="49%" alt="Tabağında duran bir çay bardağının üstünde maskotun balonu. “Nasılsın”a “Tavşan kanıyım bugün. Sen nasılsın, otur anlat.” diyor, “bir şaka yap”a “‘Demli mi, açık mı’ diye sorarım. Cevap ne olursa olsun bildiğimi koyarım.”"></picture>
+</p>
+
 - Ne olup bittiğini bilir: saati, kartı açıksa havayı, Medya kartındaki şarkıyı, ajanlarını. `ben yokken ne oldu` biteni,
   hata vereni ve seni bekleyeni adıyla söyler; `ne kadardır çalışıyoruz` ve `bugün ne yaptık` da cevapsız kalmaz.
   Bilmediğini söylemez.

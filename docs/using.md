@@ -981,6 +981,10 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
 itself, at once and offline, with no account and nobody asked. Each of them in its own way: the owl is dry, the Kangal
 warm, the Van cat a little proud.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/chat-day.webp"><img src="media/en/chat.webp" width="49%" alt="The mascot's bubble above a glass of tea on its saucer. To “how are you” it says “Brim-full and steaming. And you? How are you keeping?”, and to “tell me a joke” “They say coffee gets things done. Fine. Tea gets things said.”"></picture>
+</p>
+
 - It knows what goes on: the hour, the weather if its card is on, the song on the Media card, your agents. `what did I
   miss` names what ended, what failed and who waits; `how long have we been working` and `what did we do today` have an
   answer too. What it doesn't know it doesn't say.

@@ -104,6 +104,8 @@ const SHOTS = [
   // The mascot's bubble: what a letter wants, who should say so, and a message on the screen that somebody has marked. Of one shape.
   { name: "bubble", path: "talk.html?give=photo&press=1&under=owl&tail=230", size: { width: 460, height: 500 } },
   { name: "who", path: "talk.html?give=photo&first=some&press=1&under=owl&tail=230", size: { width: 460, height: 500 } },
+  // Talked with, in the words of each language.
+  { name: "chat", path: "talk.html?under=tea&theme=tea&tail=230", says: { en: "how are you|tell me a joke|thanks", tr: "nasılsın|bir şaka yap|sağ ol" }, size: { width: 460, height: 500 } },
   { name: "look", path: "talk.html?look=part&under=fox&tail=320", size: { width: 640, height: 696 } },
   // Made only when named: no document shows the compact pill.
   { name: "compact", path: "?demo=compact", size: ISLAND, onRequest: true },
@@ -335,6 +337,7 @@ async function main() {
         const url = new URL(shot.path, base);
         url.searchParams.set("lang", lang);
         if (!shot.once) url.searchParams.set("tone", tone);
+        if (shot.says) url.searchParams.set("chat", shot.says[lang]);
         // Animations at their end, and a mascot that holds still (src/demo.ts).
         if (url.searchParams.has("demo")) url.searchParams.set("still", "1");
         // With reduced motion the settings window's tab is simply there instead
