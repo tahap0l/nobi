@@ -30,6 +30,7 @@ import { dip, knitting, umbrella, untilDip } from "./pastimes";
 import { book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
 import { smallThings } from "./quirks";
 import { GESTURES, syllables, type Gesture, type Saying, type Told } from "./saying";
+import { Headroom } from "./headroom";
 import { drawBubble, drawCloud, drawSign, ownTint, type Inks } from "./signs";
 import { NECK_Y, Stage, type Glow } from "./stage";
 import { dayOf, type Mood, type Temper } from "./temper";
@@ -285,6 +286,8 @@ const Z_FAR = 58;
 const Z_ROOM = 10;
 /** The edge round a sign, in owl units. */
 const SIGN_EDGE = 1.7;
+/** The edge round what it has in mind, which is larger than the others. */
+const SIGN_RIM = 2.3;
 /** A sign of what it has in mind stands over its head for so long (s), and a dream beside it. */
 const SIGN_S = 2.2;
 const DREAM_S = 5.5;
@@ -299,8 +302,17 @@ const SIGN_STILL_MS = 250;
 const DREAM_UP_S = 1;
 const DREAM_OFF_S = 0.7;
 const DREAM_MS = 60;
-/** How large such a sign is, in owl units; and the cloud of a dream (so wide and so high before its puffs), with the sign in it. */
-const SIGN_SIZE = 19;
+/**
+ * How large such a sign is, in owl units, and how large where there is no room for that; and the cloud of a dream
+ * (so wide and so high before its puffs), with the sign in it.
+ */
+const SIGN_SIZE = 27;
+const SIGN_LESS = 20;
+/** So far it floats above whatever the head has on it, and so far it rises as it comes. */
+const SIGN_GAP = 3;
+const SIGN_RISES = 3;
+/** Beside the crown it stands no further out than this: a window ends there. */
+const SIGN_FAR = 63;
 const CLOUD = [30, 21] as const;
 const DREAMT = 14.5;
 /** The line round a dream's cloud. */
@@ -816,7 +828,7 @@ export class OwlEngine {
   /** The small things there are to choose from with that taken in. */
   private leant: readonly Choice[] = [];
   /** What stands over its head, or beside it as a dream: which sign, how far into it (s), and for how long. */
-  private signed: { what: Sign; t: number; dur: number; dream: boolean } | null = null;
+  private signed: { what: Sign; t: number; dur: number; dream: boolean; at: { x: number; y: number; size: number } | null } | null = null;
   /** What its signs are drawn in before each ground, as far as that has been worked out. */
   private inks: Partial<Record<Ground, Inks>> = {};
   /** Its temper as it was last read, and when (in its own seconds): once a second is often enough. */
@@ -903,8 +915,9 @@ export class OwlEngine {
     },
     tail: (v) => this.kick(this.tailFlick, v * this.side),
   };
-  /** How wide it was last drawn (px). */
+  /** How wide it was last drawn (px), and into how high a canvas. */
   private drawn = 0;
+  private drawnTall = 0;
 
   // Per-frame derived values shared by the draw helpers.
   private fDizzy = 0;
@@ -1037,15 +1050,63 @@ export class OwlEngine {
    */
   sign(what: Sign, seconds = SIGN_S): boolean {
     if (!isSign(what) || this.needed) return false;
-    this.signed = { what, t: 0, dur: Math.max(0.6, seconds), dream: false };
+    this.signed = { what, t: 0, dur: Math.max(0.6, seconds), dream: false, at: this.signPlace() };
     return true;
   }
 
   /** Asleep, it dreams of `what`: for `seconds` that stands where its z's are. Whether it does: only a sleeper dreams. */
   dream(what: Sign, seconds = DREAM_S): boolean {
     if (!isSign(what) || this.mood !== "sleeping") return false;
-    this.signed = { what, t: 0, dur: Math.max(2, seconds), dream: true };
+    this.signed = { what, t: 0, dur: Math.max(2, seconds), dream: true, at: null };
     return true;
+  }
+
+  /**
+   * Where a sign has room: over its head, free of whatever that has on it (a hat, antlers, steam); where the window
+   * ends before that, beside the crown, up and on the side its face isn't turned to; smaller only where neither
+   * will do. Nobody can say where a figure ends but its drawing: it is drawn once, on nothing, as it stands now.
+   * Null: it has not been drawn yet, and the sign stands where the badge of a decision would.
+   */
+  private signPlace(): { x: number; y: number; size: number } | null {
+    const [w, h] = [this.drawn, this.drawnTall];
+    if (!(w > 0 && h > 0)) return null;
+    const s = w / 100;
+    const k = clamp(0.36 / s, 1, 1.9);
+    const tall = h / s;
+    const ceiling = -tall / 2;
+    const room = new Headroom(50, tall / 2);
+    try {
+      this.draw(room as unknown as CanvasRenderingContext2D, 100, tall);
+    } catch {
+      return null;
+    } finally {
+      // Its gradients are the real canvas's again with the next drawing.
+      [this.drawn, this.drawnTall, this.cacheCtx] = [w, h, null];
+    }
+    const crown = room.top(0, 8);
+    if (crown === Infinity) return null;
+    const away = this.yaw.value > 0 ? -1 : 1;
+    /** Where the smallest of them is least in the way, if it has room nowhere. */
+    let least: { x: number; y: number; size: number; into: number } | null = null;
+    for (const size of [SIGN_SIZE * k, (0.5 * (SIGN_SIZE + SIGN_LESS)) * k, SIGN_LESS * k]) {
+      const half = size / 2 + SIGN_RIM * k;
+      const highest = ceiling + half + 0.5;
+      /** As low as it may stand about x, free of the figure. */
+      const free = (x: number): number => room.top(x, half) - SIGN_GAP - half;
+      if (free(0) >= highest) return { x: 0, y: free(0), size };
+      // From beside the crown outwards, and as far out as the window goes.
+      const far = SIGN_FAR - half;
+      for (let out = half + 4; out < far + 2; out += 2) {
+        for (const side of [away, -away]) {
+          out = Math.min(out, far);
+          const y = Math.max(highest, Math.min(free(side * out), crown + half));
+          if (y <= free(side * out)) return { x: side * out, y, size };
+          if (least === null || y - free(side * out) < least.into) least = { x: side * out, y, size, into: y - free(side * out) };
+          if (out === far && side === -away) out = Infinity;
+        }
+      }
+    }
+    return least;
   }
 
   /** Whatever stands over its head, or in its dream, is gone at once: its bubble opens there. */
@@ -2899,6 +2960,7 @@ export class OwlEngine {
     // Wings: pose raise (flaps included, through their springs) + greeting flight + wave.
     const { moves, trick, trickT, trickW } = this;
     this.drawn = w;
+    this.drawnTall = h;
     const fl = clamp(Math.max(this.flight, moves.flight * trickW), 0, 1);
     const flightRaise = fl * (still ? 0.95 : 0.95 + 0.42 * Math.sin(t * TAU * 3.3));
     const wave = Math.max(0, this.waveAmp.value);
@@ -3588,18 +3650,19 @@ export class OwlEngine {
    * What it has in mind, over its head, where the badge of a decision would stand (the two are never there together):
    * it pops up, rises a little, stands and fades. With reduced motion it only fades in and out.
    */
-  private drawSign(ctx: CanvasRenderingContext2D, { what, t, dur }: { what: Sign; t: number; dur: number }, k: number, top: number): void {
+  private drawSign(ctx: CanvasRenderingContext2D, { what, t, dur, at }: NonNullable<OwlEngine["signed"]>, k: number, top: number): void {
     const still = this.fStill;
     const alpha = seg(t, 0, still ? 0.3 : 0.08) * (1 - seg(t, dur - 0.4, dur));
     const pop = still ? 1 : t < 0.34 ? Ease.back(seg(t, 0, 0.34)) : 1;
-    const size = SIGN_SIZE * k;
+    const size = at?.size ?? SIGN_LESS * k;
     if (alpha < 0.01 || pop < 0.03) return;
-    const edge = SIGN_EDGE * k;
-    const rise = still ? 0 : 5 * Ease.out(seg(t, 0, 0.5)) + 0.8 * Math.sin(3 * (t - 0.5)) * seg(t, 0.5, 0.9);
-    // Over its head, and never out of the room above it.
-    const y = Math.max(this.badgeY - (k - 1) * 4 - rise, top + size / 2 + edge + 0.5);
+    const edge = SIGN_RIM * k;
+    // It comes up from a little lower, and sways where it stands.
+    const rise = still ? 0 : SIGN_RISES * (Ease.out(seg(t, 0, 0.5)) - 1) + 0.8 * Math.sin(3 * (t - 0.5)) * seg(t, 0.5, 0.9);
+    // Where it found room; and never out of the room above it.
+    const y = Math.max((at?.y ?? this.badgeY - (k - 1) * 4) - rise, top + size / 2 + edge + 0.5);
     ctx.globalAlpha = alpha;
-    drawSign(ctx, what, 0, y, size * pop, this.signInks(), edge * Math.min(1, pop));
+    drawSign(ctx, what, at?.x ?? 0, y, size * pop, this.signInks(), edge * Math.min(1, pop));
   }
 
   /**

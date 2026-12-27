@@ -33,6 +33,8 @@ const IN_PLACE_OF_RUST = `(() => {
   // What it does when it is about nothing is tried of one that stays so: only where a check asks for it ("comes") does it
   // make up its mind soon after it has come up.
   if (!new URL(location.href).searchParams.has("comes")) import("/src/buddy/about.ts").then(({ About }) => { About.prototype.cameUp = () => {}; });
+  // "calm": nothing has happened to it either, whatever hands the pages before had on it.
+  if (new URL(location.href).searchParams.has("calm")) localStorage.removeItem("nobi.temper");
   const day = new URL(location.href).searchParams.get("day");
   if (day) localStorage.setItem("nobi.dreams", day);
   const kept = (key) => JSON.parse(localStorage.getItem(key) ?? "null");
@@ -340,6 +342,15 @@ const TRIALS = [
     await is("lively", "chosen while the system asks for nothing");
     await p.system("less");
     await is("calm", "that was no word against the system");
+  }],
+  ["about nothing it strolls as it always did: heading nowhere", async (p, wants) => {
+    await p.start({}, "&calm");
+    wants((await p.rust("aim()")) === null, "it is about something before anything has happened");
+    await p.rust("ahead(45000)");
+    const { args } = await p.asks("buddy_stroll", "it doesn't stroll");
+    wants(args.to == null, "its stroll heads somewhere", JSON.stringify(args));
+    await sleep(2500);
+    wants((await p.rust("aim()")) === null, "a stroll has it be about something");
   }],
   ["it comes up about nothing, looks round, and has soon made up its mind by the rules", async (p, wants) => {
     await p.start({}, "&comes=1");

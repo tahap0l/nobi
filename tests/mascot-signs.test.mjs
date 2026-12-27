@@ -100,7 +100,9 @@ test("each of the six is drawn for each of the thirty at every size, over its he
           seen++;
           const where = `${theme} at ${w}, ${sign}, ${t.toFixed(1)} s`;
           assert.ok(far.top >= DESK.top && far.left >= DESK.left && far.right <= DESK.right, `${where}: out of its window: ${JSON.stringify(far)}`);
-          assert.ok(far.bottom <= eye.y - eye.r + 3, `${where}: over its eyes: down to ${far.bottom.toFixed(1)}, and they begin at ${(eye.y - eye.r).toFixed(1)}`);
+          // Above its eyes, or beside its head where the room above is taken: never on them.
+          const beside = far.left >= eye.x + eye.r - 3 || far.right <= -eye.x - eye.r + 3;
+          assert.ok(far.bottom <= eye.y - eye.r + 3 || beside, `${where}: over its eyes: ${JSON.stringify(far)}, and they begin at ${(eye.y - eye.r).toFixed(1)}`);
           // Large enough to be read: a sixth of its width across, or as high.
           if (t > 0.4 && t < 1.6) assert.ok(Math.max(far.right - far.left, far.bottom - far.top) >= 14, `${where}: ${JSON.stringify(far)}`);
         }
@@ -301,4 +303,68 @@ test("a sign is in the colours of the ground the page stands on, and asleep noth
   still.engine.dream("moon");
   still.step(2);
   assert.ok(still.engine.pause(96) >= 200, `its dream stands still, and is drawn every ${still.engine.pause(96)} ms`);
+});
+
+test("a sign floats free of whatever the head has on it, in every outfit of every mascot, inside its window", async () => {
+  const { Headroom } = await import("../src/baykus/headroom.ts");
+  const { OUTFITS } = await import("../src/core/outfit.ts");
+  let [large, beside, all, worst] = [0, 0, 0, 0];
+  const tight = [];
+  for (const theme of THEMES) {
+    for (const outfit of [null, ...OUTFITS]) {
+      for (const w of SIZES) {
+        const engine = new OwlEngine(5);
+        engine.reducedMotion = false;
+        engine.ambient = false;
+        engine.setSkin(theme);
+        engine.setOutfit(outfit);
+        engine.draw(new Room(), w, tall(w));
+        for (let i = 0; i < 90; i++) engine.update(1 / 60);
+        engine.draw(new Room(), w, tall(w));
+        // The figure as it stands, measured apart from the engine's own look at it.
+        const high = tall(w) / (w / 100);
+        const room = new Headroom(50, high / 2);
+        engine.draw(room, 100, high);
+        assert.equal(engine.sign("window"), true);
+        const at = engine.signed.at;
+        const where = `${theme} in ${outfit ?? "nothing"} at ${w}`;
+        assert.ok(at !== null, `${where}: no room for a sign anywhere`);
+        const k = Math.min(1.9, Math.max(1, 0.36 / (w / 100)));
+        const half = at.size / 2 + 2.3 * k;
+        // Over the figure by no more than a few hundredths of its width: about two pixels on the desktop.
+        const over = at.y + half - room.top(at.x, half);
+        worst = Math.max(worst, over);
+        if (over > 0.5) tight.push(`${where}: ${over.toFixed(1)}`);
+        // A few hundredths at most, and only where the figure fills its window to the top.
+        assert.ok(over <= 4, `${where}: the sign is ${over.toFixed(1)} into the figure`);
+        assert.ok(at.y - half >= DESK.top && at.x - half >= DESK.left && at.x + half <= DESK.right, `${where}: out of its window: ${JSON.stringify(at)}`);
+        assert.ok(at.size >= 20 * k - 0.01, `${where}: ${at.size.toFixed(1)} across`);
+        all++;
+        if (at.size >= 27 * k - 0.01) large++;
+        if (at.x !== 0) beside++;
+      }
+    }
+  }
+  // Larger wherever there is room for that, which is for most; and beside the crown where a hat fills the room above.
+  assert.ok(large > all / 2, `${large} of ${all} at full size`);
+  assert.ok(beside > all / 5, `${beside} of ${all} beside the crown`);
+  assert.ok(tight.length <= all / 50, `${tight.length} of ${all} touch the figure: ${tight.join("; ")}`);
+  if (process.env.NOBI_SAYS) console.log(`${all} looks: ${large} at full size, ${beside} beside the crown, ${tight.length} touch (${tight.join("; ")}), the worst by ${worst.toFixed(1)}`);
+});
+
+test("the side it stands on, where it stands beside the crown, is the one its face isn't turned to", () => {
+  const side = (look) => {
+    const engine = new OwlEngine(5);
+    engine.reducedMotion = false;
+    engine.ambient = false;
+    engine.setSkin("tea");
+    engine.draw(new Room(), 96, tall(96));
+    engine.lookX = look;
+    for (let i = 0; i < 120; i++) engine.update(1 / 60);
+    engine.draw(new Room(), 96, tall(96));
+    engine.sign("heart");
+    return Math.sign(engine.signed.at.x);
+  };
+  assert.equal(side(0.9), -1);
+  assert.equal(side(-0.9), 1);
 });
