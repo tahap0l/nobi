@@ -1216,7 +1216,6 @@
   "{n} more": "另外 {n} 個",
   "Do your trick": "表演你的絕活",
   "Note it": "記下來",
-  "Connect somebody": "連接一個 AI",
   "Be chatty": "多說點話",
   "I'll talk more from now on.": "從現在起，我會多說一點。",
   "What you know about me": "你知道我的哪些事",
@@ -2634,5 +2633,6 @@
   "Done, or only said so?": "真的完成了嗎？",
   "Under an agent's answer: the tests that passed, the files that changed, and a way back.": "在代理的回答下面：通過的測試、改動的檔案，還能退回去。",
   "One task, several agents": "一項任務，多個代理",
-  "Let them all try, compare, and take the one you like.": "讓它們都試試，比較一下，挑你喜歡的。"
+  "Let them all try, compare, and take the one you like.": "讓它們都試試，比較一下，挑你喜歡的。",
+  "Connect an AI": "連接 AI"
 }

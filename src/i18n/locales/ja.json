@@ -1217,7 +1217,6 @@
   "{n} more": "ほか {n}件",
   "Do your trick": "芸を見せて",
   "Note it": "メモする",
-  "Connect somebody": "AI を接続",
   "Be chatty": "おしゃべりにする",
   "I'll talk more from now on.": "これからはもっと話しますね。",
   "What you know about me": "私について知っていること",
@@ -2637,5 +2636,6 @@
   "Done, or only said so?": "本当に終わった？",
   "Under an agent's answer: the tests that passed, the files that changed, and a way back.": "エージェントの返答の下に、通ったテスト、変わったファイル、元に戻すボタンが並びます。",
   "One task, several agents": "1つの作業を複数のエージェントに",
-  "Let them all try, compare, and take the one you like.": "みんなに試させて、見比べて、気に入ったものを選べます。"
+  "Let them all try, compare, and take the one you like.": "みんなに試させて、見比べて、気に入ったものを選べます。",
+  "Connect an AI": "AI を接続"
 }

@@ -1140,7 +1140,6 @@
   "{n} more": "{n} lagi",
   "Do your trick": "Tunjukkan trikmu",
   "Note it": "Catat",
-  "Connect somebody": "Hubungkan AI",
   "Be chatty": "Lebih banyak ngobrol",
   "I'll talk more from now on.": "Mulai sekarang aku lebih banyak bicara.",
   "What you know about me": "Yang kamu tahu tentangku",
@@ -2516,5 +2515,6 @@
   "Done, or only said so?": "Selesai, atau cuma katanya?",
   "Under an agent's answer: the tests that passed, the files that changed, and a way back.": "Di bawah jawaban agen: tes yang lulus, berkas yang berubah, dan jalan kembali.",
   "One task, several agents": "Satu tugas, beberapa agen",
-  "Let them all try, compare, and take the one you like.": "Biarkan semua mencoba, bandingkan, ambil yang kamu suka."
+  "Let them all try, compare, and take the one you like.": "Biarkan semua mencoba, bandingkan, ambil yang kamu suka.",
+  "Connect an AI": "Hubungkan AI"
 }

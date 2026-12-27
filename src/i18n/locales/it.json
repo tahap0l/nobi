@@ -1259,7 +1259,6 @@
   },
   "Do your trick": "Fai il tuo trucco",
   "Note it": "Annotalo",
-  "Connect somebody": "Collega qualcuno",
   "Be chatty": "Parla di più",
   "I'll talk more from now on.": "D'ora in poi parlerò di più.",
   "What you know about me": "Cosa sai di me",
@@ -2690,5 +2689,6 @@
   "Done, or only said so?": "Fatto, o solo detto?",
   "Under an agent's answer: the tests that passed, the files that changed, and a way back.": "Sotto la risposta dell'agente: i test superati, i file cambiati e come tornare indietro.",
   "One task, several agents": "Un compito, più agenti",
-  "Let them all try, compare, and take the one you like.": "Falli provare tutti, confronta e tieni quello che ti piace."
+  "Let them all try, compare, and take the one you like.": "Falli provare tutti, confronta e tieni quello che ti piace.",
+  "Connect an AI": "Collega un'IA"
 }

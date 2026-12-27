@@ -1257,7 +1257,6 @@
   "{n} more": "{n} de plus",
   "Do your trick": "Fais ton numéro",
   "Note it": "Noter",
-  "Connect somebody": "Connecter quelqu'un",
   "Be chatty": "Sois bavard",
   "I'll talk more from now on.": "Je parlerai plus, désormais.",
   "What you know about me": "Ce que tu sais de moi",
@@ -2682,5 +2681,6 @@
   "Done, or only said so?": "Fini, ou seulement dit ?",
   "Under an agent's answer: the tests that passed, the files that changed, and a way back.": "Sous la réponse de l'agent : les tests réussis, les fichiers modifiés et de quoi revenir en arrière.",
   "One task, several agents": "Une tâche, plusieurs agents",
-  "Let them all try, compare, and take the one you like.": "Laissez-les tous essayer, comparez et gardez celui qui vous plaît."
+  "Let them all try, compare, and take the one you like.": "Laissez-les tous essayer, comparez et gardez celui qui vous plaît.",
+  "Connect an AI": "Connecter une IA"
 }

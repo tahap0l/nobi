@@ -1219,7 +1219,6 @@
   "{n} more": "nog {n}",
   "Do your trick": "Doe je kunstje",
   "Note it": "Noteren",
-  "Connect somebody": "Iemand verbinden",
   "Be chatty": "Wees spraakzaam",
   "I'll talk more from now on.": "Vanaf nu praat ik meer.",
   "What you know about me": "Wat je over me weet",
@@ -2633,5 +2632,6 @@
   "Done, or only said so?": "Klaar, of alleen gezegd?",
   "Under an agent's answer: the tests that passed, the files that changed, and a way back.": "Onder het antwoord van de agent: geslaagde tests, gewijzigde bestanden en een weg terug.",
   "One task, several agents": "Eén taak, meerdere agents",
-  "Let them all try, compare, and take the one you like.": "Laat ze allemaal proberen, vergelijk en kies wat je bevalt."
+  "Let them all try, compare, and take the one you like.": "Laat ze allemaal proberen, vergelijk en kies wat je bevalt.",
+  "Connect an AI": "AI koppelen"
 }

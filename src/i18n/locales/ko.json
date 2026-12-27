@@ -1209,7 +1209,6 @@
   "{n} more": "{n}개 더",
   "Do your trick": "재주 보여 줘",
   "Note it": "메모하기",
-  "Connect somebody": "AI 연결",
   "Be chatty": "수다스럽게 하기",
   "I'll talk more from now on.": "이제부터 더 많이 말할게요.",
   "What you know about me": "나에 대해 아는 것",
@@ -2623,5 +2622,6 @@
   "Done, or only said so?": "정말 끝났을까?",
   "Under an agent's answer: the tests that passed, the files that changed, and a way back.": "에이전트의 답 아래에 통과한 테스트, 바뀐 파일, 되돌리기가 있습니다.",
   "One task, several agents": "작업 하나, 에이전트 여럿",
-  "Let them all try, compare, and take the one you like.": "모두에게 맡겨 보고, 비교해서, 마음에 드는 것을 고르세요."
+  "Let them all try, compare, and take the one you like.": "모두에게 맡겨 보고, 비교해서, 마음에 드는 것을 고르세요.",
+  "Connect an AI": "AI 연결"
 }

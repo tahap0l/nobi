@@ -1519,7 +1519,6 @@
   "{n} more": "ще {n}",
   "Do your trick": "Покажи трюк",
   "Note it": "Записати",
-  "Connect somebody": "Підключити когось",
   "Be chatty": "Говори побільше",
   "I'll talk more from now on.": "Тепер говоритиму більше.",
   "What you know about me": "Що ти про мене знаєш",
@@ -3085,5 +3084,6 @@
   "Done, or only said so?": "Зроблено чи лише сказано?",
   "Under an agent's answer: the tests that passed, the files that changed, and a way back.": "Під відповіддю агента: пройдені тести, змінені файли й шлях назад.",
   "One task, several agents": "Одне завдання, кілька агентів",
-  "Let them all try, compare, and take the one you like.": "Хай спробують усі: порівняйте й візьміть те, що сподобається."
+  "Let them all try, compare, and take the one you like.": "Хай спробують усі: порівняйте й візьміть те, що сподобається.",
+  "Connect an AI": "Підключити ШІ"
 }
