@@ -455,7 +455,7 @@ function heardItself(news: MindNews): void {
       among.push({ asked: sent, answer: spoken.text, own, strange: false, stays: at, by, small: true });
       its.how = null;
       // What was held back of the line is nobody's to remember.
-      if (sent === asked) void itSaid(spoken, asked, its.who, its.is.kept).then((kept) => { if (kept) drawn(() => answers.append(h("div", { class: "acts" }, kept))); });
+      if (sent === asked) void itSaid(spoken, asked, its.who, its.is.kept).then((kept) => { if (kept) drawn(() => answers.append(kept)); });
     } else if (news.state === "stopped") {
       stops();
       answers.replaceChildren(...(spoken.text ? [say(spoken.text)] : []), say(k("k.ask.stopped"), "answer dim"));
@@ -1188,6 +1188,7 @@ function demo(asks: URLSearchParams): void {
     State.settings.muse = State.settings.buddy = true;
     void import("./muse-demo").then(async ({ REMEMBERS }) => {
       pretendBook(REMEMBERS);
+      Object.assign(Bridge, { museKeep: async () => true, museUnkeep: async () => {} });
       for (const said of lines) {
         talksTo(said);
         while (asking) await new Promise((done) => window.setTimeout(done, 100));
@@ -1218,6 +1219,7 @@ async function preview(id: string, asked: string, errand: Errand | null): Promis
   if (failed && !asks.has("half")) return void window.setTimeout(fail, 400);
   const sources = asks.has("web") ? ["https://www.trthaber.com/a", "https://en.wikipedia.org/wiki/Owl", "https://www.mgm.gov.tr/"].map((url) => ({ title: "", url })) : [];
   if (asking?.itself) {
+    asking.goes = asked;
     const words = (await import("./muse-demo")).answerTo(asked);
     for (const n of [4, 14, 40, 80, words.length]) window.setTimeout(() => heard({ id, text: words.slice(0, n), state: n >= words.length ? "done" : "thinks", help: "", sources: [] }), 500 + 6 * n);
     return;

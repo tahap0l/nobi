@@ -13,6 +13,7 @@ import { api } from "./api";
 import { t, type MsgKey } from "./i18n";
 import { go, rerender } from "./nav";
 import { update } from "./store";
+import { icon } from "./icons";
 import { button, card, fmtClock, fmtDay, fmtMinutes, fold, iconButton, inlineConfirm, row, segmented, toggle } from "./ui";
 
 let book: MuseBook | null = null;
@@ -44,14 +45,17 @@ function became(): Became | null {
 const confirms = (fk: string, label: MsgKey, then: () => Promise<unknown>) =>
   inlineConfirm({ label: t(label), small: true, fk, question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"), onConfirm: () => then().then(look) });
 
+/** Beside the name of a fold: how much is in it, or that nothing more comes in. */
+const counted = (n: number, on: boolean): string => (n ? String(n) : on ? "" : t("del.off"));
+
 /** What it has become, in a word each: where it is neither the one nor the other there is nothing to say. */
 function character({ leans }: Became): string {
   const words = (["talk", "play", "close"] as const).flatMap((of) => (leans[of] === 1 ? [] : [t(`muse.is.${of}${leans[of] === 0 ? 0 : 2}`)]));
   return words.join(" · ") || t("muse.is.middle");
 }
 
-function remembers(s: Settings): HTMLElement[] {
-  const flip = toggle(s.museKeeps, (on) => { update((x) => (x.museKeeps = on)); rerender("maskot"); }, { label: t("muse.keeps"), fk: "museKeeps" });
+function remembers(s: Settings): HTMLElement {
+  const flip = toggle(s.museKeeps, (on) => { update((x) => (x.museKeeps = on)); rerender("maskot"); }, { label: t("muse.keeps.on"), fk: "museKeeps" });
   const kept = [...(book?.kept ?? [])].sort((a, b) => b.at - a.at);
   const line = (one: Kept) =>
     row(one.kind === "said" ? quoted(one.text) : t(`muse.was.${one.text}` as MsgKey), fmtDay(one.at * 1000), iconButton("close", t("common.remove"), () => void api.museForget("kept", one.id).then(look), { fk: `museKept:${one.id}` }), "said-row");
@@ -60,28 +64,42 @@ function remembers(s: Settings): HTMLElement[] {
   const share = by && who?.agreed && kept.some((one) => one.kind === "said" && one.by && one.by !== by)
     ? button(t("muse.share", { name: who.name }), { kind: "subtle", small: true, fk: "museShare", onClick: () => void api.museShare().then(look) })
     : null;
-  return [
-    row(t("muse.keeps"), null, flip),
-    ...(kept.length ? [fold("museKept", t("muse.keeps"), String(kept.length), ...kept.map(line), h("div", { class: "btn-row" }, share, confirms("museForget", "muse.forget", () => api.museForget("kept", null))))] : []),
-  ];
+  return fold("museKept", t("muse.keeps"), counted(kept.length, s.museKeeps),
+    row(t("muse.keeps.on"), null, flip),
+    ...kept.map(line),
+    kept.length ? h("div", { class: "btn-row" }, confirms("museForget", "muse.forget", () => api.museForget("kept", null)), share) : null);
 }
 
 const did = ([part, what, n]: Row): string =>
   `${t(`muse.part.${part}`)}: ${t(`muse.row.${what}`)}${inMinutes(what) ? ` (${fmtMinutes(n)})` : n > 1 && what !== "window" && what !== "hours" ? ` ×${n}` : ""}`;
 const dayOf = ({ day }: DiaryPage): number => new Date(Math.floor(day / 10_000), Math.floor(day / 100) % 100 - 1, day % 100, 12).getTime();
 
-function diary(s: Settings): HTMLElement[] {
-  const flip = toggle(s.museDiary, (on) => { update((x) => (x.museDiary = on)); rerender("maskot"); }, { label: t("muse.diary"), fk: "museDiary" });
+function diary(s: Settings): HTMLElement {
+  const flip = toggle(s.museDiary, (on) => { update((x) => (x.museDiary = on)); rerender("maskot"); }, { label: t("muse.diary.on"), fk: "museDiary" });
   const pages = book?.pages ?? [];
   const page = (one: DiaryPage) =>
     h("article", { class: "diary-page" },
       h("header", {}, h("h3", { text: fmtDay(dayOf(one)) }), iconButton("close", t("common.remove"), () => void api.museForget("page", one.day).then(look), { fk: `musePage:${one.day}` })),
       // Nobody put it into words: then it is what it did, one below the other.
       one.text ? h("p", { text: one.text }) : h("ul", {}, ...one.rows.map((it) => h("li", { text: did(it) }))));
-  return [
-    row(t("muse.diary"), null, flip),
-    ...(pages.length ? [fold("musePages", t("muse.diary"), String(pages.length), ...pages.map(page), h("div", { class: "btn-row" }, confirms("musePagesForget", "muse.deleteAll", () => api.museForget("page", null))))] : []),
-  ];
+  return fold("musePages", t("muse.diary"), counted(pages.length, s.museDiary),
+    row(t("muse.diary.on"), null, flip),
+    ...pages.map(page),
+    pages.length ? h("div", { class: "btn-row" }, confirms("musePagesForget", "muse.deleteAll", () => api.museForget("page", null))) : null);
+}
+
+/** What it is about, what it wishes and what it has become, side by side: the mascot, and nothing to set. */
+function portrait(is: Became | null, shows: (what: string) => void): HTMLElement | null {
+  const aim = aims().now();
+  const part = (label: MsgKey, ...what: (string | HTMLElement)[]) => h("div", {}, h("dt", { text: t(label) }), h("dd", {}, ...what));
+  const parts = [
+    aim ? part("muse.now", t(`muse.now.${aim.aim as Aim}`)) : null,
+    is?.wish && is.wished === dayNumber(Date.now()) ? part("muse.wish", t(`muse.wish.${is.wish}`), ...(is.cameTrue ? [h("span", { class: "came-true", role: "img", "aria-label": t("muse.wish.came"), title: t("muse.wish.came") }, icon("check", 14))] : [])) : null,
+    is ? part("muse.is", character(is)) : null,
+    is && is.hour !== null ? part("muse.hour", fmtClock(new Date(2026, 0, 1, is.hour).getTime())) : null,
+    is?.favourite ? part("muse.favourite", button(t("muse.show"), { kind: "subtle", small: true, fk: "museShow", onClick: () => shows(is.favourite!) })) : null,
+  ].filter((one) => one !== null);
+  return parts.length ? h("dl", { class: "portrait" }, ...parts) : null;
 }
 
 /** `shows`: the mascot on the page does this small thing. */
@@ -90,23 +108,18 @@ export function museCard(s: Settings, shows: (what: string) => void): HTMLElemen
   if (!s.muse) return card({ title: t("muse.title"), icon: "sparkle", actions: [flip], cls: "switched" });
   if (!looked) look();
   const is = became();
-  const aim = aims().now();
   const thinks = !!who?.agreed;
-  const wished = is?.wish && is.wished === dayNumber(Date.now()) ? is : null;
   const starts = inlineConfirm({
     label: t("muse.over"), small: true, fk: "museOver", question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"),
     onConfirm: async () => { localStorage.removeItem("nobi.became"); localStorage.removeItem("nobi.self"); rerender("maskot"); },
   });
   return card(
-    { title: t("muse.title"), icon: "sparkle", actions: [flip], cls: "switched" },
+    { title: t("muse.title"), icon: "sparkle", actions: [flip], cls: "switched its-mind" },
+    portrait(is, shows),
     row(t("muse.who"), null, h("div", { class: "me-word" }, thinks ? who!.name : t("muse.nobody"), button(t("muse.choose"), { kind: "subtle", small: true, fk: "museWho", onClick: () => go("yapayzeka") }))),
     thinks ? row(t("muse.often"), null, segmented(MUSE_OFTEN.map((how) => [how, t(`muse.often.${how}`)] as const), s.museOften, (how) => update((x) => (x.museOften = how)), { label: t("muse.often"), fk: "museOften" })) : null,
-    aim ? row(t("muse.now"), null, h("span", { class: "is-now", text: t(`muse.now.${aim.aim as Aim}`) })) : null,
-    wished ? row(t("muse.wish"), null, h("span", { class: "is-now", text: `${t(`muse.wish.${wished.wish!}`)}${wished.cameTrue ? ` · ${t("muse.wish.came")}` : ""}` })) : null,
-    is ? row(t("muse.is"), null, h("div", { class: "me-word" }, character(is), starts)) : null,
-    is?.hour !== null && is?.hour !== undefined ? row(t("muse.hour"), null, h("span", { class: "is-now", text: fmtClock(new Date(2026, 0, 1, is.hour).getTime()) })) : null,
-    is?.favourite ? row(t("muse.favourite"), null, button(t("muse.show"), { kind: "subtle", small: true, fk: "museShow", onClick: () => shows(is.favourite!) })) : null,
-    ...remembers(s),
-    ...diary(s),
+    remembers(s),
+    diary(s),
+    is ? h("div", { class: "btn-row" }, starts) : null,
   );
 }

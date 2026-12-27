@@ -16,8 +16,9 @@ import { State } from "../core/state";
 import { getLang } from "../i18n/core";
 import { k } from "../i18n/talk";
 import { capital } from "../core/when-said";
-import { button } from "./does";
+import { h, icon } from "../ui/dom";
 import { gestures } from "./chat";
+import { ICONS } from "./icons";
 
 /** What it has something of its own to say to. */
 const ITS_OWN: ReadonlySet<Intent> = new Set<Intent>([
@@ -98,12 +99,11 @@ export async function said({ text, keep }: Spoken, line: string, who: Pick<Answe
   if (brought.length) void Bridge.museUsed(brought.map((one) => one.id), true);
   const words = keep && State.settings.museKeeps ? quoted(keep, line) : null;
   if (!words || !(await Bridge.museKeep("said", words, thinker(who).by))) return null;
-  const el = button(k("k.muse.kept"), () => {
+  const forget = () => {
     el.remove();
     void Bridge.museUnkeep(words);
-  });
-  el.classList.add("kept");
-  el.title = k("k.muse.unkeep");
+  };
+  const el = h("div", { class: "kept" }, h("span", { text: k("k.muse.kept") }), h("button", { type: "button", title: k("k.muse.unkeep"), "aria-label": k("k.muse.unkeep"), onClick: forget }, icon(ICONS.close, 11)));
   return el;
 }
 
