@@ -343,3 +343,32 @@ test("the phoenix is as bright as it is fresh, hangs on its own warmth, and slee
   assert.equal(m.draw().includes(SEAM), false, "it stays in its egg");
   assert.ok(m.engine.stage.lift > 1);
 });
+
+test("one that is alive blinks in twos now and then, and slower and oftener in twos when it is worn out", () => {
+  /** Over ten minutes: how many blinks, how many of them came right upon another, the longest run of such, and how long one takes. */
+  const blinks = (hour) => {
+    const { engine, step } = mascot("owl", { seed: 9, hour });
+    let [n, close, run, longest, len, was, last, t, lastLen] = [0, 0, 0, 0, 0, false, -10, 0, 0];
+    step(600, () => {
+      t += 1 / 60;
+      const shut = engine.blinkT >= 0;
+      if (shut && !was) {
+        n++;
+        len += engine.blinkLen;
+        run = t - last < lastLen + 0.2 ? run + 1 : 0;
+        lastLen = engine.blinkLen;
+        if (run > 0) close++;
+        longest = Math.max(longest, run);
+        last = t;
+      }
+      was = shut;
+    });
+    return { n, close, longest, len: len / n };
+  };
+  const [fresh, worn] = [blinks(10), blinks(2)];
+  assert.ok(fresh.n > 60 && worn.n > 60, `it hardly blinks: ${fresh.n} and ${worn.n}`);
+  assert.ok(fresh.close >= 3 && fresh.close < 0.34 * fresh.n, `fresh, ${fresh.close} of ${fresh.n} in twos; worn out ${worn.close} of ${worn.n}`);
+  assert.ok(worn.close > 1.5 * fresh.close, `worn out it blinks in twos no oftener: ${worn.close} and ${fresh.close}`);
+  assert.ok(Math.max(fresh.longest, worn.longest) <= 2, "it flutters its lids");
+  assert.ok(worn.len > 1.25 * fresh.len, `worn out it blinks no slower: ${worn.len} and ${fresh.len}`);
+});

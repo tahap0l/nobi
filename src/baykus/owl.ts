@@ -705,6 +705,8 @@ export class OwlEngine {
   private blinkT = -1; // 0..1 progress, −1 idle
   private blinkSide = 0; // 0 both eyes, −1 left only, 1 right only
   private blinkLen = BLINK_DUR;
+  /** Its last blink was the first of two. */
+  private blinkedTwice = false;
   private nextBlink = 2.5;
   // Hops: height above the ground (units) and its speed (units/s, + up) under the
   // current hop's gravity. A new hop kicks from wherever the body is.
@@ -2205,6 +2207,13 @@ export class OwlEngine {
     const one = this.rnd() < 0.18;
     this.blinkSide = one ? (this.rnd() < 0.5 ? -1 : 1) : 0;
     this.blinkLen = one ? BLINK_DUR * 1.6 : BLINK_DUR;
+    if (this.temper === null) return;
+    // One that is alive blinks in twos now and then, and slower and oftener in twos the more worn out it is.
+    const tired = clamp((0.45 - this.vigor) / 0.3, 0, 1);
+    this.blinkLen *= 1 + 0.7 * tired;
+    const again = !this.blinkedTwice && !one && (this.nextBlink - 2.4) / 4 < 0.14 + 0.3 * tired;
+    if (again) this.nextBlink = 0.12;
+    this.blinkedTwice = again;
   }
 
   /**

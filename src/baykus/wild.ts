@@ -1351,8 +1351,8 @@ export const phoenix: Character = {
     s.fade(1 - burnt(s), () => talons(s, C, 7, false));
   },
   limb(s, C) {
-    // Burnt down, it has them in.
-    const out = 1 - burnt(s);
+    // Burnt down, it has them in: and they are in before the egg has closed over them.
+    const out = 1 - smooth(1.7 * burnt(s));
     if (out < 0.03) return;
     s.fade(out, () => wing(s, C));
     const lit = bright(s);
