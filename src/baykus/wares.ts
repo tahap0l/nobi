@@ -955,7 +955,7 @@ export const goldfish: Character = {
   body: BOWL,
   eye: { x: 6.6, y: -1.8, r: 4.9, tall: 1.06 },
   shoulder: { x: 12.4, y: 5 },
-  bust: [21, -22, 15],
+  bust: [22, -22, 16],
   signs: { bang: [36, -40], question: [-36, -40], z: [32, -38], dots: [33, -42], drop: [40, -22], voice: [44, -12], badge: -58, ring: 42 },
   // What it wears it wears under water; a bow goes round the neck of its bowl.
   wears: {
@@ -1067,13 +1067,14 @@ export const goldfish: Character = {
     const out = Math.abs(away);
     const sway = 0.5 * s.wag + 0.3 * s.lag;
     // Right at the glass its tail is behind it.
-    const shown = 1 - 0.75 * clamp(s.own, 0, 1);
+    // Its head alone: a hint of them, inside its frame.
+    const shown = (1 - 0.75 * clamp(s.own, 0, 1)) * (s.alone ? 0.4 : 1);
     if (s.c0 > -0.3) {
       for (const [up, long, id] of [[-0.5, 24, "a"], [0.56, 20, "b"]] as const) {
-        veil(s, side * 9 * out, 2.4 + 3 * up, long * (0.45 + 0.55 * out) * shown, (side > 0 ? 0 : Math.PI) + side * (up + sway), 12, side * 0.7 * up + 0.6 * sway, id);
+        veil(s, side * 9 * out, 2.4 + 3 * up, long * (0.45 + 0.55 * out) * shown, (side > 0 ? 0 : Math.PI) + side * (up + sway), s.alone ? 7 : 12, side * 0.7 * up + 0.6 * sway, id);
       }
     }
-    veil(s, -1, -10.4, 9.6, -Math.PI / 2 - 0.3 + 0.4 * sway, 12, 0.5, "c");
+    veil(s, -1, -10.4, s.alone ? 5 : 9.6, -Math.PI / 2 - 0.3 + 0.4 * sway, s.alone ? 8 : 12, 0.5, "c");
   },
   skin(s, C) {
     // Its own gold, and its own shade: the bowl's is of glass.

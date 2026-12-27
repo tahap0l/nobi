@@ -21,11 +21,13 @@ function calm(theme = "owl") {
 /** How far each limb is turned up from hanging down (rad): the left one's and the right one's. */
 function wings(owl) {
   const { shoulder } = CAST[owl.theme];
+  // One whose limbs go with what swims in it has them where that is.
+  const [ax, ay, k] = CAST[owl.theme].limbsAt?.(owl.stage) ?? [0, 0, 1];
   const found = {};
   let side = null;
   const ctx = new Proxy({}, {
     get: (_, name) => {
-      if (name === "translate") return (x, y) => { side = Math.abs(Math.abs(x) - shoulder.x) < 4 && y >= shoulder.y && y < shoulder.y + 4 ? (x < 0 ? "left" : "right") : null; };
+      if (name === "translate") return (x, y) => { side = Math.abs(Math.abs(x - ax) - shoulder.x * k) < 4 && y - ay >= shoulder.y * k && y - ay < shoulder.y * k + 4 ? (x < ax ? "left" : "right") : null; };
       if (name === "rotate") return (a) => { if (side) found[side] ??= a; side = null; };
       if (name === "createLinearGradient" || name === "createRadialGradient") return () => ({ addColorStop() {} });
       return () => {};
