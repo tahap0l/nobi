@@ -151,6 +151,9 @@ impl Default for Hotkeys {
 /// When the windows are light and when dark (`src/ui/tone.ts` TONES).
 pub const TONES: [&str; 4] = ["system", "clock", "day", "night"];
 
+/// What Nobi is used for (`src/core/purpose.ts`); empty until it is chosen.
+pub const PURPOSES: [&str; 3] = ["minimal", "personal", "developer"];
+
 /// What the mascot wears (`src/core/outfit.ts` OUTFIT_PREFS): nothing, what the season asks for, or one piece.
 pub const OUTFITS: &[&str] = &["none", "season", "beanie", "party", "crown", "cap", "beret", "flower", "bow", "shades"];
 
@@ -215,6 +218,14 @@ pub const MASCOT_THEMES: &[&str] = &[
     "nazar",
     "cactus",
     "mushroom",
+    "tea",
+    "stag",
+    "paperboat",
+    "stork",
+    "goldfish",
+    "tortoise",
+    "squirrel",
+    "phoenix",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -237,6 +248,8 @@ pub struct Settings {
     pub island_weather_place: Option<crate::widgets::Place>,
     /// The first-run welcome has been completed or skipped.
     pub onboarded: bool,
+    /// What it is used for (`PURPOSES`): what of Nobi is seen, and which pages the menu in Settings has at first.
+    pub purpose: String,
     /// Reminders stay in sight until they are answered. A file from before they did doesn't say so: what was due
     /// by then is taken as read, once (agenda.rs `read_by_now`).
     #[serde(default = "bool::default")]
@@ -296,6 +309,9 @@ pub struct Settings {
     pub says_back: bool,
     pub says_waits: bool,
     pub says_rain: bool,
+    /// How much the mascot says of its own accord (`chat::LEVELS`): "silent", "little", "normal" or "chatty". It
+    /// answers whatever stands here.
+    pub talk_level: String,
     /// The cards of the island the user does not want to see (`widgets::PAGES`).
     pub island_hidden: Vec<String>,
     /// The card that is open under the sessions, or "". Kept by the island as it is pressed.
@@ -374,6 +390,8 @@ pub struct Settings {
     /// Days to keep what an agent's command deletes, so that it can be put back
     /// (`undo`); 0 keeps nothing.
     pub undo_days: u32,
+    /// What the user wants remembered of a project may be kept (`project_notes`).
+    pub project_notes: bool,
     /// Approvals must come from a physical mouse click; synthesised input
     /// (SendInput, UI Automation) is refused. Off only for accessibility tools.
     pub input_guard: bool,
@@ -389,6 +407,8 @@ pub struct Settings {
     pub phone_approvals: bool,
     /// How long a request waits here alone before it goes there, seconds.
     pub phone_after_secs: u32,
+    /// How an agent's turn has ended goes there as well, in one line.
+    pub phone_done: bool,
     /// Highest level a rule or a trusted project may approve on its own:
     /// "none", "low" or "medium". High and critical never are.
     pub auto_allow_max: String,
@@ -465,6 +485,7 @@ impl Default for Settings {
             island_weather_city: String::new(),
             island_weather_place: None,
             onboarded: false,
+            purpose: String::new(),
             agenda_stays: true,
             autostart: false,
             screen: "primary".into(),
@@ -491,6 +512,7 @@ impl Default for Settings {
             says_back: true,
             says_waits: true,
             says_rain: true,
+            talk_level: "normal".into(),
             island_hidden: Vec::new(),
             island_page: String::new(),
             island_idle: "edge".into(),
@@ -525,11 +547,13 @@ impl Default for Settings {
             brake: "high".into(),
             brake_bypass: "critical".into(),
             undo_days: 7,
+            project_notes: true,
             input_guard: true,
             update_notify: false,
             package_check: false,
             phone_approvals: false,
             phone_after_secs: 20,
+            phone_done: false,
             auto_allow_max: "low".into(),
             disabled_categories: Vec::new(),
             rules: Vec::new(),
@@ -641,6 +665,9 @@ impl Settings {
         if !crate::nudge::MORNING.contains(&self.says_morning.as_str()) {
             self.says_morning = "ask".into();
         }
+        if !crate::chat::LEVELS.contains(&self.talk_level.as_str()) {
+            self.talk_level = "normal".into();
+        }
         self.buddy_away = self.buddy_away.max(crate::presence::UNTIL_CALLED);
         self.dnd_until = if self.dnd { self.dnd_until.max(0) } else { 0 };
         if !crate::presence::EDGES.contains(&self.buddy_edge.as_str()) {
@@ -699,6 +726,9 @@ impl Settings {
         }
         if !OUTFITS.contains(&self.mascot_outfit.as_str()) {
             self.mascot_outfit = d.mascot_outfit;
+        }
+        if !PURPOSES.contains(&self.purpose.as_str()) {
+            self.purpose.clear();
         }
         if !TONES.contains(&self.tone.as_str()) {
             self.tone = d.tone;
@@ -1051,6 +1081,11 @@ fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
     }
     if !file.contains_key("saysBack") {
         (settings.says_back, settings.says_waits, settings.says_rain) = (false, false, false);
+    }
+    // Who has switched off whatever it says by itself doesn't want it to begin with something else.
+    if !file.contains_key("talkLevel") && settings.says_morning == "off" && !settings.says_back && !settings.says_waits
+    {
+        settings.talk_level = "little".into();
     }
     if file.contains_key("promptProvider") {
         one_who_answers(&mut settings, file);
@@ -2013,6 +2048,10 @@ mod tests {
         }
         // What has come since the file was written, as on a new install.
         file["otherAgents"] = serde_json::json!([]);
+        file["projectNotes"] = true.into();
+        file["purpose"] = "".into();
+        file["phoneDone"] = false.into();
+        file["talkLevel"] = "normal".into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);

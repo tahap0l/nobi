@@ -56,6 +56,14 @@ const STYLES: Record<MascotTheme, Style> = {
   nazar: { bpm: 118, hop: 6, lean: 0.24, roll: 0.05, arms: 0.8, finish: "over" },
   cactus: { bpm: 96, hop: 5, lean: 0.13, roll: 0.14, arms: 1 },
   mushroom: { bpm: 130, hop: 9, lean: 0.13, roll: 0.12, arms: 0.8, leap: 13 },
+  tea: { bpm: 108, hop: 3, lean: 0.16, roll: 0.07, arms: 0.9, finish: "round", leap: 7 },
+  stag: { bpm: 122, hop: 8, lean: 0.1, roll: 0.13, arms: 0.8, leap: 10 },
+  stork: { bpm: 96, hop: 5, lean: 0.09, roll: 0.16, arms: 1.1, leap: 8 },
+  phoenix: { bpm: 100, hop: 6, lean: 0.12, roll: 0.14, arms: 1.15, finish: "round", leap: 9 },
+  squirrel: { bpm: 148, hop: 8, lean: 0.1, roll: 0.12, arms: 0.9, leap: 10 },
+  tortoise: { bpm: 84, hop: 2.4, lean: 0.1, roll: 0.18, arms: 0.5, leap: 4 },
+  goldfish: { bpm: 124, hop: 4, lean: 0.06, roll: 0.14, arms: 0.9, leap: 6 },
+  paperboat: { bpm: 110, hop: 4, lean: 0.1, roll: 0.1, arms: 0.7, finish: "round", leap: 8 },
 };
 
 /** Swaying it turns about its middle, so high over its feet: there is little room beside it in its window. */
@@ -103,6 +111,7 @@ function danceOf(theme: MascotTheme): Trick {
   const swing = (beat: number) => Math.sin(Math.PI * beat);
 
   return {
+    name: "dance",
     dur,
     look(to, sec) {
       const f = figures(sec);

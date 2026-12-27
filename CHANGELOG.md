@@ -7,6 +7,153 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.7.0] - 2026-12-27
+
+What an agent says it has done, and what has come of it: a card that tells the two apart. One task can go to several agents,
+or on to another one, within bounds you set. And the mascots have come to life: eight new ones, all of them move twice as
+much, mind what happens to them, and talk with you.
+
+### Added
+
+- **The mascot talks with you.** `how are you`, `I'm bored`, `tell me a joke`, `what are you doing`, `I love you`: until now
+  each of these ended at the question who should answer it. Now the mascot answers by itself, at once, offline and
+  without an account.
+  - Every one of them has a way of its own to talk, and lines written for it: the owl is dry, the Kangal warm, the Van cat a
+    little proud. It asks back, takes up the answer, plays heads or tails, and doesn't repeat itself.
+  - It knows what goes on and makes nothing up: the hour, the weather, the song, what it did a moment ago, and of your agents
+    what ended, what failed and who waits (`what did I miss`).
+  - Somebody who is sad gets no joke and no advice; somebody in danger gets one plain text and a way to a helpline.
+  - What is said to it stays on your computer: it isn't written down, and goes along with no question to an AI.
+- **Eight new mascots,** thirty in all: a glass of tea on its saucer, a stag, a paper boat, a stork, a goldfish in its bowl,
+  a tortoise, a squirrel and a phoenix. Each is made of something else and moves by it: the tea stays behind when the
+  glass sets off and lies level when it leans, the boat folds where the others squash, the fish swims to the glass when
+  something is worth a look, and all of the tortoise is inside when it takes fright.
+- **They mind what happens to them.** A mascot looks at something at every moment, and its interest wanes: the mouse that
+  comes near, a card, its own feet. It is fresh or tired by the hour, each in its own way, pleased by a stroke, giggly
+  at a tickle, shaken after a throw and itself again some minutes later; and its body, its voice and its words are of
+  one mind about it. It never holds anything against you, and it doesn't pine.
+- **Two or three words beside it, without a bubble,** when you stroke it, lift it or throw it, when you come back, and when a
+  long run is over. **How talkative** in Settings → Mascot has four steps, from *Silent* to *Chatty*; `talk less` turns it down.
+- **Whoever answers your questions answers as the mascot you chose.** In the choice of words only: the answer is as exact as
+  it was.
+- **In Settings a mascot says who it is, and answers you,** before you choose it; and once more in its bubble, the first
+  time that one opens. Over the empty island and the empty bubble each has words of its own.
+- **“While you were away” says what came of it:** *Verified · 14 passed · 3 files*, where only *Done* stood.
+- **What came of a turn, on the session's page.** Under the agent's answer stands how sure anybody can be of it: verified,
+  partly verified, failed, not tested, out of date, or only the agent's word.
+  - The files are those that really are others now, whatever wrote them: an edit, a patch, a script. Nobi has git look at
+    the folder as the turn begins and as it ends, beside the repository; no index, branch or file in it is touched.
+  - Each file goes back to what it was before the turn with a press, and comes again with another; so does one part of a
+    file's change by itself. Never over anything that was written since.
+  - **Your own check.** Choose the command that tests the project once (`npm test`, `cargo test`, …) and run it with a
+    press. A result holds for the content it ran on: when a file is changed it is out of date, and when the change is
+    taken back it holds again. The agent's own test run stands beside it and never counts as yours.
+  - Two work trees of a project that couldn't be merged are told of, with the files, before anybody tries.
+- **Hand a task over to another agent.** What was asked, what it changed, which tests ran and what failed goes to the
+  one you choose, as text you see first, into the same folder or a work tree of its own.
+- **One task for several agents.** Each works in a work tree of its own, from the same commit; side by side stand the
+  tests, the files, the lines, the new packages, the time and, where the agent says so, the cost. What an agent doesn't
+  say is left open and never taken for nothing. The one you like comes into your project with a press, and out again
+  with another: no commit, no push, no merge.
+- **Notes on a project**, a page of your own for each: how it is built, what was decided, what not to touch. They go
+  along with a message only when you say so, exactly as they stand there. What looks like a key is masked before it is
+  written down. Saved to a file, deleted or switched off in Settings.
+- **Bounds for a task.** Folders it keeps to, files it leaves alone, a question before the network or before a command,
+  and a time. Whatever crosses one is asked about, whoever would have let it through; what a script changed outside of
+  them stands on the card of the result. They only ever add a question: a rule that denies still denies, and HIGH and
+  CRITICAL take what they always took. Amp can't be stopped before a call, so of Amp the island says when
+  it goes past one.
+- **“That's not what I meant.”** Under what the mascot has done by itself with a line it read wrongly: it takes that back,
+  shows how else the line can be meant, and does that instead. The line is noted on your computer, without
+  addresses, phone numbers and keys, for whoever wants to teach it; in Settings you save the list to a file or delete it.
+  It is never sent anywhere.
+- **What you use Nobi for:** minimal, personal or developer. The setup asks, and General has it. It sets what you see of
+  Nobi, and Settings begin with the pages that belong to it; the others are one press away. Nothing that guards you
+  changes with it, and whoever chooses nothing keeps everything as it was.
+- **Who can do what:** a table of all the agents on the page Agents, with what Nobi can do for each and the version it was
+  tried with.
+- **Files with settings come along into a work tree for this once, or always in this project.** Until now a press meant always.
+- **What goes along with a question stands beside it**: how many of your notes and events the service gets with it.
+- **The mascot takes a note or a timer off when you say so.** `cancel tomorrow's 3 o'clock meeting`, `yarın 3'teki
+  toplantıyı iptal et`, `5 dk sayacı iptal et`, `stop the tea timer`: it looks in your notes and your timers and shows
+  what fits the day, the hour, the length and the words, each with a button of its own. Nothing is deleted or stopped
+  before that is pressed, and **Undo** brings it back. Where several fit it asks which one, and where nothing does it
+  says so. `cancel the meeting tomorrow at 3` may as well be a reminder to call it off: it is one until such a meeting
+  stands in your notes. What a calendar kept elsewhere has is not touched.
+- **A reminder as early as you say:** `remind me 10 minutes before the meeting at 3`, `3'teki toplantıdan 10 dk önce
+  hatırlat`. Until now only the Day card could set that.
+- **Quiet for as long as you say:** `don't disturb me for 10 minutes`, `1 saat sessiz ol`, a day at most. It was
+  always an hour.
+- **The mascots have more of a life of their own.** Between two tricks each of them does small things every few
+  seconds: it looks round, shifts its weight, scratches, yawns, hops, and three things that only its kind does (a cat
+  washes its face, a robot runs a self-test, a ghost says boo). Never the same thing twice in a row, its own things
+  first, and by the hour: late at night it yawns rather than hops and takes its time.
+- **On the desktop it sets out more often and in more ways**: at a walk, at a run, in hops, on tiptoe, or down under
+  its window's edge for a look about. Its feet go as fast as its window, softly off and softly to a stop; it leans
+  back before the first step and on past the last, its tail comes after, and it has a shadow where it stands.
+- **It naps instead of sleeping for good.** After its two calm minutes it still falls asleep and draws nothing; a few
+  minutes later it looks whether somebody is there (the mouse has moved, nobody types, no quiet hour, call or film),
+  and if so it yawns, stretches and is up for under a minute. After a long spell of the agents' work it stretches, and
+  an ear turns to a mouse that begins to move beside it.
+
+### Changed
+
+- At *Normal* a trick comes after 30 seconds of rest at least (45 before), at *Lively* after 12 (16). *Calm*, *Only
+  when needed*, less movement, typing, a quiet hour and a call keep it as still as they did.
+- **What you asked one AI service stays with it.** Changed to another one, the conversation begins anew; a button says so
+  and takes the earlier questions along when you want that.
+
+### Fixed
+
+- **Settings say “All is well” only once somebody looked.** The whole way from an agent to the island is tried as the
+  first page opens, and a check that failed is heard there and in the side menu, wherever it was run. Several agents
+  tried at the same moment no longer spoil each other's check, which called a connection broken that works.
+- **No agent is offered that isn't there.** On a computer without one the launcher said “Start Claude Code”. Now it says
+  that none was found, opens the maker's page on how Claude Code, Codex or Gemini CLI is installed, and looks again, in
+  the user's own shell as well. The setup has the same button where there was nothing yet to connect.
+- **Linux: the dialog that chooses a file or a folder fits on the screen.** It came 822 points high whatever there was
+  room for, so on 1366x768 its buttons were below the edge. It no longer leaves a thread of its own behind either, and
+  isn't covered by the island.
+- **The settings window fits on small screens, and on large ones seen from close** (1366x768 at 125 %, 1280x720 at
+  150 %), and comes back into sight when the display it was on has been unplugged.
+- **What Codex edits is seen.** It hands its edits over as patches, and none of them showed: no changed files, nothing to
+  look at first, no notice when two agents write to the same file. Each file of a patch now counts as an edit, in the
+  risk of a request as well, and what a patch deletes can be restored.
+- **What there is to look at first in a session no longer goes away after a dozen files.** A deleted test or a key in the
+  code was told of only as long as its file was among the last twelve.
+- **A shortcut that another program has isn't named in the news any more**, and the side menu marks Shortcuts as long as
+  there is one.
+- **Ubuntu, Debian: `sudo apt remove nobi` takes your hooks out with the package**, as the uninstaller on Windows does.
+- **A time that is taken back for another one counts as the other.** `5 dk sonra değil 10 dk sonra hatırlat` set a
+  timer of five minutes called “değil 10 dk sonra”, and `not in 5 minutes, in 10 minutes remind me` one of fifteen.
+  It is ten minutes now, `yarın değil öbür gün toplantı` is on the day after tomorrow and `saat 3 değil 4'te ara` at
+  four. “X değil Y”, “not X but Y”, “nicht X, sondern Y”, “no X sino Y”, “X, no, Y” and their like; where a time is
+  taken back and no other is named, nothing is set.
+- **What is over sets nothing.** `5 dk önce`, `1 saat önce hatırlat` and `vor 5 Minuten` started a timer called “önce”
+  or “vor”. They are questions now, like `the meeting was at 3 yesterday`.
+- **A time that there is none of is asked for again.** `Yarın saat 10:75 toplantı` and `yarın 25:00 toplantı` became a
+  note for tomorrow with the time left in its text. The bubble says that there is no such time, or no such day (31
+  February), and Enter leaves the line as it was typed, with those words marked to be typed anew.
+- **Taking something off is no reminder to do so.** `Yarın saat 3'teki toplantıyı iptal et` made a new reminder for
+  three o'clock, and `5 dk sayacı iptal et` offered a timer called “sayacı iptal et”.
+- **Work on a file, a page or a program goes to whoever answers you.** `README dosyasına kurulum adımları ekle`, `Bu
+  HTML sayfasına bir buton ekle` and `add installation steps to the README` were noted down. `alışveriş listesine süt
+  ekle` still is a note, and `README'yi yarın 9'da gözden geçirmeyi hatırlat` a reminder.
+- **Not to be disturbed is no timer.** `10 dakika sonra beni rahatsız etme` set a timer called “beni rahatsız etme”,
+  and `don't call me in 10 minutes` one called “don't call me”. The first is quiet for ten minutes now; the second is
+  said to whoever reads it, and nothing is set.
+- **`5'e 10 kala ara` is at ten to five.** It was a note for five o'clock called “10 kala ara”.
+- “Eine halbe Stunde” and “una mezz'ora” are half an hour, “yarın sabahki”, “pazartesi günkü” and “4 Ocak'taki” the
+  day and the time they name.
+- The eagle's middle crest feather no longer flips from side to side after it has turned its head.
+- On the desktop the tails of the fox, the Van cat and the dragon are no longer cut off at the edge of the mascot's
+  window when they wag.
+- Called to another place on foot, the mascot takes steps on the way.
+- **Linux: the mascot knows at once that it is carried.** Some window managers (Openbox) say where they have taken a
+  window only once it is let go of, and until then it sat there as if nothing were happening.
+- **The mascot's bubble fades as it closes.** It vanished at once, and could show for a moment what it had said last when
+  it opened again. On Linux its window is no longer higher than the bubble in it.
+
 ## [4.6.8] - 2026-12-26
 
 4.6.7 was tried on Windows, Ubuntu and macOS once it was out. This is what came to light there, mended.
@@ -674,7 +821,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.6.8...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.7.0...HEAD
+[4.7.0]: https://github.com/tahap0l/nobi/compare/v4.6.8...v4.7.0
 [4.6.8]: https://github.com/tahap0l/nobi/compare/v4.6.7...v4.6.8
 [4.6.7]: https://github.com/tahap0l/nobi/compare/v4.6.6...v4.6.7
 [4.6.6]: https://github.com/tahap0l/nobi/compare/v4.6.5...v4.6.6

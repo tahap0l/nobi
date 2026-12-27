@@ -4,7 +4,8 @@
 import type { AgentHookStatus, AgentProvider, CategoryInfo, Evaluation, HotkeyStatus, OutOfReach } from "../core/bridge";
 import { ALL_EVENTS, type Hotkeys } from "../core/settings-model";
 import { AGENT_PROVIDERS, needsAttention } from "./agent-state";
-import { api, type HookStatus, type RuleSuggestion } from "./api";
+import { api, type HealthReport, type HookStatus, type RuleSuggestion } from "./api";
+import { claudeWorks, wholeWay, type Checks } from "./health";
 import { t, type MsgKey } from "./i18n";
 import { app } from "./nav";
 import { settings } from "./store";
@@ -69,10 +70,53 @@ export function claudeDiffers(): boolean {
   return ALL_EVENTS.some((e) => !(hs.foreignStatusLine && e === "StatusLine") && hs.events.includes(e) !== hookEvents.includes(e));
 }
 
+// ── Whether it works ──────────────────────────────────────────────────────────
+
+type Who = AgentProvider | "claude";
+
+/** What the last try of an agent's whole way came to, of which connection, and when. */
+const tried = new Map<Who, { of: string; passed: boolean; at: number }>();
+/** So long a try stands before the first page looks again. */
+const GOOD_FOR = 60_000;
+
+/** What a try is of: another one has to be tried again. */
+function connection(who: Who): string {
+  const s = who === "claude" ? cache.hookStatus : cache.agentStatus[who];
+  return JSON.stringify([s?.installed, s?.stale, s?.hookReady, s?.events, who === "claude" && settings().hookEvents, !!cache.outOfReach]);
+}
+
+/** A check came to this; null: to nothing, and that is no pass. */
+export function checked(who: Who, report: HealthReport | null): void {
+  const passed = !!report && (who === "claude" ? claudeWorks(report, settings().hookEvents) : wholeWay(report));
+  tried.set(who, { of: connection(who), passed, at: Date.now() });
+}
+
+export function checks(): Checks {
+  return Object.fromEntries([...tried].filter(([who, it]) => it.of === connection(who)).map(([who, it]) => [who, it.passed]));
+}
+
+/**
+ * Tries the way from one of the connected agents, unless that was just done. It is one for all of them: the relay, and
+ * what listens for it here; whose entries are in order is read of each. True: it was tried.
+ */
+export function tryTheWay(): Promise<boolean> {
+  return (trying ??= tryIt().finally(() => (trying = null)));
+}
+
+let trying: Promise<boolean> | null = null;
+
+async function tryIt(): Promise<boolean> {
+  const who: Who | undefined = cache.hookStatus?.installed ? "claude" : everyAgent().find((p) => cache.agentStatus[p]?.installed);
+  const last = who && tried.get(who);
+  if (!who || (last && last.of === connection(who) && Date.now() - last.at < GOOD_FOR)) return false;
+  checked(who, await api.hooksHealth(who === "claude" ? undefined : who));
+  return true;
+}
+
 /** Any connection does, Claude Code's among them: the mark in the sidebar. */
 export function agentsNeedAttention(): boolean {
   const claude = cache.hookStatus;
-  return !!cache.outOfReach || needsAttention(claude && { mentionsUs: true, ...claude }, app.hooksLost) || claudeDiffers() || everyAgent().some(agentNeedsAttention);
+  return !!cache.outOfReach || Object.values(checks()).includes(false) || needsAttention(claude && { mentionsUs: true, ...claude }, app.hooksLost) || claudeDiffers() || everyAgent().some(agentNeedsAttention);
 }
 
 /** All of them were looked at, and none is connected: Nobi has nobody to watch. */
@@ -80,6 +124,9 @@ export function watchesNobody(): boolean {
   if (!cache.hookStatusLoaded || !AGENT_PROVIDERS.every((p) => p in cache.agentStatus)) return false;
   return !cache.hookStatus?.installed && !everyAgent().some((p) => cache.agentStatus[p]?.installed);
 }
+
+/** Nobi is there for the user's agents, among others: then having none is worth a word. */
+export const wantsAgents = () => settings().purpose !== "personal";
 
 export async function loadCategories(): Promise<CategoryInfo[]> {
   if (!cache.categories) cache.categories = (await api.riskCategories()) ?? [];

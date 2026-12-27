@@ -6,11 +6,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
 import type { GivenBack, LaunchAgent, LaunchFile, LaunchPlace, LaunchWish, Worktree } from "./launcher";
-import type { Hotkeys, MINDS, Settings, UserRule } from "./settings-model";
+import type { Hotkeys, MINDS, Settings, TalkLevel, UserRule } from "./settings-model";
 import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
+import type { Checks, Clashes, Given, Now, Ran, Turned } from "./result";
 import type { Said, SaidAnswer } from "./said";
 import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
@@ -522,7 +523,7 @@ export interface Known {
 }
 
 /** What the mascot says by itself, and why (nudge.rs `Reason`). */
-export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain";
+export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain" | "hello";
 
 /** A page that an answer rests on (mind/heard.rs `Source`). */
 export interface Source {
@@ -917,6 +918,13 @@ export const Bridge = {
   nudgeHeard: (reason: Nudge, read: boolean) => call<void>("nudge_heard", { reason, read }),
   /** "Not this again", or yes and no to the mornings. */
   nudgeSet: (reason: Nudge, on: boolean) => call<void>("nudge_set", { reason, on }),
+  /** Two or three words beside the mascot, without a bubble: it was touched, or something is so for once (chat.rs). */
+  chatThought: (what: string) => call<boolean>("chat_thought", { what }),
+  /** The bubble asks what goes on; the island's page hears "chat-facts-wanted" and answers with `chatFacts`. */
+  chatFactsWanted: () => call<void>("chat_facts_wanted"),
+  chatFacts: (facts: string) => call<void>("chat_facts", { facts }),
+  /** How much the mascot says of its own accord. */
+  chatLevel: (level: TalkLevel) => call<void>("chat_level", { level }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**
    * The mascot's page is listening: Rust asks the island ("buddy-ready") to
@@ -932,12 +940,16 @@ export const Bridge = {
   windowParts: (parts: [number, number, number, number][] | null) => call<void>("window_parts", { parts, wide: window.innerWidth }),
   /** The pointer is where the page draws nothing. */
   windowBeside: () => call<void>("window_beside"),
-  /** The desktop mascot feels like moving: Rust picks where to, moves its window, and says what to draw meanwhile. Null: it stays. */
-  buddyStroll: () => call<{ side: number; ms: number; flies: boolean }>("buddy_stroll"),
+  /**
+   * The desktop mascot feels like moving, and `how` (at a walk without it). Rust picks where to, moves its window, and
+   * says what to draw meanwhile: `pace` times as fast as at a walk. "peek" and "wake" go nowhere: it only asks whether
+   * this is a moment to duck under its window's edge, or to wake from a nap by itself. Null: it stays.
+   */
+  buddyStroll: (how?: string) => call<{ side: number; ms: number; flies: boolean; pace: number }>("buddy_stroll", { how }),
   /** A hand is on it, or something happened: the stroll is over. */
   buddyHalt: () => call<void>("buddy_halt"),
-  /** Where the mouse is from its face, in its own widths (right and up are +), and whether somebody types. */
-  buddyCursor: () => call<[number, number, boolean]>("buddy_cursor"),
+  /** Where the mouse is from its face, in its own widths (right and up are +), whether somebody types, and whether its user wants quiet. */
+  buddyCursor: () => call<[number, number, boolean, boolean]>("buddy_cursor"),
   /** Its menu, at the pointer: a right click on the mascot, on the desktop or on the island. `less`: the system asks for less movement (motion.ts). */
   buddyMenu: (less: boolean) => call<void>("buddy_menu", { less }),
   /** It has drawn itself out of sight: its window may go (presence.rs). */
@@ -1221,6 +1233,8 @@ export const Bridge = {
   pageScale: (ratio: number) => call<void>("page_scale", { ratio }),
   reposition: () => call<void>("reposition"),
 
+  /** The user says what they had wanted instead of what the mascot did with a line (misread.rs). It stays on this computer. */
+  misreadAdd: (line: string, language: string, got: string, wanted: string) => callOrThrow<void>("misread_add", { line, language, got, wanted }),
   /** Puts back what a command deleted; rejects with `undo_gone` when it is no longer kept. */
   /** `beside`: a file whose name another one has by now goes next to it. */
   undoRestore: (id: string, beside = false) => callOrThrow<TakenBack>("undo_restore", { id, beside }),
@@ -1443,8 +1457,12 @@ export const IslandBridge = {
   shelfDrag: (ids: string[]) => call<boolean>("shelf_drag", { ids }),
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
-  /** The agents on this computer that can be started from here. */
+  /** The agents on this computer that can be started from here; none where none was found. */
   launchAgents: () => call<LaunchAgent[]>("launch_agents"),
+  /** The same, once the user's own shell was asked as well. */
+  launchLook: () => call<LaunchAgent[]>("launch_look"),
+  /** Opens its maker's page on how it is installed. */
+  launchGet: (agent: string) => call<boolean>("launch_get", { agent }),
   /** What a worktree of the project in `folder` would begin with; null where there can be none. */
   launchPlace: (folder: string) => call<LaunchPlace>("launch_place", { folder }),
   /**
@@ -1458,6 +1476,44 @@ export const IslandBridge = {
   /** A pasted file, in base64. Without one Rust looks what was copied, and returns it where it is words. */
   launchFilesPaste: (name?: string, base64?: string) => call<string>("launch_files_paste", { name, base64 }),
   launchFilesDrop: (id: string) => call<void>("launch_files_drop", { id }),
+  /** How a turn has ended, in one line, for the phone; Rust says whether it goes (phone.rs). */
+  phoneDone: (line: string) => call<void>("phone_done", { line }),
+  /** The bounds the user gave the task of this session, and when it began (bounds.rs); null: none. */
+  boundsOf: (session: string) => call<(import("./bounds").Bounds & { at: number }) | null>("bounds_of", { session }),
+  /** Which of the files its turn changed lie outside of them; their names begin at `at`. */
+  boundsCrossed: (session: string, at: string, files: string[]) => call<string[]>("bounds_crossed", { session, at, files }),
+  /** What the user wants remembered of the project a folder is in (project_notes.rs). */
+  projectNotes: (cwd: string) => call<{ text: string }>("project_notes", { cwd }),
+  /** Writes it anew. `masked`: something in it looked like a key; `cut`: it was too long. */
+  projectNotesSet: (cwd: string, text: string) => callOrThrow<{ text: string; masked: boolean; cut: boolean }>("project_notes_set", { cwd, text }),
+  projectNotesExport: (cwd: string) => callOrThrow<string | null>("project_notes_export", { cwd }),
+  /** A text without what looks like a key or a password in it; null when there is none (given.rs). */
+  givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
+  // ── What came of a turn (snap.rs, checks.rs, clash.rs) ──
+  /** The folder is taken as it is, for a turn that begins. False: there is nothing to take. */
+  turnBegins: (session: string, cwd: string) => call<boolean>("turn_begins", { session, cwd }),
+  turnEnds: (session: string) => call<Turned>("turn_ends", { session }),
+  /** Stands for the folder's content at this moment of the turn; null: nobody can tell. */
+  turnMark: (session: string) => call<string | null>("turn_mark", { session }),
+  /** Whether the folder still is as the turn left it. */
+  turnNow: (session: string) => call<Now>("turn_now", { session }),
+  /** Files as they were before the turn, or, with `again`, as it left them; never over what was written since. */
+  turnRestore: (session: string, files: string[], again: boolean) => call<Given>("turn_restore", { session, files, again }),
+  /** The same for one part of a file's change, the `part`th its diff shows. False: the file is another since. */
+  turnRestorePart: (session: string, file: string, part: number, again: boolean) => call<boolean>("turn_restore_part", { session, file, part, again }),
+  turnForget: (session: string) => call<void>("turn_forget", { session }),
+  /** What a worktree has of its own, into the project's own folder; `back`: out of it again. Null: there is no such worktree. */
+  treeBring: (cwd: string, back: boolean) => call<Given>("tree_bring", { cwd, back }),
+  treeClashes: (cwd: string) => call<Clashes>("tree_clashes", { cwd }),
+  checksOf: (cwd: string) => call<Checks>("checks_of", { cwd }),
+  /** Rejects with a word for why not: "line", "shell", "program", "project", "many". */
+  checkAdd: (cwd: string, line: string) => callOrThrow<Checks>("check_add", { cwd, line }),
+  checkRemove: (cwd: string, id: string) => call<Checks>("check_remove", { cwd, id }),
+  /** A check's button is there, or gone: a press on it has to be a person's. */
+  checksWait: (on: boolean) => call<void>("checks_wait", { on }),
+  checkRun: (session: string, ids: string[], anchor: Anchor) => callOrThrow<Ran[]>("check_run", { session, ids, anchor }),
+  checkStop: (session: string) => call<void>("check_stop", { session }),
+
   /** The worktree of Nobi's that a session's folder is in. */
   worktreeOf: (folder: string) => call<Worktree>("worktree_of", { folder }),
   /** What is in it that nothing else has: files in no commit, and commits on no other branch. */

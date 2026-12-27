@@ -22,13 +22,18 @@ import { doneOf, type Pastime, type Piece } from "../core/pastime";
 import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
 import { Clothes, ceiling } from "./clothes";
 import { dance } from "./dance";
+import { Gaze } from "./gaze";
 import { signColors } from "./ground";
 import { dip, knitting, umbrella, untilDip } from "./pastimes";
 import { book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
-import { Stage, type Glow } from "./stage";
+import { smallThings } from "./quirks";
+import { GESTURES, syllables, type Gesture, type Saying, type Told } from "./saying";
+import { NECK_Y, Stage, type Glow } from "./stage";
+import { dayOf, type Mood, type Temper } from "./temper";
 import { EVERYONE, OWN, type Kicks, type Moves, type Trick } from "./tricks";
+import { Whims, drowsy, type Choice } from "./whims";
 
-export type { Activity };
+export type { Activity, Saying };
 
 export type OwlMood =
   | "idle"
@@ -123,7 +128,6 @@ function irisColor(iris: string, C: Palette, amber: number, red: number): string
 
 /** The line its feet stand on, in hundredths of its width below its middle; squash and breathing are anchored here. */
 export const GROUND = 48;
-const NECK_Y = 8; // head pivot
 
 const DIZZY_EP = 2.4; // one swivel + wobble after three quick pokes
 const BLINK_DUR = 0.3;
@@ -140,6 +144,65 @@ const STEPS: Gait = { stride: 0.44, hold: 0.42, up: 6, bob: 2.6 };
 const GOING = 91;
 /** How far the body leans over the foot it stands on (rad). */
 const SWAY = 0.075;
+
+/** How it goes on foot: at a walk, at a run, in hops with both feet at once, or on tiptoe. */
+export type Way = "walk" | "run" | "hop" | "sneak";
+
+/**
+ * What each of them makes of a walk: how many times as fast the ground goes by (whoever moves it has the same
+ * numbers: `GAITS` in stroll.rs), how long a stride takes and how much of it a foot holds the ground, how high the
+ * foot and the body go, how far it leans into its way (rad) and how low it keeps (`Moves.tall`). In hops it is
+ * `hops` off the ground between two of them.
+ */
+export const WAYS: Record<Way, { speed: number; stride: number; hold: number; up: number; bob: number; lean: number; low: number; hops?: number }> = {
+  walk: { speed: 1, stride: 1, hold: 1, up: 1, bob: 1, lean: 0.045, low: 0 },
+  run: { speed: 1.7, stride: 0.72, hold: 0.8, up: 1.4, bob: 1.6, lean: 0.12, low: -0.015 },
+  hop: { speed: 1.15, stride: 1.15, hold: 0.62, up: 1, bob: 1, lean: 0.03, low: 0, hops: 11.5 },
+  sneak: { speed: 0.55, stride: 1.45, hold: 1.12, up: 0.75, bob: 0.4, lean: 0.075, low: -0.07 },
+};
+
+/** A tail's end is about this far above the feet it leans about: so far out a lean of 1 rad takes it. */
+const TAIL_ARM = 58;
+/** In a narrow room a body with a tail that stands far out goes no further towards it than this. */
+const BODY_OUT = 2;
+
+/** Whether a trick takes the body further to its right than to its left, as it is written. */
+function goesRight(trick: Trick): boolean {
+  const m = {} as Moves;
+  let [right, left] = [0, 0];
+  for (let i = 1; i < 24; i++) {
+    m.x = m.lean = 0;
+    trick.move?.(m, (trick.dur * i) / 24);
+    const out = m.x + TAIL_ARM * m.lean;
+    right = Math.max(right, out);
+    left = Math.max(left, -out);
+  }
+  return right > left;
+}
+
+/**
+ * How much of a walk shows: it goes to where it is sent at a steady rate, and is there at once where it is led
+ * slowly. Feet have to keep up with the ground under them, and a spring would always be a moment behind.
+ */
+class Ramp {
+  value = 0;
+  target = 0;
+  private readonly rate: number;
+
+  constructor(rate: number) {
+    this.rate = rate;
+  }
+
+  get settled(): boolean {
+    return this.value === this.target;
+  }
+
+  step(dt: number): void {
+    const left = this.target - this.value;
+    const most = this.rate * dt;
+    this.value += Math.abs(left) <= most ? left : Math.sign(left) * most;
+  }
+}
 /** What it turns about in the air. */
 const MIDDLE = 3;
 const WAVE_DUR = 1.1;
@@ -164,6 +227,47 @@ const XFADE = 0.18;
 const TRICK_DROP = 0.2;
 /** Smaller than this (px) nobody could tell what a trick is about. */
 const TRICK_SIZE = 44;
+/**
+ * Between two small things it rests for this share of its rest between two numbers (`setRests`), and no shorter
+ * or longer than this, in seconds; and so much more often than what everybody does it does what only its kind does.
+ */
+const SMALL_REST = 0.24;
+const SMALL_GAP = [2.3, 5.5] as const;
+const OWN_WEIGHT = 4;
+/** It stands for at least so long after a small thing before a number begins, seconds. */
+const BETWEEN = 1.2;
+/** What it does where anything more could not be seen, or is not wanted: no more than a look or a twitch (`stepIdle`). */
+const TINY: readonly Choice[] = [
+  { name: "glance", weight: 2 }, { name: "tilt", weight: 1.5 }, { name: "ear", weight: 1.5 }, { name: "tail", weight: 1 }, { name: "settle", weight: 1 },
+];
+/**
+ * One thing because of another (`OwlEngine.aware`): what may come after what, and how likely. It yawned, so it
+ * stretches; it sneezed, so it looks who saw. The first that the dice allow comes, a moment after.
+ */
+const THEN: Readonly<Record<string, readonly (readonly [name: string, chance: number])[]>> = {
+  yawn: [["stretch", 0.5], ["shift", 0.25]],
+  stretch: [["wiggle", 0.4], ["sigh", 0.25]],
+  sneeze: [["around", 0.5], ["scratch", 0.3]],
+  scratch: [["wiggle", 0.35]],
+  hop: [["around", 0.3]],
+  twice: [["around", 0.45]],
+  sigh: [["shift", 0.4]],
+  march: [["sigh", 0.3]],
+  wave: [["shrug", 0.35]],
+  around: [["shrug", 0.18], ["twice", 0.14]],
+};
+/** So long after the one thing the other comes (s): at least, and up to so much more. */
+const THEN_IN = [1.3, 0.9] as const;
+/** How often it stops short as it begins a small thing, thinks, and goes on or lets it be; and how often it lets it be. */
+const BALKS = 0.13;
+const GIVES_UP = 0.38;
+/** A hand on it: how it takes a stroke, by turns; each lasts as long as the hand does. */
+const PETS = ["lean", "melt", "push", "peer"] as const;
+type Pet = (typeof PETS)[number];
+/** How it is touched (`OwlEngine.touch`). */
+export type Touch = "stroke" | "tickle" | "poke" | "lift" | "hold" | "setdown" | "drop" | "throw" | "catch" | "shake" | "near";
+/** The colours that come over one that changes colour for the fun of it (`Moves.hue`). */
+const HUES = ["#FF7A6B", "#FFB53F", "#5CAEFF", "#FF8FC8", "#B39BFF", "#4FD6CC"] as const;
 /** Anticipation: the crouch before a hop takes off, seconds. */
 const CROUCH = 0.07;
 /** Between two bounces the feet stay down this long, so the landing squash happens on the ground. */
@@ -215,6 +319,8 @@ function bump(t: number, a: number, b: number): number {
 }
 
 /** Where eyes are: to the left and to the right, or one in the middle. */
+/** Where limbs are that are where the body is (`Character.limbsAt`). */
+const AT_ITS_BODY = [0, 0, 1] as const;
 const TWO_EYES = [-1, 1] as const;
 const ONE_EYE = [0] as const;
 
@@ -421,6 +527,8 @@ const UNSEEN = [0.25, 0.66] as const;
  * face moves by some two pixels from one to the next.
  */
 const QUICK_TURN = 1.3;
+/** A head that turns faster than this (rad a second) blinks as it sets out. */
+const QUICK_BLINK = 2.4;
 /** What goes on by itself, in hundredths of its width a second: breathing and a swaying tail, eyes that wander, hands at work. */
 const DRIFT = { breath: 5, eyes: 12, hands: 60 } as const;
 
@@ -524,8 +632,32 @@ export class OwlEngine {
   /** How far the right wing is up for a wave, eased in and out. */
   private readonly waveAmp = new Spring(0, 0.2, 1);
   /** How much of a walk shows, and which way; where in the stride it is. */
-  private readonly walkW = new Spring(0, 0.26, 0.95);
+  private readonly walkW = new Ramp(9);
   private walkPh = 0;
+  /**
+   * How it goes while it is on its way (`walk`): whoever moves the ground moves it as fast as that takes
+   * (`WAYS`). It keeps to the way it set out with until it stands again.
+   */
+  gait: Way = "walk";
+  private goes: Way = "walk";
+  /** Which way it was going a moment ago: it leans back as it sets off and on past where it stops (rad), and swings back. */
+  private went = 0;
+  private readonly poise = new Spring(0, 0.3, 0.42);
+  /** What hangs on it stays behind when it goes to the side, and swings past (ears, a tail, a mane); where it was, for that. */
+  private readonly drag = new Spring(0, 0.34, 0.38);
+  private across = 0;
+  /** Its body goes a little after what its eyes are on (rad). */
+  private readonly heed = new Spring(0, 0.7, 0.78);
+  /** How fast its head turned a moment ago (rad a second): a quick turn begins with a blink. And how far a trick had it turned. */
+  private turning = 0;
+  private turned = 0;
+  /**
+   * Its shadow on what it stands on, 0 to 1: for a mascot that stands on somebody's desktop. None where it has a
+   * floor of its own (the island's light), and none for those who draw theirs themselves.
+   */
+  shadow = 0;
+  /** The room it is drawn in is hardly wider than it is (the window of the mascot on the desktop): see `Character.tailOut`. */
+  narrow = false;
   /** What it stands on is pulled along under it: how far it leans back (rad), and how far its ears are blown up or down. */
   private readonly tug = new Spring(0, 0.3, 0.55);
   private readonly tugUp = new Spring(0, 0.24, 0.6);
@@ -573,6 +705,8 @@ export class OwlEngine {
   private blinkT = -1; // 0..1 progress, −1 idle
   private blinkSide = 0; // 0 both eyes, −1 left only, 1 right only
   private blinkLen = BLINK_DUR;
+  /** Its last blink was the first of two. */
+  private blinkedTwice = false;
   private nextBlink = 2.5;
   // Hops: height above the ground (units) and its speed (units/s, + up) under the
   // current hop's gravity. A new hop kicks from wherever the body is.
@@ -600,7 +734,7 @@ export class OwlEngine {
   private live = 1;
   // Idle micro-behaviours.
   private idleWait = 0;
-  private nextIdle = 9;
+  private nextIdle = 4;
   private idleT = -1;
   private idleLen = 0;
   private glanceX = 0;
@@ -608,30 +742,128 @@ export class OwlEngine {
   private idleTilt = 0;
   /** So long it still looks at where something was said (`glance`). */
   private heeds = 0;
-  // Tricks (tricks.ts): the one that is on, how far into it, how much of it shows.
+  // Tricks (tricks.ts): the one that is on, how far into it, how much of it shows, and which way round it is done.
   private trick: Trick | null = null;
   private trickT = 0;
   private trickW = 0;
   private trickDropped = false;
+  private side: -1 | 1 = 1;
+  /** The number that waits until the small thing that is on has been let go of, and whether somebody asked for it. */
+  private pending: Trick | null = null;
+  private pendingAsked = false;
   /** It was asked for this one: what it held in its hands is put away meanwhile. */
   private asked = false;
   /** Idle seconds until the next one, and whether the last one was its own. */
   private nextTrick = 14;
   private rests = 16;
-  /** Somebody types beside it: no trick now. */
+  /** Somebody types beside it: no trick now, and none of the small things that are more than a look. */
   hushed = false;
+  /** Its user wants quiet (an hour for it, a call): its numbers come as they do, and between them no more than a look. */
+  quiet = false;
   private lastOwn = false;
-  private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0, gone: 0, spin: 0, own: 0, steps: 0, beat: 0 };
+  /** The small things it does between two numbers (fidgets.ts, quirks.ts), what there is to choose from, and which of the tiny ones it is at. */
+  private small: readonly Trick[] = [];
+  private choices: readonly Choice[] = [];
+  private tiny: string | null = null;
+  /** What it feels like next (whims.ts): of the small things, and of the numbers everybody has. */
+  private readonly whims: Whims;
+  private readonly numbers: Whims;
+  /** The hour of the day, 0 to 23: late and early it would rather yawn than hop. */
+  hour: () => number = () => new Date().getHours();
+  /**
+   * It minds what goes on: its eyes choose what they look at (gaze.ts), one thing leads to another, it stops short
+   * when something happens beside it, and stands on one leg rather than on two. For a mascot somebody lives with
+   * (the island, the desktop); a picture and a scripted scene leave it off, and there it is as it always was.
+   */
+  aware = false;
+  /** How it is over minutes (temper.ts): what touches it is written there, and how it stands and what it chooses is read from it. */
+  temper: Temper | null = null;
+  /** What time it is, for its temper (ms). */
+  clock: () => number = Date.now;
+  private readonly gaze: Gaze;
+  /** Its temper as it was last read, and when (in its own seconds): once a second is often enough. */
+  private vigor = 0.7;
+  private keen = 0.5;
+  private fond = 0.5;
+  private feels: Mood = "calm";
+  private shy = 0;
+  private rough = 0;
+  private readAt = -Infinity;
+  /** How hard it has worked of late, 0 to 1.5: it breathes faster and deeper for it. */
+  private exert = 0;
+  /** Which foot its weight is on (−1 its left, 1 its right, 0 both), and seconds until it shifts. */
+  private readonly stance = new Spring(0, 1.1, 0.85);
+  private shiftIn = 5;
+  /** What comes of what it has just done, and in how many seconds. */
+  private then: { name: string; in_: number } | null = null;
+  /** It stops short in what it does: seconds left of that, whether it lets it be afterwards, and how far into a small thing it will. */
+  private stops = 0;
+  private givesUp = false;
+  private balksAt = -1;
+  /** What it says: the gesture, how far into the line (s), how long that is, how much of it shows, which way round, and what its syllables are made of. */
+  private gesture: Gesture | null = null;
+  private sayT = 0;
+  private sayLen = 0;
+  private sayW = 0;
+  private saySide = 1;
+  private saySeed = 0;
+  private sayEnds = false;
+  private readonly told: Told = { mouth: 0, roll: 0, turn: 0, lean: 0, tall: 0, lift: 0, x: 0, touch: 0, hold: 0 };
+  /** A hand strokes it: how much of that shows, where the hand is (−1 to 1 across it), how it takes it this time, seconds since the last stroke, and for how long it has gone on. */
+  private readonly petW = new Spring(0, 0.5, 0.9);
+  private petAt = 0;
+  private pet: Pet = "lean";
+  private petIdle = 9;
+  private petFor = 0;
+  /** It is tickled: how much of that shows, seconds since the last of it, and for how long it has gone on. */
+  private readonly tickleW = new Spring(0, 0.3, 0.8);
+  private tickleIdle = 9;
+  private tickleFor = 0;
+  /** A hand has it up in the air and keeps still: it hangs there, and looks. */
+  held = false;
+  private readonly heldW = new Spring(0, 0.6, 0.9);
+  /** A fright, and a joy, that come over it and go by themselves. */
+  private readonly scare = new Spring(0, 0.9, 0.7);
+  private readonly joy = new Spring(0, 1.2, 0.75);
+  /** Seconds since it last shrank from a pointer that came fast. */
+  private flinched = 9;
+  /** When it last did what only its kind does about something beside it (`Character.heeds`), in its own seconds. */
+  private heeded = -60;
+  /** So many more small things come at once before it is still again, for one that does them in bursts (`Character.bursts`). */
+  private atOnce = 0;
+  /**
+   * What is liquid in it (`Character.sloshes`) stays behind as it sets off, runs up its side as it stops, and swings
+   * to rest; where its body was to the side a moment ago, for that.
+   */
+  private readonly slosh = new Spring(0, 0.85, 0.16);
+  private sloshed = 0;
+  /** How much it keeps to itself because its user wants quiet, or types: for one that shows that on itself. */
+  private readonly hushW = new Spring(0, 0.6, 0.9);
+  private readonly moves: Moves = {
+    mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0, gone: 0, spin: 0, own: 0, other: 0, steps: 0, beat: 0,
+    apart: 0, flush: 0, hue: 0,
+  };
   private readonly aim = (part: Param, value: number) => {
-    const k = P[part];
+    let k = P[part];
+    // The other way round: what was to the left is to the right.
+    if (this.side < 0) {
+      if (part === "wingL") k = P.wingR;
+      else if (part === "wingR") k = P.wingL;
+      else if (part === "gazeX" || part === "tilt") value = -value;
+    }
     this.target[k] = lerp(this.target[k], value, this.trickW);
   };
   private readonly kicks: Kicks = {
     squash: (v) => this.kick(this.squash, v),
     ruffle: (v) => this.kick(this.ruffle, v),
-    jolt: (v) => this.kick(this.jolt, v),
+    jolt: (v) => this.kick(this.jolt, v * this.side),
     blink: () => this.blink(),
     hop: (height, seconds) => this.startHop(height, seconds, 1, false),
+    flick: (side, v) => {
+      this.flickSide = side * this.side;
+      this.kick(this.flick, v);
+    },
+    tail: (v) => this.kick(this.tailFlick, v * this.side),
   };
   /** How wide it was last drawn (px). */
   private drawn = 0;
@@ -651,7 +883,12 @@ export class OwlEngine {
     };
     const s = seed ?? (seedCounter = (seedCounter * 1103515245 + 12345) >>> 0);
     this.rnd = mulberry32(s);
-    this.rndIdle = mulberry32(s ^ 0x5bd1e995);
+    // What it does when it is left alone is another day every time it starts; a picture that names its seed gets the same one.
+    this.rndIdle = mulberry32(s ^ 0x5bd1e995 ^ (seed === undefined ? Date.now() & 0x7fffffff : 0));
+    this.whims = new Whims(this.rndIdle);
+    this.numbers = new Whims(this.rndIdle);
+    this.gaze = new Gaze(mulberry32(s ^ 0x2545f491 ^ (seed === undefined ? Date.now() & 0x7fffffff : 0)));
+    this.learn();
     const rest = MOOD_POSE.idle;
     for (const k of PARAMS) {
       const [resp, damp] = FEEL[k];
@@ -660,7 +897,7 @@ export class OwlEngine {
     this.moodW[0] = 1;
     this.nextBlink = 1.5 + this.rnd() * 3;
     this.breathPh = this.rnd() * TAU;
-    this.nextIdle = 7 + this.rndIdle() * 8;
+    this.nextIdle = 3 + this.rndIdle() * 3;
     this.nextTrick = 10 + this.rndIdle() * 12;
     this.fStill = this.stillNow();
     this.live = this.fStill ? 0 : 1;
@@ -699,8 +936,22 @@ export class OwlEngine {
     this.who = who;
     this.signs = { ...SIGN_AT, ...who.signs };
     this.theme = who === CAST[theme] ? theme : "owl";
-    this.trick = null;
+    this.trick = this.pending = null;
+    this.learn();
     this.cacheCtx = null; // gradients are per palette
+  }
+
+  /** What this one does between its numbers: everybody's small things, its own more often, and the tiny ones. */
+  private learn(): void {
+    const { everybodys, own } = smallThings(this.theme);
+    this.small = [...everybodys, ...own];
+    this.choices = [
+      ...TINY.filter(({ name }) => name !== "tail" || this.who.hasTail),
+      ...everybodys.map(({ name, suits }) => ({ name, weight: 1, suits })),
+      ...own.map(({ name, suits }) => ({ name, weight: OWN_WEIGHT, suits })),
+    ];
+    // Who it is comes first: what only its kind does, before what everybody does.
+    this.whims.owes(own.map(({ name }) => name));
   }
 
   setMood(m: OwlMood): void {
@@ -750,6 +1001,7 @@ export class OwlEngine {
 
   /** It got what was held out to it, and likes it. */
   swallow(): void {
+    this.temper?.feel("fed", 1, this.clock(), this.hour());
     this.gape = false;
     this.chewT = 0;
     this.kick(this.squash, 3);
@@ -853,12 +1105,16 @@ export class OwlEngine {
 
   poke(): void {
     const t = this.t;
+    this.temper?.feel("poke", 1, this.clock(), this.hour());
+    this.readAt = -Infinity;
     this.pokes[this.pokeI] = t;
     this.pokeI = (this.pokeI + 1) % this.pokes.length;
     this.pokeT = 0;
     this.kick(this.squash, 7);
     this.kick(this.ruffle, 10);
-    this.kick(this.jolt, this.rnd() < 0.5 ? -3 : 3);
+    const side = this.rnd() < 0.5 ? -1 : 1;
+    this.kick(this.jolt, 3 * side);
+    if (this.who.sloshes) this.kick(this.slosh, 2.6 * side);
     if (this.dizzyT >= 0) return;
     const oldest = Math.min(this.pokes[0], this.pokes[1], this.pokes[2]);
     if (t - oldest <= 1.2) {
@@ -866,6 +1122,7 @@ export class OwlEngine {
       this.pokes[0] = this.pokes[1] = this.pokes[2] = -9;
       this.handOver();
       this.emote = null;
+      this.temper?.feel("shake", 0.6, this.clock(), this.hour());
       this.onDizzy?.();
     } else {
       this.triggerEmote("annoyed");
@@ -876,6 +1133,8 @@ export class OwlEngine {
   land(strength = 1): void {
     this.kick(this.squash, 9 * strength);
     this.kick(this.ruffle, 3 * strength);
+    // Now up one side, now up the other.
+    if (this.who.sloshes) this.kick(this.slosh, (this.sloshed >= 0 ? -2.2 : 2.2) * strength);
   }
 
   /** What it stands on goes along so fast, in its own widths and heights a second (right and down are +); 0, 0: no more. */
@@ -886,6 +1145,7 @@ export class OwlEngine {
 
   /** It has been turned about too often. */
   giddy(): void {
+    this.temper?.feel("shake", 1, this.clock(), this.hour());
     if (this.fStill || this.dizzyT >= 0) return;
     this.dizzyT = 0;
     this.handOver();
@@ -903,8 +1163,8 @@ export class OwlEngine {
    * nothing in the middle of something else.
    */
   play(n: number | "own" = "own"): void {
-    if (this.fStill || this.trick !== null || !this.free) return;
-    this.begin(n === "own" ? OWN[this.theme] : EVERYONE[n % EVERYONE.length]);
+    if (this.fStill || this.playing || !this.free) return;
+    this.start(n === "own" ? OWN[this.theme] : EVERYONE[n % EVERYONE.length], false);
   }
 
   /** Asked for its trick, or for a dance: whatever small thing it was doing can wait. For how many seconds it is busy with that; 0: it stays as it is. */
@@ -913,15 +1173,201 @@ export class OwlEngine {
     this.emote = this.prevEmote = null;
     this.waveT = this.pokeT = this.dizzyT = -1;
     const trick = what === "dance" ? dance(this.theme) : OWN[this.theme];
-    this.begin(trick);
-    this.asked = true;
-    return trick.dur;
+    return trick.dur + this.start(trick, true);
   }
 
-  private begin(trick: Trick): void {
+  /**
+   * Does one of the things it does of its own accord now, by its name (`repertoire`): for a picture of it, and
+   * for a page that has a reason of its own (a stretch once the work is done). Whether it has begun: not with
+   * reduced motion, not in the middle of something else, and nothing it doesn't know.
+   */
+  act(name: string): boolean {
+    if (this.fStill || this.playing || !this.free) return false;
+    const trick = this.small.find((small) => small.name === name) ?? [OWN[this.theme], ...EVERYONE].find((number) => number.name === name);
+    if (trick) {
+      this.start(trick, false);
+      return true;
+    }
+    if (this.trick !== null || this.idleT >= 0 || !this.choices.some((choice) => choice.name === name)) return false;
+    this.twitch(name, this.rndIdle() < 0.5 ? -1 : 1);
+    return true;
+  }
+
+  /** Something stirs beside it, to its left (less than 0) or its right: the ear on that side turns to it. Not while it is at something, or may not move. */
+  notice(side: number): void {
+    if (this.fStill || !this.free || this.trick !== null || this.idleT >= 0) return;
+    this.flickSide = side < 0 ? -1 : 1;
+    this.flick.velocity += 8;
+    this.heedful(0.5);
+  }
+
+  /** What only its kind does when something happens beside it (`Character.heeds`): now and then, and not twice in a quarter of a minute. */
+  private heedful(chance: number): void {
+    const own = this.who.heeds;
+    if (own === undefined || !this.alive || this.t - this.heeded < 14 || this.rndIdle() >= chance) return;
+    if (this.act(own)) this.heeded = this.t;
+  }
+
+  /**
+   * Something happens beside it, at x, y from its face (−1 to 1; right and up are +): a bubble opens, a card
+   * comes, a neighbour moves. It looks there for about `hold` seconds, eyes first; what matters (`much` of 1 or
+   * more) stops it short in a small thing it is at, which it then goes on with or lets be. Nothing where it is not
+   * `aware`, or may not move.
+   */
+  attend(x: number, y: number, much = 1, hold = 1.4): void {
+    if (!this.alive) return;
+    this.gaze.attend(x, y, much, hold);
+    if (much >= 1 && this.trick?.small && this.stops <= 0 && !this.trickDropped) {
+      this.stops = 0.3 + 0.4 * hold;
+      this.givesUp = this.rndIdle() < 0.45;
+    }
+    if (much >= 0.8 && Math.abs(x) > 0.3 && this.trick === null) {
+      this.flickSide = x < 0 ? -1 : 1;
+      this.flick.velocity += 6;
+    }
+    // It stays with what happened for a moment before it is at its own things again.
+    this.nextIdle = Math.max(this.nextIdle, this.idleWait + hold + 0.7);
+    if (much >= 0.8 && this.trick === null && this.idleT < 0) this.heedful(0.55);
+  }
+
+  /**
+   * It says something, of this kind: its head, its brows and its hands go with it (saying.ts), for `seconds` (the time the
+   * line takes to say or to read; without, as long as suits the kind), and where no voice moves its mouth, that goes in
+   * syllables. Whether it has begun: never over a request. With reduced motion only its face shows the kind.
+   */
+  say(kind: Saying, seconds?: number): boolean {
+    const gesture = Object.prototype.hasOwnProperty.call(GESTURES, kind) ? GESTURES[kind] : null;
+    if (gesture === null || this.mood === "approval" || this.mood === "danger" || this.mood === "question" || this.mood === "sleeping") return false;
+    this.gesture = gesture;
+    this.sayT = 0;
+    this.sayLen = clamp(seconds !== undefined && seconds > 0 ? seconds : gesture.dur, 0.7, 30);
+    this.sayEnds = false;
+    this.saySide = gesture.sided && this.rndIdle() < 0.5 ? -1 : 1;
+    this.saySeed = 1000 * this.rndIdle();
+    // What it was at can wait.
+    if (this.trick !== null) this.trickDropped = true;
+    this.then = null;
+    return true;
+  }
+
+  /** It stops in the middle of what it says. */
+  hush(): void {
+    this.sayEnds = true;
+  }
+
+  /** It says something just now, with or without a voice. */
+  get saying(): boolean {
+    return this.gesture !== null;
+  }
+
+  /**
+   * A hand is on it. `at`: where, −1 to 1 across it; `much`: how strongly (how fast it was thrown). What it makes of
+   * it depends on how it is, and it remembers (`temper`): a stroke is taken another way each time, a tickle is laughed
+   * at, lifted it starts, set down gently it is glad, and thrown it has not forgotten a minute later.
+   */
+  touch(kind: Touch, at = 0, much = 1): void {
+    if (kind === "poke") return this.poke();
+    if (kind === "shake") return this.giddy();
+    this.temper?.feel(kind, much, this.clock(), this.hour());
+    this.readAt = -Infinity;
+    if (this.fStill) return;
+    switch (kind) {
+      case "stroke":
+        // A new hand: not the way it took the last one.
+        if (this.petW.target === 0) {
+          const others = PETS.filter((how) => how !== this.pet);
+          this.pet = others[Math.floor(this.rndIdle() * others.length)];
+          this.petFor = 0;
+        }
+        this.petAt = clamp(at, -1, 1);
+        this.petIdle = 0;
+        break;
+      case "tickle":
+        this.petAt = clamp(at, -1, 1);
+        this.tickleIdle = 0;
+        this.exert = Math.min(1.5, this.exert + 0.12);
+        break;
+      case "lift":
+        this.kick(this.squash, -2.5);
+        this.kick(this.ruffle, 5);
+        this.scare.velocity += 9 * (0.5 + 0.5 * Math.min(1.5, much));
+        break;
+      case "setdown":
+        this.joy.velocity += 8 * (0.6 + 0.8 * this.fond);
+        break;
+      case "drop":
+        this.kick(this.ruffle, 6);
+        this.scare.velocity += 9;
+        this.then = { name: "wiggle", in_: 1.5 };
+        break;
+      case "throw":
+        this.scare.velocity += 13;
+        this.exert = Math.min(1.5, this.exert + 0.5);
+        break;
+      case "catch":
+        this.joy.velocity += 9;
+        break;
+      case "near":
+        // The hand that threw it comes back fast: it shrinks from it. One it is fond of: it is glad.
+        if (this.rough > 0.3 && much >= 1 && this.flinched > 4) {
+          this.flinched = 0;
+          this.scare.velocity += 10;
+          this.kick(this.squash, 2.4);
+          this.poise.velocity += at < 0 ? 1.6 : -1.6;
+        } else if (this.fond > 0.6 && this.rough < 0.1 && this.flinched > 6 && this.alive) {
+          this.flinched = 0;
+          this.joy.velocity += 5;
+          this.flickSide = at < 0 ? -1 : 1;
+          this.flick.velocity += 6;
+        }
+        break;
+      default:
+        break;
+    }
+  }
+
+  /** How far its head hangs for how it is and what it shows, in hundredths of its width: without its breath and what swings. */
+  get nod(): number {
+    return this.springs[P.nod].value;
+  }
+
+  /** A hand has stroked or tickled it within the last moments: what it makes of that still shows. */
+  get touchedLately(): boolean {
+    return this.petIdle < 2.6 || this.tickleIdle < 1.1;
+  }
+
+  /** Begins a trick. A small thing that is on is let go of first: for how many seconds the trick waits for that. */
+  private start(trick: Trick, asked: boolean): number {
+    if (this.trick === null) {
+      this.begin(trick, asked);
+      return 0;
+    }
+    this.pending = trick;
+    this.pendingAsked = asked;
+    this.trickDropped = true;
+    return TRICK_DROP;
+  }
+
+  private begin(trick: Trick, asked: boolean): void {
     this.trick = trick;
     this.trickT = this.trickW = 0;
-    this.trickDropped = this.asked = false;
+    this.trickDropped = false;
+    this.asked = asked;
+    this.pending = null;
+    this.side = trick.sided && this.rndIdle() < 0.5 ? -1 : 1;
+    // A tail that stands far out has little room: what can be done either way round is done the way that takes it in.
+    if (trick.sided && this.who.tailOut !== undefined) this.side = goesRight(trick) ? -1 : 1;
+    (trick.small ? this.whims : this.numbers).did(trick.name);
+    this.stops = 0;
+    this.then = null;
+    // Now and then it stops short as it sets out, and thinks: the more often the less sure of itself it is.
+    const unsure = BALKS * (1.5 - this.vigor) * (this.feels === "playful" ? 0.4 : 1);
+    this.balksAt = this.alive && !asked && trick.small && trick.dur >= 1.4 && this.rndIdle() < unsure ? Math.min(0.36, 0.2 * trick.dur) : -1;
+    this.temper?.did(trick.name, this.clock(), this.hour());
+    if (!trick.small) {
+      this.temper?.feel("play", 1, this.clock(), this.hour());
+      this.exert = Math.min(1.5, this.exert + 0.2);
+    }
   }
 
   /** How long it rests at least between two tricks of its own accord, in seconds; Infinity: it plays none. */
@@ -931,9 +1377,26 @@ export class OwlEngine {
     this.nextTrick = seconds * (0.6 + 0.9 * this.rndIdle());
   }
 
-  /** What is being played, for whoever draws it: null most of the time. */
+  /** One of its numbers is on, or about to be: a trick or a dance, and none of the small things between them. */
   get playing(): boolean {
-    return this.trick !== null;
+    return (this.trick !== null && !this.trick.small) || this.pending !== null;
+  }
+
+  /** What it is doing of its own accord just now, by name; null: nothing but standing there. */
+  get doing(): string | null {
+    return this.trick?.name ?? (this.idleT >= 0 ? this.tiny : null);
+  }
+
+  /** Everything it does of its own accord, by name: the number only its kind has, everybody's, and the small things: its own, everybody's, and the tiny ones. */
+  get repertoire(): { number: string; numbers: string[]; own: string[]; small: string[]; tiny: string[] } {
+    const { everybodys, own } = smallThings(this.theme);
+    return {
+      number: OWN[this.theme].name,
+      numbers: EVERYONE.map((trick) => trick.name),
+      own: own.map((trick) => trick.name),
+      small: everybodys.map((trick) => trick.name),
+      tiny: this.choices.filter(({ name }) => TINY.some((tiny) => tiny.name === name)).map(({ name }) => name),
+    };
   }
 
   /** Idle, with nothing else to do or to show. */
@@ -941,6 +1404,22 @@ export class OwlEngine {
     return (
       this.mood === "idle" && (this.prop === null || this.asked) && this.emote === null && this.prevEmote === null && this.pokeT < 0 &&
       this.dizzyT < 0 && this.flight === 0 && this.waveT < 0 && this.walk === 0 && this.tug.settled
+    );
+  }
+
+  /**
+   * It minds what goes on just now (`aware`): idle, free to move, big enough for that to show, and not asked to be
+   * calm. Else it is as it was before it minded anything. A page that has a pointer for it to look at tells it where
+   * that is all the time then, and lets it choose.
+   */
+  get minds(): boolean {
+    return this.alive;
+  }
+
+  private get alive(): boolean {
+    return (
+      this.aware && this.ambient && this.ambientIdle && !this.fStill && this.mood === "idle" && this.drawn >= TRICK_SIZE && !this.hushed &&
+      !this.quiet && this.rests !== Infinity
     );
   }
 
@@ -955,13 +1434,17 @@ export class OwlEngine {
       this.emote !== null || this.prevEmote !== null || this.blinkT >= 0 || this.lift > 0 || this.liftV !== 0 ||
       this.crouchT >= 0 || this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 ||
       this.dizzyT >= 0 || this.flight > 0 || this.idleT >= 0 || this.heeds > 0 || this.trick !== null ||
-      this.walk !== 0 || !this.walkW.settled || !this.tug.settled || !this.tugUp.settled || this.tumble !== 0
+      this.walk !== 0 || !this.walkW.settled || !this.tug.settled || !this.tugUp.settled || this.tumble !== 0 ||
+      !this.poise.settled || !this.drag.settled || !this.heed.settled
     ) {
       return false;
     }
     if (this.moodW[this.moodI] < 0.995 || this.yawnT >= 0 || this.chewT >= 0 || !this.gapeW.settled) return false;
     if (this.mouth > 0.002 || !this.speaks.settled || !this.attends.settled) return false;
     if (!this.reach.settled || (this.points !== null && !this.fStill && this.pointT < 1.5)) return false;
+    if (this.gesture !== null || this.stops > 0) return false;
+    if (!this.hushW.settled || (this.who.sloshes && !this.slosh.settled)) return false;
+    if (!this.stance.settled || !this.petW.settled || !this.tickleW.settled || !this.heldW.settled || !this.scare.settled || !this.joy.settled) return false;
     if (this.holds !== this.prop || !this.propW.settled || !this.musicW.settled) return false;
     if (Math.abs(this.live - this.liveTo) > 0.002 || !this.clothes.calm) return false;
     for (let i = 0; i < NP; i++) if (!this.springs[i].settled) return false;
@@ -991,7 +1474,7 @@ export class OwlEngine {
     if (
       this.emote !== null || this.prevEmote !== null || this.lift > 0 || this.liftV !== 0 || this.crouchT >= 0 ||
       this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 || this.dizzyT >= 0 || this.flight > 0 ||
-      this.trick !== null || this.walk !== 0 || this.clothes.hops || this.tumble !== 0
+      (this.trick !== null && !this.trick.small) || this.walk !== 0 || this.clothes.hops || this.tumble !== 0
     ) {
       return true;
     }
@@ -1009,14 +1492,16 @@ export class OwlEngine {
   pause(w: number): number {
     const small = w < TRICK_SIZE ? 1 : 0;
     if (this.brisk) return small ? HALF_RATE_MS : EVERY_FRAME_MS;
+    // One of the small things between two tricks, or what it does while it speaks: every other frame shows it as well.
+    if (this.trick !== null || this.gesture !== null || this.tickleW.value > 0.05) return HALF_RATE_MS;
     const v = (spring: Spring, reach: number) => Math.abs(spring.velocity) * reach;
     const of = (part: Param, reach: number) => v(this.springs[P[part]], reach);
     const { flows = 0 } = this.who;
     const own = (typeof flows === "number" ? flows : flows(this.stage)) * this.live;
     let fast = Math.max(
-      DRIFT.breath * this.live, own, this.clothes.speed, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
+      DRIFT.breath * this.live * (1 + this.exert), own, this.clothes.speed, v(this.stance, 5), v(this.slosh, 26), v(this.hushW, 30), v(this.petW, 12), v(this.heldW, 10), v(this.scare, 14), v(this.joy, 16), v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
       v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40), v(this.tug, 90),
-      v(this.reach, 20), v(this.propW, 30), v(this.musicW, 30), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
+      v(this.reach, 20), v(this.propW, 30), v(this.musicW, 30), v(this.poise, 60), v(this.drag, 40), v(this.heed, 60), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
     );
     if (this.yawnT >= 0 || this.heard > 0.02 || this.mouth > 0.02 || this.chewT >= 0 || !this.gapeW.settled) fast = DRIFT.hands;
@@ -1041,6 +1526,7 @@ export class OwlEngine {
     if (this.mood === "danger") s = Math.min(s, 1.5 - ((this.t - this.dangerT) % 1.5));
     if (this.mood !== "idle") return s;
     if (this.prop === "knit") s = Math.min(s, untilDip(this.t) || Infinity);
+    if (this.alive) s = Math.min(s, this.gaze.before, this.then?.in_ ?? Infinity);
     return Math.min(s, this.nextIdle - this.idleWait, this.nextTrick > 0 ? this.nextTrick : Infinity);
   }
 
@@ -1051,6 +1537,15 @@ export class OwlEngine {
     dt = Math.min(dt, 0.05);
     const t = (this.t += dt);
     const still = (this.fStill = this.stillNow());
+    this.mind();
+    // What it has just done to itself wears off: it gets its breath back, sooner when it is fresh.
+    if (this.exert > 0) {
+      this.exert *= Math.exp(-dt / (5 + 6 * (1 - this.vigor)));
+      if (this.exert < 1e-3) this.exert = 0;
+    }
+    if (this.walk !== 0 && !still) this.exert = Math.min(1.5, this.exert + dt * 0.5 * Math.max(0, WAYS[this.goes].speed - 0.6));
+    if (this.flight > 0.5 && !still) this.exert = Math.min(1.5, this.exert + dt * 0.3);
+    this.touched(dt);
 
     const kw = 1 - Math.exp(-dt * 7);
     for (let i = 0; i < MOODS.length; i++) {
@@ -1093,7 +1588,9 @@ export class OwlEngine {
     this.stepTrick(dt);
 
     const sleepW = this.moodW[M_SLEEP];
-    if (this.live > 0) this.breathPh = (this.breathPh + dt * lerp(2.25, 1.55, sleepW)) % TAU;
+    // It breathes faster after a run, slower when it is worn out or stroked, and slowest asleep.
+    const breathes = (1 + 0.8 * this.exert) * (this.temper === null ? 1 : lerp(0.86, 1.06, this.vigor)) * (1 - 0.2 * clamp(this.petW.value, 0, 1));
+    if (this.live > 0) this.breathPh = (this.breathPh + dt * lerp(2.25, 1.55, sleepW) * breathes) % TAU;
 
     // One prop is put away before the next is taken out.
     const holds = this.holds;
@@ -1106,6 +1603,7 @@ export class OwlEngine {
     // Pose targets: mood, then emote overlay, then transient overrides.
     const tg = this.target;
     tg.set(MOOD_POSE[this.mood]);
+    if (this.temper !== null && this.mood === "idle" && !still) this.bearing(tg);
     if (this.prop !== null) this.workPose(tg, clamp(this.propW.value, 0, 1));
     this.pointT = this.points ? this.pointT + dt : 0;
     if (this.points) this.pointPose(tg, this.points);
@@ -1130,6 +1628,8 @@ export class OwlEngine {
       }
     }
     this.talk(tg, dt);
+    this.speak(tg, dt);
+    this.handled(tg);
     const ep = this.dizzyT >= 0 ? envelope(this.dizzyT, DIZZY_EP, 0.08, 0.45) : 0;
     if (ep > 0) {
       tg[P.spiral] = lerp(tg[P.spiral], 1, ep);
@@ -1179,13 +1679,39 @@ export class OwlEngine {
     // What the island says stands to its right, folded or open.
     this.heeds = Math.max(0, this.heeds - dt);
     const aside = this.heeds > 0 ? 1.4 : this.glanceX;
-    const lx = clamp(lerp(clamp(this.lookX, -1, 1), ahead, Math.min(1, Math.abs(ahead))) + aside, -1, 1) * minds;
-    const ly = clamp(clamp(this.lookY, -1, 1) + this.glanceY, -1, 1) * minds;
+    // Where the page has it look: at the pointer. One that minds what goes on chooses for itself, eyes first and the head after (gaze.ts);
+    // not while the page has its eyes for something of its own: a flight, something to show, a talk.
+    let [hx, hy] = [clamp(this.lookX, -1, 1), clamp(this.lookY, -1, 1)];
+    let [ex, ey] = [hx, hy];
+    const looks = this.alive && this.flight === 0 && this.points === null && this.voice === null && this.tumble === 0;
+    if (looks) {
+      const taken =
+        this.trick !== null || this.walk !== 0 || this.prop !== null || this.gesture !== null || this.petW.target > 0 || this.tickleW.target > 0 ||
+        this.heeds > 0 || this.emote !== null || this.pokeT >= 0 || this.dizzyT >= 0;
+      this.gaze.step(dt, { px: hx, py: hy, curiosity: this.keen, energy: this.vigor, shy: this.shy, wanders: this.free, taken });
+      [ex, ey, hx, hy] = [this.gaze.x, this.gaze.y, this.gaze.hx, this.gaze.hy];
+      // Eyes that go far take a blink along, more often than not.
+      if (this.gaze.jumped > 0.5 && this.rndIdle() < 0.55) this.blink();
+    } else if (this.aware) this.gaze.rest();
+    // One that sulks keeps its head turned from whoever it sulks at.
+    if (looks && this.feels === "sulky" && !this.held) hx = clamp(hx - 0.4 * Math.sign(this.lookX || 1), -1, 1);
+    const far = Math.min(1, Math.abs(ahead));
+    const lx = clamp(lerp(hx, ahead, far) + aside, -1, 1) * minds;
+    const ly = clamp(hy + this.glanceY, -1, 1) * minds;
+    const eyeX = clamp(lerp(ex, ahead, far) + aside, -1, 1) * minds;
+    const eyeY = clamp(ey + this.glanceY, -1, 1) * minds;
     // In a trick the head goes along with what the eyes follow.
     this.yaw.target = lx * 0.44 + Math.sin(t * 1.25) * 0.12 * wk + (this.trick !== null ? 0.24 * this.springs[P.gazeX].target * this.trickW : 0);
     this.pitch.target = ly;
-    this.pupilX.target = clamp(lx + this.springs[P.gazeX].value + Math.sin(t * 2.6) * 0.8 * wk, -1, 1);
-    this.pupilY.target = clamp(ly + this.springs[P.gazeY].value, -1, 1);
+    // The body goes a little after the eyes: it leans to what it looks at, further to somebody it is close to.
+    this.heed.target = still ? 0 : 0.045 * lx * (looks ? 0.5 + this.fond : 1);
+    this.heed.step(dt);
+    // Until the head has come round the eyes are ahead of it; then they come back to the middle of it.
+    const lead = looks ? 0.8 : 0;
+    this.pupilX.configure(looks ? 0.09 : 0.14, 0.82);
+    this.pupilY.configure(looks ? 0.09 : 0.14, 0.82);
+    this.pupilX.target = clamp(eyeX + lead * (eyeX - this.yaw.value / 0.44) + this.springs[P.gazeX].value + Math.sin(t * 2.6) * 0.8 * wk, -1, 1);
+    this.pupilY.target = clamp(eyeY + lead * (eyeY - this.pitch.value) + this.springs[P.gazeY].value, -1, 1);
     this.yaw.step(lerp(dt, slow, 0.5));
     this.pitch.step(dt);
     this.pupilX.step(dt);
@@ -1197,8 +1723,21 @@ export class OwlEngine {
     // rises or lands and float up while it drops, then overshoot and settle.
     this.tug.step(dt);
     this.tugUp.step(dt);
-    this.lag.target = still ? 0 : clamp(this.liftV * 0.0045 + this.squash.value * 0.55 + this.tugUp.value, -0.6, 0.6);
+    // So do they when it goes to the side: they stay behind, and swing past where it stops.
+    const { moves } = this;
+    const across = this.trick !== null ? (moves.x + 60 * moves.lean) * this.trickW : 0;
+    // And when the head turns: what stands on it comes round a moment later.
+    const swung = looks ? -0.045 * this.yaw.velocity : 0;
+    this.drag.target = still ? 0 : clamp((-0.0035 * (across - this.across)) / dt + swung, -0.4, 0.4);
+    this.across = across;
+    this.drag.step(slow);
+    this.lag.target = still ? 0 : clamp(this.liftV * 0.0045 + this.squash.value * 0.55 + this.tugUp.value + 0.5 * Math.abs(this.drag.value), -0.6, 0.6);
     this.lag.step(slow);
+    // A head that turns quickly takes its eyes along shut: three times out of four.
+    const turning = Math.abs(this.yaw.velocity + (this.trick !== null ? (moves.turn - this.turned) / dt : 0));
+    this.turned = moves.turn;
+    if (turning > QUICK_BLINK && this.turning <= QUICK_BLINK && !still && this.ambient && this.mood === "idle" && this.rndIdle() < 0.75) this.blink();
+    this.turning = turning;
     this.flick.step(dt);
     this.tailFlick.step(dt);
     this.waveAmp.target = this.waveT >= 0 && this.waveT < WAVE_DUR - 0.28 ? 1 : 0;
@@ -1206,11 +1745,274 @@ export class OwlEngine {
     const turned = still ? 0 : this.yaw.velocity + 2 * this.springs[P.tilt].velocity;
     if (this.clothes.step(dt, turned, this.telling)) this.kick(this.squash, 3);
     if (this.waveAmp.value > 0.001) this.wavePh += slow * 17;
+    if (Math.abs(this.walkW.value) <= 0.004) {
+      // It sets off with the foot on the side it goes to, and the way it was told to go.
+      this.walkPh = this.walk > 0 ? Math.PI : 0;
+      this.goes = this.gait;
+    }
     this.walkW.target = still ? 0 : clamp(this.walk, -1, 1);
     this.walkW.step(dt);
-    // It sets off with the foot on the side it goes to.
-    if (Math.abs(this.walkW.value) > 0.004) this.walkPh = (this.walkPh + (dt * TAU) / (this.who.gait ?? STEPS).stride) % TAU;
-    else this.walkPh = this.walk > 0 ? Math.PI : 0;
+    const steps = this.who.gait ?? STEPS;
+    if (Math.abs(this.walkW.value) > 0.004) {
+      const way = WAYS[this.goes];
+      const was = this.walkPh;
+      this.walkPh = (was + (dt * TAU) / (steps.stride * way.stride)) % TAU;
+      if (way.hops !== undefined) {
+        // Both feet at once: it stretches as they leave the ground, and gives as they meet it again.
+        const hold = steps.hold * way.hold;
+        const at = (ph: number) => (((ph / TAU - 0.25 + hold / 2) % 1) + 1) % 1;
+        const [u0, u1] = [at(was), at(this.walkPh)];
+        if (u1 < u0) this.kick(this.squash, 3.4 * Math.abs(this.walkW.value));
+        else if (u0 < hold && u1 >= hold) this.kick(this.squash, -2.4 * Math.abs(this.walkW.value));
+      }
+    }
+    // Back against its way before the first step, and on past where it stops: then it swings to rest.
+    const going = still ? 0 : Math.sign(this.walk);
+    if (going !== this.went) {
+      this.poise.velocity += going !== 0 ? -2.4 * going : 2.3 * this.went;
+      this.drag.velocity += going !== 0 ? 0 : -2.2 * this.went;
+      this.kick(this.squash, 2.2);
+      this.went = going;
+    }
+    this.poise.step(dt);
+    // Left alone it stands on one leg rather than on two, and changes legs when it has stood for long enough.
+    if (this.alive && this.free && this.trick === null) {
+      this.shiftIn -= dt;
+      if (this.shiftIn <= 0) {
+        this.shiftIn = (6 + 14 * this.rndIdle()) * (1.5 - 0.7 * this.vigor);
+        const to = this.stance.target;
+        this.stance.target = to === 0 ? (this.rndIdle() < 0.5 ? -1 : 1) : this.rndIdle() < 0.3 ? 0 : -to;
+      }
+    } else if (!this.alive) this.stance.target = 0;
+    this.stance.step(dt);
+    this.hushW.target = (this.quiet || this.hushed) && this.mood === "idle" ? 1 : 0;
+    if (this.hushW.settled) this.hushW.set(this.hushW.target);
+    else this.hushW.step(dt);
+    // What holds nothing liquid has nothing that swings: a spring that nobody steps would never come to rest.
+    if (!this.who.sloshes) this.slosh.set(0);
+    if (this.who.sloshes) {
+      // Where its body is to the side, with what leans taken along: what is liquid goes the other way, and swings.
+      const out =
+        moves.x * this.trickW + this.told.x +
+        50 * (moves.lean * this.trickW + this.told.lean + this.poise.value + this.tug.value + this.heed.value + 0.03 * this.stance.value) +
+        50 * SWAY * this.walkW.value * Math.sin(this.walkPh);
+      this.slosh.target = still ? 0 : clamp((-0.011 * (out - this.sloshed)) / dt, -0.45, 0.45);
+      this.sloshed = out;
+      // Held still, nothing swings on.
+      if (still || (this.slosh.settled && this.slosh.target === 0)) this.slosh.set(0);
+      else this.slosh.step(dt);
+    }
+  }
+
+  /** Reads the hour and its temper anew, once a second. */
+  private mind(): void {
+    if (this.t - this.readAt < 1) return;
+    this.readAt = this.t;
+    const now = this.clock();
+    // How dark it is outside, for whoever shows that on itself; and the long nights round the new year.
+    const hour = this.hour();
+    const g = this.stage;
+    g.hour = hour;
+    g.night = hour >= 20 || hour < 6 ? 1 : hour === 19 || hour === 6 ? 0.5 : 0;
+    const day = new Date(now);
+    g.lights = g.night > 0 && ((day.getMonth() === 11 && day.getDate() >= 20) || (day.getMonth() === 0 && day.getDate() <= 5));
+    const { temper } = this;
+    if (temper === null) return;
+    // Whose temper it is: an owl is fresh when a canary is long asleep.
+    temper.lives(dayOf(this.theme));
+    const r = temper.read(now, this.hour());
+    [this.vigor, this.keen, this.fond, this.feels] = [r.energy, r.curiosity, r.closeness, r.mood];
+    this.rough = temper.recalls(["throw", "drop", "shake"], now);
+    // Told to be quiet, sulking, or just thrown: it keeps its eyes to itself.
+    this.shy = Math.max(temper.recalls("shush", now), r.mood === "sulky" ? 0.85 : 0, 0.7 * this.rough);
+  }
+
+  /** How it carries itself by how it is: lower and heavy-lidded when it is worn out, turned in on itself when it sulks. */
+  private bearing(tg: Float32Array): void {
+    const tired = clamp((0.42 - this.vigor) / 0.26, 0, 1);
+    const fresh = clamp((this.vigor - 0.72) / 0.22, 0, 1);
+    tg[P.open] *= 1 - 0.22 * tired;
+    tg[P.nod] += 1.9 * tired;
+    tg[P.tuft] += 0.16 * fresh - 0.3 * tired;
+    switch (this.feels) {
+      case "sulky":
+        tg[P.slant] += 0.3;
+        tg[P.tuft] -= 0.35;
+        tg[P.open] *= 0.86;
+        break;
+      case "shaken":
+        tg[P.eye] *= 1.05;
+        tg[P.pupil] *= 0.82;
+        tg[P.tuft] -= 0.4;
+        tg[P.puff] += 0.25;
+        break;
+      case "fond":
+        tg[P.tuft] += 0.12;
+        tg[P.eye] *= 1.02;
+        break;
+      case "playful":
+        tg[P.tuft] += 0.2;
+        tg[P.eye] *= 1.03;
+        break;
+      case "lonely":
+      case "bored":
+        tg[P.slant] -= 0.14;
+        tg[P.tuft] -= 0.15;
+        break;
+      default:
+        break;
+    }
+  }
+
+  /** A hand that is on it, or was: what is left of the stroke, the tickle and the hold, and the fright and the joy that go by themselves. */
+  private touched(dt: number): void {
+    this.petIdle += dt;
+    this.tickleIdle += dt;
+    this.flinched += dt;
+    const pets = this.petIdle < 2.6 && !this.fStill;
+    const tickles = this.tickleIdle < 1.1 && !this.fStill;
+    this.petW.target = pets && !tickles ? 1 : 0;
+    this.tickleW.target = tickles ? 1 : 0;
+    this.heldW.target = this.held && !this.fStill ? 1 : 0;
+    if (pets) this.petFor += dt;
+    this.tickleFor = tickles ? this.tickleFor + dt : 0;
+    // Tickled for too long, it is giddy with it.
+    if (this.tickleFor > 4.5) {
+      this.tickleFor = 0;
+      this.tickleIdle = 9;
+      this.giddy();
+    }
+    // Stroked for long when it is worn out, it could fall asleep on the spot.
+    if (pets && this.petFor > 7 && this.vigor < 0.4 && this.yawnT < 0 && this.petFor - dt <= 7) this.yawn();
+    for (const spring of [this.petW, this.tickleW, this.heldW, this.scare, this.joy]) {
+      if (spring.settled && spring.target === 0) spring.set(0);
+      else spring.step(dt);
+    }
+  }
+
+  /** How it takes a hand, laid over whatever else it shows. */
+  private handled(tg: Float32Array): void {
+    const to = (k: number, v: number, w: number) => {
+      tg[k] = lerp(tg[k], v, w);
+    };
+    const pet = clamp(this.petW.value, 0, 1);
+    if (pet > 0.001 && this.emote === null) {
+      // The longer the hand stays, the more it gives itself up to it.
+      const deep = pet * (0.6 + 0.4 * Math.min(1, this.petFor / 5));
+      const at = this.petAt;
+      to(P.blush, 0.55, deep);
+      to(P.squint, 0, pet);
+      switch (this.pet) {
+        // Eyes that smile are shut for it or hardly narrowed: half way they are neither.
+        case "lean":
+          to(P.open, 0.46, deep);
+          to(P.happy, 0.2, deep);
+          to(P.tilt, 0.13 * at, pet);
+          to(P.tuft, -0.2, pet);
+          break;
+        case "melt":
+          to(P.happy, 1, smooth(deep, 0.2, 0.7));
+          to(P.nod, 2.2, pet);
+          to(P.tuft, -0.5, pet);
+          break;
+        case "push":
+          to(P.happy, 1, smooth(deep, 0.2, 0.7));
+          to(P.nod, -2.6, pet);
+          to(P.tuft, 0.3, pet);
+          break;
+        default:
+          // It looks up at the hand, and shuts the eye on that side.
+          to(P.gazeX, 0.8 * at, pet);
+          to(P.gazeY, 0.7, pet);
+          to(P.squint, at < 0 ? 1 : 0, deep);
+          to(P.happy, 0.2, deep);
+          to(P.tilt, -0.1 * (at < 0 ? -1 : 1), pet);
+          to(P.tuft, 0.2, pet);
+          break;
+      }
+    }
+    const tickle = clamp(this.tickleW.value, 0, 1);
+    if (tickle > 0.001) {
+      const t = this.t;
+      to(P.happy, 1, tickle);
+      to(P.open, 1, tickle);
+      to(P.blush, 0.6, tickle);
+      to(P.tuft, 0.5 + 0.3 * Math.sin(t * 13), tickle);
+      to(P.wingL, 0.3 + 0.16 * Math.sin(t * 21), tickle);
+      to(P.wingR, 0.3 + 0.16 * Math.sin(t * 21 + 2), tickle);
+      to(P.tilt, 0.1 * Math.sin(t * 9), tickle);
+    }
+    const held = clamp(this.heldW.value, 0, 1);
+    if (held > 0.001 && this.emote === null) {
+      // It hangs there: a look down, how high is this, and a look at whoever has it.
+      const down = Math.sin(this.t * 0.9) > 0.55 ? 1 : 0;
+      to(P.gazeY, lerp(0.1, -0.8, down), held);
+      to(P.tuft, this.rough > 0.3 ? -0.5 : 0.25, held);
+      to(P.slant, this.rough > 0.3 ? 0.3 : -0.1, held);
+      to(P.wingL, 0.08, held);
+      to(P.wingR, 0.08, held);
+    }
+    const scare = clamp(this.scare.value, -0.3, 1.2);
+    if (Math.abs(scare) > 0.001) {
+      tg[P.eye] += 0.2 * scare;
+      tg[P.pupil] -= 0.28 * scare;
+      tg[P.tuft] += 0.9 * scare;
+      tg[P.puff] += 0.5 * Math.max(0, scare);
+      tg[P.open] = lerp(tg[P.open], 1, clamp(scare, 0, 1));
+    }
+    const joy = clamp(this.joy.value, 0, 1);
+    if (joy > 0.001) {
+      to(P.happy, 0.85, joy);
+      tg[P.tuft] += 0.4 * joy;
+    }
+  }
+
+  /** What its head, its brows and its hands do with what it says (saying.ts), laid over the line. */
+  private speak(tg: Float32Array, dt: number): void {
+    const told = this.told;
+    told.mouth = told.roll = told.turn = told.lean = told.tall = told.lift = told.x = told.touch = told.hold = 0;
+    const gesture = this.gesture;
+    if (gesture === null) return;
+    const was = this.sayT / this.sayLen;
+    this.sayT += dt;
+    if (this.sayT >= this.sayLen || this.mood === "approval" || this.mood === "danger") this.sayEnds = true;
+    this.sayW = clamp(this.sayW + (this.sayEnds ? -dt / 0.2 : dt / 0.16), 0, 1);
+    if (this.sayEnds && this.sayW === 0) {
+      this.gesture = null;
+      return;
+    }
+    const u = clamp(this.sayT / this.sayLen, 0, 1);
+    // Worn out or sulking it makes less of it, and leaves out the hop and the wink.
+    const dull = this.feels === "sleepy" || this.feels === "tired" || this.feels === "sulky" || this.feels === "shaken";
+    const w = this.sayW * (dull ? 0.6 : 1);
+    const still = this.fStill;
+    const side = this.saySide;
+    gesture.look?.((part, value) => {
+      let k = P[part];
+      // With less movement its face shows the kind, and nothing travels.
+      if (still && (k === P.tilt || k === P.nod || k === P.wingL || k === P.wingR || k === P.gazeX || k === P.gazeY)) return;
+      if (side < 0) {
+        if (k === P.wingL) k = P.wingR;
+        else if (k === P.wingR) k = P.wingL;
+        else if (k === P.gazeX || k === P.tilt) value = -value;
+      }
+      tg[k] = lerp(tg[k], value, w);
+    }, u);
+    if (still) return;
+    gesture.move?.(told, u);
+    const way = side < 0 ? -w : w;
+    told.roll *= way;
+    told.turn *= way;
+    told.lean *= way;
+    told.x *= way;
+    told.mouth *= w;
+    told.tall *= w;
+    told.lift *= w;
+    told.touch *= w;
+    told.hold *= w;
+    if (this.sayEnds) return;
+    for (const [at, what, spirited] of gesture.beats ?? []) if (was < at && u >= at && !(spirited && dull)) what(this.kicks);
+    if (gesture.wave !== undefined && was < gesture.wave && u >= gesture.wave) this.wave();
   }
 
   /** A wing goes out to what it shows, the other one hangs. */
@@ -1228,8 +2030,13 @@ export class OwlEngine {
 
   /** A talk out loud: how it listens to the other one, and how it speaks. */
   private talk(tg: Float32Array, dt: number): void {
-    const says = clamp(this.voice ?? 0, 0, 1);
-    this.silent = says > AUDIBLE ? 0 : this.silent + dt;
+    // A line nobody speaks out loud: its mouth goes in syllables of its own.
+    const { gesture } = this;
+    const lips = gesture !== null && !this.sayEnds && this.voice === null ? (gesture.mouth ?? 1) * syllables(this.sayT, this.sayLen, this.saySeed) : 0;
+    const says = clamp(this.voice ?? lips, 0, 1);
+    // Between two of them it has not fallen silent: the line goes on.
+    const midLine = gesture !== null && !this.sayEnds && this.voice === null;
+    this.silent = says > AUDIBLE || midLine ? 0 : this.silent + dt;
     this.unheard = this.voice === null || this.loud > AUDIBLE ? 0 : this.unheard + dt;
     this.speaks.target = this.silent < WORD_GAP ? 1 : 0;
     this.speaks.step(dt);
@@ -1402,25 +2209,46 @@ export class OwlEngine {
     const one = this.rnd() < 0.18;
     this.blinkSide = one ? (this.rnd() < 0.5 ? -1 : 1) : 0;
     this.blinkLen = one ? BLINK_DUR * 1.6 : BLINK_DUR;
+    if (this.temper === null) return;
+    // One that is alive blinks in twos now and then, and slower and oftener in twos the more worn out it is.
+    const tired = clamp((0.45 - this.vigor) / 0.3, 0, 1);
+    this.blinkLen *= 1 + 0.7 * tired;
+    const twos = 0.14 + 0.3 * tired;
+    const again = !this.blinkedTwice && !one && (this.nextBlink - 2.4) / 4 < twos;
+    // Its lids are shut no more of the time for that: what the second blink and the slower ones take, the pauses give back.
+    if (again) this.nextBlink = 0.12;
+    else this.nextBlink *= Math.min(1.8, (1 + 0.7 * tired) * (1 + twos));
+    this.blinkedTwice = again;
   }
 
   /**
-   * Now and then an idle mascot does something small on its own: a glance to
-   * one side, a curious head tilt, an ear or tail flick, a wing shuffle. Only
+   * An idle mascot is never quite still. Every few seconds it does something
+   * small of its own accord: one of the things everybody does (fidgets.ts), one
+   * of its own (quirks.ts), or no more than a glance, a tilt of the head, a
+   * twitch of an ear or a tail. Now and then it does a number (tricks.ts). Only
    * when it is idle and nothing else is going on; never asleep, never with
-   * reduced motion.
+   * reduced motion. Where it is too small for more to be seen, where somebody
+   * types beside it, and where it is to be calm (`setRests`), it keeps to the
+   * tiny things, as rarely as ever.
    */
   private stepIdle(dt: number): void {
-    if (this.trick !== null) return;
+    const { trick } = this;
+    if (trick !== null && !trick.small) return;
     const quiet =
       this.ambient && this.ambientIdle && !this.fStill && this.mood === "idle" && this.moodW[0] > 0.98 &&
       this.emote === null && this.prevEmote === null && this.lift === 0 && this.crouchT < 0 &&
       this.groundT < 0 && this.pokeT < 0 && this.dizzyT < 0 && this.flight === 0 && this.flapT < 0 &&
       this.waveT < 0 && this.walk === 0;
+    if (trick !== null) {
+      // A small thing is on: the next number comes nearer meanwhile.
+      if (quiet) this.nextTrick -= dt;
+      return;
+    }
     if (this.idleT >= 0) {
       this.idleT += dt;
       if (quiet && this.idleT < this.idleLen) return;
       this.idleT = -1;
+      this.tiny = null;
       this.glanceX = this.glanceY = this.idleTilt = 0;
       return;
     }
@@ -1430,34 +2258,82 @@ export class OwlEngine {
     }
     this.idleWait += dt;
     this.nextTrick -= dt;
-    if (this.nextTrick <= 0 && this.drawn >= TRICK_SIZE && !this.hushed) {
-      // Its own trick every other time, and in between one that all of them know.
-      this.nextTrick = this.rests * (1 + 0.9 * this.rndIdle());
+    const seen = this.drawn >= TRICK_SIZE && !this.hushed;
+    const hour = this.hour();
+    const alive = this.alive;
+    // Worn out it takes its time and would rather yawn than hop; out of sorts it keeps to itself.
+    const tired = this.temper === null ? 0 : clamp((0.45 - this.vigor) / 0.3, 0, 1);
+    const sore = this.temper !== null && (this.feels === "sulky" || this.feels === "shaken");
+    const slow = (1 + 0.7 * tired) * (sore ? 1.5 : this.feels === "playful" ? 0.8 : 1);
+    // One thing because of another: what the last thing leads to comes before whatever else it might feel like.
+    if (this.then !== null && (this.then.in_ -= dt) <= 0) {
+      const { name } = this.then;
+      this.then = null;
+      if (alive && this.idleWait >= BETWEEN && !this.whims.lately(name) && this.act(name)) {
+        this.idleWait = 0;
+        this.nextIdle = clamp(SMALL_REST * this.rests, SMALL_GAP[0], SMALL_GAP[1]) * (0.7 + 0.9 * this.rndIdle()) * drowsy(hour) * slow;
+        return;
+      }
+    }
+    if (this.nextTrick <= 0 && seen && this.idleWait >= BETWEEN && !sore) {
+      // Its own trick every other time, and in between one that all of them know: not the one of last time.
+      this.nextTrick = this.rests * (1 + 0.9 * this.rndIdle()) * drowsy(hour);
       this.idleWait = 0;
-      this.play(this.lastOwn ? Math.floor(this.rndIdle() * EVERYONE.length) : "own");
+      if (this.lastOwn) {
+        const next = this.numbers.pick(EVERYONE.map(({ name, suits }) => ({ name, weight: 1, suits })), hour);
+        this.play(Math.max(0, EVERYONE.findIndex(({ name }) => name === next)));
+      } else this.play("own");
       this.lastOwn = !this.lastOwn;
       return;
     }
     if (this.idleWait < this.nextIdle) return;
     this.idleWait = 0;
-    this.nextIdle = 6 + this.rndIdle() * 9;
-    const r = this.rndIdle();
-    const side = this.rndIdle() < 0.5 ? -1 : 1;
+    if (!seen || this.quiet || this.rests === Infinity || !this.free) {
+      this.nextIdle = 6 + this.rndIdle() * 9;
+      const r = this.rndIdle();
+      const side = this.rndIdle() < 0.5 ? -1 : 1;
+      this.twitch(r < 0.34 ? "glance" : r < 0.56 ? "tilt" : r < 0.78 ? "ear" : r < 0.88 && this.who.hasTail ? "tail" : "settle", side);
+      return;
+    }
+    this.nextIdle = clamp(SMALL_REST * this.rests, SMALL_GAP[0], SMALL_GAP[1]) * (0.7 + 0.9 * this.rndIdle()) * drowsy(hour) * slow * this.rhythm();
+    const name = this.whims.pick(this.choices, hour, this.temper === null ? undefined : { sleepy: 1 + 2.5 * tired, lively: sore ? 0.2 : 0.5 + 0.9 * this.vigor });
+    const small = this.small.find((it) => it.name === name);
+    if (small) this.begin(small, false);
+    else if (name !== null) this.twitch(name, this.rndIdle() < 0.5 ? -1 : 1);
+  }
+
+  /**
+   * How many times as long as the others it rests before its next small thing: one that does them in bursts
+   * (`Character.bursts`) hardly at all between two or three of them, and then for long.
+   */
+  private rhythm(): number {
+    if (!this.who.bursts || !this.alive) return 1;
+    if (this.atOnce > 0) {
+      this.atOnce--;
+      return 0.14;
+    }
+    this.atOnce = 1 + Math.floor(2 * this.rndIdle());
+    return 2.2;
+  }
+
+  /** One of the tiny things, to that side. */
+  private twitch(name: string, side: number): void {
     this.idleT = 0;
-    if (r < 0.34) {
+    this.tiny = name;
+    if (name === "glance") {
       // A look to one side, the pupils first and the head after.
       this.glanceX = side * (0.55 + 0.35 * this.rndIdle());
       this.glanceY = -0.15 + 0.45 * this.rndIdle();
       this.idleLen = 0.9 + 0.7 * this.rndIdle();
-    } else if (r < 0.56) {
+    } else if (name === "tilt") {
       this.idleTilt = side * (0.12 + 0.08 * this.rndIdle());
       this.idleLen = 1.2 + 0.6 * this.rndIdle();
-    } else if (r < 0.78) {
+    } else if (name === "ear") {
       // An ear (tuft, crest, crown or mantle) twitches.
       this.flickSide = side;
       this.flick.velocity += 7 + 3 * this.rndIdle();
       this.idleLen = 0.5;
-    } else if (r < 0.88 && this.who.hasTail) {
+    } else if (name === "tail") {
       this.tailFlick.velocity += (5 + 2 * this.rndIdle()) * side;
       this.idleLen = 0.6;
     } else {
@@ -1475,19 +2351,59 @@ export class OwlEngine {
     if (trick === null) return;
     if (!this.free || this.fStill) this.trickDropped = true;
     const was = this.trickT;
-    this.trickT += dt;
+    if (this.stops > 0) {
+      // It has stopped short: it holds what it was at, and then goes on with it or lets it be.
+      this.stops -= dt;
+      if (this.stops <= 0 && this.givesUp) {
+        this.trickDropped = true;
+        // And is at something else before long.
+        this.nextIdle = Math.min(this.nextIdle, 1.3 + 0.8 * this.rndIdle());
+      }
+    } else this.trickT += dt;
+    if (this.balksAt >= 0 && was < this.balksAt && this.trickT >= this.balksAt) {
+      this.balksAt = -1;
+      this.stops = 0.35 + 0.45 * this.rndIdle();
+      this.givesUp = this.rndIdle() < GIVES_UP;
+      this.gaze.attend((this.rndIdle() < 0.5 ? -1 : 1) * (0.4 + 0.4 * this.rndIdle()), 0.1 + 0.2 * this.rndIdle(), 0.5, this.stops);
+    }
     this.trickW = clamp(this.trickW + (this.trickDropped ? -dt / TRICK_DROP : dt / 0.15), 0, 1);
     const m = this.moves;
     m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = m.touch = m.gone = m.spin = m.own = m.steps = m.beat = 0;
+    m.apart = m.flush = m.hue = m.other = 0;
     if (this.trickT >= trick.dur || (this.trickDropped && this.trickW === 0)) {
+      const done = this.trickT >= trick.dur && !this.trickDropped;
       this.trick = null;
       this.trickW = 0;
       this.asked = false;
+      this.stops = 0;
+      if (done && this.pending === null) this.follow(trick.name);
+      // The number that waited for it: now, unless something has come up meanwhile.
+      const next = this.pending;
+      this.pending = null;
+      if (next !== null && !this.fStill && (this.pendingAsked ? this.mood === "idle" : this.free)) this.begin(next, this.pendingAsked);
       return;
     }
     trick.move?.(m, this.trickT);
+    if (this.side < 0) {
+      m.roll = -m.roll;
+      m.turn = -m.turn;
+      m.x = -m.x;
+      m.lean = -m.lean;
+      m.wag = -m.wag;
+      m.spin = -m.spin;
+    }
     if (this.trickDropped) return;
     for (const [at, what] of trick.beats ?? []) if (was < at && this.trickT >= at) what(this.kicks);
+  }
+
+  /** One thing because of another: it yawned, so it stretches. What comes of `name`, if anything does this time. */
+  private follow(name: string): void {
+    if (!this.alive) return;
+    for (const [next, chance] of THEN[name] ?? []) {
+      if (this.rndIdle() >= chance || this.whims.lately(next)) continue;
+      this.then = { name: next, in_: THEN_IN[0] + THEN_IN[1] * this.rndIdle() };
+      return;
+    }
   }
 
   private blinkClose(side: number): number {
@@ -1580,7 +2496,7 @@ export class OwlEngine {
       head.beak = lerp(was.beak, head.beak, k);
     }
 
-    const breath = Math.sin(this.breathPh) * lerp(1, 1.8, W[M_SLEEP]) * live;
+    const breath = Math.sin(this.breathPh) * lerp(1, 1.8, W[M_SLEEP]) * (1 + 0.6 * Math.min(1.5, this.exert)) * live;
     const pulse = still ? 0 : W[M_APPROVAL] * (0.5 - 0.5 * Math.cos((TAU * t) / 1.3));
     const sq = this.squash.value;
     const puff = Math.max(0, sp[P.puff].value) + Math.max(0, this.ruffle.value) * 0.07;
@@ -1604,7 +2520,13 @@ export class OwlEngine {
 
     const own = this.moves;
     const ow = this.trickW;
-    shakeX += own.x * ow;
+    // What it does with what it says, and with a hand that is on it.
+    const told = this.told;
+    const pet = clamp(this.petW.value, 0, 1);
+    const tickle = clamp(this.tickleW.value, 0, 1);
+    const hangs = clamp(this.heldW.value, 0, 1);
+    const stance = this.stance.value;
+    shakeX += own.x * ow + told.x + (still ? 0 : 1.6 * tickle * Math.sin(t * 17));
     // A waddle: from one foot onto the other, the body over the one it stands on.
     // The feet hold the ground meanwhile and take their steps (`Stage.foot`).
     // One that floats has none to take: it leans into its way.
@@ -1613,23 +2535,48 @@ export class OwlEngine {
     const ph = danced > 0 ? Math.PI * own.beat : this.walkPh;
     const pace = danced > 0 ? danced * Math.sin(ph) : clamp(this.walkW.value, -1, 1);
     const gait = who.gait ?? STEPS;
-    const over = who.glides ? 0 : Math.abs(pace) * Math.sin(ph);
+    // On its way it goes as it set out: at a walk, at a run, in hops or on tiptoe.
+    const way = WAYS[danced > 0 ? "walk" : this.goes];
+    const hold = gait.hold * way.hold;
+    const hops = way.hops !== undefined;
+    const over = who.glides || hops ? 0 : Math.abs(pace) * Math.sin(ph);
     g.pace = pace;
     g.stride = ph / TAU;
-    g.hold = gait.hold;
-    g.footUp = gait.up;
-    g.leaps = gait.leaps ?? false;
-    g.reach = danced > 0 ? 0 : GOING * gait.stride * gait.hold;
-    g.bob = gait.bob * Math.abs(over);
-    if (gait.leaps) {
+    g.hold = hold;
+    g.footUp = gait.up * way.up;
+    g.leaps = (gait.leaps ?? false) || hops;
+    g.together = hops;
+    g.reach = danced > 0 ? 0 : GOING * way.speed * gait.stride * way.stride * hold;
+    g.bob = gait.bob * way.bob * Math.abs(over);
+    if (hops) {
+      // Off the ground with both feet, for all of the stride they don't stand on it.
+      const air = (((((g.stride - 0.25 + hold / 2) % 1) + 1) % 1) - hold) / (1 - hold);
+      g.bob = air > 0 ? Math.max(gait.bob, way.hops ?? 0) * Math.abs(pace) * 4 * air * (1 - air) : 0;
+    } else if (gait.leaps) {
       // In the air between two steps: the way up and down of something thrown.
-      const off = Math.abs(((g.stride * 2 + 0.5) % 1) - 0.5) / (0.5 - gait.hold);
-      g.bob = gait.bob * Math.abs(pace) * Math.max(0, 1 - off * off);
+      const off = Math.abs(((g.stride * 2 + 0.5) % 1) - 0.5) / (0.5 - hold);
+      g.bob = gait.bob * way.bob * Math.abs(pace) * Math.max(0, 1 - off * off);
     }
-    g.sway = SWAY * over + (who.glides ? 0.15 : 0.045) * pace;
-    const lean = own.lean * ow + g.sway + this.tug.value;
-    const sx = (1 + 0.075 * sq) * (1 + 0.05 * puff + 0.022 * pulse) * (1 - 0.6 * own.tall * ow);
-    const sy = (1 - 0.09 * sq) * (1 + 0.013 * breath) * (1 + 0.03 * puff + 0.022 * pulse) * (1 + own.tall * ow);
+    // One that glides leans far into its way, and no further for being fast.
+    g.sway = SWAY * over + (who.glides ? Math.min(3.3 * way.lean, 0.2) : way.lean) * pace;
+    let lean =
+      own.lean * ow + told.lean + g.sway + this.tug.value + this.poise.value + this.heed.value + 0.03 * stance +
+      // Into the hand that strokes it; from side to side under one that tickles; and to and fro like something that hangs.
+      (this.pet === "lean" ? 0.07 : 0.025) * pet * this.petAt + (still ? 0 : 0.045 * tickle * Math.sin(t * 13) + 0.035 * hangs * Math.sin(t * 1.7));
+    if (this.narrow && who.tailOut !== undefined) {
+      // No room beside its tail: what would push that out, a step to its side or a lean, is held back.
+      const out = shakeX + TAIL_ARM * lean;
+      const held = out > 0 ? (BODY_OUT * Math.tanh(out / BODY_OUT)) / out : 1;
+      shakeX *= held;
+      lean *= held;
+    }
+    const tall =
+      own.tall * ow + told.tall + way.low * Math.abs(pace) + pet * (this.pet === "melt" ? -0.045 : this.pet === "push" ? 0.035 : 0) -
+      (still ? 0 : 0.02 * tickle * Math.abs(Math.sin(t * 11))) - 0.03 * Math.max(0, this.scare.value);
+    // One that is stiff keeps its shape, and shows these on itself in its own way.
+    const give = 1 - (who.stiff ?? 0);
+    const sx = (1 + 0.075 * sq * give) * (1 + (0.05 * puff + 0.022 * pulse) * give) * (1 - 0.6 * tall * give);
+    const sy = (1 - 0.09 * sq * give) * (1 + 0.013 * breath * give) * (1 + (0.03 * puff + 0.022 * pulse) * give) * (1 + tall * give);
 
     // What the character's parts read.
     const tuft = sp[P.tuft].value;
@@ -1642,9 +2589,9 @@ export class OwlEngine {
     g.live = live;
     g.still = still;
     // A turn cut short goes back the nearest way.
-    g.yaw = this.yaw.value + spin + head.yaw + (this.trickDropped ? wrapAngle(own.turn) * ow : own.turn);
+    g.yaw = this.yaw.value + spin + head.yaw + (this.trickDropped ? wrapAngle(own.turn) * ow : own.turn) + told.turn;
     g.c0 = Math.cos(g.yaw);
-    g.a = who.head.a;
+    g.a = who.round ?? who.head.a;
     g.py = -this.pitch.value * 3.2;
     g.up = Math.max(0, tuft);
     g.down = Math.max(0, -tuft);
@@ -1662,7 +2609,7 @@ export class OwlEngine {
     // With reduced motion a mouth that speaks stands open.
     g.speaks = clamp(this.speaks.value, 0, 1);
     const speech = still ? 0.42 * g.speaks : 0.95 * this.mouth;
-    g.mouth = Math.max(head.beak, own.mouth * ow, chew, speech, 0.92 * clamp(this.gapeW.value, 0, 1.08), this.yawnT >= 0 ? 0.95 * bump(this.yawnT, 0.2, YAWN_DUR - 0.1) : 0);
+    g.mouth = Math.max(head.beak, own.mouth * ow, told.mouth, still ? 0 : 0.42 * tickle * (0.6 + 0.4 * Math.sin(t * 9)), chew, speech, 0.92 * clamp(this.gapeW.value, 0, 1.08), this.yawnT >= 0 ? 0.95 * bump(this.yawnT, 0.2, YAWN_DUR - 0.1) : 0);
     g.blush = Math.max(sp[P.blush].value, who.blush ?? 0);
     g.danger = dW;
     g.approval = W[M_APPROVAL];
@@ -1682,18 +2629,49 @@ export class OwlEngine {
     // A tail wags when the mascot is pleased (eased in and out with the joy and
     // the blush), sways a little otherwise, and trails the body on a hop.
     const pleased = g.happy + 0.8 * clamp(sp[P.blush].value, 0, 1);
+    const { tailOut } = who;
+    // A tail that stands far out is swung in by what it does of its own accord, never further out.
+    const swung = tailOut === undefined ? own.wag : Math.min(own.wag, 0);
     g.wag =
       (still ? 0 : Math.sin(t * 10) * 0.22 * Math.min(1, pleased) + Math.sin(t * 1.4) * 0.05 * live) +
-      lag * 0.45 + this.tailFlick.value + own.wag * ow - 0.1 * over;
+      lag * 0.45 + this.tailFlick.value + swung * ow - 0.1 * over + this.drag.value - 0.1 * way.speed * pace;
+    // Where there is no room beside it, a tail that stands far out swings in rather than out.
+    if (this.narrow && tailOut !== undefined && g.wag > 0) g.wag = tailOut * Math.tanh(g.wag / tailOut);
     this.light(g.glow);
+    const flush = own.flush * ow;
+    if (flush > 0.01 && who.changes) {
+      // A colour of its own for the fun of it. Two colours never mix: its light goes out first, then the colour comes.
+      if (flush < 0.5) g.glow.a *= 1 - 2 * flush;
+      else {
+        g.glow.color = HUES[Math.abs(Math.round(own.hue)) % HUES.length];
+        g.glow.a = 0.7 * (2 * flush - 1);
+        g.tint = Math.max(g.tint, 0.85 * (2 * flush - 1));
+      }
+    }
     g.tint = who.changes ? who.changes * g.tint : 0;
+    g.apart = own.apart * ow;
     g.gazeX = this.pupilX.value;
     g.gazeY = this.pupilY.value;
     g.pupil = clamp(sp[P.pupil].value, 0.4, 1.5);
     g.amber = clamp(sp[P.amber].value, 0, 1);
     g.red = clamp(sp[P.red].value, 0, 1);
-    g.touch = own.touch * ow;
+    g.touch = Math.min(1, own.touch * ow + told.touch);
     g.gone = own.gone * ow;
+    g.vigor = this.vigor;
+    g.fond = this.fond;
+    g.ruffled = this.rough;
+    g.breath = still ? 0 : Math.sin(this.breathPh) * live;
+    g.stance = stance;
+    g.slosh = who.sloshes ? this.slosh.value : 0;
+    g.hush = clamp(this.hushW.value, 0, 1);
+    g.scare = clamp(this.scare.value, 0, 1);
+    g.pet = pet;
+    g.petAt = this.petAt;
+    g.joy = clamp(this.joy.value, 0, 1);
+    g.squash = sq;
+    g.stretch = tall;
+    g.aloft = this.tumble !== 0 ? 1 : clamp(Math.max(this.flight, hangs), 0, 1);
+    g.accent = this._accent;
 
     // Head: it bobs on the neck a beat behind the body.
     const workBob = still ? 0 : -Math.abs(Math.sin(t * 3.6)) * 1.2 * W[M_WORK];
@@ -1701,19 +2679,25 @@ export class OwlEngine {
     const headDy = sp[P.nod].value - 0.75 * breath - head.beak * 2.2 + workBob + head.nod + lag * 1.1 + beat;
     const roll =
       // On a stroll the head stays level over the waddle, and on a ride it tries to.
-      head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 + own.roll * ow - 0.7 * SWAY * over - 0.4 * this.tug.value +
+      head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 + own.roll * ow + told.roll - 0.7 * SWAY * over - 0.4 * this.tug.value -
+      0.02 * stance +
       (still ? 0 : Math.sin(t * 5.2) * 0.13 * dz + Math.sin(t * 2) * 0.04 * W[M_FINISHED]);
     // A trick cut short turns back the nearest way.
     g.spin = (this.trickDropped ? wrapAngle(own.spin) * ow : own.spin) + this.tumble;
-    const lift = this.clothes.under(g, who, this.lift + own.lift * ow + g.bob + (who.floats?.(g) ?? 0), g.spin);
+    const lift = this.clothes.under(g, who, this.lift + own.lift * ow + told.lift + g.bob + (who.floats?.(g) ?? 0), g.spin);
     g.headDy = headDy;
     g.roll = roll;
     g.own = own.own * ow;
+    g.other = own.other * ow;
     g.lift = lift;
     g.aside = shakeX;
     g.tall = sy;
+    // One that is never quite in balance leans a little by itself.
+    if (who.sways) lean += who.sways(g) * (1 - ow);
+    g.lean = lean;
     // Pulled along it stands on its heel, the other foot in the air.
-    return { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean, heel: clamp(45 * this.tug.value, -15, 15) };
+    // Pulled along it stands on its heel; left alone, on the foot its weight is on.
+    return { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean, heel: clamp(45 * this.tug.value, -15, 15) + 11 * stance };
   }
 
   draw(ctx: CanvasRenderingContext2D, w: number, h: number): void {
@@ -1737,8 +2721,10 @@ export class OwlEngine {
     const wiggleR = still ? 0 : Math.sin(t * 3.4) * 0.07 * W[M_APPROVAL];
     // A falling body lifts its wings a little, like a parachute.
     const lagWing = Math.max(0, -lag) * 0.35;
-    const wingL = Math.max(sp[P.wingL].value, 0) + flightRaise + lagWing;
-    const wingR = Math.max(sp[P.wingR].value, 0) + flightRaise + wave + lagWing;
+    // In hops they go up with it.
+    const hopping = g.together ? 0.028 * g.bob : 0;
+    const wingL = Math.max(sp[P.wingL].value, 0) + flightRaise + lagWing + hopping;
+    const wingR = Math.max(sp[P.wingR].value, 0) + flightRaise + wave + lagWing + hopping;
 
     ctx.save();
     ctx.translate(w / 2, h / 2);
@@ -1746,10 +2732,20 @@ export class OwlEngine {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    who.under?.(g, C);
-    if (d1 > 0.01) trick?.back?.(g, trickT, trickW);
+    if (who.under) who.under(g, C);
+    else if (this.shadow > 0.01) this.drawShadow(g, who.rooted ? 0 : lift);
+    who.floor?.(g, C);
+    // What a trick brings along is the other way round with it.
+    const mirrored = (draw: NonNullable<Trick["back"]>) => {
+      if (this.side > 0) return draw(g, trickT, trickW);
+      ctx.save();
+      ctx.scale(-1, 1);
+      draw(g, trickT, trickW);
+      ctx.restore();
+    };
+    if (d1 > 0.01 && trick?.back) mirrored(trick.back);
     ctx.save();
-    ctx.translate(shakeX, -lift);
+    ctx.translate(shakeX, who.rooted ? 0 : -lift);
     if (g.spin !== 0) {
       ctx.translate(0, MIDDLE);
       ctx.rotate(g.spin);
@@ -1763,7 +2759,7 @@ export class OwlEngine {
     const prop = this.prop;
     const pw = clamp(this.propW.value, 0, 1.1);
     // Off the ground there is so much less room above it.
-    if (prop === "umbrella") umbrella(g, Math.min(pw, 1), who.shoulder, ceiling(g.small) + lift);
+    if (prop === "umbrella") umbrella(g, Math.min(pw, 1), who.shoulder, ceiling(g.small) + lift, who.grip?.(g));
     who.tail?.(g, C);
     if (who.body) {
       who.body.path(ctx, 0.09 * puff * (who.fluff ?? 1), 1, true);
@@ -1777,18 +2773,18 @@ export class OwlEngine {
     // Wings fold behind the head; arms would vanish behind a mane or a ruff, so they go in front.
     const typing = prop === "write" || prop === "run";
     // Both hands come together on what they hold, and take turns on the keys.
-    const hold = (typing || prop === "knit" ? 0.5 * pw : prop === "read" || prop === "web" ? 0.4 * pw : 0) + moves.hold * trickW;
+    const hold = (typing || prop === "knit" ? 0.5 * pw : prop === "read" || prop === "web" ? 0.4 * pw : 0) + moves.hold * trickW + this.told.hold;
     const tap = typing && !still ? 0.1 * pw : 0;
     const tug = prop === "knit" && !still ? 0.08 * pw * dip(t) : 0;
     g.holding = clamp(hold * 2, 0, 1);
-    // The arms swing against the feet.
-    const swing = 0.17 * Math.abs(g.pace) * Math.sin(this.walkPh);
+    // The arms swing against the feet, at a run more; in hops there is nothing to swing against.
+    const swing = (g.together ? 0 : 0.17 * WAYS[this.goes].up) * Math.abs(g.pace) * Math.sin(this.walkPh);
     // The hand with the umbrella keeps still.
     const free = prop === "umbrella" ? 1 - Math.min(pw, 1) : 1;
     const left = () => this.drawLimb(g, -1, wingL, swing - hold + tug + tap * Math.sin(t * 21));
     const right = () => this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - swing * free - hold + tug - 3.16 * g.touch + tap * Math.sin(t * 21 + 2.4));
-    // The one that shows something is not behind the head.
-    const shown = this.reach.value > 0.3 ? this.reaching : 0;
+    // The one that shows something is not behind the head, nor is a hand that comes up to the face.
+    const shown = this.reach.value > 0.3 ? this.reaching : g.touch > 0.25 ? 1 : 0;
     const limbs = () => {
       if (prop === "read") book(g, pw);
       else if (prop === "web") globe(g, pw);
@@ -1806,14 +2802,16 @@ export class OwlEngine {
       g.shadow("neck", 0, who.head.bottom - 3 + headDy * 0.6, who.head.a * 0.94, 13, who.neck ?? 0.5, C.shadow);
     }
     ctx.save();
+    who.within?.(g, "head");
     ctx.translate(0, NECK_Y + headDy);
     ctx.rotate(roll);
     ctx.translate(0, -NECK_Y);
     this.drawHead(g);
     ctx.restore();
     who.rim?.(g, C, this._accent);
+    const neckAt = (who.collar ?? who.head.bottom + 1.6) + headDy * 0.6;
     const neckwear = () => {
-      if (who.neckwear) who.neckwear(g, C, this._accent, who.head.bottom + 1.6 + headDy * 0.6);
+      if (who.neckwear) who.neckwear(g, C, this._accent, neckAt);
       else if (this._accent !== null && !who.rim) this.drawCollar(ctx, d1, 1 / s, headDy);
     };
     if (who.belted) neckwear();
@@ -1821,12 +2819,34 @@ export class OwlEngine {
     if (shown !== 0) (shown < 0 ? left : right)();
     if (prop === "agents") helpers(g, pw);
     if (!who.belted) neckwear();
-    this.clothes.neck(g, who, who.head.bottom + 1.6 + headDy * 0.6, this._accent, this.accentDark);
+    this.clothes.neck(g, who, neckAt, this._accent, this.accentDark);
     ctx.restore();
     who.over?.(g, C);
-    if (d1 > 0.01) trick?.front?.(g, trickT, trickW);
+    if (d1 > 0.01 && trick?.front) mirrored(trick.front);
 
     this.drawParticles(ctx, s, h / s, d1);
+    ctx.restore();
+  }
+
+  /** What it throws on the floor it stands on: smaller and fainter the higher it is, and none at all in the air. */
+  private drawShadow(g: Stage, lift: number): void {
+    const near = Math.max(0.4, 1 - lift / 46);
+    const a = 0.3 * this.shadow * near * (1 - 0.8 * g.gone) * (1 - clamp(this.flight, 0, 1)) * (this.tumble !== 0 ? 0 : 1);
+    if (a <= 0.01) return;
+    const half = 0.92 * (this.who.body ?? this.who.head).a * near;
+    const { ctx } = g;
+    ctx.save();
+    ctx.globalAlpha *= a;
+    ctx.translate(g.aside, GROUND + 1.6);
+    ctx.scale(half / 10, (0.16 * half) / 10);
+    ctx.fillStyle = g.grad("shadow", (c) => {
+      const soft = c.createRadialGradient(0, 0, 0, 0, 0, 10);
+      soft.addColorStop(0, "#0b1020ff");
+      soft.addColorStop(0.55, "#0b1020a8");
+      soft.addColorStop(1, "#0b102000");
+      return soft;
+    });
+    ctx.fillRect(-10, -10, 20, 20);
     ctx.restore();
   }
 
@@ -1865,10 +2885,13 @@ export class OwlEngine {
     const r = clamp(raise, 0, 1.5);
     const out = side === this.reaching ? clamp(this.reach.value, 0, 1.2) : 0;
     ctx.save();
-    ctx.translate(side * (shoulder.x + 3 * out), shoulder.y + 3 * out);
+    this.who.within?.(g, "limb");
+    // One whose limbs go with what swims in it has them where that is.
+    const [ax, ay, k] = this.who.limbsAt?.(g) ?? AT_ITS_BODY;
+    ctx.translate(ax + side * (shoulder.x + 3 * out) * k, ay + (shoulder.y + 3 * out) * k);
     if (side > 0) ctx.scale(-1, 1);
     ctx.rotate(LIMB_REST + r * LIMB_TURN + wiggle);
-    ctx.scale(1, (1 - 0.24 * Math.min(r, 1)) * (1 + 0.6 * out)); // a raised limb foreshortens, one held out does not
+    ctx.scale(k, k * (1 - 0.24 * Math.min(r, 1)) * (1 + 0.6 * out)); // a raised limb foreshortens, one held out does not
     g.pointing = clamp(out, 0, 1);
     this.who.limb(g, colors, r, side);
     ctx.restore();
@@ -1958,7 +2981,7 @@ export class OwlEngine {
 
     // What it wears for the job.
     const mw = this.musicW.value;
-    if (mw > 0.02) headphones(g, mw, who.head.a, who.head.top, eye.y + 4, who.corner);
+    if (mw > 0.02) headphones(g, mw, who.round ?? who.head.a, who.head.top, eye.y + 4, who.corner);
     this.clothes.draw(g, who, mw, false);
     who.cap?.(g, C, who.head);
     this.clothes.draw(g, who, mw, true);

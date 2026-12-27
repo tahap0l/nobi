@@ -6,6 +6,7 @@ import "./fake-dom.mjs";
 globalThis.CSS ??= { escape: String };
 globalThis.location ??= { search: "", protocol: "http:" };
 globalThis.addEventListener ??= () => {};
+globalThis.removeEventListener ??= () => {};
 // A page may wait for midnight: the test doesn't.
 const wait = globalThis.setTimeout;
 globalThis.setTimeout = (fn, ms, ...more) => {

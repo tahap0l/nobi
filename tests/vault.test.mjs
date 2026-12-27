@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 const { Bridge } = await import("../src/core/bridge.ts");
 const { Vault } = await import("../src/talk/vault.ts");
-const { heardBy, KEPT_BACK, question, withKept } = await import("../src/core/mind.ts");
+const { heardBy, makerOf, KEPT_BACK, question, withKept } = await import("../src/core/mind.ts");
 
 const NOW = new Date(2026, 11, 24, 13, 0);
 /** As Rust does it: a word behind "Password:" is one. */
@@ -69,4 +69,21 @@ test("what stays on this computer goes to nobody on the internet, and what a ser
   assert.deepEqual(heardBy("llm.firm.example", all), [firm, out, loud]);
   assert.deepEqual(heardBy("Groq", all), [out, loud], "another server is another");
   assert.deepEqual(heardBy("here", all), all, "the other way round nothing leaves");
+});
+
+test("what one service was asked another hears of only when the user says so", () => {
+  const gpt = { asked: "a", answer: "b", stays: "", by: "openai" };
+  const claude = { asked: "c", answer: "d", stays: "", by: "anthropic" };
+  const own = { asked: "e", answer: "f", stays: "here", by: "ollama" };
+  const all = [gpt, claude, own];
+  assert.deepEqual(heardBy("", all, "openai"), [gpt]);
+  assert.deepEqual(heardBy("", all, "anthropic"), [claude]);
+  assert.deepEqual(heardBy("", all, "google"), []);
+  assert.deepEqual(heardBy("here", all, "ollama"), all, "on this computer nothing leaves");
+  assert.deepEqual(heardBy("", all, "google", new Set(["google"])), [gpt, claude], "with a yes, all but what never leaves");
+  assert.deepEqual(heardBy("", all, "anthropic", new Set(["google"])), [claude], "a yes is for one of them");
+  // The same service by whichever way: an account, a key, a program.
+  for (const [mind, maker] of [["chatgpt", "openai"], ["codex", "openai"], ["openai", "openai"], ["claude", "anthropic"], ["anthropic", "anthropic"], ["gemini", "google"], ["openrouter", "openrouter"], ["own", "own"], ["ollama", "ollama"], [undefined, ""]]) {
+    assert.equal(makerOf(mind), maker, mind);
+  }
 });

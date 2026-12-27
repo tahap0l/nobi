@@ -218,16 +218,34 @@ pub fn start(app: &AppHandle) {
     imp::start(app);
 }
 
-/// Listen while requests wait; stop when none do. Arming forgets the last press
-/// and every button a program held; the pipe arms only when a request arrives
-/// and nothing was waiting, so a card that follows another does not start
-/// afresh. An arm that comes before the platform listener runs is kept.
-pub fn arm(on: bool) {
-    if on {
+/// What a press may have to stand behind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum For {
+    /// Requests that wait (pipe.rs).
+    Requests = 1,
+    /// A check that could be run (checks.rs).
+    Checks = 2,
+}
+
+/// What it listens for right now, a bit for each.
+static ARMED: Mutex<u8> = Mutex::new(0);
+
+/// Listen while requests wait or a check could be run; stop when neither is so. Arming
+/// forgets the last press and every button a program held, but only where nobody
+/// listened before: a card that follows another does not start afresh, and what a
+/// program holds since a check is on the screen it still holds when a request comes.
+/// An arm that comes before the platform listener runs is kept.
+pub fn arm(what: For, on: bool) {
+    let mut armed = ARMED.lock().unwrap();
+    let before = *armed;
+    *armed = if on { before | what as u8 } else { before & !(what as u8) };
+    if on && (before == 0 || before == what as u8) {
         // A press from before the card appeared must not count.
         *GUARD.presses.lock().unwrap() = Presses::default();
     }
-    imp::arm(on);
+    if (before == 0) != (*armed == 0) {
+        imp::arm(*armed != 0);
+    }
 }
 
 /// The button behind the last press was let go, at (`x`, `y`) in guard space.
@@ -336,6 +354,26 @@ fn judge(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn arm(on: bool) {
+        super::arm(For::Requests, on);
+    }
+
+    #[test]
+    fn a_check_on_the_screen_forgets_nothing_when_a_request_comes() {
+        let _turn = take_turn();
+        super::arm(For::Checks, true);
+        program_down(7);
+        arm(true);
+        assert!(GUARD.presses.lock().unwrap().program_holds(), "what a program holds it still holds");
+        arm(false);
+        assert_eq!(*ARMED.lock().unwrap(), For::Checks as u8, "and it listens on for the check");
+        super::arm(For::Checks, false);
+        assert_eq!(*ARMED.lock().unwrap(), 0);
+        super::arm(For::Checks, true);
+        assert!(!GUARD.presses.lock().unwrap().program_holds(), "afresh once nobody listened");
+        super::arm(For::Checks, false);
+    }
 
     const ISLAND: Option<Rect> = Some(Rect { left: 100.0, top: 0.0, right: 820.0, bottom: 460.0 });
 

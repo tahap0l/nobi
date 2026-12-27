@@ -9,15 +9,16 @@ import { Me } from "../../core/me";
 import { tellMe } from "../../core/me-tell";
 import { onReducedMotion, prefersReducedMotion } from "../../core/motion";
 import { wornNow } from "../../core/outfit";
-import { SEARCHES, type Settings } from "../../core/settings-model";
+import { SEARCHES, TALK_LEVELS, type Settings } from "../../core/settings-model";
 import { dateFormat, getLang, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
-import { api } from "../api";
-import { t, type MsgKey } from "../i18n";
+import { api, errText } from "../api";
+import { t, tn, type MsgKey } from "../i18n";
 import { mascotPicker } from "../mascot-picker";
 import { outfitPicker } from "../outfit-picker";
 import { rerender, type Tab } from "../nav";
+import { stageTalk } from "../stage-talk";
 import { settings, update } from "../store";
 import { button, card, fmtClock, fmtPct, iconButton, inlineConfirm, row, segmented, select, slider, textInput, toast, toggle } from "../ui";
 
@@ -82,6 +83,7 @@ function stageCard(s: Settings): HTMLElement {
   };
   const name = h("span", { class: "mascot-stage-name", text: mascotName(s.mascotTheme) });
   const trait = h("span", { class: "mascot-stage-trait", text: t(`genel.trait.${s.mascotTheme}`) });
+  const talk = stageTalk(s.mascotTheme, () => stage?.mascot ?? null);
   const picker = mascotPicker({
     fk: "mascotTheme",
     label: t("genel.mascotTheme"),
@@ -89,6 +91,7 @@ function stageCard(s: Settings): HTMLElement {
       stage?.mascot?.setTheme(theme);
       name.textContent = mascotName(theme);
       trait.textContent = t(`genel.trait.${theme}`);
+      talk.meet(theme);
     },
     onChoose: () => {
       stage?.mascot?.emote("happy");
@@ -115,6 +118,7 @@ function stageCard(s: Settings): HTMLElement {
         { class: "mascot-stage-text" },
         name,
         trait,
+        talk.el,
         h("button", { type: "button", class: "btn btn-sm mascot-stage-act", title, onclick: perform }, act),
       ),
     ),
@@ -210,8 +214,17 @@ function deskCard(s: Settings): HTMLElement {
 function saysCard(s: Settings): HTMLElement {
   const one = (key: MsgKey, fk: string, on: boolean, keep: (x: Settings, on: boolean) => void) =>
     row(t(key), null, toggle(on, (now) => update((x) => keep(x, now)), { label: t(key), fk }));
+  const level = segmented(TALK_LEVELS.map((how) => [how, t(`says.level.${how}`)] as const), s.talkLevel, (how) => {
+    const [was, now] = [s.talkLevel, how].map((one) => one === "silent");
+    update((x) => (x.talkLevel = how));
+    if (was !== now) rerender("maskot");
+  }, { label: t("says.level"), fk: "talkLevel" });
+  const first = row(t("says.level"), null, level);
+  // Whoever is silent says none of the rest.
+  if (s.talkLevel === "silent") return card({ title: t("says.title"), icon: "assistant" }, first);
   return card(
     { title: t("says.title"), icon: "assistant" },
+    first,
     one("says.morning", "saysMorning", s.saysMorning !== "off", (x, on) => (x.saysMorning = on ? "on" : "off")),
     one("says.back", "saysBack", s.saysBack, (x, on) => (x.saysBack = on)),
     one("says.waits", "saysWaits", s.saysWaits, (x, on) => (x.saysWaits = on)),
@@ -251,9 +264,29 @@ export function knowsCard(): HTMLElement {
     row(t("me.birthday"), null, birthdayPicker(birthday)),
     ...Object.entries(words).map(([word, program]) =>
       row(quoted(word), null, h("div", { class: "me-word" }, program, iconButton("close", t("common.remove"), () => void tellMe("word", "", word), { fk: `meWord:${word}` })))),
+    misreadRow(),
   );
 }
 Me.subscribe(() => rerender("maskot"));
+
+/** Lines the user said weren't meant as they were read (misread.rs); null until somebody has looked. */
+let misread: number | null = null;
+function misreadRow(): HTMLElement | null {
+  if (misread === null) {
+    misread = 0;
+    void api.misreadCount().then((n) => {
+      misread = n ?? 0;
+      if (n) rerender("maskot");
+    });
+  }
+  if (!misread) return null;
+  const forget = inlineConfirm({
+    label: t("misread.delete"), small: true, fk: "misreadForget",
+    question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"), onConfirm: () => api.misreadForget().then(() => { misread = 0; rerender("maskot"); }),
+  });
+  const save = button(t("misread.export"), { kind: "subtle", small: true, fk: "misreadExport", onClick: () => void api.misreadExport().then((path) => path && toast(path), (err) => toast(errText(err), "error")) });
+  return row(t("misread.title"), tn(misread, "misread.one", "misread.other"), h("div", { class: "btn-row" }, save, forget));
+}
 // How lively it is hangs on the system, too.
 onReducedMotion(() => rerender("maskot"));
 

@@ -135,7 +135,7 @@ export class Doer {
     }
     const { icon, text } = offerOf(wish);
     if (wish.do === "own") {
-      const { says, leaves } = ownDeed(wish.what);
+      const { says, leaves } = ownDeed(wish.what, wish.ms);
       if (says) this.place.show(says, icon);
       if (!leaves) return `Done: ${text}.`;
       if (press || !atOnce(wish)) return this.place.show(ready(text, () => (leaves(), null))), laid(text);

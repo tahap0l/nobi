@@ -79,6 +79,8 @@ export interface LaunchWish {
   tree: boolean;
   /** What comes along into it that git doesn't have. */
   along: { settings: boolean; changes: boolean };
+  /** What the task is to keep to (bounds.rs). */
+  bounds?: import("./bounds").Bounds;
 }
 
 /** What came of giving a worktree back. */

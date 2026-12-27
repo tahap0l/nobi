@@ -6,6 +6,7 @@
 // told from the diffs the island has anyway; nothing is read from disk. A line an
 // agent adds and takes away again counts for nothing, nor does a test that moved.
 
+import type { Turned } from "./result";
 import type { FileChange } from "./state";
 
 export type ReviewKind =
@@ -21,6 +22,8 @@ export type ReviewKind =
   | "ci"
   /** Packages the project didn't have. */
   | "package"
+  /** What a database or others who call it go by. */
+  | "schema"
   /** Code that says itself that it isn't done. */
   | "unfinished"
   /** Much more is gone than has come. */
@@ -35,7 +38,7 @@ export interface ReviewNote {
 }
 
 /** The order they are told in: what does harm first. */
-const ORDER: ReviewKind[] = ["secret", "testsGone", "testsOff", "checksOff", "package", "ci", "removed", "unfinished"];
+const ORDER: ReviewKind[] = ["secret", "testsGone", "testsOff", "checksOff", "package", "schema", "ci", "removed", "unfinished"];
 /** This many lines gone, and the file is worth a look for that alone. */
 const MANY_GONE = 120;
 
@@ -65,6 +68,9 @@ const SECRET =
 /** Workflows, pipelines and the hooks of a commit. */
 const CI_FILE =
   /(?:^|\/)(?:\.github\/(?:workflows|actions)\/|\.circleci\/|\.gitlab-ci\.yml$|\.travis\.yml$|Jenkinsfile$|azure-pipelines[\w.-]*\.ya?ml$|bitbucket-pipelines\.yml$|\.husky\/|\.pre-commit-config\.yaml$|lefthook\.ya?ml$|\.buildkite\/|\.drone\.yml$)/;
+
+/** Tables, messages and calls that others go by: two who change them side by side may each be right, and not together. */
+export const SCHEMA_FILE = /(?:^|\/)(?:migrations?|alembic\/versions|db\/migrate)\/[^/]+$|\.(?:sql|proto|graphqls?|prisma|avsc|thrift)$|(?:^|\/)(?:openapi|swagger)[\w.-]*\.(?:ya?ml|json)$|(?:^|\/)schema\.(?:rb|json|graphql)$/i;
 
 /** Where a project says what it needs, and how a line there names a package. */
 const MANIFESTS: [RegExp, RegExp][] = [
@@ -136,20 +142,61 @@ const slashes = (file: string) => file.replace(/\\/g, "/");
 /** A session's list of changes is a new one with every edit: what was found in the last is found again for nothing. */
 const known = new WeakMap<FileChange[], ReviewNote[]>();
 
+/** What is kept of files that are no longer in a list: what was found in them, and the tests that were written there. */
+export interface Older {
+  notes: readonly ReviewNote[];
+  tests: ReadonlySet<string>;
+}
+const NOTHING: Older = { notes: [], tests: new Set() };
+
+/** The tests somebody wrote with these edits. */
+export const testsIn = (change: FileChange): string[] => testNames(net(change).added);
+
 /** What deserves a look among a session's changes, the most important first. */
-export function reviewOf(changes: FileChange[]): ReviewNote[] {
+export function reviewOf(changes: FileChange[], older: Older = NOTHING): ReviewNote[] {
   const had = known.get(changes);
   if (had) return had;
-  const notes = look(changes);
+  const notes = look(changes, older);
   known.set(changes, notes);
   return notes;
 }
 
-function look(changes: FileChange[]): ReviewNote[] {
+/** Notes on files that left a list, with those on one that leaves it again: what was wrong with it then still is, for all anybody knows. */
+export function withNotes(older: readonly ReviewNote[], more: readonly ReviewNote[]): ReviewNote[] {
+  const all = [...older];
+  for (const note of more) {
+    const at = all.findIndex((one) => one.kind === note.kind && one.file === note.file);
+    if (at < 0) {
+      all.unshift(note);
+      continue;
+    }
+    const what = [...new Set([...all[at].what, ...note.what])];
+    all[at] = { ...note, what, n: Math.max(all[at].n, note.n, what.length) };
+  }
+  return all;
+}
+
+const ofTurns = new WeakMap<Turned, ReviewNote[]>();
+
+/** The same for all that a turn has changed, by what git says of its folder. */
+export function turnNotes(turned: Turned): ReviewNote[] {
+  const had = ofTurns.get(turned);
+  if (had) return had;
+  const notes = look(turned.files.map((file) => ({ ...file, t: 0 })), NOTHING);
+  ofTurns.set(turned, notes);
+  return notes;
+}
+
+function look(changes: FileChange[], older: Older): ReviewNote[] {
   const files = changes.map((c) => ({ c, file: slashes(c.file), ...net(c) }));
   // A test that turned up again in another file has only moved.
-  const kept = new Set(files.flatMap((f) => testNames(f.added)));
+  const kept = new Set([...older.tests, ...files.flatMap((f) => testNames(f.added))]);
   const notes: ReviewNote[] = [];
+  const past: ReviewNote[] = older.notes.flatMap((note) => {
+    if (note.kind !== "testsGone") return [note];
+    const what = note.what.filter((name) => !kept.has(name));
+    return what.length ? [{ ...note, what, n: what.length }] : [];
+  });
   for (const { c, file, added, removed } of files) {
     const note = (kind: ReviewKind, n: number, what: string[] = []) => {
       if (n > 0) notes.push({ kind, file: c.file, n, what: [...new Set(what)] });
@@ -165,8 +212,9 @@ function look(changes: FileChange[]): ReviewNote[] {
     const fresh = [...new Set(packagesIn(file, added))].filter((name) => !before.has(name));
     note("package", fresh.length, fresh);
     if (CI_FILE.test(file)) note("ci", 1);
+    if (SCHEMA_FILE.test(file)) note("schema", 1);
     if (removed.length - added.length >= MANY_GONE) note("removed", removed.length - added.length);
     note("unfinished", count(UNFINISHED));
   }
-  return notes.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.n - a.n);
+  return withNotes(past, notes).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.n - a.n);
 }

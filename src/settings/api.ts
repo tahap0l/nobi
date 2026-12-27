@@ -181,6 +181,11 @@ const settingsCommands = {
       separator,
     }),
   /** What agents' commands deleted and Nobi keeps, newest first. */
+  misreadCount: () => invokeOrNull<number>("misread_count"),
+  misreadExport: () => invoke<string | null>("misread_export"),
+  misreadForget: () => invoke<void>("misread_forget"),
+  projectNotesCount: () => invokeOrNull<number>("project_notes_count"),
+  projectNotesForget: () => invoke<void>("project_notes_forget"),
   undoList: () => invokeOrNull<DeletedFiles[]>("undo_list"),
   /** Lets one delete go for good, or, with null, all of them. */
   undoForget: (id: string | null) => invokeOrThrow<void>("undo_forget", { id }),

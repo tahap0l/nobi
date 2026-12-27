@@ -1,6 +1,6 @@
 // "Another session changed this file a moment ago": matches a waiting file
 // write with a change another session really made (a successful PostToolUse the
-// relay described in `nobi_change`). Information only — it is no proof of a
+// relay described in `nobi_changes`). Information only — it is no proof of a
 // conflict and it changes no risk level, rule or decision.
 //
 // Pure: it compares events Nobi received. No file is read, no Git command is

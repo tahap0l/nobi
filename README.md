@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://tahap0l.github.io/nobi/demo/"><b>Try it in your browser</b></a> · <a href="https://tahap0l.github.io/nobi/">Website</a> · <a href="docs/install.md">Install</a> · <a href="docs/using.md">Guide</a> · <a href="CHANGELOG.md">4.6.8</a> · <b>English</b> · <a href="README.tr.md">Türkçe</a>
+  <a href="https://tahap0l.github.io/nobi/demo/"><b>Try it in your browser</b></a> · <a href="https://tahap0l.github.io/nobi/">Website</a> · <a href="docs/install.md">Install</a> · <a href="docs/using.md">Guide</a> · <a href="CHANGELOG.md">4.7.0</a> · <b>English</b> · <a href="README.tr.md">Türkçe</a>
 </p>
 
 <p align="center"><sub>Free and MIT · no account, no telemetry · Windows, macOS, Linux · Claude Code, Codex, Cursor and 21 more agents · 17 languages</sub></p>
@@ -37,11 +37,13 @@ things.
    command deletes can be restored.
 2. **It shows all your agents in one place, and starts them.** Whoever needs you comes first. Answer a question,
    approve a plan, write to an agent or stop it, without looking for the right terminal. Start one from the
-   island, and it works in [a copy of the project](docs/using.md#starting-an-agent-and-asking-an-ai) of its own. Your
-   scripts can [ask you there](docs/using.md#notices-and-questions-from-your-scripts), too.
-3. **Its mascot helps with the rest of the day.** Type to it, drop a file on it (a bill, a PDF, a photo), show
-   it your screen or, on Windows and macOS, talk with it. Notes, timers and sums it does by itself; for the rest
-   it asks your own ChatGPT, Claude Code or Codex, or uses an API key of yours.
+   island, or several on the same task, each in [a copy of the
+   project](docs/using.md#starting-an-agent-and-asking-an-ai) of its own. When one says it is done, the island says
+   [whether that holds](docs/using.md#what-came-of-a-turn): your tests, the files that really changed, and a way back
+   for each.
+3. **Its mascot keeps you company, and helps with the rest of the day.** Chat with it, drop a file on it (a bill, a
+   PDF, a photo), show it your screen or, on Windows and macOS, talk with it. Notes, timers and sums it does by
+   itself; for the rest it asks your own ChatGPT, Claude Code or Codex, or uses an API key of yours.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-weather-day.webp"><img src="docs/media/en/card-weather.webp" width="61%" alt="The open island: a finished session with a dot on top, two at work below it, and under the list the Weather card: 8° and “Rain at 18:00, take an umbrella”, the next twelve hours one by one, and two times to go out: “Home 18:00, Rain 70%” and “Work 08:15, Ice is possible”"></picture>
@@ -99,11 +101,13 @@ show its sessions.
 
 ## Mascots
 
-There are twenty-two, from the owl and a Kangal dog to a robot and a cactus. They show what your agent is doing
-and how risky a request is, on the island or [on your desktop](docs/using.md#the-mascot-on-your-desktop).
+There are thirty, from the owl and a Kangal dog to a robot, a glass of tea and a phoenix. They show what your agent
+is doing and how risky a request is, on the island or [on your desktop](docs/using.md#the-mascot-on-your-desktop).
+Say `how are you` or `tell me a joke` and the one you chose [answers in its own
+way](docs/using.md#chatting-with-it), at once, offline and without an account.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/mascots-day.webp"><img src="docs/media/en/mascots.webp" width="760" alt="Twenty-two mascots in three rows, each caught in a mood of its own: among them the hawk, the Kangal dog and the evil eye bead alarmed, the octopus juggling three little helpers, the fox behind a magnifier, the Van cat in headphones, the robot with a laptop, the astronaut asleep behind its glass and the sun looking out from behind the cloud"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/mascots-day.webp"><img src="docs/media/en/mascots.webp" width="760" alt="Thirty mascots in five rows, each caught in a mood of its own: among them the hawk, the Kangal dog and the evil eye bead alarmed, the octopus juggling three little helpers, the fox behind a magnifier, the Van cat in headphones, the robot with a laptop, a glass of tea on its saucer, a paper boat in its puddle, a goldfish in a bowl and a phoenix"></picture>
 </p>
 
 ## Privacy and security
@@ -127,14 +131,15 @@ and how risky a request is, on the island or [on your desktop](docs/using.md#the
 ## Uninstall
 
 > [!WARNING]
-> Nobi's hooks live in the agents' own settings files. Take them out before the app goes: once the program
-> they call is deleted, Claude Code reports a hook error on every step, and Cursor blocks every shell and MCP command.
+> Nobi's hooks live in the agents' own settings files. Take them out before you delete Nobi's data: once the small
+> program they call is gone from there, Claude Code reports a hook error on every step, and Cursor blocks every shell
+> and MCP command. With the app alone gone, that program keeps still, and Cursor asks you before each command.
 
 | System | What to do |
 | --- | --- |
 | **Windows** | **Settings → Apps → Installed apps → Nobi → Uninstall**. The uninstaller takes the hooks out too. |
 | **macOS** | Run `/Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks` in Terminal, quit Nobi from the menu bar and move it from Applications to the Bin. |
-| **Linux** | Run `nobi --remove-hooks` (the AppImage takes the same option), quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage. |
+| **Linux** | Quit Nobi from the tray, then `sudo apt remove nobi`, which takes your hooks out too. Before you delete an AppImage, run it once with `--remove-hooks`. |
 
 Only Nobi's hooks go; the rest of each agent's settings stays as it is. Nobi's own settings, your notes and the
 history stay on your computer; the guide says [where they are](docs/install.md#10-where-things-live) and how to

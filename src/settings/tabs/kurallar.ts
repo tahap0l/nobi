@@ -21,12 +21,14 @@ import {
   fmtClock,
   fmtNum,
   iconButton,
+  inlineConfirm,
   levelChip,
   levelLabel,
   modal,
   notice,
   openMenu,
   rovingRadios,
+  row,
   segmented,
   textInput,
   toast,
@@ -1628,7 +1630,27 @@ function projectsCard(): HTMLElement {
           ),
         )
       : null,
+    notesRow(),
   );
+}
+
+/** How many projects have notes (project_notes.rs); null until somebody has looked. */
+let notesOf: number | null = null;
+/** What is remembered of projects is written on the island; here it is switched off, and deleted. */
+function notesRow(): HTMLElement {
+  if (notesOf === null) {
+    notesOf = 0;
+    void api.projectNotesCount().then((n) => {
+      notesOf = n ?? 0;
+      if (n) rerender("kurallar");
+    });
+  }
+  const gone = inlineConfirm({
+    label: t("proj.notesDelete"), small: true, fk: "projectNotesDelete",
+    question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"), onConfirm: () => api.projectNotesForget().then(() => { notesOf = 0; rerender("kurallar"); }),
+  });
+  return row(t("proj.notes"), notesOf ? tn(notesOf, "proj.notesOne", "proj.notesOther") : t("proj.notesNone"),
+    h("div", { class: "btn-row" }, notesOf ? gone : null, toggle(settings().projectNotes, (v) => update((x) => (x.projectNotes = v)), { label: t("proj.notes"), fk: "projectNotes" })));
 }
 
 // ── Deny reasons ──────────────────────────────────────────────────────────────

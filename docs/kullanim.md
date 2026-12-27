@@ -7,7 +7,7 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
 ## İçindekiler
 
 - [Ada](#ada): [Ada nerede durur](#ada-nerede-durur), [Ada bir oturum için ne
-  gösterir](#ada-bir-oturum-için-ne-gösterir)
+  gösterir](#ada-bir-oturum-için-ne-gösterir), [Bir turdan ne çıktı](#bir-turdan-ne-çıktı)
 - [Ajanların istekleri](#ajanların-istekleri): [Onay kartı](#onay-kartı), [Sorular, planlar ve toplu
   onay](#sorular-planlar-ve-toplu-onay), [Risk seviyeleri](#risk-seviyeleri), [Kurallar, proje güveni ve
   tavan](#kurallar-proje-güveni-ve-tavan), [Nobi'nin önerdiği kurallar](#nobinin-önerdiği-kurallar),
@@ -66,6 +66,12 @@ olduğuna bakar.
 **Görünüşü sana kalmış.** Gündüz açık, gece koyu renktir, bilgisayarının ayarına ya da saate göre (**Ayarlar →
 Genel → Gündüz ve gece**); boyutu %80 ile %160 arasında değişir (**Ayarlar → Ada**). Bir şey olmazken kenara
 çekilmek yerine saati, havayı ya da sıradaki notunu da gösterebilir (**Ayarlar → Ada → Bir şey olmazken**).
+
+**Nobi'yi ne için kullandığın** **Ayarlar → Genel**'de seçilir, kurulum da sorar. **Sade**, istekler ve önemli olan için
+gelen küçük bir adadır; **Kişisel**, maskot, günün ve yapay zekândır; **Geliştirici**, ajanlar ve üstünde çalıştıkları
+bilgisayardır. Seçim yalnızca neyi gördüğünü belirler: masaüstündeki maskotu, kartları ve ayarlarda önce hangi sayfaların
+durduğunu (**Tüm sayfalar** ötekileri de gösterir). Hepsini sonradan tek tek değiştirebilirsin; seni koruyan hiçbir şey
+onunla değişmez.
 
 **On yedi dil konuşur:** Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Felemenkçe, Lehçe,
 Portekizce (Brezilya), Rusça, Ukraynaca, Endonezce, Vietnamca, Japonca, Korece, Basitleştirilmiş ve Geleneksel
@@ -137,7 +143,8 @@ oradadır. Bir de:
   dene** ajana yeniden denemesini yazar.
 - **Önce buna bak** bakmaya değeni söyler: yok olan ya da kapatılan testler, susturulan denetimler, yeni
   paketler, değişen bir iş akışı, dosyaya yazılmış bir anahtar, yüz satırdan fazla kısalmış bir dosya, yarım
-  bırakılmış iş. Nobi bunu gördüğü farklardan çıkarır; bir komutun değiştirdiğini bilmez.
+  bırakılmış iş. Nobi bunu gördüğü farklardan çıkarır; bir git deposunda son turun değiştirdiği her şeyden, bir
+  komutun yaptığından da.
 - **Arkada çalışıyor:** tur bittikten sonra da süren sunucular ve komutlar, ne zamandır sürdükleri ve
   bekledikleri portlarla. `localhost:5173`'e basınca tarayıcında açılır, **Durdur** onu nazikçe ve ajanı
   uyandırmadan bitirir. Liste ve kapalı ada da söyler: *Bitti · 1 komut sürüyor*. Claude Code arkada ne olduğunu
@@ -153,6 +160,40 @@ oradadır. Bir de:
 - **Plan limiti.** Bir oturumu durdurduğunda sayfası ne zamana kadar olduğunu söyler. claude.ai planında Claude
   Code bekler ve kendiliğinden devam eder, Nobi de saatini yazar: *14:05 gibi kendiliğinden devam edecek*.
   Bilgisayar o sırada uyuduysa penceresinde Enter'ı bekler. Nobi senin yerine hiçbir şey göndermez.
+
+### Bir turdan ne çıktı
+
+Bittiğini söyleyen bir ajan yalnızca bunu söylemiştir. Cevabının altında, bundan ne kadar emin olunabileceği yazar:
+
+| Yazan | Ne zaman |
+| --- | --- |
+| **Doğrulandı** | Proje için seçtiğin denetimlerin hepsi, dosyaların şimdiki hâlinde geçti |
+| **Kısmen doğrulandı** | Bir kısmı ya da yalnızca ajanın kendi testi, dosyaların şimdiki hâlinde geçti |
+| **Başarısız** | Bir denetim ya da ajanın kendi testi geçmedi |
+| **Test edilmedi** | Nobi turun tamamını gördü, komutları arasında test yoktu |
+| **Sonuç eskidi** | Bir şey geçti ya da geçmedi, ama sonra bir dosya değişti. Değişiklik geri alınırsa sonuç yeniden geçerli olur. |
+| **Ajan bitti dedi** | Daha fazlasını kimse söyleyemez: git deposu yok ya da ajan ne çalıştırdığını söylemiyor |
+
+- **Kendi denetimin.** **Test seç** projede bulduklarını önerir (`npm test`, `cargo test`, `pytest` …) ya da kendi
+  komutunu alır. **Denetle** onu senin yetkilerinle, projenin klasöründe çalıştırır ve yazdığının sonunu gösterir.
+  Gerçek bir basış ister, kabuk açmaz ve her proje için ayrı seçilir; hiçbiri kendiliğinden çalışmaz. En çok yirmi
+  dakikada ya da **Durdur** ile biter.
+- **Dosyalar,** şimdi gerçekten başka olanlardır, onları kim yazmış olursa olsun: bir düzenleme, bir yama, bir betik.
+  Nobi tur başlarken ve biterken klasöre git ile bakar, bunu deponun içine değil yanına koyar. Bir klasörde iki ajan
+  çalışıyorsa bunu söyler, çünkü hangi değişikliğin kimin olduğunu kimse bilemez.
+- **Ajanın kendi testi,** üzerinde çalıştığı dosyalar için ve yalnızca kendi sayılarıyla geçerlidir:
+  `npm test; echo "14 passed"` hiçbir şeyi kanıtlamaz.
+- **Geri al.** Dosyanın yanındaki ok onu turdan önceki hâline getirir, bir daha basınca değişiklik yeniden gelir. Açık
+  bir dosyada değişikliğin her parçasının kendi oku vardır; **Hepsini geri al** iki kez basılmak ister. Sonradan
+  yazılan bir dosya olduğu gibi kalır; 5 MB'tan büyük ya da Git LFS gibi bir süzgeçten geçen de.
+- **Çakışmalar.** Projenin başka bir worktree'si aynı satırları değiştirdiyse adı ve dosyalarıyla söylenir: git bunu
+  deponun yanında dener, hiçbir şeyi birleştirmez. Bunun için sonucun sayfası açıkken o worktree'lere, senin klasörün de
+  içinde, bakar.
+- **Başka ajanla sürdür** işi devreder: ne istendi, ne değişti, hangi testler nasıl bitti; gitmeden önce okuyup
+  değiştirdiğin bir mesaj olarak. Öteki aynı klasörde sürdürür.
+
+Bunun için git gerekir. Bir turun başındaki hâl, oturum ya da Nobi kapanana kadar (Nobi çökerse yeniden açılana kadar)
+diskinde durur; bu yüzden **Ayarlar → Geçmiş → Silinen dosyalar** hiçbir şey saklamıyorsa bu da kapalıdır.
 
 ## Ajanların istekleri
 
@@ -557,6 +598,9 @@ bütünüyle gösterdiğine izin verir. Adadaki kart yerinde kalır; hangisi ön
   iki adımlı doğrulamayı aç.
 - **Telegram, taşıdığı mesajı okuyabilir.** Nobi gizli görünen değerleri önce çıkarır, ama alışılmadık bir
   tanesi gözden kaçabilir. Komutlarını başkasının görmemesi gereken işlerde telefonu kapalı tut.
+- **İş bitince sonucu da gelir,** bunu açarsan: proje klasörünün adı, sonuçtan ne kadar emin olunabileceği, testler
+  ve dosya sayısı tek satırda. Ne bir komut ne bir dosya adı gider; bilgisayarın başındayken ya da masaüstü orada olup
+  olmadığını söylemiyorsa (GNOME dışında Wayland) hiçbir şey gitmez.
 - **Bir şey gelmiyor mu?** Bilgisayarın uyanık, Nobi'nin çalışıyor olması gerekir; rahatsız etme ve sessiz
   saatler telefon için de geçerlidir. Botu yalnızca Nobi kullanmalı, çünkü Telegram her mesajı tek bir
   okuyucuya verir. Karttaki **Deneme mesajı gönder** neyin yanlış olduğunu söyler.
@@ -769,8 +813,8 @@ mesaj hiçbir zaman bir komut ya da ajanın programının bir seçeneği olarak 
   [kendine ait bir kopyasında](https://git-scm.com/docs/git-worktree) çalışır: senin bulunduğun commit'ten ayrılan,
   kendi dalında. Böylece üç ajan bir projede, birbirinin de senin de ayağına basmadan çalışır. **Yeni worktree**'nin
   yanındaki dal adı onu doğrudan projenin klasöründe başlatır; Nobi bunu o proje için hatırlar.
-- **git'te olmayan, yeni bir worktree'de de yoktur.** `.env` dosyan **+ .env**'e basınca gelir, o projede artık hep
-  gelir; commit'lenmemiş değişikliklerin de onlara bastığında. Projenin, Claude Code'un da okuduğu
+- **git'te olmayan, yeni bir worktree'de de yoktur.** `.env` dosyan **+ .env**'e basınca bu kez, bir daha basınca o
+  projede hep gelir; commit'lenmemiş değişikliklerin de onlara bastığında. Projenin, Claude Code'un da okuduğu
   `.worktreeinclude` dosyasında saydıkları kendiliğinden gelir. `node_modules` için çoğu projede bir şey gerekmez,
   çünkü Node onu üst klasörlerde de arar; alt modüller boş kalır.
 - **Yerleri:** projede `.nobi/worktrees/`, dalları `nobi/…`; Claude Code'unkiler, kendi yeri olan
@@ -787,6 +831,31 @@ açtıklarından başka hiçbir worktree'yi kaldırmaz.
 Ajan kendi kabuğunda çalışır, yani takma adların ve `PATH`'in geçerlidir. Windows'ta Nobi programını kendi konsol
 penceresinde başlatır; Mac'te Terminal'i açar; Linux'ta, ayarladıysan `$TERMINAL`'i, yoksa x-terminal-emulator, GNOME
 Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot ve xterm'den ilk bulduğunu.
+
+**Bir iş, birkaç ajan.** **+ Birkaçına ver** birden çoğunu seçtirir: her biri aynı mesajı ve aynı commit'ten başlayan
+kendi worktree'sini alır. Her birinin sayfasında yan yana dururlar: sonuçtan ne kadar emin olunabileceği, testler, dosyalar
+ve satırlar, yeni paketler, süre ve ajan söylüyorsa maliyet. Ajanın söylemediği boş bırakılır. **Projeye al** birinin
+dosyalarını kendi klasörüne, commit'lenmemiş değişiklikler olarak koyar; **Projeden geri çıkar**, kimse üstüne
+yazmadıysa onları geri çıkarır. Nobi commit, push ya da birleştirme yapmaz.
+
+**Proje notları** her proje için sana ait bir sayfadır: nasıl kurulduğu, ne kararlaştırıldığı, neye dokunulmayacağı.
+**Mesajla gitsin** onları yalnızca bu işle, orada yazdığı gibi gönderir. Anahtara benzeyen bir şey yazılmadan önce
+maskelenir. Biten bir iş kartından notlara eklenebilir.
+
+**Sınırlar** başlattığın o tek iş içindir:
+
+- **Yalnız burada çalışsın:** klasörler ya da dosyalar, `src/login, tests/login`. **Bunlara dokunmasın:** `.env*, .github,
+  payments`. İçinde `/` olmayan bir ad, nerede durursa dursun adı o olan her şeydir; `*` adın herhangi bir parçasının
+  yerine geçer. İkisi ajana da söylenir.
+- **Ağa çıkmadan sorsun** ve **Komuttan önce sorsun**: projenin kendi denetimlerine, iş onların yaptığını
+  değiştirmediyse, izin verilir. Amp bir çağrıdan önce durdurulamaz: o seçiliyken bu ikisi **Ağa çıkınca
+  haber ver** ve **Komut çalıştırınca haber ver** olur, adanın yaptığı da budur. Cursor'ın ajanı sınırların dışında bir
+  dosya yazarsa ada bunu da sonradan söyler.
+- **En çok 15 dk,** iki saate kadar: süre geçer ve ajan hâlâ çalışıyorsa ada söyler. Onu durdurmaz.
+
+Bir sınırı aşan sana sorulur, onu kim geçirecek olsa da. Bu yalnızca fazladan bir sorudur: reddeden bir kural yine
+reddeder, YÜKSEK ve KRİTİK ne istiyorsa yine onu ister. Sınır bir duvar değildir. Bir betik her yere yazabilir ve bunu
+kimse önceden göremez; bu yüzden sonuç kartı, sınırların dışında değişen dosyaları adıyla söyler.
 
 **Bir yapay zekâ** ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek ya da Mistral olabilir: son sorduğun üçü
 önündedir, ötekiler **+6**'nın arkasında. Claude, ChatGPT, Perplexity ya da Copilot uygulaman varsa o, yoksa sitesi
@@ -849,8 +918,8 @@ ya da [tavan](#kurallar-proje-güveni-ve-tavan) her durumda önce gelir. Codex b
 
 ## Maskot
 
-**Yirmi iki maskottan birini seçersin,** **Ayarlar → Maskot**'ta: on dördü hayvan, baykuştan tilkiye,
-Kangal'dan küçük bir ejderhaya; sekizi değil, robot, bulut, fener ve nazar boncuğu gibi. Seçtiğin, Nobi'nin
+**Otuz maskottan birini seçersin,** **Ayarlar → Maskot**'ta: yirmisi hayvan, baykuştan tilkiye,
+Kangal'dan leyleğe ve Zümrüdüanka'ya; onu değil, robot, bulut, çay bardağı ve nazar boncuğu gibi. Seçtiğin, Nobi'nin
 pencerelerinin renklerini de belirler. Her birinin, Nobi'nin çalarken kendisi ürettiği bir sesi vardır.
 
 <p align="center">
@@ -889,6 +958,9 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   danstır, her birinin ritmi kendine; “numaranı yap” yalnızca onun türünün yapabildiği içindir.
 - **Ne kadar hareketli** olacağını **Ayarlar → Maskot** belirler, *Yalnızca gerekince*'den *Hareketli*'ye.
   Sistemin hareketi azaltacak biçimde ayarlıysa, orada ya da menüsünde daha fazlasını seçene kadar *Sakin*'dir.
+- **Uzun süre kıpırdamadan durduğu azdır.** Etrafına bakar, kaşınır, esner, gerinir, yalnızca onun türünün yaptığı üç
+  şeyi yapar; yürüyerek, koşarak, zıplayarak ya da parmak ucunda yola çıkar. İki sakin dakikadan sonra uyur, birkaç
+  dakika sonra orada mısın diye bakar. *Sakin* iken bunların hiçbiri olmaz.
 - **Görgüsü var.** Sen yazarken kıpırdamaz, ekranını bir film, oyun ya da sunum kaplayınca ortadan kaybolur.
   Yanına yaptığın tıklama orada duran pencereye gider.
 - **Giyinir,** mevsime ya da senin seçimine göre; fareyle okşanınca sevinir.
@@ -898,11 +970,39 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   - Günde en çok üç kez, aralarında en az kırk beş dakikayla ve yalnızca bir duraklamada: sen yazarken,
     görüşmedeyken, sessiz saatlerde ya da film izlerken konuşmaz. İlk sabah, her sabah söyleyeyim mi diye
     sorar.
+  - Bitenin sonucunu da söyler, bakıldığı kadarıyla: *Doğrulandı · 14 geçti · 3 dosya*.
+  - Bunların ne kadar olacağını aynı sayfadaki **Konuşkanlık** belirler. *Sessiz*: sorana cevap verir, kendiliğinden
+    hiçbir şey söylemez. *Az*: yukarıdakiler. *Normal*: günün boşsa bir günaydın, bir de ona dokununca, sen dönünce ya da
+    uzun bir iş bitince yanında, balonsuz iki üç kelime. *Konuşkan*: ikisinden de daha çok. `az konuş` bir basamak indirir.
   - **Bunu bir daha söyleme** o türünü bitirir, **Ayarlar → Maskot → Kendiliğinden söyledikleri** de. Üst üste
     iki kez okumadan bıraktığın bir hafta susar.
 - **Ona söylediğini bilir.** `bana Ada de`, seni adınla karşılasın; `doğum günüm 5 Mayıs`, mevsime göre
   giyiniyorsa o gün parti şapkası taksın; `postamı aç`, bunun hangi uygulama olduğunu bir kez sorsun. Hepsi
   **Ayarlar → Maskot → Senin hakkında bildikleri**'nde görünür. Hiçbiri yapay zekâya giden bir soruyla gitmez.
+
+### Onunla sohbet
+
+`nasılsın`, `canım sıkıldı`, `bana bir şaka yap`, `ne yapıyorsun`, `seni seviyorum`, `iyi geceler`: maskot bunlara kendisi
+cevap verir; hemen, internetsiz, hesap istemeden ve kimseye sormadan. Her biri kendince: baykuş kuru konuşur, Kangal sıcak,
+Van kedisi biraz nazlı.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/chat-day.webp"><img src="media/tr/chat.webp" width="49%" alt="Tabağında duran bir çay bardağının üstünde maskotun balonu. “Nasılsın”a “Tavşan kanıyım bugün. Sen nasılsın, otur anlat.” diyor, “bir şaka yap”a “‘Demli mi, açık mı’ diye sorarım. Cevap ne olursa olsun bildiğimi koyarım.”"></picture>
+</p>
+
+- Ne olup bittiğini bilir: saati, kartı açıksa havayı, Medya kartındaki şarkıyı, ajanlarını. `ben yokken ne oldu` biteni,
+  hata vereni ve seni bekleyeni adıyla söyler; `ne kadardır çalışıyoruz` ve `bugün ne yaptık` da cevapsız kalmaz.
+  Bilmediğini söylemez.
+- Geri sorar ve verdiğin cevaba döner. `yazı tura`, `taş kâğıt makas`, `zar at` ve `sayı tut` oyundur. Aynı lafı art arda
+  etmez.
+- Hâli belli olur: gece geç saatte çoğunun uykusu vardır (baykuşun yoktur), fırlatılınca sarsılır, okşanınca sana ısınır.
+- Üzgünsen yanında olduğunu söyler; şaka yapmaz, akıl vermez. Yaşamak istemediğini yazana tek ve yalın bir metin çıkar,
+  altında yardım hattı arayan bir düğmeyle.
+- Biri bağlıysa sorun her zamanki gibi ona gider ve o, seçtiğin maskot gibi cevap verir. Sohbet olduğu belli olmayan satır
+  da ona gider; sohbet olduğu kesin olan ve üzgünlükten söz eden satır maskotta kalır.
+- İkinizin arasında söylenenler bu bilgisayarda kalır: yazılmaz, sonradan bir yapay zekâya sorduğun soruyla da gitmez.
+
+**Ayarlar → Maskot**'ta, seçmeden önce her birine bir şey söyleyebilirsin.
 
 ### Maskota sorma
 
@@ -918,19 +1018,32 @@ Maskot kendi anladığını, on yedi dilin hepsinde, hemen yapar ve bunun için 
 | Yaz | Ne olur |
 | --- | --- |
 | `çay 4 dk`, `5 dakika zamanlayıcı kur` | En çok bir haftalık bir sayaç, aynı anda yirmi taneye kadar. Nobi yeniden başlasa da sürer. Süre dolunca maskot söyler ve sayaç çalar, sessiz saatlerde ve görüşmede de: yirmi saniye içinde üç kez ya da sen yanıtlayana, balonu kapatana kadar. Sesini **Ayarlar → Bildirimler** kapatır. |
-| `cuma 15'te annemi ara`, `her gün 8'de vitamin` | Gün kartında bir not ve hatırlatması |
+| `cuma 15'te annemi ara`, `her gün 8'de vitamin`, `3'teki toplantıdan 10 dk önce hatırlat` | Gün kartında bir not ve hatırlatması, istediğin kadar önce |
+| `3'te değil 4'te Ayşe'yi ara`, `5 dk sonra değil 10 dk sonra hatırlat` | Kastettiğin saat: geri alıp yerine başkasını söylediğin sayılmaz |
+| `yarın 3'teki toplantıyı iptal et`, `5 dk sayacı iptal et` | Notlarına ve sayaçlarına bakar, uyanları her biri kendi düğmesiyle gösterir. Sen o düğmeye basmadan hiçbir şey silinmez, **Geri al** da geri getirir; uyan bir şey yoksa bunu söyler. |
 | `yarın ne var?`, `yarın yağmur var mı?` | O günün notlarını, Hava kartındaki yerin havasını gösterir |
 | `duraklat`, `sonraki şarkı`, `ne çalıyor` | Oynatıcına gider ve onu düğmeleriyle gösterir. Birden çoğu açıksa bu, Medya kartında seçtiğin, seçmediysen en son çalmaya başlayandır; `duraklat` sesi gelene gider ve hiçbirini başlatmaz. |
 | `ses 40`, `mikrofonu kapat`, `koyu mod`, `ekran görüntüsü`, `ekranı kilitle`, `2 saat uyanık tut` | Tam olarak bunu, bilgisayarının kendi düğmeleriyle |
 | `bilgisayarım neden yavaş`, `ne kadar yer kaldı`, `pil ne kadar`, `wifi adım ne` | Bilgisayarına bakar ve söyler; en çok yoran programların yanında **Göster** ve **Kapat** durur |
 | `spotify'ı aç`, `example.com` | Programı ya da sayfayı açar |
 | bir YouTube, Vimeo ya da Twitch videosunun bağlantısı | *Burada izle* onu [Nobi'nin bir penceresinde](#oturumların-altındaki-kartlar) oynatır; istersen tarayıcında açılır |
-| `sessiz ol`, `kim bekliyor`, `saklan`, `dans et`, `ayarları aç` | Tam olarak bunu; sessizlik bir saat sürer. Buraya yazarak bir istek cevaplanmaz, bir ajan durdurulmaz. |
+| `sessiz ol`, `10 dakika rahatsız etme`, `kim bekliyor`, `saklan`, `dans et`, `ayarları aç` | Tam olarak bunu; ne kadar süreceğini söylemezsen sessizlik bir saat sürer. Buraya yazarak bir istek cevaplanmaz, bir ajan durdurulmaz. |
 | `%18 340`, `10 mil kaç km` | Sonucu, sen yazarken gösterir |
 | `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |
 
+Kendi yaptığı şeyin altında **Bunu kastetmedim** durur. Yaptığını geri alır, satırın başka ne demek olabileceğini
+gösterir ve seçtiğini yapar. Satır, ne yapıldığı ve ne istediğinle birlikte bilgisayarına not edilir. E-posta
+ve web adresleri, telefon numaraları ve anahtarlar içinden çıkarılır; isimler de büyük harften anlaşıldığı kadar, yani
+Almancada değil. **Ayarlar → Maskot → Yanlış anladıkları** listeyi, ona öğretmek isteyen için bir dosyaya kaydeder ya da
+siler. Hiçbir yere gönderilmez.
+
+Olmayan bir saat, `yarın 10:75'te`, yeniden sorulur: satır yerinde kalır, o sözcükler de yeniden yazman için
+seçili durur.
+
 Kalan her şey bir sorudur; bunlardan birine yalnızca benzeyen de: `yağmur nasıl oluşur`,
-`toplantı dün 3'teydi` ya da Hava kartı tek yer bildiği için `Berlin'de hava`. İlkinde balon kimin
+`toplantı dün 3'teydi`, `1 saat önce hatırlat` ya da Hava kartı tek yer bildiği için `Berlin'de hava`. Bir
+dosyaya, bir sayfaya ya da bir programa eklenecek şey de not değil, yanıtlayanın işidir:
+`README dosyasına kurulum adımları ekle`. İlkinde balon kimin
 yanıtlayacağını sorar. Orada ChatGPT ve bu bilgisayarda hazır olan başkaları durur; **Diğerleri**, hepsinin
 bulunduğu **Ayarlar → Yapay zekâ**'yı açar:
 
@@ -1003,7 +1116,8 @@ sorunu yaz.
   mektubun kendisine bak.
 
 **Ayarlar → Yapay zekâ** ya da balonda **+**'nın altındaki *Kim yanıtlasın?*, **Burada sor** ve Mesaj Atölyesi
-için de, kimin yanıtlayacağını değiştirir. Hangi modelle ve ne kadar düşünerek yanıtlayacağını, seçilebildiği
+için de, kimin yanıtlayacağını değiştirir. Birine sorduğun onda kalır: başkasında konuşma baştan başlar, sen
+**Öncekileri … de okusun**'a basana kadar. Hangi modelle ve ne kadar düşünerek yanıtlayacağını, seçilebildiği
 yerde, o sayfada belirlersin; oradaki **Kimse** yanıtları kapatır.
 
 Sana ait bir şey de gidiyorsa, bir dosya, bir metin, ekranının resmi ya da gününle ilgili bir soruda notların

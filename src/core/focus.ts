@@ -85,7 +85,7 @@ function check() {
   const { kind, name, length } = run;
   const minutes = Math.round(length / 60_000);
   const { piece } = Focus;
-  if (piece) void Bridge.hatDone(piece.yarn);
+  if (piece) void Bridge.hatDone(piece.yarn).then(() => Bridge.chatThought("hat"));
   run = null;
   arm();
   ended = { kind, name, minutes, hat: !!piece, seenAt: 0 };

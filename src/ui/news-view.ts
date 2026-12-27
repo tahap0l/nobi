@@ -4,7 +4,7 @@ import { drawOwlMini } from "../baykus/mini";
 import { safely } from "../baykus/safely";
 import { Bridge } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
-import { meetsNewcomers, NEWCOMERS, NEWS_OF, type NewsLine } from "../core/news";
+import { newcomersOf, NEWS_OF, type NewsLine } from "../core/news";
 import { State } from "../core/state";
 import { t } from "../i18n/island";
 import { h, icon } from "./dom";
@@ -45,6 +45,9 @@ const SIGNS: Partial<Record<NewsLine["title"], string>> = {
   "news.voice": "M5 12h.01M8.5 9.5v5M12 12h.01M15.5 9.5v5M19 12h.01",
   "news.left": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5h5v5h-5z",
   "news.scripts": "M4.5 5h15v11h-8.5L6.5 20v-4h-2zM10 9.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9M12 13.9h.01",
+  "news.chat": "M4.5 5h15v11h-8.5L6.5 20v-4h-2zM9.2 9.2v.6M14.8 9.2v.6M9.5 12.2c1.5 1.3 3.5 1.3 5 0",
+  "news.proof": "M20 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8.3 12.2l2.6 2.6 4.8-5.2",
+  "news.race": "M5 12h3.5c2.5 0 2.5-5.5 5-5.5H19M8.5 12H19M8.5 12c2.5 0 2.5 5.5 5 5.5H19",
 };
 
 /** What a line looks like, for whoever has no eye for lines (style.css): the scene, and the parts it has beside the island. */
@@ -58,9 +61,9 @@ function picture(line: NewsLine): HTMLElement {
   return h("div", { class: `news-pic pic-${scene}`, "aria-hidden": "true" }, ...Array.from({ length: parts }, () => h("b")), h("i"));
 }
 
-/** The words to a line. The key that opens the island for an agent is the user's own, if they have one for it. */
+/** The words to a line. The key that opens the island for an agent is the user's own, if they have one for it that reaches Nobi. */
 function words(line: NewsLine): string {
-  const keys = accelText(State.settings.hotkeys.launch, true);
+  const keys = accelText(State.shortcut("launch"), true);
   return t(line.text === "news.startText" && !keys ? "news.startOpen" : line.text, { keys, was: accelText("Ctrl+Alt+V", true) });
 }
 
@@ -94,8 +97,7 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
     h("button", { class: "btn btn-small btn-key", type: "button", text: t("tell.renewBtn"), onclick: () => actions.openSettings("ajanlar/claude") }),
   );
   // Who they are they show themselves; their names come with the pointer, and to a screen reader.
-  const names = t("news.mascots", { names: NEWCOMERS.map(mascotName).join(", ") });
-  const heads = h("button", { class: "news-heads", type: "button", title: names, "aria-label": `${names}. ${t("news.choose")}`, onclick: () => actions.openSettings("maskot") });
+  const heads = h("button", { class: "news-heads", type: "button", onclick: () => actions.openSettings("maskot") });
   const list = h("ul", { class: "news-list" });
   const over = overChoice();
   const el = h(
@@ -120,17 +122,25 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
     actions.back();
   });
   let told: readonly NewsLine[] | null = null;
+  let named = "";
   const sync = () => {
     // The renewing takes the place of the last row, so the card stays as tall as the island can be.
     el.classList.toggle("asks", State.hooksOld);
     over.sync();
-    if (told === State.news) return;
-    told = State.news;
+    const key = State.shortcut("launch");
+    if (told === State.news && named === key) return;
+    [told, named] = [State.news, key];
     // The newcomers above, or a picture over each line: never both.
-    const meets = meetsNewcomers(told);
+    const met = newcomersOf(told);
+    const meets = !!met;
     heads.hidden = !meets;
     list.classList.toggle("rows", meets);
-    if (meets && !heads.childElementCount) heads.append(...NEWCOMERS.map(head));
+    if (met) {
+      const names = t(met.text, { names: met.who.map(mascotName).join(", ") });
+      heads.title = names;
+      heads.setAttribute("aria-label", `${names}. ${t("news.choose")}`);
+      heads.replaceChildren(...met.who.map(head));
+    }
     list.replaceChildren(
       ...told.map((line) =>
         h(

@@ -10,7 +10,7 @@ import { nextAfter, type Rule } from "./repeat";
 import { dayName, spanName, withTime } from "./when-said";
 
 /** "Monday, Wednesday and Friday"; with commas alone where the engine knows no better (macOS 11). */
-function listed(names: string[]): string {
+export function listed(names: readonly string[]): string {
   return typeof Intl.ListFormat === "function" ? new Intl.ListFormat(getLang(), { type: "conjunction" }).format(names) : names.join(", ");
 }
 

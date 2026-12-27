@@ -1,7 +1,8 @@
 // How the desktop mascot comes and goes, as numbers over time: `main.ts` draws
 // them. In the open it ducks out of sight below its own window's edge, and when
 // it is called back it peeks over it first, looks both ways and hops up. At a
-// side of the screen it slips behind that instead.
+// side of the screen it slips behind that instead. Left alone it does the first
+// for no reason at all now and then: down, and up again with a look about.
 
 import { Ease, clamp, lerp, seg } from "../core/anim";
 
@@ -35,6 +36,50 @@ export function ducking(t: number): number {
   const up = seg(t, DUCKS_AT, DUCKS_AT + 0.13);
   const down = seg(t, DUCKS_AT + 0.13, GOES);
   return down > 0 ? lerp(-0.05, 1, down * down) : -0.05 * Math.sin((up * Math.PI) / 2);
+}
+
+/** For a look about from under the edge it is down this soon: no wave first. */
+const HIDES = 0.4;
+/** Called from under there it is up this soon: it doesn't stop to look. */
+export const HURRIES = COMES - (PEEKS[1] - PEEKS[0]);
+
+/** How long a peek takes that keeps it out of sight for `away` seconds. */
+export const peeks = (away: number): number => HIDES + away + COMES;
+
+/** How far down it is `t` seconds into a peek: down it goes, it is away, and it comes as it always comes. */
+export function peeking(t: number, away: number): number {
+  if (t < HIDES) return ducking(lerp(DUCKS_AT, GOES, clamp(t / HIDES, 0, 1)));
+  return t < HIDES + away ? 1 : rising(t - HIDES - away);
+}
+
+/** Where its eyes go meanwhile. */
+export const peering = (t: number, away: number): number => glancing(t - HIDES - away);
+
+/** How far down it is `t` seconds into coming up in a hurry: as it comes, without the look about. */
+export function hurrying(t: number): number {
+  return rising(t < PEEKS[0] ? t : t + PEEKS[1] - PEEKS[0]);
+}
+
+/** The moment of `way` (which only goes one way between `from` and `to`) at which it is `down`. */
+function when(way: (t: number) => number, down: number, from: number, to: number): number {
+  const rises = way(to) < way(from);
+  for (let i = 0; i < 32; i++) {
+    const middle = (from + to) / 2;
+    if (way(middle) > down === rises) from = middle;
+    else to = middle;
+  }
+  return to;
+}
+
+/** Something calls it while it is `down`: the moment of `hurrying` to go on from, so that it comes up from where it is. */
+export function hurriesFrom(down: number): number {
+  const hop = PEEKS[0] + 1.1 - PEEKS[1];
+  return down > PEEK ? when(hurrying, down, 0, PEEKS[0]) : when(hurrying, Math.max(down, -0.08), PEEKS[0], hop);
+}
+
+/** It is to go while it is `down`: the moment of `ducking` to go on from. */
+export function ducksFrom(down: number): number {
+  return when(ducking, clamp(down, -0.05, 1), DUCKS_AT + 0.13, GOES);
 }
 
 /** How far out it is moved while its face peeks. */

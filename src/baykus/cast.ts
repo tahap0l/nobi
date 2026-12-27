@@ -14,6 +14,8 @@ import { chameleon, dragon, octopus } from "./others";
 import type { Wears } from "./clothes";
 import type { Outline, Stage } from "./stage";
 import { cactus, lantern, mushroom, nazar } from "./things";
+import { goldfish, paperboat, tea } from "./wares";
+import { phoenix, squirrel, stag, stork, tortoise } from "./wild";
 
 export interface Palette {
   headTop: string;
@@ -134,6 +136,43 @@ export interface Character {
   blush?: number;
   /** A tail that shows, so an idle flick of it is worth playing. */
   hasTail?: boolean;
+  /** Something in it is liquid: the engine keeps how it leans and swings (`Stage.slosh`). */
+  sloshes?: boolean;
+  /**
+   * How little it gives, 0..1: one made of paper or of horn is not squashed by a landing nor stretched by a leap, and
+   * does not swell with its breath. It shows these on itself in its own way (`Stage.squash`, `Stage.stretch`).
+   */
+  stiff?: number;
+  /**
+   * It stays on the ground where the others hop: glass does not leap. What is alive in it does (`Stage.lift` says
+   * how high the hop would be).
+   */
+  rooted?: boolean;
+  /** Its limbs are not where its body is, but go with what swims in it: where that is against the body's middle, and how large against its own size. */
+  limbsAt?(s: Stage): readonly [x: number, y: number, size: number];
+  /**
+   * What swims in it is kept inside it: called in the body's frame before its head, and before each of its limbs,
+   * to set the clip they are drawn in. Whatever leaves that on purpose is left room for there.
+   */
+  within?(s: Stage, part: "head" | "limb"): void;
+  /** Where it has hold of an umbrella, where that is not at the end of a limb that hangs from its shoulder. */
+  grip?(s: Stage): readonly [x: number, y: number];
+  /** It is still for long, then does two or three small things one upon the other, and is still again. */
+  bursts?: boolean;
+  /** How far it leans by itself just now (rad), for one that is never quite in balance: no further than a breath is seen. */
+  sways?(s: Stage): number;
+  /** The radius its face goes round on when it turns, where that is not half its width: a flat thing is wider than its face goes. */
+  round?: number;
+  /**
+   * What it does when something stirs or happens beside it, where the others only look: one of its own small things,
+   * by name (the stag stops in mid-step). Now and then, not every time.
+   */
+  heeds?: string;
+  /**
+   * Its tail stands far out to its right. In a room hardly wider than itself (`OwlEngine.narrow`: the window of
+   * the mascot on the desktop) it swings out no further than this (rad), and nothing it does pushes it out.
+   */
+  tailOut?: number;
   /**
    * Something of it that moves by itself faster than breath does: hundredths of its
    * width a second, as it is now where that depends on something. Light that comes
@@ -176,6 +215,8 @@ export interface Character {
   neckwear?(s: Stage, C: Palette, accent: string | null, y: number): void;
   /** It wears that round the whole of itself, under its arms. */
   belted?: boolean;
+  /** Where its neck is, where that is not just below its head: a glass has its waist. What is tied round a neck is tied there. */
+  collar?: number;
   /** The colour of its lids, for a face that changes its own. */
   lid?(s: Stage): string;
   /** In the eye's frame, over the eye. */
@@ -188,10 +229,13 @@ export interface Character {
    */
   under?(s: Stage, C: Palette): void;
   over?(s: Stage, C: Palette): void;
+  /** On the floor it stands on, over its shadow and behind itself: what it has built there. */
+  floor?(s: Stage, C: Palette): void;
 }
 
 export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
   robot, ghost, astronaut, cloud,
   lantern, nazar, cactus, mushroom,
+  tea, stag, paperboat, stork, goldfish, tortoise, squirrel, phoenix,
 };

@@ -88,7 +88,7 @@ Cevap verince Nobi, ajanlarına göz kulak olsun mu diye sorar. **Bağla…** te
 
 - **Ajanların**: Claude Code (ayrıntısı aşağıda) ve Nobi'nin bu bilgisayarda bulduğu diğerleri, her birinin yanında
   kendi **Bağla…** düğmesi. Nobi ardından adaya kadar bütün yolu kendisi dener, yalnız bir sorun varsa söz eder.
-- **Dil**: Otomatik (Windows diline göre) ya da on yedi dilden biri. **Maskot**: 22 maskottan biri.
+- **Dil**: Otomatik (Windows diline göre) ya da on yedi dilden biri. **Maskot**: 30 maskottan biri.
 - **Yeni sürüm çıkınca haber ver**: sen açana kadar kapalı.
 
 <p align="center">
@@ -467,7 +467,7 @@ ajanda kaydı sen oradan çıkarana kadar kalır: `claude mcp remove --scope use
 
 **Kendi seslerin.** Sesler klasöründeki bir dosya, adını taşıdığı sesin yerine çalar: örneğin `finish.wav`.
 Adlar: `approval`, `danger`, `finish`, `error`, `focus`, `timer`, `reminder`, `hoot`, `allow`, `deny`, `peek`,
-`open`, `close`, `blip`, `tick`, `poke` ve `dizzy`. 1 MB'ı geçmeyen wav, mp3, m4a, ogg ve flac olur ve ilk on
+`open`, `close`, `blip`, `tick`, `poke`, `dizzy` ve `talk`. 1 MB'ı geçmeyen wav, mp3, m4a, ogg ve flac olur ve ilk on
 saniyesi çalar; çalınamayan bir dosyanın yerine Nobi'nin kendi sesi çalar.
 
 ## 11. Sorun giderme
@@ -994,7 +994,12 @@ Sonra ya paketi kur:
 sudo apt install ./Nobi-x.y.z-linux-amd64.deb
 ```
 
-ya da AppImage'ı çalıştırılabilir yapıp aç:
+Komutu indirdiğin klasörde, kendi indirdiğin sürümün adıyla çalıştır; baştaki `./`, `apt`'ye bunun bir dosya olduğunu
+söyler. Nobi'ye gerekenleri kendisi kurar. Sonunda indirmenin “unsandboxed as root” yapıldığını yazabilir: bu,
+dosyanın durduğu yerle ilgilidir, Nobi kurulmuştur ve programlarının arasında **Nobi** adıyla durur. Yeni bir sürüm de
+aynı yoldan, bunun üstüne kurulur.
+
+Ya da AppImage'ı çalıştırılabilir yapıp aç:
 
 ```sh
 chmod +x Nobi-x.y.z-linux-amd64.AppImage
@@ -1104,11 +1109,13 @@ koyduysan ona dokunulmaz. Ayarlar, notlar, geçmiş ve hook'lar korunur.
 
 ### Kaldırma
 
-Paket yöneticisi root olarak çalışır ve hook'ları ev klasöründen çıkaramaz; bunu önce sen yap. Relay
-yerinde durduğu sürece unutulan bir hook zarar vermez; ama relay silinince Claude Code her adımda
-hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
+`sudo apt remove nobi`, onu çalıştıranın hook'larını da paketle birlikte kaldırır: root olarak değil, senin
+adına; güncelleme onlara dokunmaz. AppImage kullanıyorsan, bilgisayarda başka kullanıcılar varsa, paketi root
+kaldırıyorsa ya da bir ajanın ayarları senin seçtiğin bir yerdeyse (`CLAUDE_CONFIG_DIR`) bunu önce kendin yap. Relay
+veri klasöründe durduğu sürece unutulan bir hook zarar vermez: susar, Cursor da her komuttan önce sana sorar. Relay
+silinince ise Claude Code her adımda hook hatası bildirir, Cursor her kabuk ve MCP komutunu engeller.
 
-1. Hook'ları kaldır:
+1. Hook'ları kaldır (elle yalnızca bu durumlarda):
 
    ```sh
    nobi --remove-hooks                                # .deb

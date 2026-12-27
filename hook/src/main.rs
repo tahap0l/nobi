@@ -93,6 +93,7 @@ const LEAD_KEYS: &[&str] =
 
 mod agents;
 mod browser;
+mod counted;
 mod foreign;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -100,6 +101,7 @@ mod linux;
 mod mac;
 mod mcp;
 mod mode;
+mod patch;
 mod post;
 mod result;
 mod say;
@@ -1331,7 +1333,7 @@ fn prepare(
         }
     }
 
-    let change = (event == "PostToolUse").then(|| file_change(map)).flatten();
+    let changes = if event == "PostToolUse" { file_changes(map) } else { Vec::new() };
     if let Some(task) = (provider == "claude" && event == "PostToolUse").then(|| background_task(map)).flatten() {
         map.insert("nobi_task".into(), serde_json::Value::String(task));
     }
@@ -1462,8 +1464,8 @@ fn prepare(
     }
 
     // Added after the cut: the diff and the answer have their own, larger caps.
-    if let (Some(change), Some(map)) = (change, payload.as_object_mut()) {
-        map.insert("nobi_change".into(), change);
+    if let (false, Some(map)) = (changes.is_empty(), payload.as_object_mut()) {
+        map.insert("nobi_changes".into(), changes.into());
     }
     if let (Some((text, cut)), Some(map)) = (answer, payload.as_object_mut()) {
         map.insert("nobi_answer".into(), serde_json::json!({ "text": text, "cut": cut }));
@@ -1563,10 +1565,35 @@ fn to_json(payload: &serde_json::Value) -> String {
 /// Longest diff forwarded with a file change, in bytes.
 const MAX_DIFF_LEN: usize = 12_000;
 
+/// Files of one patch that are told of.
+const MAX_PATCHED: usize = 100;
+
 /// What a finished file edit changed, for the island's change list: the file,
-/// lines added and removed, and a short diff. Taken from Claude Code's own patch
-/// (`tool_response.structuredPatch`) when it sends one, else from the edit's
-/// input. Display only: nothing here is ever approved.
+/// lines added and removed, and a short diff. A patch of Codex's changes several.
+/// Display only: nothing here is ever approved.
+fn file_changes(map: &serde_json::Map<String, serde_json::Value>) -> Vec<serde_json::Value> {
+    let text = |key: &str| map.get(key).and_then(|v| v.as_str());
+    if text("tool_name") != Some("apply_patch") {
+        return file_change(map).into_iter().collect();
+    }
+    let patch = map.get("tool_input").and_then(|input| input.get("command")).and_then(|v| v.as_str());
+    let parts = patch.map(patch::parts).unwrap_or_default();
+    // The frame has room for so much in all.
+    let mut room = MAX_DIFF_LEN * 2;
+    let change = |part: &patch::Part| {
+        let lines: Vec<String> = part.lines.iter().map(ToString::to_string).collect();
+        let mut change = changed(part.file, part.created, &lines, room.min(MAX_DIFF_LEN));
+        if part.gone {
+            change["gone"] = true.into();
+        }
+        room -= change["diff"].as_str().map_or(0, str::len).min(room);
+        change
+    };
+    parts.iter().take(MAX_PATCHED).map(change).collect()
+}
+
+/// The change of an agent that edits one file at a time. Taken from Claude Code's own patch
+/// (`tool_response.structuredPatch`) when it sends one, else from the edit's input.
 fn file_change(map: &serde_json::Map<String, serde_json::Value>) -> Option<serde_json::Value> {
     let tool = map.get("tool_name")?.as_str()?;
     if !matches!(tool, "Edit" | "MultiEdit" | "Write" | "NotebookEdit") {
@@ -1607,25 +1634,30 @@ fn file_change(map: &serde_json::Map<String, serde_json::Value>) -> Option<serde
         }
     }
 
+    Some(changed(&file, created, &lines, MAX_DIFF_LEN))
+}
+
+/// A change as the island hears of it, with so much of its diff at the most.
+fn changed(file: &str, created: bool, lines: &[String], room: usize) -> serde_json::Value {
     let added = lines.iter().filter(|l| l.starts_with('+')).count();
     let removed = lines.iter().filter(|l| l.starts_with('-')).count();
     let mut diff = lines.join("\n");
-    let cut = diff.len() > MAX_DIFF_LEN;
+    let cut = diff.len() > room;
     if cut {
-        let mut end = MAX_DIFF_LEN;
+        let mut end = room;
         while end > 0 && !diff.is_char_boundary(end) {
             end -= 1;
         }
         diff.truncate(end);
     }
-    Some(serde_json::json!({
+    serde_json::json!({
         "file": file,
         "added": added,
         "removed": removed,
         "created": created,
         "diff": diff,
         "cut": cut,
-    }))
+    })
 }
 
 /// `nobi-hook statusline`: Claude Code's status line command. It hands us the
@@ -2557,7 +2589,7 @@ mod tests {
             assert_eq!(event, "PostToolUse");
             assert_eq!((payload["agent_name"].as_str(), payload["nobi_agent"].as_str()), (Some(name), shown));
             assert_eq!(payload["session_id"], "c-1");
-            assert_eq!(payload["nobi_change"]["file"], "/work/app/a.rs", "an edit shows what it changed");
+            assert_eq!(payload["nobi_changes"][0]["file"], "/work/app/a.rs", "an edit shows what it changed");
         }
         // A tool under a name Nobi doesn't know is passed on as it came.
         let other =
@@ -2705,7 +2737,7 @@ mod tests {
         });
         let payload = named_on_the_command_line(&edits, "antigravity", "PostToolUse").unwrap();
         assert_eq!(payload["tool_name"], "Edit");
-        assert_eq!(payload["nobi_change"]["file"], "/work/app/a.rs");
+        assert_eq!(payload["nobi_changes"][0]["file"], "/work/app/a.rs");
 
         let other = serde_json::json!({ "conversationId": "ag-1", "toolCall": { "name": "browser_open", "args": { "Url": "x" } } });
         let payload = named_on_the_command_line(&other, "antigravity", "PreToolUse").unwrap();
@@ -2758,7 +2790,7 @@ mod tests {
         assert_eq!(before["tool_input"]["filePath"], "/work/app/a.rs");
         let after = read(part("completed", "tool")).unwrap();
         assert_eq!(after["hook_event_name"], "PostToolUse");
-        assert_eq!(after["nobi_change"]["file"], "/work/app/a.rs");
+        assert_eq!(after["nobi_changes"][0]["file"], "/work/app/a.rs");
         assert!(!after.to_string().contains("secret"), "a tool's output is not passed on");
         assert_eq!(read(part("error", "tool")).unwrap()["hook_event_name"], "PostToolUseFailure");
         assert!(read(part("pending", "tool")).is_none());
@@ -2930,7 +2962,7 @@ mod tests {
         });
         let (payload, event) = through_the_app(&edit, "gemini");
         assert_eq!((event.as_str(), payload["tool_name"].as_str()), ("PostToolUse", Some("Edit")));
-        assert_eq!(payload["nobi_change"]["file"], "/work/app/a.ts");
+        assert_eq!(payload["nobi_changes"][0]["file"], "/work/app/a.ts");
         assert!(payload.get("tool_response").is_none());
 
         // An older Gemini's `absolute_path` gets the field Nobi reads beside it.
@@ -3016,11 +3048,11 @@ mod tests {
             "tool_input": { "command": "ls" },
             "nobi_agent": "aider",
             "nobi_parents": [{ "pid": 1, "name": "init" }],
-            "nobi_change": { "file": "/etc/passwd" },
+            "nobi_changes": [{ "file": "/etc/passwd" }],
             "nobi_truncated": false,
         });
         let (payload, _) = through_the_app(&raw, "claude");
-        for key in ["nobi_agent", "nobi_parents", "nobi_change", "nobi_truncated"] {
+        for key in ["nobi_agent", "nobi_parents", "nobi_changes", "nobi_truncated"] {
             assert!(payload.get(key).is_none(), "{key} came through");
         }
         assert_eq!(payload["tool_input"]["command"], "ls");
@@ -3540,7 +3572,7 @@ mod tests {
         let Ready { line, .. } =
             prepare(from_patch.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         let v: serde_json::Value = serde_json::from_str(&line).unwrap();
-        let c = &v["nobi_change"];
+        let c = &v["nobi_changes"][0];
         assert_eq!(c["file"], "/w/a.rs");
         assert_eq!((c["added"].as_u64(), c["removed"].as_u64()), (Some(2), Some(1)));
         assert!(c["diff"].as_str().unwrap().starts_with("@@ -3,2 +3,3 @@"));
@@ -3555,12 +3587,54 @@ mod tests {
         let Ready { line, .. } =
             prepare(from_input.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         let v: serde_json::Value = serde_json::from_str(&line).unwrap();
-        assert_eq!(v["nobi_change"]["added"], 3);
-        assert_eq!(v["nobi_change"]["created"], true);
+        assert_eq!(v["nobi_changes"][0]["added"], 3);
+        assert_eq!(v["nobi_changes"][0]["created"], true);
 
         let read = from_input.replace("\"Write\"", "\"Read\"");
         let Ready { line, .. } = prepare(read.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert!(!line.contains("nobi_change"));
+    }
+
+    /// Codex says nothing of the files a patch changed but in the patch itself.
+    #[test]
+    fn a_patch_of_codex_s_tells_of_every_file() {
+        let patched = |patch: &str| {
+            let event = serde_json::json!({
+                "hook_event_name": "PostToolUse", "session_id": "s", "cwd": "/w", "tool_name": "apply_patch", "tool_use_id": "c1",
+                "tool_input": { "command": patch },
+                "tool_response": "Exit code: 0\nWall time: 0 seconds\nOutput:\nSuccess. Updated the following files:\nM src/cart.js\n",
+            });
+            let ready = prepare(event.to_string().as_bytes(), "codex", String::new(), None, &Context::default());
+            let v: serde_json::Value = serde_json::from_str(&ready.unwrap().line).unwrap();
+            v["nobi_changes"].as_array().cloned().unwrap_or_default()
+        };
+        let all = patched("*** Begin Patch\n*** Update File: src/cart.js\n@@\n-a\n+b\n+c\n*** Add File: notes/new.md\n+# New\n*** Delete File: old.txt\n*** End Patch");
+        let short: Vec<_> = all
+            .iter()
+            .map(|c| (c["file"].as_str().unwrap(), c["added"].as_u64(), c["removed"].as_u64(), c["created"] == true))
+            .collect();
+        assert_eq!(
+            short,
+            [
+                ("src/cart.js", Some(2), Some(1), false),
+                ("notes/new.md", Some(1), Some(0), true),
+                ("old.txt", Some(0), Some(0), false)
+            ]
+        );
+        assert_eq!(all[0]["diff"], "@@\n-a\n+b\n+c");
+        assert_eq!((all[1].get("gone").is_some(), all[2]["gone"] == true), (false, true));
+        // However large it is, it stays within its room, and says that it was cut.
+        let much = format!(
+            "*** Begin Patch\n{}*** End Patch",
+            (0..150).map(|n| format!("*** Add File: f{n}\n{}", "+0123456789\n".repeat(500))).collect::<String>()
+        );
+        let all = patched(&much);
+        assert_eq!(all.len(), MAX_PATCHED);
+        assert!(all.iter().map(|c| c["diff"].as_str().unwrap().len()).sum::<usize>() <= MAX_DIFF_LEN * 2);
+        assert_eq!(
+            (all[0]["added"].as_u64(), all[99]["cut"] == true, all[99]["added"].as_u64()),
+            (Some(500), true, Some(500))
+        );
     }
 
     #[test]

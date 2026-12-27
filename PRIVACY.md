@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](#nobi-gizlilik-politikası)
 
-**Last updated: December 25, 2026**
+**Last updated: December 27, 2026**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and prepare messages
 for AI agents, with a mascot that lends a hand with the rest of the day. It runs on your computer and does
@@ -33,6 +33,12 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   desktop, when you last touched the keyboard or the mouse, by which it tells a morning from a break, and
   when and how often it has said something by itself. No question to an AI takes any of it along, and an
   export of your settings leaves it out. **Forget all of it** in **Settings → Mascot** empties the file.
+- **Which of its own lines the mascot has said** (in the storage of its bubble's page), so that you don't hear the same
+  one again soon: a number for each, and the day of the last hello. What you say to it in small talk is answered on this
+  computer, written down nowhere, and goes along with no question to an AI; of a talk with somebody who is sad not even
+  its own lines are counted. What your agents are doing it asks of the island as the bubble opens, and keeps in memory.
+  Beside that lies how the mascot feels: three numbers, and the last eight things that happened to it (a stroke, a throw)
+  with their times, without a word that was typed or said.
 - **Your other calendars,** if you add any: their names, colors and reminders and the mail address they
   belong to, where the calendar's address or GNOME says so, by which Nobi knows the invitations you declined
   (`calendars.json`), and the last copy of each (`calendars`), so that the day is there without a
@@ -47,6 +53,21 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   the agent, since when it is there, and which files came along into it. The name is made of the first words of what
   you asked, without what looks like a key, and stands in the branch and the folder, too. One that is gone is
   forgotten a month later.
+- **What an agent's turn began and ended with** (`turns`), in a git repository: the files as git keeps them, beside your
+  repository and never in it, so that you see what the turn changed and can take it back. While the page of a result is
+  open, the project's other worktrees, your own folder among them, are taken the same way, to find what clashes. Files
+  over 5 MB are left out, and so is what git ignores as the turn begins. A session's goes with it, all of it when Nobi
+  ends (after a crash, when it starts again), and none is taken while **Settings → History → Deleted files** keeps none.
+- **The checks you chose for a project** (`checks.json`): the project's folder, the command and where its program lies.
+  What a check said is shown and not kept.
+- **Your notes on a project** (`projects`), a page for each, as you wrote it, with what looks like a key masked. It goes
+  to an agent only with a message you send it along with. **Settings → Rules** deletes them all.
+- **The bounds you gave a task** (`bounds.json`): its folder, its session's id, the number of its agent's process and
+  what you set, for two weeks; of a task without any only the folder, until its session is heard from.
+- **Lines the mascot read wrongly** (`misread.json`), because you pressed **That's not what I meant**: the line, the
+  language, what came of it and what you wanted; the last 200. Mail and web addresses, phone numbers and keys are taken
+  out of the line first, and names as far as a capital letter tells one: not in German, nor where there are no capital
+  letters, nor one you wrote small. Nobi sends it nowhere. **Settings → Mascot** saves the list to a file or deletes it.
 - **What you pasted for an agent** (`launch`), a picture for the most part, for a day.
 - **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
   use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
@@ -58,7 +79,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
 - **What the island shows again when it starts:** the folder, name, branch, terminal and process numbers
   of up to 24 sessions on its list, of the agents that don't keep that themselves, as Claude Code does;
   the last plan limits Claude Code and Codex reported; the last eight folders you started an agent in, and
-  what you chose for each project there; whom you asked last from the island (the place, not the question);
+  what you chose for each project there; the folders and agents of the last twelve tasks you gave to several at once
+  (not the task); whom you asked last from the island (the place, not the question);
   and which week's recap and which version's news you have seen.
 - **How much room your disk had,** one number a day for the last 30 days, and whether you were told that it
   is nearly full (`machine.json`): from these the System card says in how many days there is none left.
@@ -267,7 +289,8 @@ at the computer to a Telegram bot you made yourself, through api.telegram.org, a
 you pressed, only while such a request waits or a phone is being connected. A message holds the request's
 text (the command, or the file and what goes into it), the names of the tool, the agent and the project
 folder, and the risk with its reasons. What looks like a secret is taken out first; an unusual one can slip
-through. A question or a plan is only announced, without its text. Telegram carries and stores these
+through. A question or a plan is only announced, without its text. Where you switch that on, how a task ended goes there
+as well while you are away: the name of the project's folder, how sure one can be of the result, the tests and how many files. Telegram carries and stores these
 messages and can read them, under its own privacy policy. When a request is over, or Nobi is quit, Nobi
 replaces its message with one line that no longer holds the command; without a connection it tries again
 for some ten minutes, and after a crash the message stays until you delete it. The bot's token and name,
@@ -464,7 +487,7 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 [English](#nobi-privacy-policy) · **Türkçe**
 
-**Son güncelleme: 25 Aralık 2026**
+**Son güncelleme: 27 Aralık 2026**
 
 Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin mesajları
 hazırlamana yardımcı olan bir masaüstü uygulamasıdır; maskotu da günün geri kalanında el uzatır.
@@ -494,6 +517,12 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   fareye en son ne zaman dokunduğun, sabahı bir moladan ayırabilsin diye, ve kendiliğinden ne zaman, kaç kez
   konuştuğu. Hiçbiri yapay zekâya giden bir soruyla gitmez, ayarlarını dışa aktarınca dosyaya yazılmaz.
   **Ayarlar → Maskot**'taki **Hepsini unut** dosyayı boşaltır.
+- **Maskotun kendi sözlerinden hangilerini söylediği** (balonunun sayfasına ait depoda), aynısını kısa sürede yeniden
+  duymayasın diye: her söz için bir sayı ve son selamın günü. Sohbet ederken ona yazdıkların bu bilgisayarda cevaplanır,
+  hiçbir yere yazılmaz, yapay zekâya giden bir soruyla da gitmez; üzgün olan biriyle konuşurken kendi söyledikleri bile
+  sayılmaz. Ajanlarının ne yaptığını balon açılırken adaya sorar ve yalnızca bellekte tutar. Bunun yanında maskotun nasıl
+  hissettiği durur: üç sayı ve başından geçen son sekiz şey (okşanmak, fırlatılmak) saatleriyle; yazılan ya da söylenen
+  hiçbir söz yok.
 - **Öteki takvimlerin,** eklersen: adları, renkleri, hatırlatmaları ve, takvimin adresi ya da GNOME
   söylüyorsa, ait oldukları e-posta adresi; Nobi reddettiğin davetleri ondan tanır (`calendars.json`). Bir
   de gün bağlantı yokken de görünsün diye her birinin son kopyası (`calendars`). Kopyaların yanında, yeniden
@@ -507,6 +536,21 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
 - **Nobi'nin ajanlar için açtığı worktree'ler** (`worktrees.json`): projenin klasörü, worktree'nin adı ve dalı, ajan,
   ne zamandır orada olduğu ve yanına hangi dosyaların geldiği. Ad, istediğinin ilk sözcüklerinden, anahtara benzeyen
   bir şey alınmadan yapılır; dalın ve klasörün adında da durur. Kaldırılan bir worktree bir ay sonra unutulur.
+- **Bir ajanın turunun başındaki ve sonundaki hâl** (`turns`), bir git deposunda: dosyalar, git'in sakladığı biçimde,
+  deponun içinde değil yanında; turun neyi değiştirdiğini görebilesin ve geri alabilesin diye. Bir sonucun sayfası
+  açıkken projenin öteki worktree'leri de, senin klasörün aralarında, çakışanı bulmak için aynı biçimde alınır. 5 MB'tan
+  büyük dosyalar ve tur başlarken git'in yok saydıkları alınmaz. Bir oturumunki onunla, hepsi Nobi kapanınca (çökerse
+  yeniden açılınca) gider; **Ayarlar → Geçmiş → Silinen dosyalar** hiçbir şey saklamıyorsa hiç alınmaz.
+- **Bir proje için seçtiğin denetimler** (`checks.json`): projenin klasörü, komut ve programının yeri. Bir denetimin
+  yazdığı gösterilir, saklanmaz.
+- **Bir proje hakkındaki notların** (`projects`), her biri için bir sayfa, senin yazdığın gibi; anahtara benzeyen yerler
+  maskelenmiş olarak. Bir ajana ancak sen onu bir mesajla gönderirsen gider. **Ayarlar → Kurallar** hepsini siler.
+- **Bir işe koyduğun sınırlar** (`bounds.json`): klasörü, oturumunun kimliği, ajanının işlem numarası ve ayarladıkların,
+  iki hafta; sınırsız bir işin yalnızca klasörü, oturumundan ses gelene kadar.
+- **Maskotun yanlış anladığı satırlar** (`misread.json`), **Bunu kastetmedim**'e bastığın için: satır, dili, ne yapıldığı
+  ve ne istediğin; son 200'ü. E-posta ve web adresleri, telefon numaraları ve anahtarlar önce satırdan çıkarılır; isimler
+  de büyük harften anlaşıldığı kadar: Almancada, büyük harfi olmayan yazılarda ve küçük yazdığın bir adda değil. Nobi
+  bunu hiçbir yere göndermez. **Ayarlar → Maskot** listeyi bir dosyaya kaydeder ya da siler.
 - **Bir ajan için yapıştırdıkların** (`launch`), çoğu zaman bir resim; bir gün.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin
@@ -518,7 +562,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
 - **Adanın açılınca yeniden gösterdikleri:** listesindeki en çok 24 oturumun klasörü, adı, dalı,
   terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un ve
   Codex'in bildirdiği son plan limitleri; ajan başlattığın son sekiz klasör ve orada her proje için
-  seçtiklerin; adadan son kimlere sorduğun (soruların değil); hangi haftanın özetini ve hangi sürümün
+  seçtiklerin; birkaç ajana birden verdiğin son on iki işin klasörleri ve ajanları (işin kendisi değil); adadan son
+  kimlere sorduğun (soruların değil); hangi haftanın özetini ve hangi sürümün
   yeniliklerini gördüğün.
 - **Diskinde ne kadar yer olduğu,** son 30 gün için günde bir sayı, bir de dolmak üzere olduğunun sana
   söylenip söylenmediği (`machine.json`): Sistem kartı diskin kaç günde dolacağını bundan çıkarır.
@@ -722,7 +767,8 @@ cevaplanmayan istekleri api.telegram.org üzerinden senin açtığın bir Telegr
 düğmeye bastığını oraya sorar; bunu yalnızca böyle bir istek beklerken ya da telefon bağlanırken yapar.
 Mesajda isteğin metni (komut ya da dosya ve içine yazılacak olan), aracın, ajanın ve proje klasörünün adı,
 risk ve gerekçeleri bulunur. Gizli görünen değerler önce çıkarılır; alışılmadık bir tanesi gözden kaçabilir.
-Bir soru ya da plan, metni olmadan yalnızca haber verilir. Bu mesajları Telegram taşır ve saklar, kendi
+Bir soru ya da plan, metni olmadan yalnızca haber verilir. Açarsan, sen yokken bir işin nasıl bittiği de gider: proje
+klasörünün adı, sonuçtan ne kadar emin olunabileceği, testler ve dosya sayısı. Bu mesajları Telegram taşır ve saklar, kendi
 gizlilik politikasına göre okuyabilir. İstek bitince ya da sen Nobi'yi kapatınca Nobi mesajı, komutu
 içermeyen tek bir satırla değiştirir; bağlantı yoksa on dakika kadar yeniden dener, Nobi çökerse mesaj sen
 silene kadar kalır. Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parola kasasında

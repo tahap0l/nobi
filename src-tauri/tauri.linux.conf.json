@@ -11,6 +11,7 @@
         "conflicts": ["nobetci"],
         "replaces": ["nobetci"],
         "provides": ["nobetci"],
+        "preRemoveScript": "deb/prerm",
         "files": { "/usr/share/doc/nobi/copyright": "../public/THIRD-PARTY-NOTICES.txt" }
       },
       "appimage": {

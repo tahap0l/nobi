@@ -47,6 +47,8 @@ export interface AgentFace {
   change: (install: boolean) => void;
   test: () => void;
   reread: () => void;
+  /** Opens its maker's page on how it is installed, where Nobi knows that. */
+  get?: () => void;
   /** Shows its file in Explorer or Finder, where Nobi can. */
   show?: () => void;
   /** A setting that stands on the card, opened or not. */
@@ -82,6 +84,10 @@ function troubles({ loaded, status: s, lost }: AgentFace): (HTMLElement | null)[
   ];
 }
 
+/** "Install", for one that a look around this computer didn't find. */
+const getIt = (a: AgentFace, fk: string, first = false) =>
+  a.get && nowhere(a.status) ? button(t("mind.install"), { kind: first ? "primary" : "ghost", small: true, icon: "external", fk: `${fk}:get`, onClick: a.get }) : null;
+
 /** Its entries are there, and are those it should have. */
 export const isConnected = ({ status: s, differs }: AgentFace) => !!s?.installed && !s.stale && !differs;
 
@@ -103,6 +109,8 @@ export function setupRow(a: AgentFace, first: boolean, again: boolean): HTMLElem
     h("span", { class: "spacer" }),
     a.failed ? pill("bad", t("agents.health.attention"), "warn")
     : !a.loaded || isConnected(a) ? connectionPill(a)
+    // There is nothing to connect yet.
+    : getIt(a, `setup:${id}`, first) ? h("span", { class: "btn-row" }, connectionPill(a), getIt(a, `setup:${id}`, first))
     : !s || s.readError ? act("claude.btn.recheck", "reset", a.reread)
     : act(old ? "agents.update" : "agents.install", old ? "reset" : "download", () => a.change(true), !s.hookReady),
     ...troubles(a),
@@ -147,7 +155,7 @@ export function agentRow(a: AgentFace, more: HTMLElement | null = null): HTMLEle
     onClick: () => a.change(true),
   });
   // Among those that aren't here only the names count.
-  return lineOf(nowhere(a.status) ? { ...a, answered: "island" } : a, connect, more);
+  return lineOf(nowhere(a.status) ? { ...a, answered: "island" } : a, getIt(a, `agent:${a.id}`), connect, more);
 }
 
 export function agentCard(a: AgentFace): HTMLElement {
@@ -203,7 +211,7 @@ export function agentCard(a: AgentFace): HTMLElement {
     ),
     ...rows,
     ...trouble,
-    h("div", { class: "btn-row" }, main, h("span", { class: "spacer" }), s ? details : null),
+    h("div", { class: "btn-row" }, getIt(a, `agent:${id}`, true), main, h("span", { class: "spacer" }), s ? details : null),
     ...news,
     more,
   );

@@ -81,6 +81,9 @@ pub struct Evaluation {
     /// what an agent asks for.
     #[serde(skip)]
     pub by_pattern: bool,
+    /// Which bound of the session's task it crosses, as a sentence (bounds.rs).
+    #[serde(skip)]
+    pub bound: Option<String>,
 }
 
 /// "Don't ask again in this session", granted from the card. In memory only:
@@ -1096,9 +1099,32 @@ fn evaluate_at(
     judge(req, &[], settings, grants, folders)
 }
 
+/// The judgement, and the bounds the session's task was given: they add a question to what would have gone through,
+/// and take nothing away (bounds.rs).
+fn judge(
+    req: &Request,
+    learned: &[risk::Finding],
+    settings: &Settings,
+    grants: &SessionGrants,
+    folders: (&str, Option<&str>),
+) -> Evaluation {
+    let mut eval = judge_alone(req, learned, settings, grants, folders);
+    if eval.outcome == Outcome::Deny {
+        return eval;
+    }
+    if let Some(why) = crate::bounds::crossed(req.session, req.tool, req.input, &eval.assessment, req.cwd) {
+        // Whoever let it through hasn't: what they had to say about it would only puzzle.
+        let said = eval.note.take().filter(|_| eval.outcome == Outcome::Ask);
+        eval.note = Some(said.map_or_else(|| why.clone(), |note| format!("{why} {note}")));
+        (eval.outcome, eval.by, eval.grantable) = (Outcome::Ask, None, false);
+        (eval.always_ask, eval.by_pattern, eval.bound) = (true, true, Some(why));
+    }
+    eval
+}
+
 /// The judgement itself, for the folders of `risk::user_folders` (tests hand
 /// in their own).
-fn judge(
+fn judge_alone(
     req: &Request,
     learned: &[risk::Finding],
     settings: &Settings,
@@ -1159,6 +1185,7 @@ fn judge(
             grant_place,
             always_ask: false,
             by_pattern: false,
+            bound: None,
         }
     };
 

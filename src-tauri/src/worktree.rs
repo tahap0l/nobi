@@ -61,13 +61,13 @@ pub struct Found {
 }
 
 impl Tree {
-    /// The work tree `folder` lies in.
+    /// The work tree `folder` lies in. A `.git` with no HEAD in it is none, and git looks further up, too.
     pub fn around(folder: &Path) -> Option<Self> {
         let (root, git) = folder
             .ancestors()
             .take(DEEPEST)
             .map(|dir| (dir, dir.join(".git")))
-            .find(|(_, git)| std::fs::symlink_metadata(git).is_ok())?;
+            .find(|(_, git)| std::fs::metadata(git).is_ok_and(|it| it.is_file() || git.join("HEAD").exists()))?;
         let git = if git.is_dir() { git } else { root.join(small(&git)?.trim().strip_prefix("gitdir:")?.trim()) };
         Some(Self { root: root.to_path_buf(), git })
     }
@@ -857,6 +857,9 @@ mod tests {
         assert_eq!(linked.changed(&|| false).unwrap().len(), 1);
         assert_eq!(tree(&repo.0).changed(&|| false).unwrap().iter().filter(|f| f.sure).count(), 0);
         assert_eq!(Tree::around(Path::new("/")), None);
+        // A folder of git's name that is no repository, as something that has only written its `info/exclude` leaves it.
+        std::fs::create_dir_all(repo.at("deep/.git/info")).unwrap();
+        assert_eq!(Tree::around(&repo.at("deep")).map(|it| it.root), Some(repo.0.clone()));
     }
 
     #[test]

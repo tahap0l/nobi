@@ -20,9 +20,11 @@ import { tone as usageTone } from "../core/limits";
 import { countLines, folded, lineDiff, type DiffRow } from "../core/line-diff";
 import { prefersReducedMotion } from "../core/motion";
 import { queueSummary } from "../core/queue-summary";
+import { learnLines, quip } from "../core/quip";
 import { busiestDay } from "../core/recap";
 import type { CardModel } from "../core/recap-card";
-import { reviewOf } from "../core/review";
+import { type Turned } from "../core/result";
+import { reviewOf, turnNotes, type ReviewNote } from "../core/review";
 import { summariseTurn } from "../core/session-summary";
 import { Sound } from "../core/sound";
 import {
@@ -35,6 +37,7 @@ import { dateFormat, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
 import { CARD_H, fitRows, HEADER_H, VIEW_GAP } from "../island/layout";
 import { lookAtList, lookAtPage } from "../island/left";
+import { hasResult, lookAtResult } from "../island/results";
 import { alertLine, buildAlerts } from "./alerts";
 import { buildAsked, saidBy, type AskedActions } from "./asked";
 import { SPARK_ICON, buildAssistant } from "./assistant";
@@ -57,6 +60,7 @@ import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { buildSaidRows } from "./said-rows";
 import { stepList } from "./session-steps";
+import { buildResultCard } from "./result-card";
 import { sayIn, signOf } from "./signs";
 import { headerSign } from "./talk-sign";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
@@ -113,7 +117,7 @@ export interface ViewActions extends LeftActions, AskedActions {
   /** A text that gives agents orders is fine, whichever session read it. */
   fine(trapId: string): void;
   /** The user has seen that the session goes in circles. */
-  seen(sessionId: string, what: "circle" | "starts"): void;
+  seen(sessionId: string, what: "circle" | "starts" | "late"): void;
   openSettings(tab?: string): void;
   collapse(): void;
   /**
@@ -127,6 +131,8 @@ export interface ViewActions extends LeftActions, AskedActions {
   openAssistant(): void;
   /** The assistant, set to start an agent: in the project of `folder` and as `agent` when they are given. */
   newSession(folder?: string, agent?: string): void;
+  /** Another agent is to go on with what this session was at: what it is told stands in the assistant's box first. */
+  handOver(sessionId: string): void;
   /** Hold a mood on the mascot while the assistant works; null lets go. */
   assistantMood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
@@ -688,7 +694,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     paintBranch(r.tree, s.tree?.name ?? "", s.branch);
     paintBranch(r.branch, small ? "" : ownBranch(s));
     // Told once the turn is over: what an agent leaves half done on its way is its own business.
-    const notes = s.over ? reviewOf(s.changes) : [];
+    const notes = s.over ? notesOf(s) : [];
     r.flag.hidden = !notes.length;
     if (notes.length) {
       const tip = `${t("rv.title")}\n${notes.map(reviewText).join("\n")}`;
@@ -852,6 +858,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const nowSlot = h("div", { class: "detail-now", hidden: true });
   const answerSlot = h("div", { class: "detail-answer", hidden: true });
   const gaugeSlot = h("div", { class: "detail-gauges" });
+  const result = buildResultCard(duration, (s) => actions.handOver(s.id), (id) => actions.showSession(id));
   const reviewSlot = h("div", { class: "detail-review" });
   const changesSlot = h("div", { class: "detail-changes" });
   const deletesSlot = h("div", { class: "detail-deletes" });
@@ -917,12 +924,13 @@ function buildSession(actions: ViewActions): ViewHost {
     alerts.el,
     nowSlot,
     answerSlot,
+    reviewSlot,
+    result.el,
     treeLine.el,
     tell.el,
     left.el,
     deletesSlot,
     gaugeSlot,
-    reviewSlot,
     changesSlot,
     steps,
   );
@@ -1088,6 +1096,7 @@ function buildSession(actions: ViewActions): ViewHost {
       // One way there is enough.
       if (asks) goBtn.style.display = "none";
       alerts.sync(s);
+      const card = result.sync(s) ? s.result!.turned! : null;
       tell.sync(s);
       left.sync(s.id, leftOf(s));
       paintTree(s);
@@ -1108,20 +1117,22 @@ function buildSession(actions: ViewActions): ViewHost {
       const next = JSON.stringify([
         s.id, s.steps.map((step) => step.text), s.steps[s.steps.length - 1]?.t, stepsOpen, s.state, s.over, s.prompt, State.paused, way, s.approved, s.denied, s.automatic, s.unasked, s.subagents.size,
         s.usage?.at, s.usage?.context, State.limitsOf(s)?.at, s.changes[0]?.t, [...openDiffs], s.lastTurn && turnLine(s.lastTurn), !shownAnswer,
-        s.deletes.map((d) => d.id + d.state + d.left),
+        s.deletes.map((d) => d.id + d.state + d.left), card?.print, card?.files.length,
       ]);
       if (next === key) return paintEnd();
       key = next;
       paintAge(s);
       paintNow(s);
-      const notes = reviewOf(s.changes);
+      // The files of a turn that is over are on its card, from what git says; the list is for the rest of the session.
+      const listed = card && s.changes.every((c) => inTurn(card, c.file)) ? [] : s.changes;
+      const notes = notesOf(s);
       reviewSlot.replaceChildren(...(notes.length ? [reviewList(notes.slice(0, REVIEW_ROWS), (file) => showEdits(file))] : []));
       const usage = gauges(s.usage, State.limitsOf(s), way, () => actions.compact(s.id));
       refocus(gaugeSlot, usage ? [usage] : []);
       changesSlot.replaceChildren(
-        ...(s.changes.length
+        ...(listed.length
           ? [
-              h("div", { class: "detail-sub", text: t("ch.title", { n: s.changes.length }) }),
+              h("div", { class: "detail-sub", text: t("ch.title", { n: s.changes.length + s.olderChanges.files.size }) }),
               changeList(s.changes, openDiffs, (file) => {
                 if (openDiffs.has(file)) openDiffs.delete(file);
                 else openDiffs.add(file);
@@ -1152,12 +1163,29 @@ function buildSession(actions: ViewActions): ViewHost {
       state.title = t("ov.lastEvent", { age: ago(Date.now() - session.lastEventAt) });
       paintAge(session);
       left.tick(Date.now());
+      result.tick();
+      if (!result.el.hidden) lookAtResult(session);
       lookAtPage(session);
       // The time it speaks of may have come.
       const what = session.limit && !State.paused ? stopText(session.limit, Date.now()) : null;
       if (what !== null && asksWhat.textContent !== what) asksWhat.textContent = what;
     },
   };
+}
+
+/** Whether a file is among those a turn has changed: a session names it by its whole path, git from the folder's top. */
+const inTurn = (turned: Turned, file: string): boolean => {
+  const name = file.replaceAll("\\", "/").toLowerCase();
+  return turned.files.some((one) => name === one.file.toLowerCase() || name.endsWith(`/${one.file.toLowerCase()}`));
+};
+
+/** What deserves a look in what a session changed. Of its last turn by all that is another in its folder, however it got there. */
+function notesOf(s: Session): ReviewNote[] {
+  const said = reviewOf(s.changes, s.olderChanges);
+  const turned = hasResult(s) ? s.result!.turned! : null;
+  if (!turned?.files.length) return said;
+  const own = turnNotes(turned);
+  return [...own, ...said.filter((note) => !own.some((one) => one.kind === note.kind && inTurn({ ...turned, files: turned.files.filter((f) => f.file === one.file) }, note.file)))];
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -1251,6 +1279,25 @@ function buildEmpty(actions: ViewActions): ViewHost {
   const status = h("div", { class: "empty-status" }, title, h("div", { class: "empty-line" }, hint, setup, resume, start), drill);
   const said = buildSaidRows(actions);
   const el = h("div", { class: "view view-empty" }, status, said.el, dock.el);
+  // In the mascot's own words, once they are read.
+  learnLines(() => sync());
+  function sync() {
+    dock.refresh();
+    said.sync();
+    const { hooked, outOfReach, paused, settings } = State;
+    title.textContent = outOfReach?.says ?? (paused ? t("cp.paused") : quip("head", settings.mascotTheme) || t("empty.title"));
+    // Whoever has Nobi for the day and not for agents isn't asked for one.
+    const personal = !hooked && !outOfReach && settings.purpose === "personal";
+    hint.textContent = outOfReach?.why ?? ((paused && hooked) || personal ? "" : t(!hooked ? "empty.unhooked" : First.isNew ? "first.next" : "empty.hooked"));
+    hint.hidden = !hint.textContent;
+    // One thing at a time: with no agent connected that comes first.
+    drill.hidden = !!outOfReach || !hooked || paused || !First.offersDrill();
+    First.shows(drill.hidden ? null : "drill");
+    setup.style.display = hooked || outOfReach || personal ? "none" : "";
+    // A session started from here shows up only through the hooks.
+    start.style.display = hooked && !outOfReach && !paused ? "" : "none";
+    resume.style.display = paused && !outOfReach ? "" : "none";
+  }
   return {
     el,
     height: () => Math.max(180, HEADER_H + el.offsetHeight + VIEW_GAP),
@@ -1258,21 +1305,7 @@ function buildEmpty(actions: ViewActions): ViewHost {
       dock.refresh();
       said.sync();
     },
-    sync() {
-      dock.refresh();
-      said.sync();
-      const { hooked, outOfReach, paused } = State;
-      title.textContent = outOfReach?.says ?? t(paused ? "cp.paused" : "empty.title");
-      hint.textContent = outOfReach?.why ?? (paused && hooked ? "" : t(!hooked ? "empty.unhooked" : First.isNew ? "first.next" : "empty.hooked"));
-      hint.hidden = !hint.textContent;
-      // One thing at a time: with no agent connected that comes first.
-      drill.hidden = !!outOfReach || !hooked || paused || !First.offersDrill();
-      First.shows(drill.hidden ? null : "drill");
-      setup.style.display = hooked || outOfReach ? "none" : "";
-      // A session started from here shows up only through the hooks.
-      start.style.display = hooked && !outOfReach && !paused ? "" : "none";
-      resume.style.display = paused && !outOfReach ? "" : "none";
-    },
+    sync,
   };
 }
 

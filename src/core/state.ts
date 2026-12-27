@@ -25,7 +25,9 @@ import { planOf, type PlanLimits, type Plans } from "./limits";
 import type { NewsLine } from "./news";
 import { NOTHING_BELOW, type Below } from "../island/way";
 import type { Recap } from "./recap";
+import { reviewOf, testsIn, withNotes, type ReviewNote } from "./review";
 import { atHand, questions, type Said } from "./said";
+import { newProof, type TurnProof, type TurnResult } from "./result";
 import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-summary";
 
 export type { Settings } from "./settings-model";
@@ -144,13 +146,23 @@ export interface Session {
   deleted: number;
   /** Those deletes, newest first (kept short). */
   deletes: SessionDelete[];
-  /** Files changed this session, newest first (kept short). */
+  /** Files changed this session, newest first, with their edits. */
   changes: FileChange[];
+  /** Those that didn't fit any more: by name, with what there was to look at in them, and the tests written there. */
+  olderChanges: { files: Set<string>; notes: ReviewNote[]; tests: Set<string> };
   usage: SessionUsage | null;
   /** The turn being counted: since the last prompt, or since the session was first seen. */
   turn: Turn;
   /** What the last finished turn did; null while one runs, or when it did nothing to count. */
   lastTurn: TurnSummary | null;
+  /** What of the running turn's commands is worth keeping until it is over (result.ts). */
+  proof: TurnProof;
+  /** What the session had cost as it began. */
+  costFrom: number | null;
+  /** Its agent has told of a command that failed: it would tell of the next one, too. */
+  tellsFailures: boolean;
+  /** What came of the last turn; null while one runs. */
+  result: TurnResult | null;
   /** What the agent said at the end of it; null while one runs, or when it said nothing. */
   answer: Answer | null;
   /** Why the last turn failed, in words; null when it didn't. */
@@ -205,6 +217,12 @@ export interface Session {
   inView: boolean;
   /** It goes around in circles, until it finds a way out or the user has seen it. */
   circle: Circle | null;
+  /** What its task was given to keep to (island/bounds.ts); null: nothing, or nobody has looked. */
+  bounds: import("./bounds").Bounds | null;
+  /** It has taken longer than these minutes it was given; null: it hasn't, or the user has seen it. */
+  late: number | null;
+  /** The bounds its agent went past in this turn, where nobody could be asked before. */
+  crossed: Set<string>;
   /** It clicks and types on the user's computer or in their browser this turn (hands.ts). */
   hands: Hands | null;
   /** What each of its agents did this turn: "" is its own, the others its subagents. */
@@ -252,6 +270,8 @@ export interface FileChange {
   added: number;
   removed: number;
   created: boolean;
+  /** Its last change took it away. */
+  gone?: boolean;
   /** Unified-diff lines, possibly cut (`cut`). */
   diff: string;
   cut: boolean;
@@ -373,8 +393,10 @@ export const DECISION_WINDOW_MS = 108_000;
 export const MAX_QUEUE = 12;
 /** Calls of an agent that has no question of its own wait here all the same, up to this many. */
 export const MOST_HERE_ONLY = 40;
-/** Files kept per session in the change list. */
-const MAX_CHANGES = 12;
+/** Files kept per session in the change list, with their edits: a large task changes dozens. */
+const MAX_CHANGES = 60;
+/** What there is to look at in files that are no longer among them. */
+const MAX_OLDER_NOTES = 40;
 /** Edits of one file kept before its newest. */
 const MAX_EARLIER = 11;
 /** Deletes shown per session; Settings, History has them all. */
@@ -647,9 +669,14 @@ class AppState {
         deleted: 0,
         deletes: [],
         changes: [],
+        olderChanges: { files: new Set(), notes: [], tests: new Set() },
         usage: null,
         turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0, unasked: 0, deleted: 0 }, now),
         lastTurn: null,
+        proof: newProof(),
+        costFrom: null,
+        tellsFailures: false,
+        result: null,
         activity: null,
         answer: null,
         failure: null,
@@ -678,6 +705,9 @@ class AppState {
         starts: null,
         inView: false,
         circle: null,
+        bounds: null,
+        late: null,
+        crossed: new Set(),
         hands: null,
         rounds: new Map(),
       };
@@ -760,7 +790,15 @@ class AppState {
         dropped: dropped + Math.max(0, all.length - MAX_EARLIER),
       };
     }
-    s.changes = [c, ...s.changes.filter((x) => x.file !== c.file)].slice(0, MAX_CHANGES);
+    const all = [c, ...s.changes.filter((x) => x.file !== c.file)];
+    s.changes = all.slice(0, MAX_CHANGES);
+    s.olderChanges.files.delete(c.file);
+    // The list ends somewhere, and what is wrong with a file at its end doesn't.
+    for (const gone of all.slice(MAX_CHANGES)) {
+      s.olderChanges.files.add(gone.file);
+      for (const name of testsIn(gone)) s.olderChanges.tests.add(name);
+      s.olderChanges.notes = withNotes(s.olderChanges.notes, reviewOf([gone])).slice(0, MAX_OLDER_NOTES);
+    }
   }
 
   /** Records what a command of the session deleted, newest first. */

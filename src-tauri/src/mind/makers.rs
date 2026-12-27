@@ -149,6 +149,8 @@ pub enum Trouble {
     /// No credit, or a limit that doesn't pass by itself.
     NoCredit,
     Busy,
+    /// The same, and it says for how many seconds.
+    BusyFor(u64),
     /// It has no model of that name; without one, the user has to choose.
     NoModel(String),
     /// The model can't look at what goes along.
@@ -206,6 +208,18 @@ impl Trouble {
                 "{name} şu anda yoğun. Biraz sonra yeniden dene.",
                 name = name
             ),
+            Trouble::BusyFor(seconds) if *seconds < 100 => say!(
+                "{name} is busy right now. Try again in {n} seconds.",
+                "{name} şu anda yoğun. {n} saniye sonra yeniden dene.",
+                name = name,
+                n = seconds
+            ),
+            Trouble::BusyFor(seconds) => say!(
+                "{name} is busy right now. Try again in {n} minutes.",
+                "{name} şu anda yoğun. {n} dakika sonra yeniden dene.",
+                name = name,
+                n = seconds.div_ceil(60)
+            ),
             Trouble::NoModel(model) if model.is_empty() => {
                 say!("Choose a model for {name}.", "{name} için bir model seç.", name = name)
             }
@@ -246,7 +260,7 @@ impl Trouble {
             | Trouble::NotAllowed(_)
             | Trouble::NoModel(_)
             | Trouble::Blind(_) => "key",
-            Trouble::NoCredit | Trouble::Busy => "other",
+            Trouble::NoCredit | Trouble::Busy | Trouble::BusyFor(_) => "other",
             _ => "",
         };
         Sorry::new(&self.words(&name(s, who), is_here(&address(s, who))), help)
@@ -363,6 +377,22 @@ fn trouble(status: u16, said: &Value, codes: &[&str], model: &str) -> Trouble {
         Trouble::Busy
     } else {
         Trouble::Other(code())
+    }
+}
+
+/// How many seconds whoever is busy says it will be (`Retry-After`). None where it doesn't say, says it in another way,
+/// or where that is so far off that nobody waits for it.
+fn asks_to_wait(headers: &reqwest::header::HeaderMap) -> Option<u64> {
+    let seconds: f64 = headers.get(reqwest::header::RETRY_AFTER)?.to_str().ok()?.trim().parse().ok()?;
+    (seconds > 0.0 && seconds <= 3600.0).then(|| seconds.ceil() as u64)
+}
+
+impl Trouble {
+    fn for_so_long(self, seconds: Option<u64>) -> Trouble {
+        match (self, seconds) {
+            (Trouble::Busy, Some(seconds)) => Trouble::BusyFor(seconds),
+            (trouble, _) => trouble,
+        }
     }
 }
 
@@ -489,12 +519,13 @@ impl Maker {
         };
         let answer = request.timeout(SHORTLY).send().await.map_err(|err| self.away(&err))?;
         let status = answer.status();
+        let wait = asks_to_wait(answer.headers());
         let said = answer.bytes().await.map_err(|err| self.away(&err))?;
         let said: Value = serde_json::from_slice(&said).unwrap_or(Value::Null);
         if status.is_success() && said.is_object() && said["error"].is_null() {
             return Ok(said);
         }
-        let trouble = self.trouble(status.as_u16(), &said, "");
+        let trouble = self.trouble(status.as_u16(), &said, "").for_so_long(wait);
         // A page for people, the way to one, or a word of regret, which some call a success.
         let is_nothing = status.is_success() || status.is_redirection() || matches!(status.as_u16(), 404 | 405);
         Err(if is_nothing { Trouble::Nowhere } else { trouble })
@@ -601,9 +632,10 @@ impl Maker {
                 break answer;
             }
             let status = answer.status().as_u16();
+            let wait = asks_to_wait(answer.headers());
             let said = tokio::time::timeout(SHORTLY, answer.bytes()).await.ok().and_then(Result::ok);
             let said: Value = said.and_then(|said| serde_json::from_slice(&said).ok()).unwrap_or(Value::Null);
-            let trouble = self.trouble(status, &said, &model.id);
+            let trouble = self.trouble(status, &said, &model.id).for_so_long(wait);
             if matches!(trouble, Trouble::NoModel(_)) {
                 // What stood in the list is gone: next time it is read anew.
                 models::forget(&self.at);
@@ -1240,6 +1272,27 @@ mod tests {
 
     /// As each of them says it, by its own documentation.
     #[test]
+    fn who_is_busy_says_for_how_long() {
+        let busy = |header: &str| {
+            let error = json!({"error": {"code": "rate_limit_exceeded", "type": "requests", "message": "…"}});
+            let answer = says(429, error).with(header);
+            wait(async {
+                let server = Server::new(vec![answer]).await;
+                ask(&maker(Who::OpenAi, &server), "gpt-6.2-sol", question("?")).await.0
+            })
+        };
+        assert_eq!(busy("Retry-After: 20"), Err(Trouble::BusyFor(20)));
+        assert_eq!(busy("retry-after: 0.4"), Err(Trouble::BusyFor(1)));
+        // Nobody waits for tomorrow, and what isn't said isn't made up.
+        for header in ["X-Nothing: 1", "Retry-After: 86400", "Retry-After: -3", "Retry-After: soon", "Retry-After: NaN"]
+        {
+            assert_eq!(busy(header), Err(Trouble::Busy), "{header}");
+        }
+        assert!(Trouble::BusyFor(20).words("OpenAI", false).contains("20"));
+        assert!(Trouble::BusyFor(601).words("OpenAI", false).contains("11"), "in minutes, and never too few");
+    }
+
+    #[test]
     fn a_wrong_key_an_empty_account_and_a_limit_are_told_apart() {
         let of = |status: u16, said: Value| trouble(status, &said, &codes(&said), "m");
         let error = |code: Value, kind: &str, message: &str| json!({"error": {"message": message, "type": kind, "param": null, "code": code}});
@@ -1367,7 +1420,7 @@ mod tests {
             assert_eq!(sorry(&s, helps, Who::Gemini).help, "key");
         }
         // It can't for a while: somebody else could.
-        for tired in [Trouble::Busy, Trouble::NoCredit] {
+        for tired in [Trouble::Busy, Trouble::BusyFor(20), Trouble::NoCredit] {
             assert_eq!(sorry(&s, tired, Who::Gemini).help, "other");
         }
         for not in [Trouble::Away, Trouble::Cut, Trouble::Refused("No.".into())] {

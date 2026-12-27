@@ -23,6 +23,7 @@ import { pretendWeather } from "./demo-weather";
 import { Shelf, type Tile } from "./core/shelf";
 import { State } from "./core/state";
 import { fakePlayers } from "./demo-media";
+import { began as raceBegan } from "./island/races";
 import { askScene, saidScene } from "./demo-said";
 import { getLang, type Lang } from "./i18n/core";
 import { ofRust as L, readRustTexts } from "./i18n/of-rust";
@@ -357,14 +358,14 @@ function review(island: Island) {
     hook_event_name: "PostToolUse",
     tool_name: "Edit",
     tool_input: { file_path: "src/cart.ts" },
-    nobi_change: {
+    nobi_changes: [{
       file: "src/cart.ts",
       added: 1,
       removed: 1,
       created: false,
       diff: "@@ -12,3 +12,3 @@\n export const SHIPPING_FEE = 49;\n-export const FREE_SHIPPING_THRESHOLD = 500;\n+export const FREE_SHIPPING_THRESHOLD = 750;\n export const MAX_ITEMS = 40;",
       cut: false,
-    },
+    }],
   });
   const made = State.session("rv-tests")?.changes.find((c) => c.file === "src/cart.ts");
   if (made) made.t = Date.now() - 42_000;
@@ -394,6 +395,49 @@ function review(island: Island) {
     findings: [],
   });
   request("rv3", "rv-deploy", P.ml, "Bash", { command: critical().target }, critical());
+}
+
+/** What came of the last turn, as each of its seven words has it (`&result=verified`). */
+function resultOf(verdict: string, params: URLSearchParams) {
+  const s = State.session("a");
+  if (!s) return;
+  const file = (name: string, added: number, removed: number, over = {}) => ({
+    file: name, created: false, gone: false, added, removed, binary: false, diff: "@@ -12,3 +12,3 @@\n export const SHIPPING_FEE = 49;\n-export const FREE_FROM = 500;\n+export const FREE_FROM = 750;\n export const MAX_ITEMS = 40;", cut: false, back: true, ...over,
+  });
+  const own = { kind: "test" as const, command: "npm test", outcome: "passed" as const, counts: { passed: 14, failed: 0, skipped: 2 }, before: false, print: null };
+  const ran = (over = {}) => ({ check: "1", line: "npm test", outcome: "passed" as const, counts: [128, 0, 2] as [number, number, number], code: 0, ms: 8200, tree: "a1b2c3d4", env: "e", wrote: false, said: "", ...over });
+  const bad = ran({ outcome: "failed", counts: [125, 3, 2], code: 1, said: "not ok 17 - keeps the tabs apart\n  expected: 3\n  actual: 2\n\n# pass 125\n# fail 3\n# skipped 2" });
+  const has = ["verified", "failed", "waiting", "stale"].includes(verdict);
+  s.over = true;
+  s.prompt ||= L("ayarları sekmelere böl", "split the settings into tabs");
+  s.result = {
+    goal: s.prompt, agent: s.agent, model: s.usage?.model ?? "", ms: 252_000,
+    proof: { start: "taken", runs: verdict === "partly" ? [own] : [], commands: 9, failed: 1, untold: verdict === "said", begun: 9, over: 9 },
+    turned: {
+      root: P.app, more: 0, print: "a1b2c3d4", why: null, shared: false, large: 0, missed: 0,
+      files: [file("src/settings/tabs.ts", 120, 31, params.has("part") ? { diff: "@@ -12,3 +12,3 @@\n export const TABS = [\n-  \"general\",\n+  \"general\", \"agents\",\n ];\n@@ -48,4 +48,5 @@ function show(tab) {\n   const page = pages.get(tab);\n-  root.append(page);\n+  root.replaceChildren(page);\n+  remember(tab);\n }" } : {}), file("src/settings/tabs.test.ts", 50, 0, { created: true }), file("src/ui/list.ts", 8, 6), file("old/panel.ts", 0, 44, { gone: true }), file("package.json", 1, 0), file("docs/settings.md", 12, 2)],
+    },
+    now: verdict === "stale" ? { same: false, files: 2, print: "ffff" } : null,
+    checks: { checks: has ? [{ id: "1", line: "npm test", env: "e", moved: false }] : [], offers: ["npm run lint", "npm run build", ...(has ? [] : ["npm test"])] },
+    ran: verdict === "failed" ? [bad] : has && verdict !== "waiting" ? [ran()] : [],
+    running: verdict === "waiting" ? { id: "1", line: "npm test", at: Date.now() - 41_000 } : null,
+    costFrom: 0.1, given: new Set(params.has("given") ? ["old/panel.ts"] : []), brought: false,
+    clashes: params.has("clash") ? { others: [{ root: `${P.app}-fix`, branch: "fix-login", base: "a1b2c3d", files: ["src/settings/tabs.ts", "src/ui/list.ts"], both: [], changed: 4 }], more: 0, why: null } : null,
+    wary: false, parts: new Map(params.has("part") ? [["src/settings/tabs.ts", new Set([0])]] : []), outside: params.has("bounds") ? ["src/pay/card.ts", ".github/workflows/ci.yml"] : [],
+  };
+  // `&race`: two others have the same task, one of them still at work.
+  if (params.has("race")) {
+    const at = (tree: string) => `${P.app}\\.nobi\\worktrees\\${tree}`;
+    raceBegan({ at: Date.now(), home: P.app, runs: [{ agent: "claude", name: "Claude Code", tree: "tabs" }, { agent: "codex", name: "Codex", tree: "tabs-2" }, { agent: "gemini", name: "Gemini CLI", tree: "tabs-3" }] });
+    s.cwd = s.result.turned!.root = at("tabs");
+    const other = State.touch("race-2", at("tabs-2"), "nobi");
+    Object.assign(other, { agent: "Codex", over: true, prompt: s.prompt, result: { ...s.result, agent: "Codex", costFrom: null, ms: 390_000, turned: { ...s.result.turned!, root: at("tabs-2"), files: s.result.turned!.files.slice(0, 3) }, ran: [bad], checks: { checks: [{ id: "1", line: "npm test", env: "e", moved: false }], offers: [] } } });
+    State.touch("race-3", at("tabs-3"), "nobi").agent = "Gemini";
+  }
+  window.setTimeout(() => {
+    if (params.has("choose")) document.querySelector<HTMLElement>(".res-run")?.click();
+    if (params.has("open")) [...document.querySelectorAll<HTMLElement>(".res-fold")].pop()?.click();
+  }, 300);
 }
 
 /** One of Claude's own questions, the way the relay forwards it. */
@@ -548,14 +592,14 @@ function workDone(island: Island) {
       cwd: P.app,
       tool_name: created ? "Write" : "Edit",
       tool_input: { file_path: file },
-      nobi_change: {
+      nobi_changes: [{
         file,
         added: lines.filter((l) => l.startsWith("+")).length,
         removed: lines.filter((l) => l.startsWith("-")).length,
         created,
         diff,
         cut: false,
-      },
+      }],
     });
   };
   change("src/settings/tabs/index.ts", "+export const TABS = [genel, claude, rules];\n+export type TabId = (typeof TABS)[number][\"id\"];", true);
@@ -624,9 +668,9 @@ function drawn(engine: OwlEngine, size: number, style: string): HTMLCanvasElemen
  * Rows of mascots for the README. A fixed seed and a fixed number of steps:
  * the pictures are the same on every run.
  */
-function lineup(columns: number, poses: readonly Pose[]) {
+function lineup(columns: number, poses: readonly Pose[], room = 1.16) {
   const column = Math.floor(740 / columns);
-  const size = Math.round(column / 1.16);
+  const size = Math.round(column / room);
   const grid = h("div", {
     style:
       `position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(${columns},${column}px);` +
@@ -680,11 +724,21 @@ function mascotLineup() {
     nazar: { mood: "danger" },
     cactus: { mood: "finished" },
     mushroom: { mood: "working", activity: "read" },
+    tea: { emote: "happy" },
+    stag: { mood: "question" },
+    paperboat: { emote: "happy" },
+    stork: { mood: "thinking" },
+    goldfish: { emote: "surprised" },
+    tortoise: { mood: "idle" },
+    squirrel: { mood: "working", activity: "run" },
+    phoenix: { mood: "finished" },
   };
   lineup(
-    // Three rows, however many they are.
-    Math.max(7, Math.ceil(Object.keys(poses).length / 3)),
+    // Large enough to be looked at, and no row left half empty.
+    6,
     (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) })),
+    // Antlers and a flag reach up to the row above.
+    1.32,
   );
 }
 
@@ -1008,7 +1062,7 @@ export async function runDemo(island: Island, name: string) {
             cwd: P.app,
             hook_event_name: "PostToolUse",
             tool_name: "Edit",
-            nobi_change: { ...edits[n++ % edits.length], diff: "", cut: false },
+            nobi_changes: [{ ...edits[n++ % edits.length], diff: "", cut: false }],
           });
         edit();
         window.setInterval(edit, 6000);
@@ -1147,6 +1201,8 @@ export async function runDemo(island: Island, name: string) {
         // Nobody looks for it here.
         Object.assign(State.session("a") ?? {}, { tasks, left });
       }
+      // `&result=<verdict>` says what came of the turn; `&open` with its details, `&choose` with the checks to choose from.
+      if (params.has("result")) resultOf(params.get("result") ?? "", params);
       handsOn();
       island.showSession("a");
       if (params.has("diff")) {

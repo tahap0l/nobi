@@ -9,7 +9,7 @@ const { setLang } = await import("../src/i18n/core.ts");
 const { pillSays } = await import("../src/ui/pill.ts");
 const { buildViews } = await import("../src/ui/views.ts");
 const { api } = await import("../src/settings/api.ts");
-const { agentsNeedAttention, cache } = await import("../src/settings/data.ts");
+const { agentsNeedAttention, cache, checked, everyAgent } = await import("../src/settings/data.ts");
 const { initSettings, settings } = await import("../src/settings/store.ts");
 const { DEFAULT_SETTINGS } = await import("../src/core/settings-model.ts");
 const { genelTab } = await import("../src/settings/tabs/genel.ts");
@@ -31,8 +31,32 @@ beforeEach(() => {
 });
 
 const general = () => genelTab.render().textContent;
+/** What a check of the whole way comes to where nothing is wrong. */
+const passes = () => ({
+  installed: true, relayPath: "/x/nobi-hook", relayExists: true, settingsPath: "/x/settings.json", eventsInstalled: [...settings().hookEvents], eventsMissing: [],
+  stale: false, roundtripMs: 20, lastEvent: null, inputGuard: true, error: null, statusLine: "none",
+});
+
+test("General says that all is well once everything was read and tried, and not before", () => {
+  cache.agentStatus = {};
+  assert.match(general(), /Checking.*Claude Code is connected\./s);
+  assert.doesNotMatch(general(), /All is well/, "nothing was tried, and the others weren't read");
+  checked("claude", passes());
+  assert.doesNotMatch(general(), /All is well/, "the others weren't read");
+  cache.agentStatus = Object.fromEntries(everyAgent().map((agent) => [agent, null]));
+  assert.match(general(), /All is well/);
+  checked("claude", { ...passes(), roundtripMs: null });
+  assert.doesNotMatch(general(), /All is well/);
+  assert.match(general(), /One thing needs you.*The connection test with Claude Code didn't pass\./s);
+  assert.equal(agentsNeedAttention(), true, "the mark in the side menu");
+  // Another connection than the one that was tried: what came of that says nothing about it.
+  cache.hookStatus = { ...cache.hookStatus, events: [] };
+  assert.doesNotMatch(general(), /All is well|didn't pass/);
+});
 
 test("General names what is wrong, and calls nobody connected", () => {
+  cache.agentStatus = Object.fromEntries(everyAgent().map((agent) => [agent, null]));
+  checked("claude", passes());
   assert.match(general(), /All is well.*Claude Code is connected\./s);
   assert.equal(agentsNeedAttention(), false);
   cache.outOfReach = NOBODY;

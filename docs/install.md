@@ -86,7 +86,7 @@ page:
 
 - **Your agents**: Claude Code (details below) and the others Nobi finds on this computer, each with a **Connect…**
   of its own. Nobi then tries the whole way to the island by itself, and speaks of it only when something is wrong.
-- **Language**: Automatic (follows Windows) or one of seventeen. **Mascot**: one of 22.
+- **Language**: Automatic (follows Windows) or one of seventeen. **Mascot**: one of 30.
 - **Tell me about new versions**: off until you switch it on.
 
 <p align="center">
@@ -462,7 +462,7 @@ The buttons on **Settings → About** show these files in File Explorer.
 
 **Your own sounds.** A file in the sounds folder plays in the place of the sound it is named after:
 `finish.wav`, say. The names are `approval`, `danger`, `finish`, `error`, `focus`, `timer`, `reminder`,
-`hoot`, `allow`, `deny`, `peek`, `open`, `close`, `blip`, `tick`, `poke` and `dizzy`. It takes wav, mp3, m4a,
+`hoot`, `allow`, `deny`, `peek`, `open`, `close`, `blip`, `tick`, `poke`, `dizzy` and `talk`. It takes wav, mp3, m4a,
 ogg and flac of 1 MB at most and plays the first ten seconds; where a file can't be played, Nobi's own sound
 does.
 
@@ -988,7 +988,12 @@ install the package:
 sudo apt install ./Nobi-x.y.z-linux-amd64.deb
 ```
 
-or make the AppImage executable and run it:
+in the folder you downloaded it to, with the version you have; the `./` tells `apt` that it is a file. It gets what
+Nobi needs along with it, and may end with a note that the download was “performed unsandboxed as root”: that is
+about where the file lies, and Nobi is installed. It is among your programs then, as **Nobi**. Another version is
+installed the same way, over this one.
+
+Or make the AppImage executable and run it:
 
 ```sh
 chmod +x Nobi-x.y.z-linux-amd64.AppImage
@@ -1097,12 +1102,14 @@ notes, history and hooks stay.
 
 ### Uninstall
 
-The package manager runs as root and can't take the hooks out of your home folder, so do that
-first. While the relay is still in place a forgotten hook does no harm, but once the relay is
-deleted Claude Code reports a hook error on every step and Cursor blocks every shell and MCP
-command.
+`sudo apt remove nobi` takes the hooks of whoever runs it out with the package: as you, never as root, and an
+update leaves them alone. Do it yourself first with the AppImage, for other users of the computer, where root
+removes the package, or where an agent keeps its settings in a place of your own (`CLAUDE_CONFIG_DIR`). While the
+relay is still in your data folder a forgotten hook does no harm: it keeps still, and Cursor asks you before each
+command. Once the relay is deleted Claude Code reports a hook error on every step, and Cursor blocks every shell
+and MCP command.
 
-1. Remove the hooks:
+1. Remove the hooks (by hand only in those cases):
 
    ```sh
    nobi --remove-hooks                                # the .deb

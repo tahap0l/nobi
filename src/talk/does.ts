@@ -2,8 +2,8 @@
 // things come in: it never throws, and says so when something didn't work.
 
 import { Agenda, addDays, dayKey, parseDay } from "../core/agenda";
-import { fresh, momentOf } from "../core/agenda-rules";
-import { ruleName, whenName } from "../core/agenda-said";
+import { fresh, momentOf, rings } from "../core/agenda-rules";
+import { earlyName, ruleName, whenName } from "../core/agenda-said";
 import { Bridge, IS_TAURI, type AgendaItem } from "../core/bridge";
 import { Events } from "../core/events";
 import { Me } from "../core/me";
@@ -47,7 +47,9 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
       if (!wish.when) return { icon: ICONS.note, text: k("k.do.note", { text: wish.text }) };
       const { date, time, repeat, also } = wish.when;
       const when = whenName({ date, time, repeat: repeat && ruleOf(repeat, date), also });
-      return { icon: ICONS.note, text: capital(wish.text ? k("k.do.noteAt", { when, text: wish.text }) : k("k.do.noteEmpty", { when })) };
+      const text = capital(wish.text ? k("k.do.noteAt", { when, text: wish.text }) : k("k.do.noteEmpty", { when }));
+      // "Tomorrow, 15:00: the meeting · 10 min before".
+      return { icon: ICONS.note, text: wish.early ? `${text} · ${earlyName(wish.early)}` : text };
     }
     case "day": return { icon: ICONS.day, text: isToday(wish.date) ? k("k.do.day") : k("k.do.dayOn", { day: dayName(wish.date!) }) };
     case "weather": return { icon: ICONS.weather, text: isToday(wish.date) ? k("k.do.weather") : k("k.do.weatherOn", { day: dayName(wish.date!) }) };
@@ -55,12 +57,13 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "computer": return { icon: ICONS[wish.what], text: k(`k.do.${wish.what}`) };
     case "level": return offerControl(wish);
     case "deed": return forPlayer(wish.deed) ? { icon: ICONS.music, text: t(`w.media.${wish.deed}`) } : offerControl({ do: "deed", deed: wish.deed, ms: wish.ms });
-    case "own": return { icon: ICONS.go, text: wish.said };
+    case "own": return { icon: ICONS.go, text: wish.ms ? k("k.do.quietFor", { time: spanName(wish.ms) }) : wish.said };
     case "look": return { icon: ICONS.look, text: k("k.do.look") };
     case "watch": return { icon: ICONS.watch, text: k("k.do.watch") };
     case "site": return { icon: ICONS.site, text: videoIn(wish.url) ? k("k.do.browser") : k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
     case "me": return { icon: ICONS.me, text: wish.what === "name" ? kName("k.do.name", capital(wish.value)) : k("k.do.birthday", { day: dayOfYear(wish.value) }) };
+    case "when": return wish.of === "time" ? { icon: ICONS.timer, text: k("k.do.noTime", { time: wish.said }) } : { icon: ICONS.day, text: k("k.do.noDay", { day: wish.said }) };
     case "ask": return { icon: ICONS.ask, text: k("k.do.ask") };
     case "search": return { icon: ICONS.search, text: k("k.do.search") };
   }
@@ -81,6 +84,12 @@ export const say = (text: string, cls = "answer") => h("div", { class: cls, text
 export function button(text: string, act: () => void | Promise<void>, main = false): HTMLButtonElement {
   const el = h("button", { type: "button", class: main ? "act main" : "act", text });
   el.addEventListener("click", () => void act());
+  return el;
+}
+
+/** The button that takes a deed back, for whoever says that it wasn't meant (misread.ts). */
+export function wayBack(el: HTMLButtonElement): HTMLButtonElement {
+  el.dataset.back = "";
   return el;
 }
 
@@ -128,7 +137,7 @@ export function timerView(timer: Timer): HTMLElement {
       buttons.remove();
     }
   };
-  const buttons = acts(button(k("k.stop"), async () => { await Timers.stop(timer.id); clock.textContent = k("k.timer.stopped"); clock.classList.remove("big"); buttons.remove(); }));
+  const buttons = acts(wayBack(button(k("k.stop"), async () => { await Timers.stop(timer.id); clock.textContent = k("k.timer.stopped"); clock.classList.remove("big"); buttons.remove(); })));
   el.append(...(timer.text ? [say(capital(timer.text))] : []), clock, buttons);
   tick();
   return el;
@@ -145,10 +154,10 @@ async function setTimer(text: string, ms: number): Promise<HTMLElement> {
 
 // ── Notes ────────────────────────────────────────────────────────────────────
 
-/** `also`: further times, "at 9 and 21"; each is a note of its own. */
-export async function keepNote(text: string, date: string, time: string | null, repeat: Repeat | null = null, also: Also[] = []): Promise<HTMLElement> {
+/** `also`: further times, "at 9 and 21"; each is a note of its own. `early`: it reminds so many minutes before its time. */
+export async function keepNote(text: string, date: string, time: string | null, repeat: Repeat | null = null, also: Also[] = [], early = 0): Promise<HTMLElement> {
   const items = [{ date, time }, ...also].map((at) => {
-    const note: AgendaItem = { id: Agenda.newId(), text, ...at, done: false };
+    const note: AgendaItem = { id: Agenda.newId(), text, ...at, done: false, ...(early && at.time ? { early } : {}) };
     return fresh(repeat ? { ...note, repeat: ruleOf(repeat, at.date) } : note, momentOf(new Date()));
   });
   const [item, ...more] = items;
@@ -160,8 +169,10 @@ export async function keepNote(text: string, date: string, time: string | null, 
     await drop().catch(() => {});
     return trouble(err);
   }
+  // The moment it reminds at, where that is earlier than its time and still to come.
+  const [day, minute] = (item.early && !item.later && rings(item) || "").split(" ");
   const said = item.seen ? k("k.note.gone")
-    : time ? k("k.note.keptAt", { when: whenName({ ...item, also: more }) })
+    : time ? k("k.note.keptAt", { when: minute ? whenName({ date: day, time: minute, repeat: item.repeat }) : whenName({ ...item, also: more }) })
     : item.repeat ? k("k.note.keptOn", { day: ruleName(item.repeat) })
     : isToday(date) ? k("k.note.kept") : k("k.note.keptOn", { day: dayName(date) });
   const box = h("div", { class: "turn-body" });
@@ -174,7 +185,7 @@ export async function keepNote(text: string, date: string, time: string | null, 
     }
   });
   // "yarın, 15:00 hatırlatırım" begins with the day.
-  box.append(say(capital(said)), acts(undo));
+  box.append(say(capital(said)), acts(wayBack(undo)));
   return box;
 }
 
@@ -227,7 +238,7 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
   switch (wish.do) {
     case "sum": return wish.worked.trade ? tradeView(wish.worked.trade) : h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
     case "timer": return setTimer(wish.text, wish.ms);
-    case "note": return keepNote(wish.text, wish.when?.date ?? dayKey(new Date()), wish.when?.time ?? null, wish.when?.repeat, wish.when?.also);
+    case "note": return keepNote(wish.text, wish.when?.date ?? dayKey(new Date()), wish.when?.time ?? null, wish.when?.repeat, wish.when?.also, wish.early);
     case "day": return dayView(wish.date);
     case "weather": return weatherView(wish.date);
     case "song": return songView();
@@ -251,9 +262,9 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
 
 /**
  * What the mascot is told to do itself. `says`: what there is to say about it. `leaves`: it goes somewhere, or
- * something else opens. That is done once the bubble is out of the way.
+ * something else opens. That is done once the bubble is out of the way. `ms`: quiet for so long.
  */
-export function ownDeed(what: Own): { says?: HTMLElement; leaves?: () => void } {
+export function ownDeed(what: Own, ms = 0): { says?: HTMLElement; leaves?: () => void } {
   switch (what) {
     case "come":
       void Bridge.buddyDo("come");
@@ -263,9 +274,9 @@ export function ownDeed(what: Own): { says?: HTMLElement; leaves?: () => void } 
       void Bridge.buddyDo(what);
       return {};
     case "quiet":
-      // For an hour: nobody wonders tomorrow why it is so still.
-      void Bridge.setDnd(true, "60");
-      return { says: say(k("k.own.quiet"), "answer dim") };
+      // For an hour, where nobody says how long: nobody wonders tomorrow why it is so still.
+      void Bridge.setDnd(true, String(ms ? Math.max(1, Math.round(ms / 60_000)) : 60));
+      return { says: say(ms ? k("k.own.quietFor", { time: spanName(ms) }) : k("k.own.quiet"), "answer dim") };
     case "sound":
       void Bridge.setDnd(false);
       return { says: say(t("fl.dndOff"), "answer dim") };
@@ -314,19 +325,20 @@ const MOST_TOLD = 40;
 const toldAt = (date: string, time: string | null) =>
   `${new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(parseDay(date))} ${date}${time ? ` ${time}` : ""}`;
 
-/** The notes of today and the days to come, as a question carries them. */
-export function dayForMind(now = new Date()): string {
+/** The notes of today and the days to come, as a question carries them. `day`: it asks about that one, and about no other. */
+export function dayForMind(now = new Date(), day: string | null = null): string {
   const today = dayKey(now);
   return Agenda.all()
-    .filter((i) => i.date >= today && !i.done)
+    .filter((i) => (day ? i.date === day : i.date >= today) && !i.done)
     .slice(0, MOST_TOLD)
     .map((i) => `${toldAt(i.date, i.time)}: ${i.text}${i.repeat ? ` (${ruleName(i.repeat)})` : ""}`)
     .join("\n");
 }
 
-/** What the calendars have from now on, for the next two weeks. Apart from the notes: others wrote it. */
-export function calendarsForMind(now = new Date()): string {
-  const [at, last] = [momentOf(now), `${addDays(dayKey(now), 14)} 00:00`];
+/** What the calendars have from now on, for the next two weeks or on `day` alone. Apart from the notes: others wrote it. */
+export function calendarsForMind(now = new Date(), day: string | null = null): string {
+  const at = day && day !== dayKey(now) ? `${day} 00:00` : momentOf(now);
+  const last = `${day ? addDays(day, 1) : addDays(dayKey(now), 14)} 00:00`;
   return Events.all()
     .filter((e) => e.end > at && e.start < last)
     .slice(0, MOST_TOLD)

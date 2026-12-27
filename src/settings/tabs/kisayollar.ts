@@ -9,7 +9,7 @@ import { api } from "../api";
 import { cache } from "../data";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { rerender, rerenderSoon, type Tab } from "../nav";
+import { refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { onSaveState, onSaved, same, settings, update } from "../store";
 import { button, card, fold, kbd } from "../ui";
 
@@ -27,6 +27,7 @@ async function loadStatuses() {
   const was = cache.shortcuts;
   cache.shortcuts = await api.hotkeysStatus();
   if (hotkeysAsked || !same(was, cache.shortcuts)) rerenderSoon("kisayollar");
+  refreshBadges();
   hotkeysAsked = false;
 }
 

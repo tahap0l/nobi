@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
+description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees, what a turn has changed and the project's own checks. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -30,6 +30,8 @@ commands.allow = [
   "hat_done",
   "nudge_say",
   "nudge_waits",
+  "chat_facts",
+  "chat_thought",
   "me_read",
   "buddy_menu",
   "quiet_state",
@@ -53,6 +55,8 @@ commands.allow = [
   "open_folder",
   "open_changed_file",
   "launch_agents",
+  "launch_look",
+  "launch_get",
   "launch_place",
   "launch_session",
   "launch_pick_folder",
@@ -130,6 +134,28 @@ commands.allow = [
   "update_open",
   "update_put_away",
   "update_state",
+  "given_masked",
+  "turn_begins",
+  "turn_ends",
+  "turn_now",
+  "turn_mark",
+  "turn_restore",
+  "turn_restore_part",
+  "turn_forget",
+  "tree_clashes",
+  "tree_bring",
+  "phone_done",
+  "bounds_of",
+  "bounds_crossed",
+  "project_notes",
+  "project_notes_set",
+  "project_notes_export",
+  "checks_of",
+  "check_add",
+  "check_remove",
+  "checks_wait",
+  "check_run",
+  "check_stop",
   "undo_restore",
   # What was dropped on it (shelf.rs): numbers and names, never where a thing lies.
   "shelf_tiles",
@@ -175,6 +201,11 @@ commands.allow = [
   "live_begin",
   "hotkeys_status",
   "open_location",
+  "misread_count",
+  "misread_export",
+  "misread_forget",
+  "project_notes_count",
+  "project_notes_forget",
   "undo_list",
   "island_put",
   "island_screen",
@@ -284,6 +315,7 @@ commands.allow = [
   "buddy_cursor",
   "talk_toggle",
   "talk_soon",
+  "chat_thought",
   "talk_close",
   "me_read",
 ]
@@ -348,6 +380,7 @@ commands.allow = [
   "buddy_open_island",
   "set_dnd",
   "open_site",
+  "misread_add",
   "open_search",
   # The computer's own controls, and staying awake.
   "controls",
@@ -378,6 +411,9 @@ commands.allow = [
   "me_tell",
   "nudge_heard",
   "nudge_set",
+  # Small talk: what goes on, asked of the island, and how much of it there is to be.
+  "chat_facts_wanted",
+  "chat_level",
 ]
 
 [[permission]]

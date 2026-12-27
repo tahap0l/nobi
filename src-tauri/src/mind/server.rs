@@ -14,14 +14,28 @@ pub struct Answer {
     body: String,
     /// It goes on after that, and never comes to an end.
     waits: bool,
+    /// Headers of its own, each with its end of line.
+    more: String,
 }
 
 pub fn json(status: u16, body: Value) -> Answer {
-    Answer { status, kind: "application/json; charset=utf-8", body: body.to_string(), waits: false }
+    Answer {
+        status,
+        kind: "application/json; charset=utf-8",
+        body: body.to_string(),
+        waits: false,
+        more: String::new(),
+    }
 }
 
 pub fn page(status: u16) -> Answer {
-    Answer { status, kind: "text/html", body: "<!doctype html><h1>Hello</h1>".into(), waits: false }
+    Answer {
+        status,
+        kind: "text/html",
+        body: "<!doctype html><h1>Hello</h1>".into(),
+        waits: false,
+        more: String::new(),
+    }
 }
 
 /// Events as the web has them, each with its name before it.
@@ -31,16 +45,20 @@ pub fn events(all: &[Value]) -> Answer {
         format!("event: {name}\ndata: {event}\n\n")
     };
     let body = all.iter().map(line).collect::<String>() + "data: [DONE]\n\n";
-    Answer { status: 200, kind: "text/event-stream", body, waits: false }
+    Answer { status: 200, kind: "text/event-stream", body, waits: false, more: String::new() }
 }
 
 /// Bare lines, as Ollama sends them.
 pub fn lines(all: &[Value]) -> Answer {
     let body = all.iter().map(|line| format!("{line}\n")).collect();
-    Answer { status: 200, kind: "application/x-ndjson", body, waits: false }
+    Answer { status: 200, kind: "application/x-ndjson", body, waits: false, more: String::new() }
 }
 
 impl Answer {
+    pub fn with(self, header: &str) -> Self {
+        Answer { more: self.more.clone() + header + "\r\n", ..self }
+    }
+
     pub fn and_waits(self) -> Self {
         Answer { waits: true, body: self.body.replace("data: [DONE]\n\n", ""), ..self }
     }
@@ -114,9 +132,9 @@ async fn request(socket: &mut TcpStream) -> Request {
 
 /// In pieces that care for no line and no letter, as a network does.
 async fn give(mut socket: TcpStream, answer: Answer) {
-    let Answer { status, kind, body, waits } = answer;
+    let Answer { status, kind, body, waits, more } = answer;
     let long = if waits { String::new() } else { format!("Content-Length: {}\r\n", body.len()) };
-    let head = format!("HTTP/1.1 {status} Such\r\nContent-Type: {kind}\r\n{long}Connection: close\r\n\r\n");
+    let head = format!("HTTP/1.1 {status} Such\r\nContent-Type: {kind}\r\n{long}{more}Connection: close\r\n\r\n");
     let _ = socket.write_all(head.as_bytes()).await;
     for piece in body.as_bytes().chunks(body.len() / 5 + 1) {
         let _ = socket.write_all(piece).await;

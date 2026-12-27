@@ -62,6 +62,17 @@ export class Solid {
     this.tell(null);
   }
 
+  /**
+   * For a moment nothing of it is in the window, which is `tall`, and it will be back: the mouse goes past all of
+   * it. Rust takes a window with no part at all for one that is solid, so the part it is told of lies under it.
+   */
+  none(tall: number): void {
+    this.outline = null;
+    this.lookedAt = -Infinity;
+    this.parts = [[0, tall + ROOM, 1, 1]];
+    this.tell(this.parts);
+  }
+
   /** Has the mascot drawn into the small picture, and tells what has changed. `at`: where the drawing begins in the window. */
   look(now: number, at: { left: number; top: number }, draw: (small: CanvasRenderingContext2D) => void, soon = false): void {
     const { picture } = this;

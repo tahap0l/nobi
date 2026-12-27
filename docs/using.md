@@ -7,7 +7,7 @@ What there is on the island, what a card asks of you, what the mascot can do, an
 ## Contents
 
 - [The island](#the-island): [where the island is](#where-the-island-is), [what the island shows of a
-  session](#what-the-island-shows-of-a-session)
+  session](#what-the-island-shows-of-a-session), [what came of a turn](#what-came-of-a-turn)
 - [Requests](#requests): [the approval card](#the-approval-card), [questions, plans and
   batches](#questions-plans-and-batches), [risk levels](#risk-levels), [rules, project trust and the
   ceiling](#rules-project-trust-and-the-ceiling), [rules Nobi suggests](#rules-nobi-suggests), [approvals on
@@ -67,6 +67,12 @@ General**. A hidden island costs next to nothing: Nobi only looks now and then w
 (**Settings → General → Day and night**), and between 80 and 160 % of its usual size (**Settings → Island**).
 While nothing goes on it can also show the time, the weather or your next note instead of stepping back
 (**Settings → Island → While nothing goes on**).
+
+**What you use Nobi for** is chosen in **Settings → General**, and the setup asks for it. **Minimal** is a small island
+that comes for a request or for what matters; **Personal** is the mascot, your day and your AI; **Developer** is the
+agents and the computer they work on. It only sets what you see: the mascot on the desktop, the cards, and which pages
+come first in Settings (**All pages** shows the others). Each of these can be changed afterwards, and nothing that guards
+you changes with it.
 
 **It speaks seventeen languages:** English, Turkish, German, Spanish, French, Italian, Dutch, Polish,
 Portuguese (Brazil), Russian, Ukrainian, Indonesian, Vietnamese, Japanese, Korean and Chinese, simplified and
@@ -138,8 +144,8 @@ it says so, with **Stop** beside it.
   gone when Nobi closes. A turn that failed says why, and **Try again** tells the agent to.
 - **Look at this first** names what is worth a look: tests that are gone or switched off, checks that were
   silenced, new packages, a changed workflow, a key written into a file, a file more than a hundred lines
-  shorter, work left unfinished. Nobi tells it from the diffs it has seen, and knows nothing of what a command
-  changed.
+  shorter, work left unfinished. Nobi tells it from the diffs it has seen, and in a git repository from all that the
+  last turn changed, a command's work too.
 - **Still running:** the servers and commands that go on after the turn, for how long already, with the ports
   they wait at. A press on `localhost:5173` opens it in your browser, **Stop** ends it, politely and without
   waking the agent. The list and the folded island say it too: *Done · 1 still running*. Claude Code tells Nobi
@@ -155,6 +161,40 @@ it says so, with **Stop** beside it.
 - **A plan's limit.** When it stops a session, the page says until when. On a claude.ai plan Claude Code waits
   and goes on by itself, and Nobi says when: *Goes on by itself at 14:05*. If the computer slept through that,
   it waits for Enter in its window. Nobi sends nothing for you.
+
+### What came of a turn
+
+An agent that says it is done has said just that. Below its answer stands how sure anybody can be of it:
+
+| It says | When |
+| --- | --- |
+| **Verified** | All the checks you chose for the project passed, on the files as they are now |
+| **Partly verified** | Some of them did, or only the agent's own test run did, on the files as they are now |
+| **Failed** | A check or the agent's own run failed |
+| **Not tested** | Nobi saw the whole turn, and no test was among its commands |
+| **Out of date** | Something passed or failed, and a file was changed since. When the change is taken back, it holds again. |
+| **The agent says it's done** | Nobody can tell more: no git repository, or an agent that doesn't say what it runs |
+
+- **Your own check.** **Choose a test** offers what the project has (`npm test`, `cargo test`, `pytest` …), or takes a
+  command of yours. **Check** runs it with your own rights, in the project's folder, and shows the end of what it said.
+  It takes a real press, starts no shell, and is chosen by you for each project; nothing runs by itself. It ends after
+  twenty minutes at the most, or with **Stop**.
+- **The files** are those that are others now, whoever wrote them: an edit, a patch, a script. Nobi has git look at the
+  folder as the turn begins and as it ends, and keeps that beside your repository, never in it. Where two agents work
+  in one folder it says so, as nobody can tell whose change is whose.
+- **The agent's own run** counts for the files it ran on, and only with its own numbers: `npm test; echo "14 passed"`
+  proves nothing.
+- **Take it back.** The arrow at a file puts it back as it was before the turn, another press applies the change again.
+  An open file has an arrow at every part of its change, and **Undo all** takes two presses. A file that was written to
+  since stays as it is, and so does one of more than 5 MB or one that goes through a filter like Git LFS.
+- **Clashes.** Where another worktree of the project has changed the same lines, it is named, with the files: git tries
+  that beside your repository and merges nothing. For this it looks at those worktrees, your own folder among them, while
+  the page of the result is open.
+- **Go on with another agent** hands the task over: what was asked, what was changed, which tests ran and how, as a
+  message you read and change before it goes. The other one goes on in the same folder.
+
+This needs git. What a turn began with is kept on your disk for it, until the session or Nobi ends (after a crash, until
+Nobi starts again); so it is off while **Settings → History → Deleted files** keeps none.
 
 ## Requests
 
@@ -547,6 +587,9 @@ whole. The card on the island stays, and whichever is answered first counts.
   verification.
 - **Telegram can read what passes through it.** Nobi takes out what looks like a secret first, but an unusual
   one can slip through. Leave the phone off for work whose commands nobody else may see.
+- **How a task ended comes, too,** where you switch that on: one line with the name of the project's folder, how sure one can
+  be of the result, the tests and how many files. No command and no file name goes, and nothing while you are at the
+  computer, or where the desktop doesn't tell whether you are (Wayland outside GNOME).
 - **Nothing arrives?** The computer has to be awake with Nobi running, and do not disturb and quiet hours hold
   for the phone too. The bot has to be Nobi's alone, as Telegram hands each message to one reader. **Send a
   test message** on the card says what is wrong.
@@ -761,8 +804,8 @@ wrote is its first message. It is never read as a command, or as an option of th
   [a copy of it](https://git-scm.com/docs/git-worktree) to work in, on a branch of its own that begins with the
   commit you are on. So three agents work on one project without treading on each other or on you. The branch's
   name beside **New worktree** starts it in the project's folder instead, and Nobi remembers that for the project.
-- **What git doesn't have isn't in a new worktree.** Your `.env` comes along once you press **+ .env**, and from then
-  on in this project; your uncommitted changes when you press them. What the project lists in a
+- **What git doesn't have isn't in a new worktree.** Your `.env` comes along for this once when you press
+  **+ .env**, and always in this project with a second press; your uncommitted changes when you press them. What the project lists in a
   `.worktreeinclude`, as Claude Code reads it, comes by itself. `node_modules` needs nothing in most projects, as
   Node looks for it in the folders above; submodules stay empty.
 - **Where they are:** `.nobi/worktrees/` in the project, on the branch `nobi/…`, and for Claude Code
@@ -779,6 +822,31 @@ no worktree but those it made.
 The agent runs in your own shell, so your aliases and `PATH` apply. On Windows Nobi starts its program in a console
 window of its own; on a Mac it takes Terminal; on Linux `$TERMINAL` if you set one, else the first of
 x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot and xterm.
+
+**One task for several agents.** **+ Several** lets you choose more than one: each gets the same message and a worktree of
+its own, from the same commit. On the page of each stands how they compare: how sure one can be of the result, the
+tests, the files and lines, new packages, the time and, where the agent says so, the cost. What an agent doesn't say is
+left open. **Bring into the project** puts one's files into your own folder as changes that are in no commit, and **Take
+out of the project** removes them again, as long as nobody has written to them. Nobi commits, pushes and merges nothing.
+
+**Project notes** are a page of your own for each project: how it is built, what was decided, what not to touch. **Goes
+with the message** sends them along with this one task, exactly as they stand there. What looks like a key is masked
+before it is written down. A finished task can be added to them from its card.
+
+**Bounds** hold for the one task you start:
+
+- **Works only here:** folders or files, `src/login, tests/login`. **Leaves these alone:** `.env*, .github, payments`.
+  A name without a `/` is whatever is called so, wherever it lies, and `*` stands for any part of a name. The agent is
+  told both.
+- **Asks before the network** and **Asks before a command**: your own checks of the project are let through, unless the
+  task has rewritten what they do. Amp can't be stopped before a call: with it chosen, the two say **Tells when
+  it uses the network** and **Tells when it runs a command**, and that is what the island does. Of a file that Cursor's
+  agent writes outside of its bounds the island tells afterwards, too.
+- **At most 15 minutes,** up to two hours: when they are over and it still works, the island says so. It isn't stopped.
+
+What crosses a bound is asked about, whoever would have let it through. That is only ever one question more: a rule that
+denies still denies, and HIGH and CRITICAL take what they always took. A bound is no wall. A script can write anywhere,
+and nobody sees that coming; so the card of the result names the files that were changed outside of them.
 
 **An AI** can be ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek or Mistral: the three you asked last are
 in sight, the others behind **+6**. The app opens, if you have the Claude, ChatGPT, Perplexity or Copilot app, or else
@@ -841,8 +909,8 @@ after five minutes; `tool_timeout_sec = 900` under `[mcp_servers.nobi]` in its `
 
 ## The mascot
 
-**There are twenty-two to choose from,** in **Settings → Mascot**: fourteen animals, from the owl and the fox
-to a Kangal dog and a small dragon, and eight that are none, among them a robot, a cloud, a lantern and a bead
+**There are thirty to choose from,** in **Settings → Mascot**: twenty animals, from the owl and the fox
+to a Kangal dog, a stork and a phoenix, and ten that are none, among them a robot, a cloud, a glass of tea and a bead
 against the evil eye. The one you pick sets the colors of Nobi's windows, too. Each has a sound of its own,
 which Nobi makes as it plays.
 
@@ -883,6 +951,9 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   beat of its own; “do your trick” is for what only its kind can do.
 - **How lively** it is says **Settings → Mascot**, from *Only when needed* to *Lively*. Where your system is told
   to reduce motion it is *Calm*, until you choose more there or in its menu.
+- **It is seldom still for long.** It looks round, scratches, yawns and stretches, does three things that only its kind
+  does, and sets out at a walk, at a run, in hops or on tiptoe. After two calm minutes it falls asleep, and a few minutes
+  later it looks whether you are there. *Calm* has none of that.
 - **It has manners.** It keeps still while you type and is gone while a film, a game or a presentation fills
   its screen. A click beside it goes to the window that lies there.
 - **It dresses** by the season, or as you choose, and is glad when you stroke it with the mouse.
@@ -892,12 +963,42 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   - That is three times a day at most, with three quarters of an hour between, and only in a pause: not while
     you type, not in a call, in quiet hours or in front of a film. The first morning it asks whether it should
     every morning.
+  - Of what ended it says what came of it, as far as anybody looked: *Verified · 14 passed · 3 files*.
+  - **How talkative**, on the same page, sets how much there is of all that. *Silent*: it answers and says nothing of
+    its own accord. *A little*: what stands above. *Normal*: a hello on a morning with nothing in it as well, and two or
+    three words beside it, without a bubble, when you touch it, when you come back or when a long run is over. *Chatty*:
+    more of both. `talk less` turns it down a step.
   - **Not this again** ends one of them, and so does **Settings → Mascot → What it says by itself**. One you
     leave unread twice in a row rests for a week.
 - **It knows what you tell it.** `call me Ada`, and it greets you by name; `my birthday is 5 May`, and it
   wears a party hat on that day, if it dresses by the season; `open my mail`, and it asks once which program
   you mean. **Settings → Mascot → What it knows about you** shows all of it. No question to an AI takes any of
   it along.
+
+### Chatting with it
+
+`how are you`, `I'm bored`, `tell me a joke`, `what are you doing`, `I love you`, `good night`: the mascot answers that by
+itself, at once and offline, with no account and nobody asked. Each of them in its own way: the owl is dry, the Kangal
+warm, the Van cat a little proud.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/chat-day.webp"><img src="media/en/chat.webp" width="49%" alt="The mascot's bubble above a glass of tea on its saucer. To “how are you” it says “Brim-full and steaming. And you? How are you keeping?”, and to “tell me a joke” “They say coffee gets things done. Fine. Tea gets things said.”"></picture>
+</p>
+
+- It knows what goes on: the hour, the weather if its card is on, the song on the Media card, your agents. `what did I
+  miss` names what ended, what failed and who waits; `how long have we been working` and `what did we do today` have an
+  answer too. What it doesn't know it doesn't say.
+- It asks back, and takes up what you say to that. `heads or tails`, `rock paper scissors`, `roll a die` and `guess the
+  number` are games. It doesn't say the same thing twice in a row.
+- How it is shows: late at night most of them are sleepy (not the owl), thrown it is shaken, stroked it is fond of you.
+- If you are sad it says that it is there, and leaves out jokes and advice. Somebody who writes that they don't want to
+  live gets one plain text, and a button to look for a helpline.
+- With somebody connected, your question goes to them as ever, and they answer as the mascot you chose would. What only
+  may be small talk goes to them too; a line that surely is one, and one about being sad, stays with the mascot.
+- What is said between the two of you stays on this computer. It isn't written down, and goes along with no question
+  you put to an AI later.
+
+In **Settings → Mascot** you can say something to any of them before you choose.
 
 ### Asking the mascot
 
@@ -914,19 +1015,32 @@ What the mascot understands by itself, in all seventeen languages, it does at on
 | Type | What happens |
 | --- | --- |
 | `tea 4 min`, `set a timer for 5 minutes` | A timer, up to a week long, twenty at a time. It is still there after a restart. When it is over the mascot says so and it rings, in quiet hours and in a call too: three times within twenty seconds, or until you answer it or close the bubble. **Settings → Notifications** switches its sound off. |
-| `call mum on Friday at 3`, `every day at 8 vitamins` | A note on the Day card, with a reminder |
+| `call mum on Friday at 3`, `every day at 8 vitamins`, `remind me 10 minutes before the meeting at 3` | A note on the Day card, with a reminder, as early as you say |
+| `not at 3 but at 4 call Sam`, `not in 5 minutes, in 10 minutes remind me` | The time you mean: one that you take back for another is not counted |
+| `cancel tomorrow's 3 o'clock meeting`, `cancel the 5 minute timer` | Looks in your notes and timers and shows what matches, each with its button. Nothing goes before you press that, and **Undo** brings it back; where nothing matches, it says so. |
 | `what's on tomorrow?`, `will it rain tomorrow?` | Shows your notes of that day; the weather in the town on the Weather card |
 | `pause`, `next song`, `what's playing` | Goes to your player, and shows it with its buttons. With several open that is the one you chose on the Media card, or else the one that began to play last; `pause` goes to the one you hear and never starts any. |
 | `volume 40`, `mute my microphone`, `dark mode`, `screenshot`, `lock the screen`, `keep awake for 2 hours` | Just that, with your computer's own controls |
 | `why is my computer slow`, `how much space is left`, `how much battery is left`, `wifi name` | Looks at your computer and says it, with the programs that take most and their **Show** and **Quit** |
 | `open spotify`, `example.com` | Opens the program, the page |
 | the link of a YouTube, Vimeo or Twitch video | *Watch it here* plays it [in a window of Nobi's](#the-cards-under-the-sessions), or it opens in your browser |
-| `be quiet`, `who's waiting`, `go away`, `dance`, `open the settings` | Just that; quiet is for an hour. A request can't be answered and an agent can't be stopped by typing here. |
+| `be quiet`, `don't disturb me for 10 minutes`, `who's waiting`, `go away`, `dance`, `open the settings` | Just that; quiet is for an hour where you don't say how long. A request can't be answered and an agent can't be stopped by typing here. |
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |
 
+**That's not what I meant** stands under what it did by itself. It takes that back, shows how else the line can be meant,
+and does what you choose. The line is noted on your computer, with what came of it and what you wanted. Mail and web
+addresses, phone numbers and keys are taken out of it, and names as far as a capital letter tells one, so not in German.
+**Settings → Mascot → What it misread** saves the list to a file, for whoever wants to teach it, or deletes it. It is
+sent nowhere.
+
+A time that there is none of, `tomorrow at 10:75`, is asked for again: the line stays, with those words marked
+to be typed anew.
+
 Anything else is a question, and so is what only sounds like one of these: `how does rain form`,
-`the meeting was at 3 yesterday`, or `weather in Berlin`, as the Weather card speaks of one town. With the
+`the meeting was at 3 yesterday`, `remind me an hour ago`, or `weather in Berlin`, as the Weather card speaks of
+one town. What goes into a file, a page or a program is work for whoever answers, and no note:
+`add installation steps to the README`. With the
 first one it asks you who should answer. ChatGPT stands there and whoever else is ready on this computer;
 **Others** opens **Settings → AI**, where all of them are:
 
@@ -1000,7 +1114,8 @@ what you may want to know: *What is this?*, *What does it want from me?*, *What 
   somebody else wrote what it is about. Look a sum or a day up in the letter itself before you act on it.
 
 **Settings → AI**, or *Who should answer?* under **+** in the bubble, changes who answers, for **Ask here**
-and Prompt Studio, too. The page also says with which model and with how much thought, where there is a
+and Prompt Studio, too. What you asked one of them stays there: with another one the conversation begins anew, until you
+press **Let … read what came before**. The page also says with which model and with how much thought, where there is a
 choice, and with **Nobody** switches the answers off.
 
 When something of yours goes along, a file, a text, a picture of your screen or, with a question about your

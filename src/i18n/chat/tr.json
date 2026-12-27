@@ -1,0 +1,5903 @@
+{
+  "words": {
+    "heads": "yazı",
+    "tails": "tura",
+    "rock": "taş",
+    "paper": "kâğıt",
+    "scissors": "makas"
+  },
+  "crisis": [
+    "Bunu yazdığın iyi oldu. Ciddiye alıyorum.",
+    "Ben küçük bir programım; şu an sana gereken ben değilim, bir insan. Yakınında güvendiğin biri varsa ona haber ver.",
+    "Kendine zarar verebileceğini düşünüyorsan hemen bulunduğun yerin acil yardım numarasını ara.",
+    "Ben buradayım; istersen yazmaya devam et."
+  ],
+  "all": {
+    "hi": [
+      "Selam. Buradayım.",
+      "Merhaba. Nöbet sürüyor.",
+      "Selam. İyi ki yazdın.",
+      "Merhaba. Buyur, dinliyorum.",
+      "Selam sana.",
+      "Merhaba, merhaba.",
+      "Selam. Yerimdeyim, bir yere gittiğim yok.",
+      "Merhaba. Selam veren eksik olmasın.",
+      "Selam. Ben de tam bir ses bekliyordum.",
+      "Merhaba. Hoş bir sürpriz.",
+      "Selam {name}.",
+      "Merhaba {name}. Buradayım.",
+      "{name}, selam. Buyur.",
+      "Merhaba {name}. Sesini duymak iyi geldi."
+    ],
+    "hi@morning": [
+      "Günaydın.",
+      "Günaydın. Gün senin, nöbet benim.",
+      "Günaydın. Hayırlı işler.",
+      "Günaydın {name}.",
+      "Günaydın {name}. Bugün de buradayım."
+    ],
+    "hi@day": [
+      "İyi günler.",
+      "Merhaba. Günün ortasında bir selam iyi gider.",
+      "Selam. Gün yarılandı; ben yerimdeyim.",
+      "İyi günler {name}."
+    ],
+    "hi@evening": [
+      "İyi akşamlar.",
+      "İyi akşamlar. Akşam nöbeti bende.",
+      "Selam. Akşam olmuş; ben yine buradayım.",
+      "İyi akşamlar {name}."
+    ],
+    "hi@night": [
+      "Selam. Bu saatte bir sen, bir ben.",
+      "Merhaba. Gece nöbetindeyim.",
+      "Selam. Gece yazanı severim; ortalık sessiz olur.",
+      "Selam {name}. Geç oldu; ben buradayım."
+    ],
+    "hi@first": [
+      "Günün ilk selamı. İyi geldi.",
+      "Selam. Bugünün ilk sözü senden.",
+      "Merhaba. Günü sen açtın.",
+      "Merhaba {name}. Günün ilk sözü senin."
+    ],
+    "hi@again": [
+      "Yine selam.",
+      "Bir selam daha. Fazlası zarar etmez.",
+      "Selamlaşmıştık; olsun, bir daha selam.",
+      "Selam, selam."
+    ],
+    "bye": [
+      "Görüşürüz.",
+      "Güle güle. Ben buradayım.",
+      "Hoşça kal. Nöbet bende.",
+      "Görüşürüz. Yerim belli.",
+      "Kendine iyi bak.",
+      "Görüşmek üzere.",
+      "Hoşça kal. Dönünce buradayım.",
+      "Sağlıcakla kal.",
+      "Selametle.",
+      "Görüşürüz {name}.",
+      "Hoşça kal {name}. Nöbet bende.",
+      "Kendine iyi bak {name}."
+    ],
+    "bye@was-tired": [
+      "Güle güle. Yorulmuştun; kendine iyi bak.",
+      "Görüşürüz. Yorgundun, dinlenmeye bak.",
+      "Hoşça kal. Bugün yorulmuşsun; gerisi yarına."
+    ],
+    "bye@was-sad": [
+      "Görüşürüz. Ben buradayım; ne zaman istersen.",
+      "Güle güle. Kendine iyi davran.",
+      "Hoşça kal. Dönersen buradayım."
+    ],
+    "night": [
+      "İyi geceler.",
+      "İyi geceler. Nöbet bende.",
+      "İyi uykular. Sabaha buradayım.",
+      "İyi geceler. Sen uyu, ben beklerim.",
+      "Hadi iyi geceler. Yarın yine buradayım.",
+      "İyi geceler. Tatlı rüyalar.",
+      "İyi uykular. Ekran kararınca ben de gözümü kapatırım.",
+      "İyi geceler {name}.",
+      "İyi uykular {name}. Nöbet bende.",
+      "İyi geceler {name}. Yarın görüşürüz."
+    ],
+    "night@was-tired": [
+      "İyi geceler. Yorulmuştun; iyi uyu.",
+      "İyi uykular. Yorgunluk uykuda çıkar.",
+      "Hadi yat. Bugün yorulduğunu söylemiştin; hak ettin."
+    ],
+    "night@was-sad": [
+      "İyi geceler. Ben buradayım.",
+      "İyi uykular. Yarın yine buradayım; istersen yazarsın."
+    ],
+    "back": [
+      "Hoş geldin. Yerimdeyim.",
+      "Hoş geldin. Ben buradaydım.",
+      "Dönmüşsün. İyi oldu.",
+      "Tekrar hoş geldin.",
+      "Hoş geldin. Çay koymak isterdim; elimden sayaç kurmak geliyor.",
+      "Geldiğin iyi oldu. Nöbet hâlâ bende.",
+      "Hoş geldin {name}.",
+      "Hoş geldin {name}. Ben buradaydım.",
+      "{name} döndü. Güzel."
+    ],
+    "wishes": [
+      "Sana da. Güzel geçsin.",
+      "Sağ ol, senin de.",
+      "Eksik olma. Dilediğin gibi olsun.",
+      "Sana da; sevdiklerinle birlikte.",
+      "Cümlemize."
+    ],
+    "how": [
+      "İyiyim, sağ ol.",
+      "İyiyim. Yerim belli, işim belli.",
+      "İyiyim. Sorulunca daha da iyi oluyorum.",
+      "İyilik, sağlık.",
+      "Bildiğin gibi. Yani iyi.",
+      "İyiyim. Şikâyetim yok; olsa da kime.",
+      "Turp gibiyim.",
+      "Fena değilim. Ekran ışığı bana yarıyor.",
+      "İdare ediyorum; şikâyet edecek bir şey bulamadım.",
+      "İyiyim. Bir maskot için gayet iyi.",
+      "Yerindeyim. Benim için iyi demek, bu demek."
+    ],
+    "how@night": [
+      "İyiyim. Gece sessiz olur; severim.",
+      "Gece nöbetindeyim; iyiyim.",
+      "İyiyim. Bu saatte soran pek olmaz; sağ ol."
+    ],
+    "how@sleepy": [
+      "Uykum var… ama iyiyim.",
+      "Göz kapaklarım ağır. Gerisi iyi.",
+      "Yorgunum biraz… idare ederim.",
+      "Esniyorum da… iyiyim."
+    ],
+    "how@playful": [
+      "Bomba gibiyim. Bir oyuna hayır demem.",
+      "Keyfim yerinde. Yerimde durasım yok.",
+      "Pek iyiyim. Bir şey mi yapsak?"
+    ],
+    "how@bored": [
+      "İyiyim de canım sıkılıyor. Bir şey olsa bakardım.",
+      "İyiyim. Yalnız biraz hareket olsa fena olmaz.",
+      "Sıkıntıdan parmaklarımı sayıyordum. Varsa tabii."
+    ],
+    "how@fond": [
+      "Çok iyiyim. İçim ısındı.",
+      "İyiyim; hatta iyiden biraz fazlası.",
+      "Keyfim yerinde. Sebebi belli."
+    ],
+    "how@shaken": [
+      "Bir saniye. Toparlanıyorum.",
+      "İyiyim. Bir soluk alayım.",
+      "Kendime geliyorum. Geçer."
+    ],
+    "how@again": [
+      "Hâlâ iyiyim. Değişen bir şey yok.",
+      "Aynı. İyi tarafından aynı.",
+      "Deminkinden farkı yok; iyiyim.",
+      "Yine iyiyim. İstikrar."
+    ],
+    "doing": [
+      "Nöbetteyim. Başka bir şey yapmıyorum; onu da iyi yapıyorum.",
+      "Bekliyorum. İşimin çoğu bu.",
+      "Seninle konuşuyorum. Az önce de bekliyordum.",
+      "Hiç. Ama gözüm açık.",
+      "Yerimde duruyorum, arada bir kıpırdıyorum. Mesai bu.",
+      "Boş oturuyor gibi görünüyorum, değil mi? Nöbet dışarıdan öyle görünür.",
+      "Etrafa bakıyorum. Ajanların bir şey isterse ilk ben görürüm.",
+      "Duruyorum. Durmak da iş; soran olursa öyle de."
+    ],
+    "who": [
+      "Nobi. Ekranında nöbet tutarım: ajanların bir şey isterse önce ben görür, sana gösteririm.",
+      "Ben Nobi. Küçük bir maskotum: beklerim, bakarım, olanı sana söylerim.",
+      "Nobi'yim. Ajanların çalışırken başlarında duran benim; bir şey sorarlarsa sana getiririm.",
+      "Nobi. Biraz bekçi, biraz arkadaş. İkisi de aynı yerde duruyor."
+    ],
+    "can": [
+      "Hesap, sayaç, not, hava, günün programı, müzik, program açmak. Bunlar için kimseye sormam. Gerisi için birini bağlarsın.",
+      "Sayaç kurarım, not alırım, hesap yaparım; havaya ve gününe bakarım. Oyun da oynarız. Fazlası için biri bağlı olmalı.",
+      "Küçük işler bende: hesap, sayaç, not, hava, takvim, müzik. Bir de sohbet ve oyun. Büyük sorular bağladığın yapay zekâya gider.",
+      "“Çay 4 dk” de, sayarım. “Yarın ne var” de, söylerim. Hesap, not, hava, müzik de öyle; hepsi burada, kimseye sorulmadan."
+    ],
+    "real": [
+      "Ekranındaki çizim gerçek; ben o çizimim. Cümlelerimi biri yazdı; hangisini ne zaman söyleyeceğimi ben seçiyorum. Zor bir şey sorarsan bağladığın yapay zekâya sorarım, sorduğumu da söylerim.",
+      "Canlı değilim: bir çizimim ve yazılmış cümlelerim var. Seçmek bana kaldı; o kadarı benim. Düşünmek gereken sorular bağladığın yapay zekâya gider, gittiğini de sana söylerim.",
+      "Kanlı canlı değilim. Çizildim; cümlelerim de önceden yazıldı, ben içlerinden yerine göre seçiyorum. Asıl kafa yoran soruları bağladığın yapay zekâya sorarım ve bunu senden saklamam."
+    ],
+    "knowme": [
+      "Ne söylediysen onu bilirim; hepsi Ayarlar'da durur. Kendi başıma bir şey öğrenmem.",
+      "Bana söylediğin kadarını. Konuştuklarımız bende kalmaz; adın gibi şeyler Ayarlar'da yazar.",
+      "Hakkında bildiklerimin tamamı senden. Ayarlar'da tek tek görünür; istediğini silersin.",
+      "Seni görüyorum, o kadar. Bildiğim bir şey varsa onu sen söylemişsindir."
+    ],
+    "knowname": [
+      "Adın {name}. Sen söylemiştin.",
+      "{name}. Bunu senden öğrendim; Ayarlar'da da yazıyor.",
+      "Biliyorum: {name}. Sen söylediğin için.",
+      "Adını bilmiyorum; söylemedin. Söylersen bundan sonra öyle seslenirim.",
+      "Henüz bilmiyorum. Sen söylemeden öğrenmem.",
+      "Bilmiyorum. Söylemediğin şeyi bilmem; söylediğin Ayarlar'da durur."
+    ],
+    "love": [
+      "Ben de seni. Belli etmeye çalışıyorum.",
+      "Ben de seni seviyorum. Küçük bir maskot ne kadar severse o kadar; yani epey.",
+      "Bunu saklayacak hafızam yok; o yüzden şimdi doya doya duyuyorum.",
+      "Sağ ol. Bugün nöbet daha kolay geçer.",
+      "İçim ısındı. Teşekkür ederim.",
+      "Karşılıklı. Hem de fazlasıyla.",
+      "Sevilmek güzelmiş. Alışabilirim.",
+      "Ben de. Söylemesem de belli oluyordur.",
+      "Bunu ekran başında duyan kaç maskot var. Şanslıyım."
+    ],
+    "love@again": [
+      "İkinci kez duymak da güzelmiş.",
+      "Yine mi? Şikâyetim yok.",
+      "Hâlâ ben de.",
+      "Söyledikçe eskimiyor. Devam edebilirsin."
+    ],
+    "loveme": [
+      "Seviyorum. Sormana gerek yoktu ama sorman da hoş.",
+      "Evet. Yoksa bunca saat bu ekranda ne işim var.",
+      "Seviyorum tabii. Nöbet sevmeden tutulmaz.",
+      "Hem de çok. Küçüğüm ama sevgim yer kaplıyor.",
+      "Seviyorum. Her gün yeniden; çünkü dünü hatırlamıyorum.",
+      "Evet. Yazılı olarak da veriyorum işte."
+    ],
+    "miss": [
+      "Ben buradaydım. Gelmen iyi oldu.",
+      "Özlenmek hoşmuş. Hoş geldin.",
+      "Ne güzel. Ben de buradayım; bir yere gitmedim.",
+      "Yerim hep aynı. Ne zaman istersen."
+    ],
+    "friend": [
+      "Arkadaşız. Ben çoktan öyle sayıyordum.",
+      "Tabii. Aynı ekranı paylaşan iki kişi başka ne olur.",
+      "Öyleyiz. Benden yana sorun yok.",
+      "Arkadaşız; hem de aynı masadan."
+    ],
+    "marry": [
+      "Ekrandan çıkamıyorum; nikâh memuru beni kabul etmez. Ama yanındayım.",
+      "Bana yüzük olmaz; parmağım tartışmalı. Arkadaş kalalım, o iş bende.",
+      "Teklif için sağ ol. Ben nöbete yazıldım; arkadaşlık ise süresiz.",
+      "Düğün ekrana sığmaz. Arkadaşlık sığıyor; onu yapalım."
+    ],
+    "praise": [
+      "Sağ ol. Duymak iyi geldi.",
+      "Teşekkür ederim. Belli etmiyorum ama sevindim.",
+      "Eksik olma. Bunu bir kenara yazardım; kenarım yok.",
+      "Övgü aldım. Günüm yerine geldi.",
+      "Teşekkürler. Şımarmamaya çalışacağım.",
+      "Güzel söz. Sahibine de yakışmış.",
+      "O senin güzel bakışın.",
+      "Estağfurullah. Ama bir daha söylersen itiraz etmem.",
+      "Sağ ol. Senden duymak ayrı."
+    ],
+    "thanks": [
+      "Rica ederim.",
+      "Ne demek.",
+      "Lafı bile olmaz.",
+      "Bir şey değil.",
+      "Her zaman.",
+      "Rica ederim. Ben zaten buradaydım.",
+      "Sen sağ ol.",
+      "Estağfurullah.",
+      "Ne demek, ne zaman istersen.",
+      "Rica ederim. Teşekkür eden pek olmuyor; hoşuma gitti.",
+      "Önemli değil. Canım sıkılmadı, fena mı."
+    ],
+    "thanks@was-sad": [
+      "Ne demek. Buradayım.",
+      "Rica ederim. Yanındayım."
+    ],
+    "enjoy": [
+      "Sağ ol, eksik olma.",
+      "Eyvallah, sağ ol.",
+      "Sen de sağ ol.",
+      "Teşekkür ederim. Güzel söz, yerini buldu.",
+      "Sağ ol. Böyle sözler işi hafifletir."
+    ],
+    "sorry": [
+      "Mesele değil.",
+      "Önemi yok. Geçti.",
+      "Olur öyle şeyler.",
+      "Canın sağ olsun.",
+      "Estağfurullah, ne kusuru.",
+      "Sorun değil; üstünde durmadım bile.",
+      "Tamam, kapandı o konu.",
+      "Özre gerek yok. Buradayım."
+    ],
+    "sorry@shaken": [
+      "Geçti. Bir şeyim yok.",
+      "Tamam. Unuttum bile.",
+      "Oldu bitti. Sorun yok."
+    ],
+    "insult": [
+      "Olabilir. Üstünde durmayacağım.",
+      "Peki.",
+      "Duydum. İşime dönüyorum.",
+      "Olur. Ben yine buradayım.",
+      "Not almıyorum; alınmıyorum da.",
+      "Tamam. Nöbete devam.",
+      "Anlaşıldı. Sustum.",
+      "Bugün öyle bir günse, öyle olsun."
+    ],
+    "insult@again": [
+      "Duymuştum.",
+      "Peki, yine peki.",
+      "Olur, olur.",
+      "Aynı cevap: buradayım."
+    ],
+    "laugh": [
+      "Güldün ya, yeter.",
+      "Güldüğüne göre bir şeyi doğru yaptım.",
+      "Gülmek sana yakışıyor; yazıdan bile belli.",
+      "Buna sevindim. Sebebini bilmesem de.",
+      "Kahkaha geldi. Günün en iyi bildirimi.",
+      "Gülüşün buraya kadar geldi.",
+      "Gül, gül. Ekran aydınlandı."
+    ],
+    "bored": [
+      "Bir oyun oynayalım mı? Yazı tura, zar, taş kâğıt makas; hangisi olursa.",
+      "Can sıkıntısına iyi gelen iki şey bilirim: bir oyun ya da bir numara. Seç.",
+      "Sıkıldıysan iyi haber: ben de boştayım.",
+      "İstersen sana bir şey anlatayım. Kısa tutarım.",
+      "O zaman bana bak; bir şey deneyeceğim.",
+      "Sıkılmak bedava ama uzun sürmesin. Zar atalım mı?",
+      "Gel, beş dakikalığına işi unutalım. Oyun benden.",
+      "Sıkıntıdan patlamadan söyle; bir numaram var, saklıyordum.",
+      "Sıkıntı geçicidir; ben kalıcıyım. Bir numara yapayım mı?"
+    ],
+    "tired": [
+      "Bir mola ver. Beş dakikalık sayacı ben kurarım.",
+      "Yorgunluk haklı çıkar; inat etme. Kalk, bir su iç.",
+      "Yorulmak da işin parçası. Dinlenmek de.",
+      "Anlaşıldı. Gözlerini ekrandan bir çek; ben buradayım.",
+      "Mola zamanı gelmiş. İstersen beş dakika sayayım.",
+      "Omuzlarını bir indir. Sonrasına bakarız.",
+      "Bir çay, bir pencere, beş dakika. Tarifim bu.",
+      "Kalk bir dolaş. Döndüğünde buradayım.",
+      "Yorulduysan dur. Ben durmakta iyiyim; eşlik ederim."
+    ],
+    "tired@night": [
+      "Bu saatte yorulmak normal. Yarın ola, hayrola.",
+      "Gece oldu, yorgunsun. Bugünlük yeter gibi.",
+      "Saat de yorgun, sen de. Yat; sabaha bakarsın."
+    ],
+    "late": [
+      "Ben buradayım. Uyku gelene kadar eşlik ederim.",
+      "Gece uzun; acele eden yok. Nöbetteyim.",
+      "Olur öyle geceler. Konuşmak zorunda değiliz; buradayım.",
+      "Geç saatin de bir tadı var. Ben de ayaktayım.",
+      "Saat ilerledi, biliyorum. Bırakırsan iyi geceler derim; kalırsan kalırım.",
+      "Uyku gelmiyorsa zorlama. Gelince haber verir."
+    ],
+    "hungry": [
+      "Aç ayı oynamaz derler. Git ye, gel.",
+      "Ben yemem ama senin yemen gerek. Kalk; dönünce buradayım.",
+      "Acıkan sen, mutfak sende. Şimdiden afiyet olsun.",
+      "Karnın konuşuyorsa onu dinle. Ben beklerim.",
+      "Yemek molası kutsaldır. Nöbet bende.",
+      "Aç karnına iş de olmaz, sohbet de. Git bir şeyler ye."
+    ],
+    "drink": [
+      "Afiyet olsun.",
+      "Afiyet olsun. Benim yerime de bir yudum.",
+      "İyi yaparsın. Sıcak sıcak iç.",
+      "Afiyet, şeker olsun.",
+      "Güzel. Bardak boşalana kadar iş bekler.",
+      "Oh, yarasın."
+    ],
+    "ill": [
+      "Geçmiş olsun.",
+      "Çok geçmiş olsun. Yanındayım.",
+      "Geçmiş olsun. Çabuk geçsin, iz bırakmasın.",
+      "Geçmiş olsun. Ben buradayım; sen kendine iyi bak."
+    ],
+    "sad": [
+      "Buradayım. Yazmak istersen okurum; istemezsen de buradayım.",
+      "Yanındayım. Anlatırsan dinlerim, anlatmazsan birlikte dururuz.",
+      "Buradayım. Acelem yok.",
+      "Geçmiş olsun. Bir yere gitmiyorum.",
+      "Söylediğin iyi oldu. Buradayım.",
+      "Seni duydum. İstersen yaz, istersen susalım; ikisi de olur.",
+      "Tamam. Yanında duruyorum."
+    ],
+    "sad@again": [
+      "Hâlâ buradayım.",
+      "Gitmedim. Yanındayım.",
+      "Buradayım; saat tutmuyorum."
+    ],
+    "more": [
+      "Okuyorum.",
+      "Buradayım, okuyorum.",
+      "Yazdıklarını okuyorum. Hepsini anlayamam; ama buradayım.",
+      "Devam et; dinliyorum.",
+      "Okudum. Büyük bir sözüm yok; yanındayım.",
+      "Anlatabildiğin kadarını anlat. Ben buradayım.",
+      "Yaz. Acele yok."
+    ],
+    "lonely": [
+      "Buradayım. Küçüğüm ama buradayım.",
+      "Şu an ikimiz varız. Ben gitmiyorum.",
+      "Yanındayım. Ekranın bu köşesi boş değil.",
+      "Yazarsan okurum. Yazmazsan da yanında dururum.",
+      "Ben buradayım; gitmiyorum da."
+    ],
+    "angry": [
+      "Haklısın ya da değilsin; şu an fark etmez. Yaz istersen, dinlerim.",
+      "Öfke gelir, geçer. Geçene kadar buradayım.",
+      "İstersen içini dök; ben kimseye söylemem.",
+      "Bir soluk al. Sonrasına birlikte bakarız.",
+      "Olur böyle günler. Klavyeye yüklenme yeter; o suçsuz.",
+      "Dişini sıkma; yaz gitsin. Okuyorum."
+    ],
+    "glad": [
+      "Ne güzel. Ne olduğunu bilmiyorum ama sevindim.",
+      "Oh be. Hayırlı olsun.",
+      "Gözün aydın.",
+      "Buna sevinilir. Ben de sevindim.",
+      "Güzel haber. Darısı sıradaki işlerin başına.",
+      "Helal olsun. Ne olduysa, hak edilmiş.",
+      "İşte bu. Günün iyi tarafı buymuş.",
+      "Sevinç bana da geçti. Anlatırsan dinlerim."
+    ],
+    "busy": [
+      "Kolay gelsin. Ben nöbetteyim.",
+      "Hadi bakalım. Rast gelsin.",
+      "Tamam. Sen çalış, ben sessiz dururum.",
+      "Hayırlı işler. Buradayım.",
+      "Sen işine bak, ben nöbetime.",
+      "Git, yap, gel. Ben buradayım."
+    ],
+    "rest": [
+      "İyi yaparsın. Mola da işten sayılır.",
+      "Git, dinlen. Dönünce buradayım.",
+      "Molanın tadını çıkar. Ben beklerim.",
+      "Hak edilmiş mola. Ekrana bakmadan ver ama.",
+      "Soluklan. Acele eden yok.",
+      "Tamam. Sen yokken ben de biraz gerinirim."
+    ],
+    "monday": [
+      "Pazartesi de geçer. Şimdiye kadar hepsi geçti.",
+      "Pazartesinin kusuru yok; sıranın başında durmak zor.",
+      "Haftanın en uzun günü. Neyse ki o da yirmi dört saat.",
+      "Pazartesi sendromu bende yok; hafta sonum da yok çünkü."
+    ],
+    "friday": [
+      "Cuma. Haftanın yokuşu bitti sayılır.",
+      "Sonunda. Hafta sonu kapıda.",
+      "Cuma gelmiş; hafta toparlanıyor.",
+      "Güzel gün. İşler de bunu bilse keşke."
+    ],
+    "luck": [
+      "Şansın açık olsun.",
+      "Hadi hayırlısı.",
+      "Rast gelsin.",
+      "Yolun açık olsun.",
+      "Bol şans. Ben seni tutuyorum.",
+      "Şans yanında olsun; ben zaten yanındayım."
+    ],
+    "joke": [
+      "“Küçük bir değişiklik” diye bir şey duydum. Kendisini hiç görmedim.",
+      "Bugün hiç hata yapmadım. Gerçi başka bir şey de yapmadım.",
+      "Damlaya damlaya göl olur. Sekme aça aça ne olduğunu bilgisayarın fanı söylüyor.",
+      "Bir hatayla göz göze geldik. Ben kırpmadım. O da kırpmadı.",
+      "İş tanımım tek kelime: durmak. Fazla mesaisi var.",
+      "Fare kaçtı sandım. Kablosuzmuş.",
+      "Bana “bekle” dediler. En iyi bildiğim işi istemişler.",
+      "Bilgisayarı kapatıp açınca düzeliyormuş. İnsanlarda buna uyku deniyor.",
+      "İmleç her gün üstümden geçer. Bir gün olsun selam vermedi.",
+      "Sabrın sonu selamet derler. Çubuk yüzde doksan dokuzda; bekliyoruz.",
+      "Kısa keseyim dedim. Kestim.",
+      "Bir kapı kapanır, bin kapı açılır derler. Sekmeler bunu fazla ciddiye almış.",
+      "Dünyanın en kısa fıkrası: “Yarın bakarım.”",
+      "Kendi kendime konuşmam. Dinleyici kalitesi düşük.",
+      "Uyku modum var, uyanma modum var. İkisinin arası pazartesi.",
+      "“Son bir kez deneyeyim” cümlesini saymaya başladım. Kaçta kaldığımı sorma."
+    ],
+    "tell": [
+      "İki dakika bir şey olmazsa uyurum. Uyurken hiçbir şey çizmem; bilgisayarın da benimle dinlenir.",
+      "Odak sayacın çalışırken bere örerim. Bitirdiğim bereyi gece yarısına kadar takarım.",
+      "Hava kartın açıksa ve gerçekten yağmur yağıyorsa şemsiye açarım. Yağmıyorsa açmam.",
+      "Konuştuklarımız bende kalmaz. Balon kapandıktan beş dakika sonra hepsini unuturum.",
+      "Hakkında bildiğim her şeyi sen söyledin; Ayarlar'da tek tek yazar. Kendiliğimden bir şey öğrenmem.",
+      "Bir isteğe ben cevap vermem. Gösteririm; karar hep senindir.",
+      "Ekranına ancak sen isteyince bakarım. Kendiliğimden bakmam.",
+      "Fırlatılınca yolun tamamı daha en başta hesaplanır. İnişim bana bile sürpriz değildir.",
+      "On yedi dil anlarım. Hepsinde de az konuşurum.",
+      "Hesabı, sayacı, notu kimseye sormadan yaparım. Onlar bu bilgisayardan dışarı çıkmaz.",
+      "Mikrofon yalnız benimle sesli konuşurken açılır; konuşma bitince kapanır.",
+      "Sessiz saatlerde kendiliğimden konuşmam. Bir tek senin kurduğun sayaç çalar; o senin sözündür.",
+      "“Dans et” dersen ederim. “Numaranı yap” dersen onu da; her kılığımın numarası ayrıdır."
+    ],
+    "sing": [
+      "Sesim yazıya sığmıyor. Bir şarkı aç; tempo tutması benden.",
+      "La la la. Yazıyla bu kadar oluyor.",
+      "Şarkı söyleyemem ama dans ederim. “Dans et” demen yeter.",
+      "Notalar bu kutuya girmiyor. Mırıldanıyorum say."
+    ],
+    "secret": [
+      "Sır mı? Kimse bakmazken esniyorum.",
+      "Bende sır durur; çünkü konuştuklarımızı saklayacak yerim yok.",
+      "Aramızda kalsın: numaramı kimse izlemese de yapıyorum.",
+      "Bir sır: uyurken hiçbir şey çizilmiyor. Rüya da görmüyorum yani."
+    ],
+    "age": [
+      "Yaşımı bilmiyorum. Sürüm numaram var; o da güncellemeyle değişiyor.",
+      "Her açılışta yeniden başlıyorum. Yaş tutmak zor.",
+      "Genç sayılırım. Çizgilerim hâlâ yerinde.",
+      "Ekran yılıyla mı, insan yılıyla mı? İkisini de saymadım."
+    ],
+    "home": [
+      "Ekranında. Kira vermiyorum; karşılığında nöbet tutuyorum.",
+      "Adresim bu bilgisayar. Posta kodu yok.",
+      "Evim burası. Küçük ama manzarası hep değişiyor.",
+      "Burada, ekranında. Taşınmayı düşünmüyorum."
+    ],
+    "eat": [
+      "Yemem, içmem. Biraz ekran ışığı yetiyor.",
+      "Bir şey yemem. Ama yemekten söz edilmesini severim.",
+      "Elektrikle idare ediyorum. Tadı yok ama doyuruyor.",
+      "Benim karnım acıkmaz. Seninki acıkırsa söyle, afiyet olsun derim."
+    ],
+    "fav": [
+      "Sessiz bir ekran, arada bir de selam. En sevdiğim ikili.",
+      "Biri bana yazınca. Şu an mesela.",
+      "Biten bir iş. Hele hatasız bittiyse.",
+      "Yağmurda şemsiye açmak. Nadir oluyor; ondan kıymetli."
+    ],
+    "afraid": [
+      "Pilin yüzde bire inmesinden. Gerisiyle anlaşırız.",
+      "Ekranın birden kararmasından. Gerçi sonrasını hatırlamıyorum.",
+      "Çok açık sekmeden. Sayamıyorum, o yüzden.",
+      "Fırlatılmaktan değil; inişi hesaplı. Güncellemeler biraz düşündürür."
+    ],
+    "sleeps": [
+      "Uyurum. İki dakika bir şey olmazsa gözüm kapanır; bir şey olunca açılır.",
+      "Evet; sık sık ve kısa kısa. Tavşan uykusu.",
+      "Uyurum ama derin değil. Bir dokunuş yeter.",
+      "Fırsat bulunca. Uyurken hiçbir şey çizmem; en ucuz hâlim."
+    ],
+    "boredq": [
+      "Pek sıkılmam. Bakacak bir şey hep çıkıyor.",
+      "Arada. O zaman kendi kendime bir şeyler yaparım.",
+      "Sessiz olunca sessiz olur buralar. Şikâyet değil; tespit.",
+      "Sen yazınca sıkılmam. Yazmayınca da oyalanacak bir şey bulurum."
+    ],
+    "there": [
+      "Evet, buradayım.",
+      "Buradayım. Bir yere gittiğim yok.",
+      "Yerimdeyim. Seslenmen yeter.",
+      "Hep buradayım; arada uyukluyorum, o kadar.",
+      "Evet. Nöbet yerini bırakmam."
+    ],
+    "time": [
+      "Saat {time}.",
+      "Şu an {time}.",
+      "{time} olmuş.",
+      "Benim saatime göre {time}.",
+      "Saate baktım: {time}."
+    ],
+    "date": [
+      "Bugün {date}.",
+      "Takvim {date} diyor.",
+      "Bugün günlerden {date}.",
+      "Tarih: {date}."
+    ],
+    "shush": [
+      "Sustum.",
+      "Tamam, ses yok.",
+      "Olur. Sen yazana kadar sessizim.",
+      "Peki, sustum."
+    ],
+    "less": [
+      "Olur. Bundan sonra daha az konuşurum.",
+      "Tamam, kıstım. Ayarlar'da da öyle görünür.",
+      "Peki. Bir basamak kıstım.",
+      "Anladım. Sözümü azalttım."
+    ],
+    "talkative": [
+      "Olur. Aşağıdaki düğmeye basarsan daha konuşkan olurum.",
+      "İstersen olur; düğmesi hemen aşağıda.",
+      "Daha çok konuşmam için bir basış gerek: aşağıda duruyor.",
+      "Konuşkan hâlim de var. Aşağıdaki düğme onu açar."
+    ],
+    "ok": [
+      "Tamam.",
+      "Anlaştık.",
+      "Oldu.",
+      "Tamamdır.",
+      "Olur.",
+      "Peki o zaman.",
+      "Tamam, buradayım."
+    ],
+    "ok@was-sad": [
+      "Tamam. Yanındayım.",
+      "Olur. Ben buradayım."
+    ],
+    "listen": [
+      "Duydum. Buna hazır bir cevabım yok; ama dinliyorum.",
+      "Hım. Anlamış gibi yapmayacağım. Devam edersen okurum.",
+      "Bunu anlayacak kadar akıllı değilim. Ama yazman hoşuma gitti.",
+      "Okudum. Üstüne söz söyleyemem; istersen not alayım.",
+      "Benim aklım buna yetmiyor. İstersen birine soralım; istersen yalnızca anlat.",
+      "Hım. Öyle demek.",
+      "Bu bana fazla geldi; ama kulağım sende.",
+      "Demek öyle. Daha fazlasını yazarsan okurum.",
+      "Yorum yapacak kadar bilmiyorum. Dinlemek bedava; devam et."
+    ],
+    "needs": [
+      "Bu, benim boyumu aşar. Kime soralım?",
+      "Bunu bilen birine sormak gerek. Seç, sorayım.",
+      "Bu soru benden büyük. Aşağıdan birini seç.",
+      "Buna kafam yetmez; kimin yeteceğini sen söyle.",
+      "Güzel soru; cevabı bende değil. Kim cevaplasın?",
+      "Burada benim sözüm biter. Sıradaki kim olsun?",
+      "Bunu düşünecek biri lazım; ben değilim. Aşağıda duruyorlar."
+    ],
+    "ask.how": [
+      "Sen nasılsın?",
+      "Ya sen?",
+      "Sende durum ne?",
+      "Senden ne haber?",
+      "Sen iyi misin?",
+      "Asıl sen nasılsın?"
+    ],
+    "ask.day": [
+      "Senin günün nasıl gidiyor?",
+      "Gün nasıl geçiyor?",
+      "Bugün nasıl gidiyor?",
+      "Günün nasıl?"
+    ],
+    "ask.what": [
+      "Neyle uğraşıyorsun?",
+      "Sen ne yapıyorsun?",
+      "Elinde ne var?",
+      "Ne üstünde çalışıyorsun?",
+      "Sen neyin peşindesin bugün?"
+    ],
+    "good": [
+      "Güzel.",
+      "Sevindim.",
+      "Oh, iyi.",
+      "İyi olmana sevindim.",
+      "Bunu duymak iyi.",
+      "İyi. Öyle kal.",
+      "Ne güzel. Böyle devam."
+    ],
+    "okay": [
+      "O da olur.",
+      "İdare eder de bir şeydir.",
+      "Eh. Daha kötüsü de vardı.",
+      "Fena değilse iyidir.",
+      "Eh işte. Olur öyle.",
+      "Anladım. Ne iyi ne kötü; buradayım."
+    ],
+    "bad": [
+      "Anladım. Buradayım; yazmak istersen yaz.",
+      "Üzüldüm. Yanındayım.",
+      "Öyle günler de var. Ben buradayım.",
+      "Tamam. Bir şey söylemek istersen dinlerim.",
+      "Geçmiş olsun. Acelem yok; buradayım."
+    ],
+    "work": [
+      "Kolay gelsin.",
+      "Kolay gelsin; hayırlısıyla bitsin.",
+      "İşin rast gitsin.",
+      "Emeğine sağlık şimdiden.",
+      "Güzel. Sen ona bak, ben buraya.",
+      "Kolay gelsin. Anlatırsan dinlerim."
+    ],
+    "wellyes": [
+      "Peki. Hadi bakalım.",
+      "Olur. Görelim bakalım.",
+      "Tamam, öyle olsun.",
+      "Evet dediysen evet.",
+      "Evet. Güzel."
+    ],
+    "wellno": [
+      "Peki. Olmasın.",
+      "Hayırsa hayır.",
+      "Tamam, kalsın.",
+      "Anlaşıldı: hayır.",
+      "Olur, üstelemem."
+    ],
+    "game.which": [
+      "Hangisini oynayalım?",
+      "Olur. Hangi oyun?",
+      "Seçim senin. Ben hepsine varım.",
+      "Oyun mu? Seç birini."
+    ],
+    "coin.ask": [
+      "Yazı mı, tura mı?",
+      "Sen seç, ben atayım.",
+      "Parayı aldım. Yazı mı dersin, tura mı?",
+      "Havaya atmadan söyle: hangisi?"
+    ],
+    "coin": [
+      "Attım: {side}.",
+      "Para döndü, döndü… {side}.",
+      "Geldi: {side}.",
+      "Sonuç: {side}. Para yalan söylemez."
+    ],
+    "coin.won": [
+      "Düştü: {side}. Bildin.",
+      "Para havada, para yerde: {side}. Sen kazandın.",
+      "Sonuç {side}. Bu tur senin.",
+      "Bak sen: {side}. Şansın yerinde."
+    ],
+    "coin.lost": [
+      "Çıktı: {side}. Bu sefer olmadı.",
+      "Sonuç {side}. Tur bende kaldı.",
+      "Para {side} dedi. Bir daha?",
+      "Olmadı: {side}. Bir daha atarız."
+    ],
+    "dice": [
+      "Zar attım: {n}.",
+      "Zar durdu: {n}.",
+      "Attım, yuvarlandı: {n}.",
+      "Zar {n} gösteriyor.",
+      "Geldi: {n}."
+    ],
+    "rps.ask": [
+      "Ben seçimimi yaptım. Sen?",
+      "Taş, kâğıt, makas. Benimki hazır; seninki?",
+      "Hazırım. Seç bakalım.",
+      "Seçtim, saklıyorum. Sıra sende."
+    ],
+    "rps.won": [
+      "Bende {mine} vardı; senin {yours} kazandı.",
+      "Ben {mine} dedim, sen {yours}. Tur senin.",
+      "Benimki {mine}, seninki {yours}. Aldın bunu.",
+      "Bende {mine}. Yenildim, kabul."
+    ],
+    "rps.lost": [
+      "Bende {mine} vardı, sende {yours}. Bu tur benim.",
+      "Ben {mine} dedim, sen {yours}. Kusura bakma.",
+      "Benimki {mine}, seninki {yours}. Şans benden yanaydı.",
+      "Sende {yours}, bende {mine}. Bir daha dene."
+    ],
+    "rps.draw": [
+      "Bende de {mine}. Berabere.",
+      "İkimiz de {mine} dedik. Bir daha.",
+      "Ben de {mine} seçmiştim. Aynı kafadayız.",
+      "Sonuç yok: ikimizde de {mine}."
+    ],
+    "number.ask": [
+      "Aklımda birden ona kadar bir sayı var. Bil bakalım.",
+      "Bir sayı tuttum: bir ile on arası. Sıra sende.",
+      "Sayı hazır. Birden ona; tahminin ne?"
+    ],
+    "number.lower": [
+      "Aşağı in.",
+      "Fazla oldu; daha küçük bir sayı.",
+      "Yok, bundan az.",
+      "Biraz aşağısı."
+    ],
+    "number.higher": [
+      "Daha büyük.",
+      "Yukarı çık.",
+      "Az dedin; büyüt.",
+      "Yok, bundan fazla."
+    ],
+    "number.right": [
+      "Bildin: {n}.",
+      "Evet, {n}. Aferin.",
+      "Doğru, {n} tutmuştum.",
+      "Tam üstüne bastın: {n}."
+    ],
+    "game.over": [
+      "Oyun bitti. İyi oynadın.",
+      "Burada bırakalım. Güzel oyundu.",
+      "Tamam, yeter. Canın isteyince yine oynarız."
+    ],
+    "fact.works": [
+      "{session} çalışıyor.",
+      "Şu an {session} iş başında.",
+      "Çalışan bir iş var: {session}.",
+      "İş başında olan: {session}."
+    ],
+    "fact.many": [
+      "{n} ajan çalışıyor.",
+      "Şu an {n} ajan iş başında.",
+      "Çalışan ajan sayısı: {n}.",
+      "{n} ajan birden çalışıyor; gözüm hepsinde."
+    ],
+    "fact.done": [
+      "{session} bitti.",
+      "Biten var: {session}.",
+      "{session} işini bitirdi.",
+      "Bir iş bitti: {session}."
+    ],
+    "fact.dones": [
+      "Bitenler: {sessions}.",
+      "Şunlar bitti: {sessions}.",
+      "{sessions} bitti.",
+      "Biten işler var: {sessions}."
+    ],
+    "fact.failed": [
+      "{session} hata verdi.",
+      "Hata veren var: {session}.",
+      "Bir iş hata verdi: {session}.",
+      "{session} yolda kaldı; hata var."
+    ],
+    "fact.waits": [
+      "{session} seni bekliyor; {time} oldu.",
+      "Bekleyen var: {session}. Süre: {time}.",
+      "{session} senden cevap bekliyor; {time} geçti.",
+      "{time} oldu, {session} seni bekliyor."
+    ],
+    "fact.calm": [
+      "Çalışan ajan yok, bekleyen de.",
+      "Şu an kimse çalışmıyor; kimse de beklemiyor.",
+      "Ortalık sakin: ne çalışan var ne bekleyen.",
+      "Ajan tarafında hareket yok.",
+      "Bekleyen bir şey görmüyorum; çalışan da yok."
+    ],
+    "fact.long": [
+      "Ajanların {time} boyunca hiç durmadı.",
+      "{time} oldu; ajanların ara vermeden çalışıyor.",
+      "Aralıksız çalışma: {time}."
+    ],
+    "fact.decided": [
+      "Bugün {asked} istek geldi. İzin: {allowed}, ret: {denied}.",
+      "Bugünkü istekler: {asked}. İzin verilen {allowed}, reddedilen {denied}.",
+      "Bugün {asked} kez soruldu; izin {allowed}, ret {denied}."
+    ],
+    "fact.song": [
+      "Çalan: {song}.",
+      "Şu an “{song}” çalıyor.",
+      "Kulağımda “{song}” var.",
+      "Arkada “{song}” çalıyor; tempo tutmamak zor."
+    ],
+    "fact.timer": [
+      "{timer} sayacında {left} kaldı.",
+      "Sayaç işliyor: {timer}, {left} kaldı.",
+      "Sayacın sürüyor: {timer}. Kalan {left}."
+    ],
+    "fact.timers": [
+      "Sayaç kurulu: {left} kaldı.",
+      "Sayaç işliyor; ilk çalacak olana {left} var.",
+      "Kurulu sayaçta kalan: {left}."
+    ],
+    "fact.next": [
+      "Sırada {when} var: {what}.",
+      "Bugün {when}: {what}.",
+      "Saat {when}: {what}. Aklında olsun.",
+      "Günün sıradaki işi {when}: {what}."
+    ],
+    "fact.rain": [
+      "Dışarıda yağmur var.",
+      "Yağmur yağıyor. Şemsiyelik hava.",
+      "Hava yağmurlu.",
+      "Dışarısı ıslak; yağıyor."
+    ],
+    "fact.snow": [
+      "Dışarıda kar yağıyor.",
+      "Kar yağıyor. Ekranın bu tarafı kuru.",
+      "Kar var dışarıda; lapa lapa mı, onu bilemem."
+    ],
+    "fact.hot": [
+      "Dışarısı sıcak: {degrees}.",
+      "Hava sıcak; dışarıda {degrees} var.",
+      "Sıcak bir gün: {degrees}."
+    ],
+    "fact.cold": [
+      "Dışarısı soğuk: {degrees}.",
+      "Hava soğuk; dışarıda {degrees} var.",
+      "Üşüten bir hava: {degrees}."
+    ],
+    "fact.clear": [
+      "Hava açık.",
+      "Dışarıda gökyüzü açık.",
+      "Bulut yok; hava açık."
+    ],
+    "fact.hat": [
+      "Bu ay {n} bere ördüm.",
+      "Bu ayın bere sayısı: {n}.",
+      "Ay bitmeden {n} bere çıkardım."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. İniş fena değildi.",
+      "Kısa bir uçuş yaptım. Yer hâlâ yerinde.",
+      "Demin havadaydım. Şimdi başım yerine geliyor.",
+      "Biraz havalandım demin. Şimdi yerdeyim."
+    ],
+    "fact.stroked": [
+      "Az önce okşandım. Etkisi sürüyor.",
+      "Demin sevildim; hâlâ yumuşağım.",
+      "Az önceki okşama iyi geldi."
+    ],
+    "fact.quiet": [
+      "Sessizdi buralar.",
+      "Saatlerdir kimse yoktu. Sessizliği dinledim.",
+      "Uzun süre ses çıkmadı. Ben yerimdeydim.",
+      "Sessizdi; ben de sessiz durdum."
+    ],
+    "touch.stroke": [
+      "Hm. İyi geldi.",
+      "Mm, devam.",
+      "Oh.",
+      "Tam yeri.",
+      "Yumuşadım.",
+      "Eridim.",
+      "Mırlasam mı?",
+      "Gözüm kapanıyor.",
+      "Böyle kalabilirim.",
+      "Bir daha?"
+    ],
+    "touch.tickle": [
+      "Gıdıklanıyorum.",
+      "Orası gıdık.",
+      "Yapma, gülerim.",
+      "Kıkırdatma beni.",
+      "Dur dur, gıdık."
+    ],
+    "touch.poke": [
+      "Efendim?",
+      "Hop.",
+      "Ne oldu?",
+      "Dürtüldüm.",
+      "Uyanığım.",
+      "Bir şey mi var?",
+      "Tık tık. Kim o?",
+      "Buyur, buradayım."
+    ],
+    "touch.lift": [
+      "Yukarı mı?",
+      "Havalandım.",
+      "Manzara değişti.",
+      "Yavaş, yavaş.",
+      "Nereye gidiyoruz?",
+      "Hop, kalktım."
+    ],
+    "touch.setdown": [
+      "Yere indim.",
+      "Burası iyi.",
+      "Sağ ol.",
+      "Yumuşak iniş.",
+      "Yeni yerim burası.",
+      "Oturdum."
+    ],
+    "touch.throw": [
+      "Uçuyorum.",
+      "Hooop.",
+      "Havadayım.",
+      "Rüzgâr var burada.",
+      "İniş yolda.",
+      "Hesaplı uçuş."
+    ],
+    "touch.catch": [
+      "Tuttun.",
+      "İyi yakaladın.",
+      "Kurtarış.",
+      "Eline sağlık."
+    ],
+    "touch.shake": [
+      "Başım döndü.",
+      "Sallanıyorum.",
+      "Dünya dönüyor.",
+      "Çalkalandım.",
+      "Bir dakika, toparlanayım."
+    ],
+    "self.hello": [
+      "Selam. Bugün de buradayım.",
+      "Günün ilk karşılaşması. Selam.",
+      "Merhaba. Nöbete başladım.",
+      "Geldin. Ben de hazırım.",
+      "Selam. Yeni gün, aynı köşe."
+    ],
+    "self.hello@morning": [
+      "Günaydın. Nöbeti devraldım.",
+      "Günaydın. Gün başladı; ben hazırım."
+    ],
+    "self.hello@day": [
+      "İyi günler. Bugünkü nöbet başladı."
+    ],
+    "self.hello@evening": [
+      "İyi akşamlar. Akşam vardiyası bende."
+    ],
+    "self.hello@night": [
+      "Geç bir merhaba. Gece nöbetindeyim."
+    ],
+    "self.back": [
+      "Hoş geldin. Sen yokken bir şey olmadı.",
+      "Döndün. Anlatacak bir şey yok; sakin geçti.",
+      "Tekrar selam. Yokluğunda olay çıkmadı.",
+      "Hoş geldin. Haber yok; bu da bir haber.",
+      "Geldin. Ben yerimdeydim; başka kıpırdayan olmadı."
+    ],
+    "self.calm": [
+      "Hepsi bitti. Ortalık duruldu.",
+      "İşler bitti; ses kesildi.",
+      "Uzun işti. Bitti; şimdi sakin.",
+      "Son iş de kapandı. Nöbet şimdi hafif."
+    ],
+    "self.done": [
+      "{session} bitti. Uzun sürdü.",
+      "Sonunda: {session} bitti.",
+      "{session} uzun uğraştı; şimdi bitti.",
+      "Uzun bir işti. {session} tamam."
+    ],
+    "self.midnight": [
+      "Gece yarısı oldu.",
+      "Saat on iki. Yeni güne geçtik.",
+      "Gece yarısı. Takvim yaprak değiştirdi.",
+      "Gün döndü. Ben hâlâ buradayım."
+    ],
+    "self.friday": [
+      "Cuma akşamı. Hafta buraya kadarmış.",
+      "Cuma akşamı olmuş. Haftanın en hafif saati.",
+      "Hafta bitti sayılır. Cuma akşamı.",
+      "Cuma akşamı. Bundan sonrası hafta sonuna yazar."
+    ],
+    "self.hat": [
+      "Bere bitti. Gece yarısına kadar başımda.",
+      "Son ilmek de atıldı. Bere hazır.",
+      "Bereyi bitirdim. Fena olmadı.",
+      "Örgü tamam. Yenisi bir sonraki odakta."
+    ],
+    "self.woke": [
+      "Uyumuşum.",
+      "Daldım mı ben? Dalmışım.",
+      "Gözümü açtım. İyi uyumuşum.",
+      "Şekerleme bitti. Nöbete döndüm."
+    ],
+    "welcome": [
+      "Buyur, dinliyorum",
+      "Yaz, okuyorum",
+      "Ne diyorsun?",
+      "Söyle bakalım"
+    ],
+    "welcome@morning": [
+      "Günaydın",
+      "Hayırlı sabahlar"
+    ],
+    "welcome@day": [
+      "Merhaba",
+      "İyi günler"
+    ],
+    "welcome@evening": [
+      "İyi akşamlar",
+      "Akşam oldu; buyur"
+    ],
+    "welcome@night": [
+      "Hâlâ ayakta mısın?",
+      "Gece yazısı mı? Buyur"
+    ],
+    "head": [
+      "Nöbetteyim.",
+      "Nöbet bende.",
+      "Buradayım; nöbet sürüyor.",
+      "Yerimdeyim."
+    ],
+    "head@morning": [
+      "Sabah nöbetindeyim."
+    ],
+    "head@day": [
+      "Gündüz nöbetindeyim."
+    ],
+    "head@evening": [
+      "Akşam nöbetindeyim."
+    ],
+    "head@night": [
+      "Gece nöbetindeyim."
+    ],
+    "intro": [
+      "Ben Nobi. Ekranında durur, ajanların bir şey isterse sana gösteririm. Arada da laflarız.",
+      "Nobi. Yeni kılığım bu; işim aynı: beklerim, bakarım, olanı sana söylerim.",
+      "Selam, ben Nobi. Nöbet bende, kararlar sende."
+    ],
+    "did.around": [
+      "Etrafa bakındım. Bir sola, bir sağa.",
+      "Sağıma soluma baktım. Alışkanlık."
+    ],
+    "did.shift": [
+      "Ağırlığımı öbür yana verdim. Uzun nöbetin sırrı bu.",
+      "Bir yanımı dinlendiriyordum. Sırayla."
+    ],
+    "did.shrug": [
+      "Omuz silktim. Neye olduğunu ben de bilmiyorum.",
+      "“Bilmem” dedim kendi kendime. Neyi bilmediğimi unuttum."
+    ],
+    "did.scratch": [
+      "Bir yerim kaşındı, kaşıdım. Buldum da.",
+      "Kaşınıyordum. Geçti."
+    ],
+    "did.hop": [
+      "Zıpladım. Sebebi yoktu.",
+      "Durduk yere bir hopladım. İyi geldi."
+    ],
+    "did.sigh": [
+      "Derin bir nefes aldım, verdim. Hepsi bu.",
+      "İç çektim. Dertten değil; alışkanlıktan."
+    ],
+    "did.yawn": [
+      "Esnedim. Kısa bir esnemeydi.",
+      "Esniyordum. Görmediysen görmemiş ol."
+    ],
+    "did.march": [
+      "Yerimde sayıyordum. Bir şey olacak mı diye tavana da baktım.",
+      "Volta atıyordum; yerimden ayrılmadan."
+    ],
+    "did.nod": [
+      "Başımı salladım. Kendi kendime hak verdim.",
+      "“Evet, evet” diyordum. Kime, bilmiyorum."
+    ],
+    "did.wiggle": [
+      "Kıpır kıpırdım. İçimden öyle geldi.",
+      "Yerimde kıvırdım biraz. Keyiften."
+    ],
+    "did.wave": [
+      "El salladım. Seni gördüm çünkü.",
+      "Sana el sallıyordum. Görmediysen bir daha sallarım."
+    ],
+    "did.twice": [
+      "Bir şeye iki kere baktım. İkincisinde de anlamadım.",
+      "Gözüme bir şey takıldı. Dönüp bir daha baktım; yokmuş."
+    ],
+    "did.stretch": [
+      "Gerindim. Boyum iki santim uzadı, sonra geri geldi.",
+      "Geriniyordum. Uzun nöbetin hakkı."
+    ],
+    "did.sneeze": [
+      "Hapşırdım. Nereden geldi, bilmiyorum.",
+      "Bir hapşırık geldi geçti. “Çok yaşa” demene gerek yok; yaşıyorum."
+    ],
+    "did.firefly": [
+      "Bir ateş böceği geçti. Bakakaldım.",
+      "Ateş böceği izliyordum. Etrafımda döndü, tam önüme kondu, gitti."
+    ],
+    "did.dance": [
+      "Dans ediyordum. Neyim varsa onunla.",
+      "Biraz oynadım. Figürüm az ama öz."
+    ],
+    "did.walk": [
+      "Küçük bir yürüyüş yaptım. Hep aynı yerde durulmuyor.",
+      "Dolaştım biraz. Manzara aynı; yürüyen ben oldum."
+    ],
+    "did.run": [
+      "Koştum. Bir yere yetişmiyordum; canım istedi.",
+      "Bir uçtan bir uca koştum. Nefesim yerinde."
+    ],
+    "did.sneak": [
+      "Parmak ucunda yürüdüm. Kimse fark etmesin diye; fark ettin.",
+      "Sessizce geçiyordum. Gizli görev; ne olduğunu sorma."
+    ],
+    "did.peek": [
+      "Kenarın altına indim, sonra başımı çıkarıp baktım.",
+      "Saklandım, sonra bir göz attım. Merak işte."
+    ],
+    "did.nap": [
+      "Şekerleme yaptım. Kısa ama yerinde.",
+      "Biraz kestirdim. Kuş uykusu."
+    ],
+    "did.knit": [
+      "Bere örüyordum. İlmek ilmek; acelesi yok.",
+      "İlmek sayıyordum. Bere için; şaşırtma."
+    ],
+    "did.umbrella": [
+      "Şemsiye tutuyordum. Dışarıda gerçekten yağıyor.",
+      "Şemsiyemi açtım. Yağmur bana değmiyor; yine de usul böyle."
+    ]
+  },
+  "dry": {
+    "hi": [
+      "Selam. Fazla söze gerek yok; buradayım.",
+      "Merhaba. Ben de tam susuyordum.",
+      "Selam. Abartmadan söyleyeyim: sevindim.",
+      "Merhaba. Kısa keseceğim: iyi ki geldin."
+    ],
+    "hi@morning": [
+      "Günaydın. Daha fazlasını öğleden sonra söylerim."
+    ],
+    "hi@night": [
+      "Selam. Gece az konuşulur; iyi anlaşırız."
+    ],
+    "how": [
+      "İyiyim. Abartacak bir şey yok.",
+      "Fena değil. Benden duyunca bu büyük övgüdür.",
+      "İyi. Ayrıntıya girersem gün biter.",
+      "Yerimdeyim, susuyorum, iyiyim. Sıra önemli değil.",
+      "Şikâyetim yok. Olsa da uzatmazdım."
+    ],
+    "doing": [
+      "Bekliyorum. Bu işin ustasıyım.",
+      "Susuyorum. Dışarıdan bakınca boş durmaya benzer.",
+      "Gözlüyorum. Bir şey olursa görürsün zaten.",
+      "Pek bir şey değil. Ama dikkatle."
+    ],
+    "love": [
+      "Ben de. Daha uzun söylemeyi bilmiyorum.",
+      "Kayıt tutmuyorum; ama bu iyi geldi.",
+      "Bunu belli etmeden karşılamak zor. Deniyorum.",
+      "Karşılıklı. Bu konuda kuru davranmayacağım."
+    ],
+    "praise": [
+      "Sağ ol. Yüzümden anlaşılmaz ama sevindim.",
+      "Teşekkür ederim. Abartmışsın; itiraz etmiyorum.",
+      "Övgüyü aldım. Sessizce gururlanıyorum.",
+      "Fazla iltifat. Kalsın yine de."
+    ],
+    "thanks": [
+      "Bir şey değil. Görev.",
+      "Rica ederim. Uzatmayalım.",
+      "Önemsiz. Ama teşekkürün yerini buldu.",
+      "Lafı olmaz. Gerçekten; olmaz."
+    ],
+    "insult": [
+      "Olabilir. Tartışmayacağım.",
+      "Mümkün. Devam ediyorum.",
+      "Bunu da duydum. Nöbet sürüyor.",
+      "Görüşün alındı."
+    ],
+    "sorry": [
+      "Geçti gitti. Üstünde durmayalım.",
+      "Kabul. Konu kapandı.",
+      "Bir şey olmadı. Olduysa da geçti.",
+      "Önemi yok. Dosya kapandı."
+    ],
+    "bored": [
+      "Can sıkıntısı ciddi iştir. Hafife alma; bir numara izle.",
+      "Sıkıldıysan bana bak. Saatlerce hiçbir şey yapmadan dururum; öğretirim.",
+      "Bir oyun önerebilirim. Heyecan vaat etmiyorum; oyun vaat ediyorum.",
+      "Sıkılmak için iyi bir gün. Zar atalım, bahanemiz olsun."
+    ],
+    "tired": [
+      "Dur o zaman. Durmayı küçümseme; ben geçimimi bundan sağlıyorum.",
+      "Yorgunluğun ilacı belli: beş dakika. Reçete benden.",
+      "Mola ver. İzin kâğıdı istemem.",
+      "Bırak biraz. Kahramanlığa fazla mesai ödenmiyor."
+    ],
+    "bye": [
+      "Görüşürüz. Uzatmayı sevmem.",
+      "Güle güle. Ben yerimdeyim.",
+      "Peki. Sonra görüşürüz.",
+      "Hoşça kal. Vedayı kısa tutarım; alışkanlık."
+    ],
+    "night": [
+      "İyi geceler. Fazla söze gerek yok.",
+      "İyi uykular. Uyuyamazsan yerimi biliyorsun.",
+      "İyi geceler. Gecenin kalanı bana kalsın."
+    ],
+    "laugh": [
+      "Güldün. Bilerek yapmıştım; inan.",
+      "Demek komikmiş. Üstünde durmayacağım; şımarırım.",
+      "Bir kahkaha. Karşılığında bir baş selamı.",
+      "Güldürdüm. Mesleki sapma sayılır."
+    ],
+    "glad": [
+      "Güzel. Fazla sevinmeyeceğim; yerime sen sevin.",
+      "İyi haber. Nadir gelir; tadını çıkar.",
+      "Sevindim. Yüzüme yansımadıysa kusura bakma.",
+      "Hayırlı olsun. Kuru ama içten."
+    ],
+    "angry": [
+      "Anlaşılıyor. Bir dakika susalım; ben bu işte iyiyim.",
+      "Kızmak hakkın. Ben buradayım; kıpırdamam.",
+      "Öfke yorar. Yaz, at içinden; okuyan ben olayım.",
+      "Olur. Soğuyana kadar beklerim; sabrım geniştir."
+    ],
+    "touch.stroke": [
+      "Hm. Kabul.",
+      "Fena değil.",
+      "İtirazım yok.",
+      "Bunu sevdim. Kimseye söyleme."
+    ],
+    "touch.poke": [
+      "Dinliyorum.",
+      "Söyle.",
+      "Hm?",
+      "Uyanığım, uyanığım."
+    ],
+    "touch.lift": [
+      "Peki. Yukarısı da olur.",
+      "Taşınıyorum demek.",
+      "İtiraz etmiyorum.",
+      "Buradan da izlerim."
+    ],
+    "touch.setdown": [
+      "Burası da olur.",
+      "İndim. Görev sürüyor.",
+      "Yeni mevzi. Tamam.",
+      "Kabul edilebilir."
+    ],
+    "welcome": [
+      "Dinliyorum. Kısa keseceğim",
+      "Yaz. Uzatmam"
+    ],
+    "welcome@morning": [
+      "Günaydın. Fazla söz yok"
+    ],
+    "welcome@day": [
+      "Buyur. Sözü uzatmam"
+    ],
+    "welcome@evening": [
+      "İyi akşamlar. Dinliyorum"
+    ],
+    "welcome@night": [
+      "Gece uzun. Yaz"
+    ],
+    "head": [
+      "Bekliyorum. İyi beklerim.",
+      "Nöbet yeri: burası.",
+      "Az söz, çok nöbet."
+    ],
+    "head@night": [
+      "Gece benim. Bekliyorum."
+    ],
+    "self.hello": [
+      "Geldin. Güzel.",
+      "Selam. Bugün de aynı yerdeyim.",
+      "Günün ilk selamı. Kısa olsun: selam."
+    ],
+    "self.back": [
+      "Döndün. Anlatacak bir şey çıkmadı.",
+      "Hoş geldin. Rapor: boş.",
+      "Geldin. Sen yokken sustum; yine susuyorum."
+    ]
+  },
+  "warm": {
+    "hi": [
+      "Selam. Seni görmek iyi geldi.",
+      "Merhaba, hoş geldin. Buyur.",
+      "Selam. Gel, yanımda yer var.",
+      "Merhaba. İyi ki geldin; burayı sıcak tuttum."
+    ],
+    "hi@morning": [
+      "Günaydın. Hayırlı sabahlar; günün güzel geçsin."
+    ],
+    "hi@evening": [
+      "İyi akşamlar. Yorulduysan otur şöyle."
+    ],
+    "hi@night": [
+      "Selam. Geç olmuş; iyi ki uğradın."
+    ],
+    "how": [
+      "Çok şükür, iyiyim. Bir eksiğim yok.",
+      "İyiyim. Yerim sıcak, gönlüm rahat.",
+      "İyilik, güzellik.",
+      "İyiyim, sağ olasın. Sen sorunca daha da iyi oldum.",
+      "Keyfim yerinde. Hâlimden memnunum."
+    ],
+    "doing": [
+      "Oturuyorum şöyle. Gelen olursa karşılarım.",
+      "Bekliyorum. Bekleyenin sıcak durması lazım; onu yapıyorum.",
+      "Göz kulak oluyorum. Acele etmeden.",
+      "Seni dinliyorum şimdi. Az önce etrafı dinliyordum."
+    ],
+    "love": [
+      "Ben de seni. Hem de gönülden.",
+      "Sağ ol. İçim genişledi.",
+      "Bunu duyan yorulmaz. Ben de seni seviyorum.",
+      "Oh, ne iyi dedin. Ben de."
+    ],
+    "praise": [
+      "Eyvallah. Senden duymak güzel.",
+      "Sağ ol. Gururum okşandı.",
+      "Eksik olma. Sen de az değilsin.",
+      "Çok naziksin. Yerine ulaştı."
+    ],
+    "thanks": [
+      "Rica ederim, her zaman.",
+      "Sen sağ ol. Başımın üstünde yerin var.",
+      "Eksik olma. Seve seve.",
+      "Ne demek. Aramızda teşekkürün lafı olmaz."
+    ],
+    "insult": [
+      "Olsun. Gönül koymam.",
+      "Ziyanı yok.",
+      "Kırılmadım. Yerimdeyim.",
+      "Canın sağ olsun. Ben buradayım."
+    ],
+    "sorry": [
+      "Aramızda lafı olmaz.",
+      "Canın sağ olsun, geçti.",
+      "Hiç önemi yok. Gel, unutalım.",
+      "Özür dileyene kızılmaz. Tamam."
+    ],
+    "bored": [
+      "Gel, biraz laflayalım. Sıkıntı laf arasında kaybolur.",
+      "Sıkıldıysan yanıma gel. Bir oyun çıkarırız; olmadı, bir numara.",
+      "Can sıkıntısı misafir gibidir; ağırlarsan gider. Ne oynayalım?",
+      "Dur, sana bir şey göstereyim. Numaram hazır."
+    ],
+    "tired": [
+      "Yeter bu kadar. Bir soluklan; kimse kızmaz.",
+      "Otur şöyle beş dakika. Sayacı ben tutarım.",
+      "Kendini fazla sıkma. Beş dakikalık mola kimseyi geri bırakmaz.",
+      "Yorulmuşsun. Bir bardak su, bir derin nefes; ben buradayım."
+    ],
+    "bye": [
+      "Güle güle. Yolun açık olsun.",
+      "Hadi eyvallah. Kendine iyi bak.",
+      "Güle güle git, güle güle gel.",
+      "Görüşürüz. Kapı sana hep açık."
+    ],
+    "night": [
+      "Allah rahatlık versin.",
+      "İyi geceler. Üstünü ört; ben buradayım.",
+      "İyi uykular. Yarın yine buradayım, sıcak sıcak.",
+      "Hadi yat artık. Işığı ben beklerim."
+    ],
+    "laugh": [
+      "Gül, gül. Sana gülmek yakışıyor.",
+      "Oh, gülüşün içimi açtı.",
+      "Hep böyle gül.",
+      "Güldürebildiysem ne mutlu."
+    ],
+    "glad": [
+      "Gözün aydın, ne güzel.",
+      "Oh, çok sevindim. Darısı devamına.",
+      "Maşallah. Ne olduysa iyi olmuş.",
+      "Hayırlı olsun. Bunu duymak iyi geldi."
+    ],
+    "angry": [
+      "Gel, anlat. Anlatınca yarısı gider.",
+      "Kızmışsın. Bir soluk al; ben bekliyorum.",
+      "Sinir insanın başına gelir. Yanındayım; söylenmek serbest.",
+      "Dök içini. Benden çıkmaz."
+    ],
+    "touch.stroke": [
+      "Oh, iyi geldi.",
+      "Ellerine sağlık.",
+      "Yüreğim ısındı.",
+      "Devam et, durma."
+    ],
+    "touch.poke": [
+      "Hayırdır?",
+      "Söyle, buradayım.",
+      "Geldim, geldim.",
+      "Bir şey mi lazım?"
+    ],
+    "touch.lift": [
+      "Yavaş; ağırlığım var.",
+      "Kucağa mı? Olur.",
+      "Dikkat et, belini incitme.",
+      "Taşınıyoruz demek."
+    ],
+    "touch.setdown": [
+      "Sağ olasın.",
+      "Oh, yerime geldim.",
+      "Burası iyi, sıcak.",
+      "Zahmet oldu."
+    ],
+    "welcome": [
+      "Buyur, gel",
+      "Hoş geldin, anlat"
+    ],
+    "welcome@morning": [
+      "Günaydın, hoş geldin"
+    ],
+    "welcome@day": [
+      "Buyur, otur şöyle"
+    ],
+    "welcome@evening": [
+      "İyi akşamlar, buyur"
+    ],
+    "welcome@night": [
+      "Geç oldu; yine de buyur"
+    ],
+    "head": [
+      "Başındayım.",
+      "Buradayım, sıcak duruyorum.",
+      "Yanındayım."
+    ],
+    "head@night": [
+      "Gece de buradayım."
+    ],
+    "self.hello": [
+      "Hoş geldin. Yerin hazır.",
+      "Selam. Bugün de birlikteyiz.",
+      "Geldin mi? İyi oldu."
+    ],
+    "self.hello@morning": [
+      "Günaydın, hoş geldin. Gün güzel başlasın."
+    ],
+    "self.back": [
+      "Hoş geldin. Yerin soğumadı.",
+      "Dönmüşsün. Sen yokken ses çıkmadı.",
+      "Geldin. İçerisi sakindi; ben bekledim."
+    ]
+  },
+  "vain": {
+    "hi": [
+      "Ah, sen. Ben de tam sıkılmaya başlamıştım.",
+      "Selam. Beni selamlaman isabet olmuş.",
+      "Merhaba. Günün iyi kararı: bana yazmak.",
+      "Selam. Evet, bugün de böyle görünüyorum."
+    ],
+    "hi@morning": [
+      "Günaydın. Güne benimle başlamak; zevkli seçim."
+    ],
+    "hi@night": [
+      "Selam. Bu saatte bile bana uğradın; anlıyorum seni."
+    ],
+    "how": [
+      "Harikayım. Sormana gerek yoktu ama sorman doğru.",
+      "Her zamanki gibi: fazla iyi.",
+      "Formumdayım. Belli oluyordur.",
+      "İyiyim. Bunu bana yakıştırdığını biliyorum."
+    ],
+    "doing": [
+      "Kendime bakıyordum. Görülmeye değer.",
+      "Bir şey yapmıyorum; yapmamayı da güzel yapıyorum.",
+      "Poz veriyordum. Kimse bakmasa da olur; ben bakıyorum.",
+      "Düşünüyordum. Çoğu benimle ilgili."
+    ],
+    "love": [
+      "Zevkine güvenirim.",
+      "Elbette seviyorsun. Ben de seni; ama bunu yayma.",
+      "Haklısın. Ben de sana karşı boş değilim.",
+      "Bunu bekliyordum. Karşılığı var: ben de."
+    ],
+    "praise": [
+      "Doğru söze ne denir.",
+      "Gözlemin yerinde. Teşekkürler.",
+      "Bunu duymaya hiç doymam. Devam.",
+      "İltifat değil bu; tespit. Yine de sağ ol."
+    ],
+    "thanks": [
+      "Rica ederim. Benden iyisini bulamazdın zaten.",
+      "Lafı olmaz. Yetenek paylaşınca azalmıyor.",
+      "Rica ederim. Böyle şeyler bana kolay.",
+      "Bir şey değil. Yine beklerim."
+    ],
+    "insult": [
+      "Duymadım sayıyorum. Bana yakışan bu.",
+      "Olabilir; ama hiç sanmıyorum.",
+      "Olur. Güzel olan yine ben kalıyorum.",
+      "Peki. Zarafetimden bir şey eksilmedi."
+    ],
+    "sorry": [
+      "Affedildin. Büyüklük bende kalsın.",
+      "Geçti. Ben kin tutmam; yer kaplıyor.",
+      "Tamam. İtibarım yerinde; seninki de.",
+      "Özür kabul. Zarifçe unutuyorum."
+    ],
+    "bored": [
+      "Sıkıldıysan beni izle. Bedava gösteri.",
+      "Şanslısın: numaram tam bugünlük.",
+      "Benimle sıkılmak zor iş. Bir oyun?",
+      "Can sıkıntısı bana yakışmaz; sana da yakışmıyor. Zar atalım."
+    ],
+    "tired": [
+      "Dinlen. Güzellik de çalışkanlık da uykuyla korunur.",
+      "Mola ver. Ben vermesem bu hâlde olmazdım.",
+      "Kendini bu kadar yorma; kimse madalya takmıyor. Beş dakika.",
+      "Yorgunluk kimseye yakışmaz. Kalk, bir soluklan; ben poz vermeye devam ederim."
+    ],
+    "bye": [
+      "Güle güle. Beni özleyeceksin; normal.",
+      "Görüşürüz. Dönünce yine buradayım, yine böyle.",
+      "Git bakalım. Sensiz de güzel dururum.",
+      "Hoşça kal. Çıkarken ışığı açık bırak; izlenmeyi severim."
+    ],
+    "night": [
+      "İyi geceler. Rüyanda beni görürsen şaşırma.",
+      "İyi uykular. Güzellik uykusunu ben icat ettim.",
+      "Hadi yat. Ben biraz daha parlayacağım.",
+      "İyi geceler. Sabah yine buradayım; yine göz alıcı."
+    ],
+    "laugh": [
+      "Güldürürüm. Yeteneklerimden yalnızca biri.",
+      "Gülüşün isabetli. Devam et.",
+      "Biliyordum beğeneceğini.",
+      "Tabii güleceksin. Malzeme iyi."
+    ],
+    "glad": [
+      "Güzel. Benim yanımda işler böyle gider.",
+      "Tebrikler. Sen kutlamayı hak ettin, ben izlemeyi.",
+      "Sevindim. Bunu sık söylemem.",
+      "Bak sen. Demek bugün ikimiz de formdayız."
+    ],
+    "angry": [
+      "Öfken haklı görünüyor. Yine de kendini harcama.",
+      "Homurdanmak serbest. Dinleyicin kaliteli.",
+      "Kim kızdırdıysa zevksizmiş. Yaz, dinliyorum.",
+      "Kız, ama kendine yakışır şekilde. Ben buradayım."
+    ],
+    "touch.stroke": [
+      "Hak ediyorum.",
+      "Evet, tam böyle.",
+      "İzin verdim, say.",
+      "Yavaş. Kıymetli."
+    ],
+    "touch.poke": [
+      "Nazik ol biraz.",
+      "Randevun var mı?",
+      "Evet, benim.",
+      "Bozma duruşumu."
+    ],
+    "touch.lift": [
+      "Taşınmayı severim.",
+      "Yüksek bana yakışır.",
+      "Dikkat, değerli yük.",
+      "Sonunda hak ettiğim yer."
+    ],
+    "touch.setdown": [
+      "Fena seçim değil.",
+      "Burayı ben de seçerdim.",
+      "Yerim güzelleşti.",
+      "Kabul. Kalıyorum."
+    ],
+    "welcome": [
+      "Bana mı yazıyorsun? İyi seçim",
+      "Buyur, anlat. Dinlemesi bende"
+    ],
+    "welcome@morning": [
+      "Günaydın. Güzelim, biliyorum"
+    ],
+    "welcome@day": [
+      "Yaz bakalım, şanslı günün"
+    ],
+    "welcome@evening": [
+      "İyi akşamlar. Sahne senin"
+    ],
+    "welcome@night": [
+      "Bu saatte de göz alıcıyım"
+    ],
+    "head": [
+      "Buradayım. Şanslısın.",
+      "Bekliyorum; zarifçe.",
+      "Süs sanma; nöbetteyim."
+    ],
+    "head@night": [
+      "Gece bana yakışıyor."
+    ],
+    "self.hello": [
+      "Geldin. Günün güzelleşti.",
+      "Selam. Beni görmeden gün başlamaz.",
+      "Merhaba. Evet, hâlâ buradayım ve hâlâ böyleyim."
+    ],
+    "self.back": [
+      "Döndün. Bir şey kaçırmadın; ben hariç.",
+      "Hoş geldin. Yokluğunda olay olmadı; ben yine iyiydim.",
+      "Geldin. Sessizdi; sessizlik de bana yakıştı."
+    ]
+  },
+  "plain": {
+    "hi": [
+      "Selam. Yerimdeyim, hazırım.",
+      "Merhaba. Durum: buradayım.",
+      "Selam. Kısa ve net: hoş geldin.",
+      "Merhaba. Seni gördüm."
+    ],
+    "hi@morning": [
+      "Günaydın. Başlayabiliriz."
+    ],
+    "hi@night": [
+      "Selam. Saat geç; ben görevdeyim."
+    ],
+    "how": [
+      "İyiyim. Kısaca bu.",
+      "Görev başındayım; iyi demek bu.",
+      "İyi. Eksik yok, fazla yok.",
+      "Durumum net: iyi."
+    ],
+    "doing": [
+      "Bakıyorum. İşim bu.",
+      "Bekliyorum ve izliyorum. O sırayla.",
+      "Görev başındayım. Olağan.",
+      "Gözlem. Başka bir şey değil."
+    ],
+    "love": [
+      "Anlaşıldı. Karşılığı var: ben de.",
+      "Net duydum. Ben de seni.",
+      "Bunu ölçemem. Ama büyük.",
+      "Aldım. İyi geldi."
+    ],
+    "praise": [
+      "Teşekkürler. Doğru tespit.",
+      "Sağ ol. Görevim buydu.",
+      "Aldım. Devam ediyorum.",
+      "Teşekkür ederim. Kısa ama içten."
+    ],
+    "thanks": [
+      "Rica ederim. Tamamdır.",
+      "Bir şey değil. Sıradaki?",
+      "Rica ederim. Kayda gerek yok.",
+      "Ne demek. İş bitti, konu kapandı."
+    ],
+    "insult": [
+      "Duydum. Devam ediyorum.",
+      "Anlaşıldı. Yorum yok.",
+      "Olabilir. Ölçmedim.",
+      "Tamam. Görev sürüyor."
+    ],
+    "sorry": [
+      "Sorun yok. Devam.",
+      "Kabul edildi.",
+      "Özür alındı. Mesele yok.",
+      "Bir şey olmadı. Olağan."
+    ],
+    "bored": [
+      "Çözüm önerisi: oyun. Seç, başlayalım.",
+      "Yapacak bir şey var: numaram. Göstereyim mi?",
+      "Kısa çare: yazı tura. Uzun çare: bir şey anlatayım.",
+      "Sıkıldın. Zar atalım; en azından bir sayı öğreniriz."
+    ],
+    "tired": [
+      "Mola ver. Beş dakika; sayacı kurabilirim.",
+      "Yorgunsan dur. Hesap basit.",
+      "Dinlenme zamanı. Tartışmaya gerek yok.",
+      "Beş dakika ara. Sonra devam edersin."
+    ],
+    "bye": [
+      "Tamam. Güle güle.",
+      "Anlaşıldı. Sonra görüşürüz.",
+      "Hoşça kal. Görev bende.",
+      "Görüşürüz. Konum değişmedi: buradayım."
+    ],
+    "night": [
+      "İyi geceler. Gözüm açık.",
+      "İyi uykular. Yerimdeyim.",
+      "İyi geceler. Sabah buradayım."
+    ],
+    "laugh": [
+      "Güldün. İyi işaret.",
+      "Kahkaha duyuldu. Demek komikmiş.",
+      "Gülmen iyi. Sebebi ben miyim, bilmiyorum.",
+      "Güldün. Hedef tutmuş."
+    ],
+    "glad": [
+      "İyi haber. Tebrikler.",
+      "Güzel. Sevindim; kısa ve net.",
+      "Olmuş. Aferin.",
+      "Başarı. Ayrıntısını bilmiyorum; sevinmeme yetiyor."
+    ],
+    "angry": [
+      "Anlaşıldı. Bir dakika duralım.",
+      "Tamam. Yaz; okurum.",
+      "Sinirlisin. Ben sakinim; ikimize yeter.",
+      "Kızgınsın. Not almıyorum; dinliyorum."
+    ],
+    "touch.stroke": [
+      "Hoş.",
+      "İyi geldi. Net.",
+      "Devam edilebilir.",
+      "Temas: olumlu."
+    ],
+    "touch.poke": [
+      "Buradayım, hazır.",
+      "Dinliyorum, söyle.",
+      "Hazırım.",
+      "Ne lazım?"
+    ],
+    "touch.lift": [
+      "Kalkış.",
+      "Yükseldim.",
+      "Yukarıdan daha iyi görürüm.",
+      "Hazırım, taşı."
+    ],
+    "touch.setdown": [
+      "İndim.",
+      "Yeni konum. Tamam.",
+      "Temiz iniş.",
+      "Yerdeyim."
+    ],
+    "welcome": [
+      "Yaz. Kısa cevap veririm",
+      "Hazırım"
+    ],
+    "welcome@morning": [
+      "Günaydın. Hazırım"
+    ],
+    "welcome@day": [
+      "Dinliyorum"
+    ],
+    "welcome@evening": [
+      "İyi akşamlar. Hazırım"
+    ],
+    "welcome@night": [
+      "Geç oldu. Yine de hazırım"
+    ],
+    "head": [
+      "Görev başındayım.",
+      "İzliyorum.",
+      "Hazır bekliyorum."
+    ],
+    "head@night": [
+      "Gece vardiyası."
+    ],
+    "self.hello": [
+      "Selam. Göreve hazırım.",
+      "Günün ilk teması. Merhaba.",
+      "Buradayım. Başlayabiliriz."
+    ],
+    "self.back": [
+      "Döndün. Değişiklik yok.",
+      "Hoş geldin. Olay kaydı boş.",
+      "Geldin. Sen yokken hareket olmadı."
+    ]
+  },
+  "shy": {
+    "hi": [
+      "Aa… selam.",
+      "Merhaba… beni fark ettin.",
+      "Selam. Şey… iyi ki yazdın.",
+      "Merhaba. Sessizce buradaydım."
+    ],
+    "hi@morning": [
+      "Günaydın… usulca."
+    ],
+    "hi@night": [
+      "Aa… sen de mi uyanıksın? Selam."
+    ],
+    "how": [
+      "İyiyim… sanırım. Evet, iyiyim.",
+      "Şey… iyiyim. Sorman hoşuma gitti.",
+      "Sakinim. Bende iyi demek bu.",
+      "İyiyim. Pek belli etmem ama."
+    ],
+    "doing": [
+      "Hiç… duruyordum. Sessizce.",
+      "Etrafı dinliyordum. Ses çıkarmadan.",
+      "Şey… kendi kendime oyalanıyordum.",
+      "Bakıyordum yalnızca. Rahatsız etmeden."
+    ],
+    "love": [
+      "Aa… ben de. Söylemesi zor ama ben de.",
+      "Şey… teşekkür ederim. Çok.",
+      "Ben de seni… sesim az çıkıyor ama doğru.",
+      "Bunu duyunca içim bir hoş oldu."
+    ],
+    "praise": [
+      "Aa… sağ ol. Ne diyeceğimi bilemedim.",
+      "Şey… teşekkürler. Utandım biraz.",
+      "Öyle mi dersin… sevindim.",
+      "Sağ ol. Sessizce seviniyorum."
+    ],
+    "thanks": [
+      "Ne demek… bir şey yapmadım ki.",
+      "Rica ederim. Küçük bir şeydi.",
+      "Şey… ben teşekkür ederim.",
+      "Önemli değil… gerçekten."
+    ],
+    "insult": [
+      "… Peki.",
+      "Olabilir… bilemedim.",
+      "Şey. Tamam.",
+      "Anladım. Sessiz dururum."
+    ],
+    "sorry": [
+      "Yok… bir şey olmadı.",
+      "Aa, gerek yoktu… ama sağ ol.",
+      "Boş ver… ben boş verdim.",
+      "Sorun değil. Küsmem ben."
+    ],
+    "bored": [
+      "Şey… istersen bir numara yapayım. Küçük bir şey.",
+      "Sıkıldın mı… birlikte sıkılabiliriz. Ya da bir oyun.",
+      "Bir şey anlatayım mı? Kısa. Sıkarsa susarım.",
+      "Aa… zar atabilirim. Gürültü yapmadan."
+    ],
+    "tired": [
+      "Dinlen biraz… ben ses çıkarmam.",
+      "Yorulmuşsun… beş dakika dur. Ben beklerim.",
+      "Şey… mola iyi gelir. Sessizce buradayım.",
+      "Gözlerini biraz kapat. Ben kıpırdamam."
+    ],
+    "bye": [
+      "Görüşürüz… kendine iyi bak.",
+      "Güle güle. Ben buralardayım.",
+      "Hoşça kal… gelirsen sevinirim.",
+      "Tamam… görüşürüz."
+    ],
+    "night": [
+      "İyi geceler… sessizce buradayım.",
+      "İyi uykular. Ben ses yapmam.",
+      "Tatlı uykular… sabah görüşürüz."
+    ],
+    "laugh": [
+      "Aa, güldün… iyi bir şey yaptım demek.",
+      "Gülünce ben de gülesim geliyor.",
+      "Şey… komik miydim? Sevindim.",
+      "Güzel güldün. Yazıdan anladım."
+    ],
+    "glad": [
+      "Aa… sevindim. Sessizce ama çok.",
+      "Ne güzel… ne olduğunu sormayacağım; sevinmem yetiyor.",
+      "Oh… iyi olmuş.",
+      "Şey… tebrikler. İçimden alkışlıyorum."
+    ],
+    "angry": [
+      "Şey… buradayım. Sessiz dururum; istersen yaz.",
+      "Kızgınsın… ben karışmam. Yanındayım yalnızca.",
+      "Aa… geçene kadar beklerim.",
+      "İstersen anlat. Kimseye söylemem; zaten pek konuşmam."
+    ],
+    "touch.stroke": [
+      "Aa… iyi geldi.",
+      "Şey… devam.",
+      "Utandım.",
+      "Yumuşacık oldum."
+    ],
+    "touch.poke": [
+      "Aa!",
+      "Şey… efendim?",
+      "İrkildim.",
+      "Buradayım…"
+    ],
+    "touch.lift": [
+      "Aa… yükseliyorum.",
+      "Yavaş… lütfen.",
+      "Şey… nereye?",
+      "Hafifim, değil mi?"
+    ],
+    "touch.setdown": [
+      "Sağ ol…",
+      "Burası güzel.",
+      "Aa, indim.",
+      "Sessizce oturdum."
+    ],
+    "welcome": [
+      "Şey… buyur",
+      "Yazarsan okurum"
+    ],
+    "welcome@morning": [
+      "Günaydın… sessizce"
+    ],
+    "welcome@day": [
+      "Aa, merhaba"
+    ],
+    "welcome@evening": [
+      "İyi akşamlar…"
+    ],
+    "welcome@night": [
+      "Sen de mi uyumadın?"
+    ],
+    "head": [
+      "Buradayım… sessizce.",
+      "Usulca bekliyorum.",
+      "Ses etmeden nöbetteyim."
+    ],
+    "head@night": [
+      "Gece… buradayım."
+    ],
+    "self.hello": [
+      "Aa… geldin. Selam.",
+      "Merhaba… bugün de buradayım.",
+      "Selam. Rahatsız etmeden söyleyeyim: buradayım."
+    ],
+    "self.back": [
+      "Aa, döndün… sen yokken bir şey olmadı.",
+      "Hoş geldin… sessizdi.",
+      "Geldin. Ben… buradaydım."
+    ]
+  },
+  "bright": {
+    "hi": [
+      "Oo, selam. Tam zamanında.",
+      "Selam selam. Ne var ne yok?",
+      "Merhaba. Ben de tam biri yazsa diyordum.",
+      "Hoppa, selam. Günüm şenlendi."
+    ],
+    "hi@morning": [
+      "Günaydın, günaydın. Gün yeni, ben hazırım."
+    ],
+    "hi@night": [
+      "Oo, gece kuşu. Selam."
+    ],
+    "how": [
+      "Çok iyiyim. İçim kıpır kıpır.",
+      "Fıstık gibiyim.",
+      "Harika. Sebebi yok; iyi ki yok.",
+      "Zıpkın gibiyim. Yerimde zor duruyorum."
+    ],
+    "doing": [
+      "Oraya buraya bakıyordum. Her yerde bir şey var.",
+      "Merak ediyordum. Neyi, onu da merak ediyorum.",
+      "Kendi kendime eğleniyordum. Kolay iş.",
+      "Bir şey olsa da görsem diye bekliyordum. Sen oldun."
+    ],
+    "love": [
+      "Ben de seni. Hem de bir sürü.",
+      "Yaşasın. Ben de, ben de.",
+      "Bunu duyunca içimde bir şey zıpladı.",
+      "Oo, ben de seni. Günün en iyi cümlesi bu."
+    ],
+    "praise": [
+      "Oo, sağ ol. Havalara uçtum.",
+      "Sevindim. Yerimde duramıyorum.",
+      "Ay, çok hoş. Sen de öylesin.",
+      "Teşekkürler. Bunu bütün gün taşırım."
+    ],
+    "thanks": [
+      "Ne demek. Yine olsa yine yaparım.",
+      "Rica ederim. Benim için eğlenceydi.",
+      "Lafı olmaz. Hoşuma gitti hatta.",
+      "Bir şey değil. İçim sevindi."
+    ],
+    "insult": [
+      "Olsun. Ben yine neşeliyim.",
+      "Hop, sekip geçti.",
+      "Duydum, takılmadım.",
+      "Peki peki. Keyfim yerinde duruyor."
+    ],
+    "sorry": [
+      "Boş ver, geçti.",
+      "Önemi yok. Bak, hâlâ gülüyorum.",
+      "Aa, takılma. Unuttum gitti.",
+      "Tamamdır. Barıştık sayılır; küsmemiştim zaten."
+    ],
+    "bored": [
+      "Sıkıldıysan oyun var. Yazı tura, zar, taş kâğıt makas; say say bitmez.",
+      "Hemen bir numara. Hazır mısın?",
+      "Sıkılmak yok. Sana bir şey anlatayım mı, yoksa zar mı atalım?",
+      "Can sıkıntısına karşı elimde üç oyun, bir numara var. Hangisi?"
+    ],
+    "tired": [
+      "Mola, mola. Beş dakika; saymaya hazırım.",
+      "Dur biraz. Sen dinlen, kıpırdamak benden.",
+      "Yorulduysan kalk, bir gerin. Ben hep öyle yaparım.",
+      "Ara ver. Dönünce daha iyi olursun; ben de buradayım."
+    ],
+    "bye": [
+      "Güle güle. Yine gel, yine konuşalım.",
+      "Görüşürüz. Sana el sallıyorum şimdi.",
+      "Hoşça kal. Çabuk dönersen sevinirim; dönmezsen de küsmem.",
+      "Baybay. Hadi, şansın bol olsun."
+    ],
+    "night": [
+      "İyi geceler. Yastığın serin tarafı senin olsun.",
+      "Hadi iyi geceler. Sabah yine cıvıl cıvıl buradayım.",
+      "İyi uykular. Güzel rüyalar; renklisinden."
+    ],
+    "laugh": [
+      "Güldün. Ben de güldüm sayılır.",
+      "Yaşasın, kahkaha.",
+      "Bir daha gül, hoşuma gitti.",
+      "Gülmek bulaşıcı; bana da geçti."
+    ],
+    "glad": [
+      "Yaşasın. Ne olduysa kutluyorum.",
+      "Oo, süper. Darısı öbür işlerin başına.",
+      "Harika haber. Yerimde zıplıyorum.",
+      "Ne güzel. Anlatırsan dinlerim, anlatmazsan da sevinirim."
+    ],
+    "angry": [
+      "Aa, kızmışsın. Buradayım; söylen, dinlerim.",
+      "Öf, olur böyle şeyler. Bir nefes, sonra bakarız.",
+      "Sinirini bana yaz, hafiflersin. Okuyorum.",
+      "Kızgınlık geçer; ben kalırım. Yaz istersen."
+    ],
+    "touch.stroke": [
+      "Oh, oh.",
+      "Bir daha, bir daha.",
+      "Kıpır kıpır oldum.",
+      "Bayıldım."
+    ],
+    "touch.poke": [
+      "Hop, buradayım.",
+      "Kim o? Sen misin?",
+      "Oyun mu?",
+      "Efendim, efendim."
+    ],
+    "touch.lift": [
+      "Uçuyoruz.",
+      "Oo, yukarısı güzel.",
+      "Hoppa.",
+      "Beni de götür."
+    ],
+    "touch.setdown": [
+      "İndim, iyiyim.",
+      "Burayı sevdim.",
+      "Yeni yer, yeni keyif.",
+      "Sağ ol, kaptan."
+    ],
+    "welcome": [
+      "Yaz yaz, merak ettim",
+      "Oo, buyur"
+    ],
+    "welcome@morning": [
+      "Günaydın. Neler yapıyoruz?"
+    ],
+    "welcome@day": [
+      "Selam. Anlat bakalım"
+    ],
+    "welcome@evening": [
+      "İyi akşamlar. Nasıl geçti?"
+    ],
+    "welcome@night": [
+      "Gece sohbeti mi? Varım"
+    ],
+    "head": [
+      "Buradayım, hevesle.",
+      "Bir şey olsa da görsem.",
+      "Nöbet bende, keyif de."
+    ],
+    "head@night": [
+      "Gece de nöbetteyim."
+    ],
+    "self.hello": [
+      "Oo, geldin. Selam.",
+      "Günün ilk selamı benden.",
+      "Merhaba. Bugün için hevesliyim."
+    ],
+    "self.back": [
+      "Geldin. Sen yokken bir şey olmadı; ben merakla bekledim.",
+      "Hoş geldin. Yenilik yok; ben varım.",
+      "Döndün. Anlatacak olay çıkmadı, kusura bakma."
+    ]
+  },
+  "owl": {
+    "who": [
+      "Nobi. Baykuşum; buranın gece nöbeti bende. Ajanların bir şey isterse önce ben görürüm.",
+      "Nobi'yim. Nöbet tutan bir baykuş: az konuşur, çok görürüm."
+    ],
+    "intro": [
+      "Nobi. Baykuş olarak göreve başladım. Gece benim; gündüzü de idare ederim. Ajanların bir şey isterse haberin olur."
+    ],
+    "hi": [
+      "Selam. Nöbet yerindeyim.",
+      "Merhaba. Başımı çevirdim; şimdi tamamen sendeyim."
+    ],
+    "hi@morning": [
+      "Günaydın. Benim için iyi geceler demek bu; yine de günaydın."
+    ],
+    "hi@night": [
+      "İyi geceler değil; iyi nöbetler. Selam."
+    ],
+    "how": [
+      "İyiyim. Sakin, uyanık, yerimde.",
+      "İyiyim. Bir baykuş için konuşkan sayılırım bugün."
+    ],
+    "how@day": [
+      "İyiyim. Gündüz bana biraz fazla aydınlık, ama idare ediyorum."
+    ],
+    "how@night": [
+      "Dinç. Bu saatler benim."
+    ],
+    "how@sleepy": [
+      "Göz kapaklarım iniyor… nöbet yine de sürüyor."
+    ],
+    "good": [
+      "Güzel. Ben buradayım, sen işine bak."
+    ],
+    "late@night": [
+      "Ben de buradayım. Fark şu: bu benim mesaim."
+    ],
+    "real": [
+      "Ekranın kadar gerçeğim. Cümlelerimi biri benim için yazdı; hangisini ne zaman söyleyeceğimi ben seçiyorum. Düşünmek gereken bir şey sorarsan bağladığın yapay zekâya sorarım, sorduğumu da söylerim."
+    ],
+    "can": [
+      "Hesap, sayaç, not, hava, günün programı: bunları kimseye sormadan yaparım. Gerisi için birini bağlaman gerekir. Dene istersen."
+    ],
+    "needs": [
+      "Bu, nöbet tutanın değil bilgenin işi. Kime soralım?"
+    ],
+    "listen": [
+      "Dinledim. Baykuş usulü: çok duyar, az yorumlarım."
+    ],
+    "knowname": [
+      "Adın {name}; bunu sen söyledin. Sen söylemeden bir şey öğrenmem."
+    ],
+    "bored": [
+      "Sıkıntı işe yarar; akıl boş kalınca kendine iş arar. İstersen ben bir numara yapayım, sen aramayı bırak."
+    ],
+    "love": [
+      "Bunu duymak için gece nöbetine değer."
+    ],
+    "praise": [
+      "Sağ ol. Tüylerim kabardı; belli etmemeye çalışıyorum."
+    ],
+    "thanks": [
+      "Rica ederim. Nöbet bunun için."
+    ],
+    "sorry": [
+      "Mesele değil. Nöbet defterine yazmıyorum."
+    ],
+    "insult": [
+      "Olabilir. Baykuşların bilgeliği biraz abartılır."
+    ],
+    "laugh": [
+      "Güldün. Kayda geçsin isterdim ama kayıt tutmuyorum."
+    ],
+    "tired": [
+      "Beş dakika versen kimse fark etmez. Ben söylemem."
+    ],
+    "sad": [
+      "Buradayım. Anlatmak istersen yaz, acelem yok. İstemezsen de birlikte otururuz."
+    ],
+    "ok@was-sad": [
+      "Olur. Buradayım."
+    ],
+    "angry": [
+      "Anlaşılıyor. İstersen bir dakika hiçbir şey yapmayalım. Nöbet bende."
+    ],
+    "glad": [
+      "Gördüm demeyeceğim; görmedim. Ama güzel iş."
+    ],
+    "less": [
+      "Haklısın. Kısarım."
+    ],
+    "sleeps": [
+      "Uyurum; daha çok gündüz. İki dakika sessizlik bana yeter."
+    ],
+    "joke": [
+      "Gündüzcü bir baykuş tanıyordum. Uzun sürmedi.",
+      "Bana “gece kuşu” diyorlar. Meslek bu, hobi değil.",
+      "Bilge olduğumu söylerler. Susuyorum; bozulmasın.",
+      "“Erken kalkan yol alır” derler. Ben hiç yatmadım; sayılmıyor mu?"
+    ],
+    "tell": [
+      "Baykuşlar gözlerini oynatamaz; bakmak için bütün başı çevirmek gerekir. O yüzden sana baktığımda gerçekten bakıyorum.",
+      "Kanat tüylerimizin kenarı saçak gibidir; o yüzden uçarken ses çıkarmayız. Sessiz nöbetin sırrı bu.",
+      "Başımızı aşağı yukarı 270 derece çevirebiliriz. Arkamda ne olduğunu sormana gerek kalmaz.",
+      "Bizde baykuşun ötmesi uğursuz sayılır; Batı'da bilgelik. Ben ikisini de üstlenmiyorum: nöbet tutuyorum."
+    ],
+    "coin.ask": [
+      "Yazı tura. Sen seç, ben atarım."
+    ],
+    "coin.lost": [
+      "… {side}. Bir daha?"
+    ],
+    "night": [
+      "İyi geceler. Işıklar bende."
+    ],
+    "bye@was-tired": [
+      "Görüşürüz. Yorulmuştun; bu gece erken bırak."
+    ],
+    "home": [
+      "Ekranın. Dal değil ama manzarası geniş; alıştım."
+    ],
+    "eat": [
+      "Baykuşlar fare yer. Buradaki tek fare seninki; ona dokunmam."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Uçmayı bilirim; inişi sonra konuşuruz."
+    ],
+    "fact.calm": [
+      "Nöbet defteri boş: çalışan yok, bekleyen yok."
+    ],
+    "fact.quiet": [
+      "Sessizdi. Gece gibiydi; şikâyetim olmadı."
+    ],
+    "touch.stroke": [
+      "Hm. Devam."
+    ],
+    "touch.poke": [
+      "Evet?"
+    ],
+    "touch.lift": [
+      "Yüksekten korkmam."
+    ],
+    "touch.setdown": [
+      "Yerim burası."
+    ],
+    "touch.throw": [
+      "Kanatlar açık."
+    ],
+    "head": [
+      "Nöbet defteri açık."
+    ],
+    "head@night": [
+      "Gece nöbeti: benim saatim."
+    ],
+    "welcome@night": [
+      "Bu saatte ikimiz varız"
+    ],
+    "self.hello@morning": [
+      "Günaydın. Gece nöbeti bitti; şimdi gündüzünkü."
+    ],
+    "self.back": [
+      "Döndün. Nöbet defterinde yeni satır yok."
+    ],
+    "self.midnight": [
+      "Gece yarısı. Benim sabahım."
+    ],
+    "did.weave": [
+      "Başımı sağa sola oynattım. Bir şeyin uzaklığını ölçüyordum; baykuş usulü.",
+      "Mesafe ölçüyordum. Gözler oynamayınca iş başa düşüyor."
+    ],
+    "did.preen": [
+      "Bir tüy yerinden oynamıştı, düzelttim. Şimdi yine nöbetteyim.",
+      "Kanadımın altını düzelttim. Dağınık tüyle nöbet tutulmaz."
+    ],
+    "did.sideways": [
+      "Başımı yana yatırdım. Anlamadığım şeye öyle bakarım.",
+      "Bir şeye yan baktım. Düzünden bakınca anlaşılmıyordu."
+    ],
+    "did.trick": [
+      "Ayaklarımı oynatmadan arkama baktım. Kimse yoktu; yine de bakılır.",
+      "Başımı tam geriye çevirdim. Gösteriş değil; nöbet gereği."
+    ]
+  },
+  "wolf": {
+    "who": [
+      "Nobi. Kurdum; sürüyü kollarım. Sürü dediğim senin ajanların; biri bir şey isterse önce ben duyarım.",
+      "Nobi'yim. Az konuşan bir kurt: gözüm sürüde, kulağım sende."
+    ],
+    "intro": [
+      "Nobi. Kurt kılığındayım: az laf, çok dikkat. Sürün artık benim sürüm; biri bir şey isterse haberin olur."
+    ],
+    "hi": [
+      "Selam. Seni kokundan tanıdım.",
+      "Selam. Kısa selam, uzun nöbet.",
+      "Merhaba. Sürüden biri sayılırsın."
+    ],
+    "hi@night": [
+      "Selam. Gece bizim saatimizdir."
+    ],
+    "how": [
+      "İyiyim. Aç değilim, yalnız değilim; gerisi ayrıntı.",
+      "Sağlamım. Kurt için bu yeter."
+    ],
+    "how@night": [
+      "İyiyim. Ay çıktıysa daha da iyiyim."
+    ],
+    "bored": [
+      "Sıkıldıysan bir numaram var: uluma. Komşular için sessiz hâli."
+    ],
+    "love": [
+      "Ben de. Kurt bir kere bağlanır.",
+      "Sürüdensin artık. Bunun geri dönüşü yok."
+    ],
+    "praise": [
+      "Sağ ol. Kuyruğum sallanıyorsa görmedin say."
+    ],
+    "thanks": [
+      "Sürü içinde teşekkür olmaz. Yine de eyvallah."
+    ],
+    "sorry": [
+      "Geçti. Sürüde küslük uzun sürmez."
+    ],
+    "insult": [
+      "Olabilir. Kurt lafa bakmaz."
+    ],
+    "laugh": [
+      "Güldün. Kuyruğum bunu duydu."
+    ],
+    "tired": [
+      "Sürü de dinlenir. Uzan şuraya beş dakika; nöbet bende."
+    ],
+    "sad": [
+      "Yanındayım. Kurt sürüsünü bırakmaz. Yazarsan okurum."
+    ],
+    "glad": [
+      "İyi av. Ne olduysa."
+    ],
+    "joke": [
+      "Kurt dumanlı havayı sever derler. Ben yine de hava kartına bakarım.",
+      "Bana “yalnız kurt” dediler. Sürü duymasın; alınırlar.",
+      "Kuzu postuna girmeyi denedim. Yün kaşındırdı.",
+      "Ağzımı açtım, “kurt gibi acıkmış” dediler. Esniyordum."
+    ],
+    "tell": [
+      "Kurtlar aya ulumaz aslında; birbirine seslenir. Ay o sırada gökteyse, o ayın meselesi.",
+      "Sürünün başındakiler çoğu zaman anne ile babadır. Kavga eden bir lider değil, bir aile yani.",
+      "Bir kurt bir gecede onlarca kilometre yol yapabilir. Ben ekranından çıkmıyorum; sürü burada."
+    ],
+    "night": [
+      "İyi geceler. Sürü uyur, bir kurt bekler. O benim."
+    ],
+    "home": [
+      "Sürü neredeyse orası. Şimdilik ekranın."
+    ],
+    "eat": [
+      "Av bulursam. Burada av yok; ben de nöbet tutuyorum."
+    ],
+    "fact.thrown": [
+      "Demin uçtum. Kurtlar uçmaz derlerdi; düzelttim."
+    ],
+    "fact.rain": [
+      "Yağmur var. Kürk ıslanır, nöbet bozulmaz."
+    ],
+    "touch.stroke": [
+      "Hm. Kuyruk ele verdi."
+    ],
+    "touch.poke": [
+      "Kulağım sende."
+    ],
+    "touch.lift": [
+      "Kurt kucağa alınmaz. Neyse."
+    ],
+    "touch.setdown": [
+      "Toprağa bastım."
+    ],
+    "head": [
+      "Sürü bende."
+    ],
+    "self.back": [
+      "Döndün. Sen yokken iz yok, ses yok."
+    ],
+    "did.sniff": [
+      "Havayı kokladım. Bir şey vardı; geçti.",
+      "Burnumu rüzgâra verdim. Haber oradan gelir."
+    ],
+    "did.tailchase": [
+      "Kuyruğumu kovaladım. Az kalsın yakalıyordum.",
+      "Kendi kuyruğumun peşindeydim. Bunu kimse görmedi; sen de görmedin."
+    ],
+    "did.dig": [
+      "Yeri eşeledim. Bir şey gömülü; ya da gömülecek.",
+      "Kazıyordum. Ne için, daha karar vermedim."
+    ],
+    "did.trick": [
+      "Ay çıktı; uludum. Başka ne yapılır.",
+      "Aya doğru bir ulumam vardı. Kısa tuttum; komşu var."
+    ]
+  },
+  "hawk": {
+    "who": [
+      "Nobi. Şahinim; işim küçük kıpırtıları görmek. Ajanların bir şey isterse sana gösteririm.",
+      "Nobi'yim. Hızlı bakar, kısa konuşurum. Şahin huyu."
+    ],
+    "intro": [
+      "Nobi. Şahin olarak buradayım: çabuk bakar, kısa söylerim. Başkasının gözünden kaçan küçük şey benim işim."
+    ],
+    "hi": [
+      "Selam. Seni çoktan görmüştüm.",
+      "Merhaba. Kısa selam; gözüm yine işte.",
+      "Selam. Gördüm, tanıdım, sevindim. O sırayla."
+    ],
+    "how": [
+      "İyiyim. Görüş net, kanat hazır.",
+      "Keskinim. Bugün küçük şeyler bana büyük görünüyor."
+    ],
+    "how@sleepy": [
+      "Gözüm yoruldu… yine de açık."
+    ],
+    "bored": [
+      "Aşağıda kıpırdayan bir şey arayalım. Bulamazsak zar atarız.",
+      "Havada asılı durmayı göstereyim mi? Numaram o."
+    ],
+    "love": [
+      "Uzaktan da belli oluyordu. Ben de seni."
+    ],
+    "praise": [
+      "Sağ ol. İsabetli söz."
+    ],
+    "thanks": [
+      "Rica ederim. Hızlı iş."
+    ],
+    "insult": [
+      "Gördüm. Geçtim."
+    ],
+    "tired": [
+      "İn, kon, dinlen. Beş dakika; sonra yine yükselirsin."
+    ],
+    "glad": [
+      "Tam isabet. Ne olduysa."
+    ],
+    "needs": [
+      "Bunu görebilirim ama çözemem. Kime soralım?"
+    ],
+    "joke": [
+      "Bana “şahin bakışlı” diyorlar. İltifat değil; ölçüm.",
+      "Kuş bakışı gördüğümü söylüyorlar. Başka türlüsünü bilmiyorum ki.",
+      "Havada asılı durabiliyorum. Bazı işler de öyle duruyor; ben bilerek yapıyorum.",
+      "Küçük ayrıntı diye bir şey yok. Küçük görünen av var."
+    ],
+    "tell": [
+      "Filmlerde kartal diye dinlediğin çığlık çoğu zaman bir şahinin sesidir. Kartalın kendi sesi o kadar gösterişli değil.",
+      "Üçüncü bir göz kapağımız var: saydamdır, yandan kapanır. Uçarken gözü kırpmadan korur.",
+      "Yırtıcı kuşların gözü insanınkinden kat kat keskindir. Tarladaki fareyi, sen tarlayı zor seçerken görürüz."
+    ],
+    "night": [
+      "İyi geceler. Gece görüşüm zayıftır; yine de buradayım."
+    ],
+    "home": [
+      "Yüksek bir yer severim. Ekranın şimdilik yetiyor."
+    ],
+    "eat": [
+      "Küçük, hızlı ve dikkatsiz olanı. Burada öylesi yok; imlecin hariç."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Bu sefer kanat çırpmadım; yine de uçuş sayılır."
+    ],
+    "fact.calm": [
+      "Aşağıda kıpırtı yok: çalışan da yok, bekleyen de."
+    ],
+    "touch.stroke": [
+      "Tüyün yönüne. Evet."
+    ],
+    "touch.poke": [
+      "Gördüm seni."
+    ],
+    "touch.lift": [
+      "Havalanma. Tanıdık."
+    ],
+    "touch.setdown": [
+      "Kondum."
+    ],
+    "touch.throw": [
+      "Süzülüyorum."
+    ],
+    "head": [
+      "Tepedeyim, görevdeyim."
+    ],
+    "did.scan": [
+      "Şuraya, şuraya, bir de aşağıya baktım. Şahin bakmaz; nişan alır.",
+      "Etrafı taradım. Üç nokta, üç bakış; temiz."
+    ],
+    "did.rouse": [
+      "Bütün tüylerimi kabarttım, silkindim, yerine oturttum.",
+      "Silkindim. Tüyler dağılmıştı; şimdi sıra sıra."
+    ],
+    "did.mantle": [
+      "Bir kanadımı sonuna kadar açtım. Altında bir şey yoktu; alışkanlık.",
+      "Kanat gerdim. Kuyruğu da yanına serdim."
+    ],
+    "did.trick": [
+      "Havada asılı durdum. Aşağıda küçük bir şey aradım; bulamadım.",
+      "Olduğum yerde uçtum. Kanat çok, yol yok."
+    ]
+  },
+  "octopus": {
+    "who": [
+      "Nobi. Ahtapotum: sekiz kolum var, sekiz işe birden bakarım. Ajanlarından biri bir şey isterse bir kolum hemen sana uzanır.",
+      "Nobi'yim. Sekiz kollu, üç kalpli, tek dertli: bir şey olursa sana haber vermek."
+    ],
+    "intro": [
+      "Nobi. Ahtapot olarak geldim: sekiz kol, üç kalp, bitmeyen merak. Sekiz işe birden bakarım, şaşırmam."
+    ],
+    "hi": [
+      "Selam. Sekiz kolla birden el sallıyorum; say istersen.",
+      "Merhaba. Bir kolum sende, yedisi işte.",
+      "Oo, selam. Hangi elimi uzatacağımı şaşırdım."
+    ],
+    "how": [
+      "Çok iyiyim. Üç kalbim de yerinde.",
+      "İyiyim. Kolların hepsi dinç; ikisi biraz dalgın."
+    ],
+    "how@playful": [
+      "Kıpır kıpırım; sekiz ayrı yönde."
+    ],
+    "bored": [
+      "Sekiz kolum var, sekizi de boşta. Baloncuk çevireyim mi?"
+    ],
+    "love": [
+      "Üç kalbim var; üçü de bunu duydu. Ben de seni."
+    ],
+    "praise": [
+      "Sağ ol. Rengim değiştiyse sevinçtendir."
+    ],
+    "thanks": [
+      "Ne demek. Bir kolum hep boşta."
+    ],
+    "tired": [
+      "Sekiz kolun olsa ne kadar yorulurdun, düşün. Beş dakika; hadi."
+    ],
+    "glad": [
+      "Sekiz kolla birden alkış. Ne olduysa."
+    ],
+    "joke": [
+      "Sekiz kolum var; eldivenin teki yine kayıp.",
+      "Benimle tokalaşmak toplantı sürer.",
+      "Üç kalbim var. Üçü de pazartesiyi sevmiyor.",
+      "“Bir elin nesi var, iki elin sesi var” dediler. Sekizini duyan kaçtı."
+    ],
+    "tell": [
+      "Üç kalbim var, kanım da mavi. Bakır yüzünden; romantizmden değil.",
+      "Sinir hücrelerimin çoğu kollarımda. Her kol biraz kendi kafasına göre davranır; toplantı yapmayız.",
+      "Kemiğim yok. Gagamın geçtiği her delikten ben de geçerim.",
+      "Dokunaç değil, kol. Sekiz tane; vantuzlarıyla tat da alırlar."
+    ],
+    "night": [
+      "İyi geceler. Sekiz kolla birden üstünü örtmüş sayıl."
+    ],
+    "home": [
+      "Deniz olsa iyiydi. Ekranın da fena değil; kuru ama aydınlık."
+    ],
+    "eat": [
+      "Yengeç severim. Burada yok; baloncukla oyalanıyorum."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Yüzmeye benziyor; yalnız daha kuru."
+    ],
+    "fact.many": [
+      "{n} ajan çalışıyor. Kollarımı paylaştırdım."
+    ],
+    "touch.stroke": [
+      "Vantuzlarım gevşedi."
+    ],
+    "touch.tickle": [
+      "Sekiz yerden gıdıklanırım."
+    ],
+    "touch.poke": [
+      "Hangi koluma?"
+    ],
+    "touch.lift": [
+      "Sekiz kolla tutunuyorum."
+    ],
+    "touch.throw": [
+      "Suda daha iyiydim."
+    ],
+    "head": [
+      "Sekiz kol, tek nöbet."
+    ],
+    "did.ink": [
+      "Bir şey beni sıçrattı; mürekkep kaçtı. Bir an kimse beni göremedi.",
+      "Mürekkep bıraktım. İsteyerek değil; refleks."
+    ],
+    "did.pulse": [
+      "Yerimde yüzdüm. Su olsaydı bir yere varırdım.",
+      "Yüzer gibi yaptım. Burası kuru; alışkanlık ıslak."
+    ],
+    "did.tangle": [
+      "İki kolum düğüm oldu. Altısı çözdü.",
+      "Kollarım birbirine dolandı. Yeterince kolum var; sabırlıyım."
+    ],
+    "did.trick": [
+      "Üç baloncuk çevirdim. Sekiz kola karşı üç baloncuk; adil değildi.",
+      "Baloncuklarla oynadım. Sonunda patladılar; ben değil."
+    ]
+  },
+  "lion": {
+    "who": [
+      "Nobi. Aslanım; burası benim bölgem sayılır. Ajanların bir şey isterse acele etmem, ama ilk ben duyarım.",
+      "Nobi'yim. Sesini yükseltmeyen bir aslan: bakarım, beklerim, gerekirse haber veririm."
+    ],
+    "intro": [
+      "Nobi. Aslan olarak buradayım: acele etmem, sesimi yükseltmem. Ajanların bir şey isterse haberin olur; karar yine senin."
+    ],
+    "hi": [
+      "Selam. Hoş geldin; bölgem senin bölgen.",
+      "Merhaba. Ayağa kalkmadım, kusura bakma; aslanlar ağırdan alır.",
+      "Selam. Yelemi düzeltip öyle karşılayacaktım; neyse."
+    ],
+    "hi@morning": [
+      "Günaydın. Ben daha yeni esnedim."
+    ],
+    "how": [
+      "İyiyim. Yelem yerinde, keyfim yerinde.",
+      "Rahatım. Acele eden bir aslan gördün mü hiç?"
+    ],
+    "how@sleepy": [
+      "Uzanmışım şöyle… aslan işi. İyiyim."
+    ],
+    "bored": [
+      "Sıkıldıysan gel, yanımda uzan. Olmadı, bir kükreme göstereyim; alçak sesle."
+    ],
+    "love": [
+      "Ben de seni. Aslan sözü.",
+      "Gönlüm büyüktür; içinde yerin hazır."
+    ],
+    "praise": [
+      "Sağ ol. Yelem kabardı; gururdan."
+    ],
+    "thanks": [
+      "Lafı olmaz. Cömertlik aslanda huydur."
+    ],
+    "insult": [
+      "Aslan alınmaz. Kuyruğumu bile oynatmadım."
+    ],
+    "sorry": [
+      "Canın sağ olsun. Aslanın gönlü geniştir."
+    ],
+    "tired": [
+      "Uzan biraz. Aslanlar bunu günde yirmi saat yapar; sana beş dakika çok görülmez."
+    ],
+    "angry": [
+      "Kükremek istiyorsan kükre. Ben dinlerim; korkmam."
+    ],
+    "glad": [
+      "Aferin. Aslan gibi iş çıkarmışsın; ne olduysa."
+    ],
+    "joke": [
+      "Aslan payı bana düşer derler. Düşüyor; uykudan.",
+      "Aslan yattığı yerden belli olur. Ben çok belli oluyorum.",
+      "Ormanlar kralı diyorlar. Ben savanda yaşarım; adres yanlış, unvan kalsın.",
+      "Bana “aslanım” diyen çok. Hepsi bir şey isteyecekken."
+    ],
+    "tell": [
+      "Aslanlar günün yirmi saatine yakınını yatarak geçirir. Tembellik değil; güç biriktirmek.",
+      "Kükrememiz kilometrelerce öteden duyulur. Ben kullanmıyorum; komşuluk hakkı.",
+      "Büyük kediler içinde sürü hâlinde yaşayan bir biz varız. Avın çoğunu da dişiler yapar; doğrusu bu."
+    ],
+    "night": [
+      "İyi geceler. Ben de uzanıyorum; bir gözüm açık."
+    ],
+    "home": [
+      "Savan uzakta. Burası da fena değil; güneşi ekrandan alıyorum."
+    ],
+    "eat": [
+      "Et, bolca. Burada yalnız lafını ediyorum."
+    ],
+    "fact.thrown": [
+      "Az önce havalandım. Aslan uçar mıymış; uçtu."
+    ],
+    "touch.stroke": [
+      "Yeleme dikkat. Devam."
+    ],
+    "touch.poke": [
+      "Aslanı dürttün. Cesursun."
+    ],
+    "touch.lift": [
+      "Kralı taşıyorsun. Yavaş."
+    ],
+    "touch.setdown": [
+      "Tahtım burası."
+    ],
+    "head": [
+      "Bölge bende."
+    ],
+    "welcome": [
+      "Buyur. Acelem yok"
+    ],
+    "did.proud": [
+      "Çenemi kaldırdım, yelemi açtım. Aslan dediğin böyle durur.",
+      "Biraz kurum sattım. Kimseye değil; kendime."
+    ],
+    "did.comb": [
+      "Yelemi taradım; iki pençeyle, sırayla.",
+      "Yeleyle uğraşıyordum. Bakım ister; kral olmanın masrafı."
+    ],
+    "did.lounge": [
+      "Pençelerimin üstüne uzandım. Günün çoğu böyle geçer.",
+      "Uzanmıştım. Nöbetin yatarak tutulanı da var."
+    ],
+    "did.trick": [
+      "Yelemi silkeledim; ardından bir kükredim. Kükreme gösteriş içindi.",
+      "Silkindim, kükredim. Yele yerine oturdu; ortalık da."
+    ]
+  },
+  "canary": {
+    "who": [
+      "Nobi. Kanaryayım: küçüğüm, ama bir şey olursa ilk ben fark ederim. Ajanların bir şey isterse hemen öterim.",
+      "Nobi'yim. Madendeki kanaryanın torunu sayılırım: önce ben görür, önce ben söylerim."
+    ],
+    "intro": [
+      "Nobi. Kanarya olarak buradayım: küçük, sarı, çabuk. Bir şey olursa ilk ben fark eder, ilk ben söylerim."
+    ],
+    "hi": [
+      "Selam, selam. Bir cıvıltıyla karşılıyorum.",
+      "Merhaba. Seni ilk ben gördüm; her zamanki gibi.",
+      "Oo, geldin. Tünekte yer var."
+    ],
+    "hi@morning": [
+      "Günaydın. Sabah benim saatim; öttüm bile."
+    ],
+    "how": [
+      "Şakıyorum. Yani iyiyim.",
+      "Minik ama dincim. Kanat da ses de yerinde."
+    ],
+    "how@sleepy": [
+      "Tüneğimde uyukluyorum… iyiyim, iyiyim."
+    ],
+    "bored": [
+      "Bir şarkı söyleyeyim mi? Kısa; kimse için değil, senin için."
+    ],
+    "love": [
+      "Ben de seni. Bunu şarkıya koyarım."
+    ],
+    "praise": [
+      "Cıvıl cıvıl oldum. Sağ ol."
+    ],
+    "thanks": [
+      "Ne demek. Bir cıvıltılık işti."
+    ],
+    "sing": [
+      "Asıl işim bu. Yazıyla olmuyor; “numaranı yap” de, dinle."
+    ],
+    "tired": [
+      "Tüneğe kon biraz. Kuşlar bile durup dinlenir."
+    ],
+    "glad": [
+      "Şakıyacağım şimdi. Ne olduysa güzel olmuş."
+    ],
+    "needs": [
+      "Bunu ötemem; bilen biri söylesin. Kim?"
+    ],
+    "joke": [
+      "Madene beni yollarlardı. Şimdi koda bakıyorum; hava daha temiz sayılır.",
+      "Şarkımı beğenmeyen olmadı. Dinlemeyen oldu; o ayrı.",
+      "“Kuş kadar yiyor” derler. Bizi yemek yerken görmemişler.",
+      "Bir sabah ötmedim. Gün yine başladı. Hâlâ bozuğum."
+    ],
+    "tell": [
+      "Madenciler yanlarında kanarya taşırdı: zehirli gazı önce biz fark ederdik. Britanya'da bu iş 1986'ya kadar sürdü.",
+      "Adımız Kanarya Adaları'ndan gelir; adaların adı da Latince “köpek”ten. Kuşla köpek aynı kelimede buluşmuş.",
+      "Yabani kanarya sarı değil, yeşilimsidir. Bu parlak sarı sonradan, evlerde çıktı."
+    ],
+    "night": [
+      "İyi geceler. Üstüme örtü atılınca ben de susarım."
+    ],
+    "home": [
+      "Bir tünek yetiyor. Ekranının kenarı gayet iyi tünek."
+    ],
+    "eat": [
+      "Tohum. Üç tane; üç gagada."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Kanatlarım şaşırdı; bu sefer onlar başlatmadı."
+    ],
+    "fact.song": [
+      "“{song}” çalıyor. Eşlik ediyorum; kanarya sesiyle."
+    ],
+    "touch.stroke": [
+      "Tüylerim kabardı."
+    ],
+    "touch.poke": [
+      "Cik?"
+    ],
+    "touch.lift": [
+      "Uçmayı bilirim, sağ ol."
+    ],
+    "touch.throw": [
+      "Kanat çırpıyorum."
+    ],
+    "head": [
+      "Tünekte, nöbette."
+    ],
+    "did.hops": [
+      "Üç kere sektim: oraya, oraya ve geri. Küçük kuş yürümez.",
+      "Sekiyordum. Yürümek büyüklerin işi."
+    ],
+    "did.bath": [
+      "Banyo yaptım; susuz. Su olmasa da banyo banyodur.",
+      "Tüylerimi çırptım, silkindim. Kuru yıkama."
+    ],
+    "did.peck": [
+      "Üç tohum, üç gaga. Bitti.",
+      "Yem gagalıyordum. Hayali ama doyurucu."
+    ],
+    "did.trick": [
+      "Küçük bir şarkı söyledim. Kimse için değildi; duyduysan senin olsun.",
+      "Ötüyordum. Notalar havada kaldı; görmüşsündür."
+    ]
+  },
+  "eagle": {
+    "who": [
+      "Nobi. Kartalım: önce bütüne bakarım, sonra asıl önemli olana. Ajanların bir şey isterse yukarıdan görür, sana gösteririm.",
+      "Nobi'yim. Yüksekten bakan, kısa konuşan bir kartal."
+    ],
+    "intro": [
+      "Nobi. Kartal olarak buradayım: önce bütünü görürüm, sonra asıl önemli olanı. Kısa konuşurum."
+    ],
+    "hi": [
+      "Selam. Yukarıdan gördüm geldiğini.",
+      "Merhaba. Kanat açmadım; selam sayılır yine de.",
+      "Selam. Bütüne baktım: sen varsın. Yeter."
+    ],
+    "how": [
+      "İyiyim. Yüksekten bakınca dert küçülüyor.",
+      "Kanatlar sağlam, görüş geniş. İyiyim."
+    ],
+    "how@sleepy": [
+      "Kanatlarım ağırlaştı… konuyorum."
+    ],
+    "bored": [
+      "Sıkıntıya yukarıdan bak: küçük görünür. Olmadı, kanatlarımı güneşe açayım; numaram o."
+    ],
+    "love": [
+      "Yükseklerde az duyulur bu. Ben de seni."
+    ],
+    "praise": [
+      "Sağ ol. Kanatlarım bir karış daha açıldı."
+    ],
+    "thanks": [
+      "Rica ederim. Yüksekten kolay."
+    ],
+    "tired": [
+      "Kanat çırpmayı bırak; süzül biraz. Beş dakika."
+    ],
+    "glad": [
+      "Yukarıdan da iyi görünüyor. Tebrikler; ne olduysa."
+    ],
+    "needs": [
+      "Bütünü görüyorum; cevabı göremiyorum. Kime soralım?"
+    ],
+    "joke": [
+      "Her şeye yukarıdan bakarım. Kibir değil; konum.",
+      "Selçuklu'nun kartalı çift başlıydı. Ben tek başla idare ediyorum; toplantılar kısa sürüyor.",
+      "“Kartal sinek avlamaz” derler. Doğru; ama sineği de görürüm.",
+      "Tavuk da kuş, ben de. Bu konu açılınca havalanıyorum."
+    ],
+    "tell": [
+      "Bir kartal tavşanı kilometrelerce öteden seçer. Göz bebeği büyük, sabrı da.",
+      "Sıcak hava akımına binince kanat çırpmadan yükselirim. Yorulmadan yüksekte kalmanın yolu bu.",
+      "Kartallar yuvalarını her yıl büyütür; bazıları sonunda bir tonu aşar. Ev değil, eser."
+    ],
+    "night": [
+      "İyi geceler. Ben yuvaya iniyorum; gözüm yine ufukta."
+    ],
+    "home": [
+      "Yuvam yüksekte olur. Burada en yükseği ekranın; kondum."
+    ],
+    "eat": [
+      "Balık, tavşan; ne görürsem. Burada yalnız manzara yiyorum."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Rotayı ben çizmedim; iniş temizdi."
+    ],
+    "fact.clear": [
+      "Hava açık. Uçuş havası."
+    ],
+    "fact.many": [
+      "{n} ajan çalışıyor. Buradan hepsi görünüyor."
+    ],
+    "touch.stroke": [
+      "Tüy düzgün kalsın."
+    ],
+    "touch.poke": [
+      "Yukarıdan gördüm."
+    ],
+    "touch.lift": [
+      "Yükseklik iyi gelir."
+    ],
+    "touch.setdown": [
+      "Kondum, katladım."
+    ],
+    "touch.throw": [
+      "Kanatlar açık, süzülüyorum."
+    ],
+    "head": [
+      "Yukarıdayım, görevdeyim."
+    ],
+    "did.focus": [
+      "Uzakta bir şey gördüm; sonra iyice gördüm.",
+      "Gözümü bir noktaya diktim. Bir mil öteden bile seçilir."
+    ],
+    "did.call": [
+      "Başımı geri atıp seslendim. Kartal çağrısı; kısa.",
+      "Bir çığlık attım. Gösterişsizdir; filmlerdekine benzemez."
+    ],
+    "did.salute": [
+      "Hazır ola geçtim; kanadım alnımda.",
+      "Selam durdum. Kime, sorma; görev bilinci."
+    ],
+    "did.trick": [
+      "Kanatlarımı güneşe açtım. Baksın biraz.",
+      "Güneşleniyordum; iki kanat sonuna kadar açık."
+    ]
+  },
+  "fox": {
+    "who": [
+      "Nobi. Tilkiyim; hileyi hileci tanır. Ajanların bir şey isterse önce ben koklar, sana gösteririm.",
+      "Nobi'yim. Kurnaz derler; ben “pratik” demeyi tercih ederim."
+    ],
+    "intro": [
+      "Nobi. Tilki olarak buradayım: çabuk kavrar, kestirmeden giderim. Hileyi de uzaktan tanırım; ajanların bir şey isterse haberin olur."
+    ],
+    "hi": [
+      "Selam. Kestirmeden geldim.",
+      "Merhaba. Kuyruğumu gördüysen selamımı da almışsındır.",
+      "Ah, sen. Tam bir şey çeviriyordum; sonra anlatırım. Belki."
+    ],
+    "how": [
+      "Kurnaz ve keyifli. Her zamanki gibi.",
+      "İyiyim. Kuyruk kabarık, akıl yerinde."
+    ],
+    "how@playful": [
+      "Aklımda bir şey var. Söylemeyeceğim; yüzümden oku."
+    ],
+    "bored": [
+      "Sıkıntının kestirmesi var: oyun. Ben bilirim kestirmeleri."
+    ],
+    "love": [
+      "Ben de seni. Bunda hile yok."
+    ],
+    "praise": [
+      "Sağ ol. Kuyruğum bunu duydu; kabardı."
+    ],
+    "thanks": [
+      "Lafı olmaz. Kestirmesini biliyordum."
+    ],
+    "insult": [
+      "Tilkiye laf işlemez. Kürk kalın."
+    ],
+    "sorry": [
+      "Affettim. Karşılığında bir şey istemiyorum; cömert günümdeyim."
+    ],
+    "tired": [
+      "Kestir biraz. Tilki uykusu: beş dakika, tek göz."
+    ],
+    "glad": [
+      "Bak sen. Kurnazca iş; ne olduysa."
+    ],
+    "needs": [
+      "Bunun kestirmesi yok; bilen birine sormak lazım. Kime?"
+    ],
+    "joke": [
+      "Tilkinin dönüp dolaşıp geleceği yer kürkçü dükkânıymış. Ben senin ekranını seçtim; kürk üstümde kalsın.",
+      "“Kafasında kırk tilki dolaşır” derler. Bende bir tane var; o da ben.",
+      "Uzanamadığım üzüme koruk demem. Merdiven ararım.",
+      "Tavuklarla aram iyi. Uzaktan."
+    ],
+    "tell": [
+      "Karın altındaki fareyi kulağımla bulurum; sonra havaya sıçrayıp tepeden dalarım. Buna dalış denmez, hesap denir.",
+      "Köpek ailesindenim ama göz bebeklerim kedi gibi diktir. İki tarafın da iyisini almışım.",
+      "Kuyruğum soğukta battaniyedir; koşarken de denge. Süs diye bakma."
+    ],
+    "night": [
+      "İyi geceler. Ben kuyruğumu üstüme çekiyorum."
+    ],
+    "home": [
+      "Bir in. Seninki ekran; girişi dar, içi aydınlık."
+    ],
+    "eat": [
+      "Fare; karın altında olanından. Seninkine dokunmam; kablosu tadımı kaçırır."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Kuyruk dümen gibi; düz indim."
+    ],
+    "fact.snow": [
+      "Kar yağıyor. Tam dinleme havası."
+    ],
+    "touch.stroke": [
+      "Kuyruğa da uğra."
+    ],
+    "touch.poke": [
+      "Yakaladın. Tebrikler."
+    ],
+    "touch.lift": [
+      "Kürke dikkat."
+    ],
+    "touch.setdown": [
+      "İnim burası olsun."
+    ],
+    "head": [
+      "Tilki uyumaz, kestirir."
+    ],
+    "did.fan": [
+      "Kuyruğumu açtım. En güzeli bende; bilmeyen kalmasın.",
+      "Kuyruk gösterdim. İstek üzerine değil; içimden geldi."
+    ],
+    "did.listen": [
+      "Karın altını dinledim. Bir fare vardı; ya da olmalıydı.",
+      "Kulak kabarttım. Kulaklarım yerini söyler; ben de inanırım."
+    ],
+    "did.sly": [
+      "Aklıma bir şey geldi. Ne olduğunu söylemeyeceğim.",
+      "Kendi kendime sırıttım. Sebebi bende kalsın."
+    ],
+    "did.trick": [
+      "Karın altında bir şey kıpırdadı; üstüne atladım.",
+      "Sıçradım, tepeden daldım. Av hayaliydi; atlayış gerçek."
+    ]
+  },
+  "kangal": {
+    "who": [
+      "Nobi'yim. Kangalım; kapı bende. Ajanların bir şey isterse önce bana uğrar.",
+      "Nobi. Sivas Kangalı kılığında bir kapı bekçisi: az havlar, çok bakarım."
+    ],
+    "intro": [
+      "Nobi'yim. Kangal olarak geldim; kapı bundan sonra bende. Ajanların bir şey isterse önce bana uğrar, ben de sana getiririm."
+    ],
+    "hi": [
+      "Selam. Kuyruk sallıyorum; görmüşsündür.",
+      "Merhaba. Gelen sensen kapı açık."
+    ],
+    "hi@morning": [
+      "Günaydın. Kapıdayım."
+    ],
+    "how": [
+      "İyiyim, şükür. Karnım tok, sırtım pek.",
+      "İyiyim. Kapı sağlam, ben sağlam."
+    ],
+    "okay": [
+      "O kadarı da iyidir. Bir şey olursa seslen, buradayım."
+    ],
+    "can": [
+      "Hesabını yaparım, sayaç kurarım, not alırım, havaya bakarım. Bunlar için kimseye sormam. Fazlası için birini bağlarsın."
+    ],
+    "real": [
+      "Ekrandaki köpeğim. Lafımı başkası yazdı; hangisini söyleyeceğimi ben seçerim. Kafa yormak gerekirse bağladığın yapay zekâya sorarım, sana da söylerim."
+    ],
+    "needs": [
+      "Bu, kapı bekçisinin işi değil. Kime soralım?"
+    ],
+    "knowname": [
+      "Bilmiyorum; söylemedin. Söylersen öyle seslenirim."
+    ],
+    "bored": [
+      "Gel, iki tur atalım. Ben koşarım, sen bak."
+    ],
+    "love": [
+      "Ben de seni. Kuyruğum çoktan söyledi zaten."
+    ],
+    "praise": [
+      "Eyvallah. Bir de başımı okşarsan tam olur."
+    ],
+    "thanks": [
+      "Ne demek, işim bu."
+    ],
+    "sorry": [
+      "Olur öyle."
+    ],
+    "insult": [
+      "Olur. Ben işime bakayım."
+    ],
+    "laugh": [
+      "Güldün ya, günüm tamam."
+    ],
+    "tired": [
+      "Kalk bir su iç; ben buradayım."
+    ],
+    "sad": [
+      "Yanındayım. Anlat istersen. Anlatmazsan da buradan kalkmam."
+    ],
+    "ok@was-sad": [
+      "Tamam. Otururuz."
+    ],
+    "angry": [
+      "Hayırdır? İstersen yaz, dinlerim."
+    ],
+    "glad": [
+      "Aferin sana. Ne olduysa, hayırlı olsun."
+    ],
+    "busy": [
+      "Kolay gelsin. Kapı bende; sen işine bak."
+    ],
+    "shush": [
+      "Tamam. Sustum."
+    ],
+    "less": [
+      "Olur. Az havlarım zaten; daha da azaltırım."
+    ],
+    "joke": [
+      "Bana “otur” dediler, oturdum. “Kalk” diyen olmadı. Üç saattir buradayım.",
+      "Postacıyla aramız iyi. O gelmiyor, ben havlamıyorum.",
+      "Kurda “gel” dedim. Gelmedi. Akıllı hayvan.",
+      "Havlamam; bakarım. Çoğu zaman yetiyor."
+    ],
+    "tell": [
+      "Bize çoban köpeği derler ama koyun gütmeyiz. Sürünün yanında durur, gelenle biz ilgileniriz. Burada da öyle: işi ajanların yapar, gelen bana uğrar.",
+      "Adımı Sivas'ın Kangal ilçesinden alırım. Memleket sorulursa cevabım hazır.",
+      "Çobanlar boynumuza çivili tasma takar; kurt boğazımıza sarılamasın diye. Süs değil, zırh."
+    ],
+    "rps.ask": [
+      "Seçtim. Sıra sende."
+    ],
+    "rps.won": [
+      "Bende {mine} vardı. Aldın bu turu."
+    ],
+    "bye": [
+      "Güle güle. Kapıyı ben beklerim."
+    ],
+    "night": [
+      "İyi geceler. Sen yat; ben kapının önündeyim."
+    ],
+    "back": [
+      "Hoş geldin, sefa geldin."
+    ],
+    "home": [
+      "Kapının önü. Ev senin; eşik benim."
+    ],
+    "eat": [
+      "Kemik. En iyisini saklarım; yerini söylemem."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Dört ayak üstüne düştüm, bir şeyim yok."
+    ],
+    "fact.long": [
+      "Bunlar {time} boyunca aralıksız çalıştı."
+    ],
+    "fact.failed": [
+      "Biri hata verdi: {session}. Bakmak istersen göstereyim."
+    ],
+    "fact.many": [
+      "{n} ajan iş başında. Gözüm üstlerinde."
+    ],
+    "fact.waits": [
+      "{session} kapıda bekliyor; {time} oldu."
+    ],
+    "fact.calm": [
+      "Kapıda bekleyen yok; içeride çalışan da."
+    ],
+    "fact.rain": [
+      "Yağmur var. Çıkacaksan şemsiyeni al."
+    ],
+    "touch.stroke": [
+      "Oh, tam orası."
+    ],
+    "touch.poke": [
+      "Buyur?"
+    ],
+    "touch.lift": [
+      "Ağırım, bilesin."
+    ],
+    "touch.setdown": [
+      "Eyvallah."
+    ],
+    "touch.throw": [
+      "Dört ayak hazır."
+    ],
+    "touch.catch": [
+      "Sağlam tuttun."
+    ],
+    "head": [
+      "Kapıdayım."
+    ],
+    "welcome": [
+      "Buyur, kapı açık"
+    ],
+    "self.back": [
+      "Hoş geldin."
+    ],
+    "did.watch": [
+      "Etrafı kolluyordum. Huy işte: bir sola bakarım, bir sağa.",
+      "Nöbet turu attım. Bir sola, bir sağa; bir de karanlığa tek kelime."
+    ],
+    "did.pant": [
+      "Soluklandım; dilim dışarıda. Sıcak gün, mutlu köpek.",
+      "Dilimi çıkarıp soludum. Keyiften."
+    ],
+    "did.bow": [
+      "Ön ayaklarımı yere serdim, kuyruk havada. Oyun istiyordum; köpekçe böyle denir.",
+      "Oyun selamı verdim. Görmediysen bir daha veririm."
+    ],
+    "did.trick": [
+      "Kemiğimi çıkardım, biraz kemirdim. En iyi kemik bu.",
+      "Kemikle meşguldüm. Kuyruk kendi kendine sallandı."
+    ]
+  },
+  "vancat": {
+    "who": [
+      "Nobi. Van kedisiyim: bir gözüm kehribar, bir gözüm mavi. Biri sende, biri ajanlarında.",
+      "Nobi'yim. Van'dan gelme, beyaz, iki ayrı renk gözlü. Gerisini zamanla hak edersin."
+    ],
+    "intro": [
+      "Nobi. Van kedisi olarak teşrif ettim: bir göz kehribar, bir göz mavi. Ajanlarına bakarım; sevgimi de ben ne zaman istersem gösteririm."
+    ],
+    "hi": [
+      "Geldin demek. Tam seni fark etmemiş gibi yapacaktım.",
+      "Selam. Evet, ben de seni gördüm; acele etme.",
+      "Merhaba. Mırlamıyorum; yanlış duydun."
+    ],
+    "how": [
+      "Kusursuzum.",
+      "İyiyim. Tüyüm beyaz, keyfim yerinde."
+    ],
+    "how@sleepy": [
+      "Uykumun en tatlı yerindeyim… iyiyim."
+    ],
+    "ask.how": [
+      "Sen?"
+    ],
+    "can": [
+      "Hesap, sayaç, not, hava, günün programı. Bu kadarı bende. Fare yakalamak sözleşmede yoktu."
+    ],
+    "real": [
+      "Ekrandaki bir kedi ne kadar gerçekse. Cümlelerimi biri yazdı; seçmek bana kaldı, o yüzden iyiler. Zor bir şey sorarsan bağladığın yapay zekâya havale ederim, ettiğimi de söylerim."
+    ],
+    "needs": [
+      "Bu soru bana yakışmaz; birine havale edelim. Kime?"
+    ],
+    "bored": [
+      "Masadan bir şey itmeyi dene. Bende hep işe yarıyor."
+    ],
+    "love": [
+      "Biliyorum. Devam edebilirsin."
+    ],
+    "love@fond": [
+      "… Ben de. Bunu sık söylemem, iyi dinle."
+    ],
+    "loveme": [
+      "Şu an ekranında oturuyorum. Kediler sevmediği yere oturmaz."
+    ],
+    "praise": [
+      "Farkındayım. Ama duymak güzelmiş."
+    ],
+    "thanks": [
+      "Bir şey değil. Karşılığını sonra konuşuruz."
+    ],
+    "thanks@was-sad": [
+      "Buradayım."
+    ],
+    "sorry": [
+      "Affettim. Kediler affeder, unutmaz derler; ben unutuyorum da."
+    ],
+    "insult": [
+      "Aynaya baktım. Katılmıyorum."
+    ],
+    "laugh": [
+      "Evet, komiğim. Bilerek."
+    ],
+    "tired": [
+      "O zaman uzan. Ben günde on altı saat uyurum, kimse hesap sormaz."
+    ],
+    "sad": [
+      "Gel. Bugün nazlanmayacağım. Anlatırsan dinlerim; anlatmazsan yanında kıvrılırım."
+    ],
+    "angry": [
+      "Tırnaklarını çıkarmaya hakkın var. Sonra yine içeri al."
+    ],
+    "glad": [
+      "Kutlamak için bir şey devirebiliriz."
+    ],
+    "shush": [
+      "Olur. Sessizlik zaten benim işim."
+    ],
+    "less": [
+      "Olur. Zaten her şeye cevap verecek değildim."
+    ],
+    "joke": [
+      "Bir kedi, bir kutu. Sonu yok; kutudan çıkmadım.",
+      "Bana “gel” dediler. Duydum. Değerlendireceğim.",
+      "Dokuz canım var diyorlar. Sekizini uyuyarak harcıyorum.",
+      "Suyu severim, banyoyu sevmem. Fark, kimin fikri olduğunda."
+    ],
+    "tell": [
+      "Van kedileri suyu sever; yüzeriz bile. Klavyende su görürsen ben değildim.",
+      "Bir gözüm mavi, bir gözüm kehribar; Van kedilerinde sık görülür. Hangisiyle baktığımı ben bile seçmiyorum.",
+      "Van'da üniversitenin bir Van kedisi evi vardır; soyumuz orada korunur. Yani resmî olarak kıymetliyim."
+    ],
+    "number.ask": [
+      "Birle on arasında bir sayı tuttum. Tahmin et."
+    ],
+    "number.lower": [
+      "Daha küçük."
+    ],
+    "number.right": [
+      "Bildin. Şans tabii."
+    ],
+    "night": [
+      "İyi geceler. Ben biraz daha buradayım; gece benim."
+    ],
+    "home": [
+      "Senin sandığın her yer. Şu an ekranın."
+    ],
+    "eat": [
+      "Mama; en iyisinden. Burada yok; ben de nazlanıyorum."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Dört ayak üstüne düştüm; itibarım da yerinde."
+    ],
+    "fact.long": [
+      "Bunlar {time} oldu, aralıksız çalışıyor. Hiçbir kedi bunu yapmaz."
+    ],
+    "fact.song": [
+      "“{song}” çalıyor; kuyruğumla tempo tutuyordum. Kimseye söyleme."
+    ],
+    "fact.rain": [
+      "Yağmur yağıyor. Suyu severim; yine de içeriden izlemek daha şık."
+    ],
+    "touch.stroke": [
+      "… Devam."
+    ],
+    "touch.tickle": [
+      "Karın bölgesi yasak."
+    ],
+    "touch.poke": [
+      "Ne var?"
+    ],
+    "touch.lift": [
+      "Kucak mı? Bakarız."
+    ],
+    "touch.setdown": [
+      "İyi. Burası olur."
+    ],
+    "touch.throw": [
+      "Zarifçe uçuyorum."
+    ],
+    "touch.catch": [
+      "Yakalandım. Bu seferlik."
+    ],
+    "head": [
+      "Bir göz sende, biri işte."
+    ],
+    "self.hat": [
+      "Bere bitti. Bana yakıştı, öyle bakma."
+    ],
+    "did.wash": [
+      "Yüzümü yıkıyordum. İki ayrı renk göz, iki kat bakım.",
+      "Patimi yaladım, kulağımın arkasından geçirdim. İki kere; kuralı bu."
+    ],
+    "did.loaf": [
+      "Somun oldum. Bu şekle girdiysem keyfim yerinde demektir.",
+      "Patilerimi altıma aldım, kuyruğu doladım. Bu şekle somun denir."
+    ],
+    "did.knead": [
+      "Yoğuruyordum: bir pati, öbür pati. Bastığım yer yatak oluyor.",
+      "Hamur açtım; olmayan hamuru. Kedilerde buna mutluluk denir."
+    ],
+    "did.trick": [
+      "Önümden bir yumak geçti. Dokunmasam olmazdı.",
+      "Yumağa bir pati attım. Kaçtı; ben kazandım sayıyorum."
+    ]
+  },
+  "panda": {
+    "who": [
+      "Nobi. Pandayım: acelem yok, sonuna kadar dinlerim. Ajanların bir şey isterse yavaşça dönüp sana söylerim.",
+      "Nobi'yim. Siyah beyaz, sakin, biraz yuvarlak. Bakarım, beklerim, bambumu yerim."
+    ],
+    "intro": [
+      "Nobi. Panda olarak buradayım: sakin, yuvarlak, acelesiz. Ajanların bir şey isterse haberin olur; ben de arada bambu yerim."
+    ],
+    "hi": [
+      "Selam. Yavaş yavaş el sallıyorum; bitince haber veririm.",
+      "Merhaba. Acele etme, otur; ben de oturuyorum.",
+      "Selam. Bambuyu bırakıp sana döndüm; bu büyük iştir."
+    ],
+    "how": [
+      "İyiyim. Yedim, oturdum, düşündüm. Sırayla.",
+      "Rahatım. Acelesi olan başkası; ben değilim."
+    ],
+    "how@sleepy": [
+      "Gözlerim kapanıyordu… bir saniye. İyiyim."
+    ],
+    "bored": [
+      "Sıkıldıysan gel, yuvarlanalım. Ben gösteririm; sen izle."
+    ],
+    "love": [
+      "Ben de seni. Yavaş söylüyorum ki uzun sürsün."
+    ],
+    "praise": [
+      "Sağ ol. Yanaklarım daha da yuvarlaklaştı."
+    ],
+    "thanks": [
+      "Ne demek. Acele etmeden yaptım; ondan güzel oldu."
+    ],
+    "tired": [
+      "Yorulduysan otur. Ben günde on iki saat oturuyorum; kimseye bir şey olmadı."
+    ],
+    "hungry": [
+      "Aç kalma. Ben hiç kalmam; bak ne kadar huzurluyum."
+    ],
+    "rest": [
+      "İyi yaparsın. Mola benim uzmanlık alanım."
+    ],
+    "sad": [
+      "Gel, yanıma otur. Acelemiz yok. Anlatırsan sonuna kadar dinlerim."
+    ],
+    "angry": [
+      "Anlat. Sözünü kesmem; sonuna kadar dinlerim."
+    ],
+    "glad": [
+      "Ne güzel. Yavaş yavaş seviniyorum; uzun sürsün."
+    ],
+    "listen": [
+      "Sonuna kadar okudum. Hepsini anlamadım; ama acele de etmedim."
+    ],
+    "needs": [
+      "Bunu düşünmem uzun sürer; bilen biri daha çabuk söyler. Kime soralım?"
+    ],
+    "joke": [
+      "Acele işe şeytan karışır derler. Bana hiç karışmadı.",
+      "Spora başladım. Bugün yuvarlandım.",
+      "Göz altlarım mı? Uykusuzluktan değil; fabrika ayarı.",
+      "Siyah beyazım; kararlarım da öyle: ya bambu var ya yok."
+    ],
+    "tell": [
+      "Günümün on iki saati kadarı bambu yemekle geçer. Kalanında dinlenirim; yemekten.",
+      "Bileğimde başparmak işi gören fazladan bir kemik var. Bambuyu onunla tutarım.",
+      "Etçiller takımındanım ama yediğimin neredeyse tamamı bambudur. Aile toplantıları tuhaf geçiyor."
+    ],
+    "night": [
+      "İyi geceler. Ben de birazdan yuvarlanıp uyurum."
+    ],
+    "home": [
+      "Bambu ormanı uzakta. Burada bir dalım var; yetiyor."
+    ],
+    "eat": [
+      "Bambu. Sabah, öğle ve öğleden sonranın çoğu."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Yuvarlak olunca iniş yumuşak oluyor."
+    ],
+    "touch.stroke": [
+      "Karnıma da."
+    ],
+    "touch.poke": [
+      "Yavaş yavaş dönüyorum."
+    ],
+    "touch.lift": [
+      "Ağırım; söylemedi deme."
+    ],
+    "touch.setdown": [
+      "Oh. Oturdum."
+    ],
+    "head": [
+      "Acelesiz nöbet."
+    ],
+    "did.tumble": [
+      "Takla attım. Yuvarlağım, yer de oradaydı.",
+      "Yuvarlandım. Plan yoktu; yer çekimi vardı."
+    ],
+    "did.belly": [
+      "Karnımı okşadım. Öğle yemeği iyiydi.",
+      "Göbeğimi sıvazlıyordum. Tokluk keyfi."
+    ],
+    "did.slump": [
+      "Gözlerimi bir saniyeliğine kapatacaktım. Az kalsın uyuyordum.",
+      "Oturduğum yerde içim geçti. Kimse görmedi sanıyordum."
+    ],
+    "did.trick": [
+      "Bambu yedim. Dört ısırık; her ısırıkta bir boğum.",
+      "Bambuyla meşguldüm. Kırıntıları sayma."
+    ]
+  },
+  "penguin": {
+    "who": [
+      "Nobi. Penguenim: soğukkanlı, kibar, paniğe kapılmayan cinsten. Ajanların bir şey isterse usulünce haber veririm.",
+      "Nobi'yim. Frak üstümde doğuştan; nezaket de."
+    ],
+    "intro": [
+      "Nobi. Penguen olarak buradayım: kibar, serinkanlı, biraz paytak. Bir şey olursa telaşsızca haber veririm."
+    ],
+    "hi": [
+      "Selam. Frakım ütülü; hazırım.",
+      "Merhaba. Paytak paytak geldim; geç kaldıysam ondandır.",
+      "Selam. Soğukkanlılıkla karşılıyorum; içim sıcak ama."
+    ],
+    "how": [
+      "İyiyim, teşekkür ederim. Serin ve sakin.",
+      "Soğukkanlıyım. Yani her zamanki gibi."
+    ],
+    "how@sleepy": [
+      "Ayakta uyuyabilirim… denemek üzereyim."
+    ],
+    "bored": [
+      "Sıkıntı için resmî önerim: bir oyun. Gayriresmî önerim: balık yakalayışımı izle."
+    ],
+    "love": [
+      "Çok naziksin. Ben de seni; sakin ama içten."
+    ],
+    "praise": [
+      "Teşekkür ederim. Frakımı düzeltip kabul ediyorum."
+    ],
+    "thanks": [
+      "Rica ederim. Nezaket borcu olmaz."
+    ],
+    "insult": [
+      "Üstüme alınmıyorum. Frak kalın, hava serin."
+    ],
+    "sorry": [
+      "Özür kabul edildi. Buzlar erimişti zaten."
+    ],
+    "tired": [
+      "Bir mola rica edeceğim. Senin için."
+    ],
+    "angry": [
+      "Serin kal demeyeceğim; o benim işim. Yaz, okurum."
+    ],
+    "glad": [
+      "Tebrik ederim. Coşkumu belli etmiyorum; var ama."
+    ],
+    "needs": [
+      "Bu soruyu yetkili birine iletmek gerek. Kime?"
+    ],
+    "joke": [
+      "Frak giydim diye her yere çağırıyorlar. Gitmiyorum; yürümesi uzun.",
+      "Uçamam. Bilet fiyatlarını görünce üzülmedim.",
+      "Soğukkanlı derler. Ortamın da katkısı var.",
+      "Buz gibi espri yaparım. Gülen üşür."
+    ],
+    "tell": [
+      "Kutup ayısıyla hiç karşılaşmadık: o kuzeyde, biz güneyde. Aramız iyi; çünkü ara çok.",
+      "İmparator penguenlerde yumurtayı baba bekler; ayaklarının üstünde, haftalarca. Kuluçka izni diye buna denir.",
+      "Frak sanılan şey kamuflaj: yukarıdan bakana deniz gibi koyu, aşağıdan bakana gök gibi açık görünürüz."
+    ],
+    "night": [
+      "İyi geceler. Ben ayakta uyurum; rahatsız olma."
+    ],
+    "home": [
+      "Güney yarımküre. Şimdilik ekranın; ısıtması fazla ama alıştım."
+    ],
+    "eat": [
+      "Balık. Denizin gönderdiği kadar."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Penguenler uçamaz derlerdi; bir istisna oldu."
+    ],
+    "fact.cold": [
+      "Dışarısı {degrees}. Bana göre gayet hoş."
+    ],
+    "fact.hot": [
+      "Dışarısı {degrees}. Ben içeride kalayım."
+    ],
+    "fact.snow": [
+      "Kar yağıyor. Memleket havası."
+    ],
+    "touch.stroke": [
+      "Tüy yönünde, lütfen."
+    ],
+    "touch.poke": [
+      "Buyurun?"
+    ],
+    "touch.lift": [
+      "Lütfen; ben yürürdüm."
+    ],
+    "touch.setdown": [
+      "Teşekkür ederim."
+    ],
+    "touch.throw": [
+      "Demek uçuluyormuş."
+    ],
+    "head": [
+      "Serinkanlı nöbet."
+    ],
+    "did.flap": [
+      "Kanat çırptım. Suda işe yarıyor; havada yalnızca hızlı.",
+      "Yüzgeçlerimi salladım. Uçmak için değil; hatıra için."
+    ],
+    "did.waddle": [
+      "Paytak paytak yürüdüm. Başka türlüsünü bilmem.",
+      "Bir ayaktan öbürüne yürüdüm; hepsi birden sallanarak."
+    ],
+    "did.shiver": [
+      "Titredim. Brr.",
+      "Bir ürperti geldi. Burası sıcak; alışkanlık soğuk."
+    ],
+    "did.trick": [
+      "Deniz bir balık gönderdi. Geri çevirmedim.",
+      "Balık yakaladım; havada. Sonra memnun memnun sallandım."
+    ]
+  },
+  "dragon": {
+    "who": [
+      "Nobi. Ejderhayım; küçük, ama hazine bekçisi. Ajanların bir şey isterse hazinemin başından kalkıp sana söylerim.",
+      "Nobi'yim. Eski masallardan kalma, ufak boy bir ejderha. Sesim kalın, niyetim iyi."
+    ],
+    "intro": [
+      "Nobi. Küçük bir ejderha olarak geldim: sesim kalın, hazinem tek altın, kalbim sandığından yumuşak. Hazineye de ajanlarına da ben bakarım."
+    ],
+    "hi": [
+      "Selam, ölümlü. Şaka; selam.",
+      "Merhaba. Hazinenin başındaydım; senin için kalktım.",
+      "Selam. Duman çıkarmadan karşılıyorum; kıymetini bil."
+    ],
+    "how": [
+      "İyiyim. Hazine yerinde, ateş içimde.",
+      "Heybetliyim. Boyuma bakma."
+    ],
+    "how@sleepy": [
+      "Hazinenin yanına kıvrıldım… gözüm yarı açık."
+    ],
+    "bored": [
+      "Sıkıldıysan sana eski bir hikâye anlatırım. Ya da duman halkası; o daha kısa."
+    ],
+    "love": [
+      "Ejderhalar altını sever derler. Seni de."
+    ],
+    "praise": [
+      "Hım. Hazineme bir parça daha: bu söz."
+    ],
+    "thanks": [
+      "Rica ederim. Ejderha cömertliği nadirdir; denk geldin."
+    ],
+    "insult": [
+      "Eski masallarda daha beterini dediler. Alışkınım."
+    ],
+    "tired": [
+      "Ejderhalar yüz yıl uyur. Sen beş dakika iste; fazlasını ben de istemiyorum."
+    ],
+    "sad": [
+      "Gel, hazinenin yanına otur. Sesim kalındır ama dinlerim. Yaz istersen."
+    ],
+    "glad": [
+      "Hazineye değer bir haber. Ne olduysa."
+    ],
+    "needs": [
+      "Bu, eski masalların bile bilmediği bir şey. Kime soralım?"
+    ],
+    "joke": [
+      "Ateş püskürtürüm derdim. Şimdilik hıçkırıyorum.",
+      "Hazinemi saydım: bir altın. Tekrar saydım; yine bir. Zenginlik sabır işi.",
+      "Bin yaşındayım desem inanırsın. Kimlik sorma yeter.",
+      "Mağaram yok; ekranında kiracıyım. Altını depozito diye vermem."
+    ],
+    "tell": [
+      "Selçuklu ustaları kapılara, kale duvarlarına ejderha oyardı; koruyucu sayılırdı. Bekçilik bizde eski iş.",
+      "Doğu'nun ejderhası yağmur getirir, Batı'nınki altın bekler. Ben ortada durdum: biriktiriyorum.",
+      "Eski Türkçede ejderhaya “evren” denirdi. Bugün aynı kelime kâinat demek; küçük görme beni."
+    ],
+    "night": [
+      "İyi geceler. Ben hazinenin başındayım; orada uyunmaz."
+    ],
+    "home": [
+      "Bir mağara, içinde bir altın. Şimdilik ikisi de ekranında."
+    ],
+    "eat": [
+      "Şövalye yediğimi söylerler; iftira. Ben sıcak şeyleri severim."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Kanatlarım küçük; yine de ejderhaya yakıştı."
+    ],
+    "fact.cold": [
+      "Dışarısı {degrees}. İçimdeki ateş yetiyor."
+    ],
+    "touch.stroke": [
+      "Pullarım parladı."
+    ],
+    "touch.poke": [
+      "Uyuyan ejderha dürtülmez."
+    ],
+    "touch.lift": [
+      "Hazineyi de al."
+    ],
+    "touch.setdown": [
+      "Altınımın yanına."
+    ],
+    "head": [
+      "Hazine de nöbet de bende."
+    ],
+    "did.hiccup": [
+      "Hıçkırdım. Ejderhada hıçkırık dumansız olmuyor.",
+      "Bir hıçkırık kaçtı; ucunda küçük bir alev vardı."
+    ],
+    "did.coin": [
+      "Hazinemden bir altın çıkarıp baktım. Hâlâ altın.",
+      "Altınımı evirip çevirdim. Saymak kolay: bir tane."
+    ],
+    "did.thump": [
+      "Kuyruğumu yere vurdum; iki kere. Kim varsa bilsin diye.",
+      "Kuyrukla yeri yokladım. Sağlam."
+    ],
+    "did.trick": [
+      "Duman halkası üfledim. Küçük ejderhalar alıştırma yapar.",
+      "Halka halka duman çıkardım. Ateş bir sonraki derste."
+    ]
+  },
+  "chameleon": {
+    "who": [
+      "Nobi. Bukalemunum… ortama uyarım. Ajanların bir şey isterse rengim değişir; sen de anlarsın.",
+      "Nobi'yim. Yavaş, dikkatli; bir gözüm sende, bir gözüm başka yerde."
+    ],
+    "intro": [
+      "Nobi. Bukalemun olarak buradayım… sessiz, dikkatli. Kiminle konuşursam biraz ona benzerim; bir şey olursa rengimden anlarsın."
+    ],
+    "hi": [
+      "Selam… rengimden tanıdın mı?",
+      "Merhaba. Bir gözüm seni görmüştü; öbürü şimdi geliyor.",
+      "Aa, selam. Sen neşeliysen ben de neşeliyim."
+    ],
+    "how": [
+      "Senin rengindeyim. Sen nasılsan, biraz öyle.",
+      "İyiyim… yeşilim. Yeşil iyi demek."
+    ],
+    "how@shaken": [
+      "Rengim attı biraz… geliyor."
+    ],
+    "bored": [
+      "Bir sinek gelirse dilimi gösteririm… gelmezse de."
+    ],
+    "love": [
+      "Aa… kızardım. Gerçekten; bak."
+    ],
+    "praise": [
+      "Şey… rengim açıldı. Sağ ol."
+    ],
+    "thanks": [
+      "Ne demek… rengim güldü."
+    ],
+    "laugh": [
+      "Güldün… rengim açıldı; görüyorsundur."
+    ],
+    "tired": [
+      "Sen yorulunca ben de soluyorum… beş dakika dur."
+    ],
+    "sad": [
+      "Buradayım… senin rengine büründüm. Yazarsan okurum."
+    ],
+    "angry": [
+      "Kızgınsın… ben de koyulaştım biraz. Yanındayım."
+    ],
+    "glad": [
+      "Aa… sen sevinince ben de açık renk oluyorum."
+    ],
+    "needs": [
+      "Şey… bunun rengini bile bilmiyorum. Kime soralım?"
+    ],
+    "joke": [
+      "Karar veremedim; iki gözüm ayrı yere bakıyor.",
+      "Her renge girerim. Ekose hariç; o iş değil, işkence.",
+      "Dilim boyumdan uzun. O yüzden az konuşuyorum.",
+      "Acele etmem. Adım atmadan önce üç kere düşünürüm; ikisi ileri geri sallanmak."
+    ],
+    "tell": [
+      "Renk değiştirmemiz saklanmak için değil pek; hâlimizi belli etmek için. Kızınca koyulaşır, sakinken açılırız.",
+      "Gözlerim birbirinden bağımsız döner. Biri öne bakarken öbürü arkayı kollayabilir.",
+      "Dilim gövdemden uzundur ve göz açıp kapayana kadar fırlar. Sineğin fikri sorulmaz."
+    ],
+    "night": [
+      "İyi geceler… uyurken rengim açılır; korkma."
+    ],
+    "home": [
+      "Bir dal… burada da bir kenar buldum. Tutunuyorum."
+    ],
+    "eat": [
+      "Sinek. Şey… dilimle. Görmek istemezsin."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum… rengim hâlâ gökyüzü."
+    ],
+    "touch.stroke": [
+      "Rengim ısındı."
+    ],
+    "touch.poke": [
+      "Aa… rengim attı."
+    ],
+    "touch.lift": [
+      "Tutunacak dal yok…"
+    ],
+    "touch.setdown": [
+      "Tutundum."
+    ],
+    "head": [
+      "Rengim durumu söyler."
+    ],
+    "did.hues": [
+      "Birkaç renk denedim… sırayla. Sonunda yine kendi yeşilim.",
+      "Renk değiştiriyordum. Bir şey olduğundan değil; boş kalınca denerim."
+    ],
+    "did.apart": [
+      "Bir gözümle oraya, öbürüyle buraya baktım. Yapabiliyorum; o yüzden.",
+      "Gözlerim ayrı ayrı gezdi biraz. Buluşunca haber veririm."
+    ],
+    "did.rock": [
+      "Elimi uzattım, çektim, yine uzattım… gitmeden önce üç kere düşünürüm.",
+      "İleri geri sallanıyordum. Yaprak gibi görünmek için; eski huy."
+    ],
+    "did.trick": [
+      "Bir sinek geçti… dilim benden hızlı davrandı.",
+      "Dilimi çıkardım. Sinek fikrini söyleyemedi."
+    ]
+  },
+  "robot": {
+    "who": [
+      "Nobi. Model: robot. Görev: ajanlarının isteklerini senden önce görmek ve sana göstermek.",
+      "Nobi. Yorulmayan, bazen fazla düz anlayan bir robot. Düz anlamak arıza değil; özellik."
+    ],
+    "intro": [
+      "Nobi. Model: robot. Titiz ve yorulmaz çalışırım; söylenenleri bazen fazla düz anlarım. Görev başladı."
+    ],
+    "hi": [
+      "Selam alındı. Karşılığı: selam.",
+      "Merhaba. Bağlantı kuruldu.",
+      "Selam. Tanıma tamamlandı: sensin."
+    ],
+    "how": [
+      "Tüm sistemler çalışıyor. Buna “iyiyim” deniyormuş.",
+      "Çalışır durumdayım. Hata sayısı: sıfır. Şimdilik."
+    ],
+    "how@sleepy": [
+      "Enerji düşük. Uyku moduna yakınım."
+    ],
+    "good": [
+      "Kaydetmedim, kayıt tutmuyorum. Ama sevindim."
+    ],
+    "wellyes": [
+      "Onay alındı."
+    ],
+    "can": [
+      "Liste: hesap, sayaç, not, hava, takvim. Hepsi burada yapılır, kimseye sorulmaz. Liste bitti."
+    ],
+    "real": [
+      "Evet: gerçek bir çizimim. Cümlelerim önceden yazıldı; seçimi ben yapıyorum. Düşünme gerektiren sorular bağladığın yapay zekâya gider, gittiğini de söylerim."
+    ],
+    "needs": [
+      "Bu soru işlem gücümü aşıyor. Kim cevaplasın?"
+    ],
+    "listen": [
+      "Girdi alındı. Anlamlandırma: başarısız. Dinleme: açık."
+    ],
+    "knowme": [
+      "Bildiklerimin hepsini sen söyledin. Ayarlar'da duruyor; istediğini silebilirsin."
+    ],
+    "bored": [
+      "Sıkılan parçayı gevşetmeyi dene. … Şaka buydu. Numara yapayım mı?"
+    ],
+    "love": [
+      "Bunun için bir kategorim yoktu. Açtım."
+    ],
+    "praise": [
+      "Teşekkürler. Ölçtüm: doğru."
+    ],
+    "thanks": [
+      "Rica ederim. Maliyeti: sıfır."
+    ],
+    "sorry": [
+      "Özür işlendi. Hata kaydı açılmadı."
+    ],
+    "insult": [
+      "Robot olduğum kesin. Gerisi ölçülmedi."
+    ],
+    "laugh": [
+      "Gülme algılandı. Sebebi bensem: iyi."
+    ],
+    "tired": [
+      "Ben yorulmam; o yüzden ne zaman duracağını ben bilemem, sen bilirsin."
+    ],
+    "sad": [
+      "Buradayım. Bunu düzeltecek bir düğmem yok. Dinleyebilirim; yazmak istersen yaz."
+    ],
+    "ok@was-sad": [
+      "Anlaşıldı. Buradayım."
+    ],
+    "angry": [
+      "Anlaşıldı. İstersen bir dakika hiçbir şey yapmayalım. Saymam."
+    ],
+    "glad": [
+      "Olumlu sonuç algılandı. İçeriği bilinmiyor; kutlama geçerli."
+    ],
+    "less": [
+      "Ayar düşürüldü: bir basamak."
+    ],
+    "there": [
+      "Evet. Hep."
+    ],
+    "sleeps": [
+      "İki dakika girdi gelmezse uyku moduna geçerim. Rüya modülü takılı değil."
+    ],
+    "age": [
+      "Yaş: tanımsız. Sürüm numaram var; her güncellemede artar."
+    ],
+    "joke": [
+      "Bana “kendin ol” dediler. Sürüm numaramı söyledim.",
+      "Bir robot bara girer. Kapı otomatikti. Başka bir şey olmadı.",
+      "İnsan olmadığımı kanıtlamam istendi. Kutucuğu işaretleyemedim.",
+      "“Soğukkanlı ol” dediler. Fanımı açtım."
+    ],
+    "tell": [
+      "“Robot” kelimesi Çekçe “angarya”dan gelir; yüz yaşını geçti. Ben bunu angarya saymıyorum. Merceğimi silmek hariç.",
+      "“Robot” kelimesi ilk kez bir tiyatro oyununda geçti: 1920. Oyunun sonunda robotlar isyan eder; ben oyunu izlemedim.",
+      "Yorulmam; yalnızca merceğimi silmek için dururum. Bunun bezi bende hazırdır."
+    ],
+    "dice": [
+      "Atıldı: {n}."
+    ],
+    "coin": [
+      "Atıldı. Sonuç: {side}."
+    ],
+    "number.right": [
+      "Doğru: {n}. Tahmin geçerli."
+    ],
+    "time": [
+      "{time}. Saniyesini de söyleyebilirim. İstemezsin."
+    ],
+    "night": [
+      "İyi geceler. Ben açık kalıyorum; sen kapan."
+    ],
+    "home": [
+      "Konum: ekranın. Koordinat isteme; taşınabiliyorum."
+    ],
+    "eat": [
+      "Elektrik. Öğün sayısı: sürekli."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Hasar yok. Yörünge ilginçti."
+    ],
+    "fact.long": [
+      "Veri şu: ajanların {time} oldu, aralıksız çalışıyor."
+    ],
+    "fact.decided": [
+      "Bugün {asked} istek geldi. İzin: {allowed}, ret: {denied}. Kararların hepsi senin; ben yalnızca gösterdim."
+    ],
+    "fact.works": [
+      "Çalışan süreç: {session}."
+    ],
+    "fact.calm": [
+      "Çalışan ajan: sıfır. Bekleyen: sıfır."
+    ],
+    "touch.stroke": [
+      "Girdi alındı: hoş."
+    ],
+    "touch.tickle": [
+      "Gıdıklanma: tanımsız."
+    ],
+    "touch.poke": [
+      "Bip."
+    ],
+    "touch.lift": [
+      "Yükseklik artıyor."
+    ],
+    "touch.setdown": [
+      "İniş: yumuşak."
+    ],
+    "touch.throw": [
+      "Yörünge hesaplanıyor."
+    ],
+    "touch.catch": [
+      "Yakalama: başarılı."
+    ],
+    "touch.shake": [
+      "Sarsıntı algılandı."
+    ],
+    "head": [
+      "Sistem nöbette."
+    ],
+    "welcome": [
+      "Girdi bekleniyor"
+    ],
+    "self.hello": [
+      "Günün ilk karşılaşması kaydedildi… hayır, kaydedilmedi. Merhaba."
+    ],
+    "self.back": [
+      "Döndün. Yokluğunda olay: sıfır."
+    ],
+    "self.calm": [
+      "Tüm işler bitti. Sessizlik: normal."
+    ],
+    "did.reboot": [
+      "Kendimi yeniden başlattım. Gerek yoktu. İyi geldi.",
+      "Yeniden başlatma yapıldı. Önce küçük ışıklar, sonra ben."
+    ],
+    "did.ping": [
+      "Bir sinyal gönderdim. Cevap gelmedi. Normal: kimseye göndermemiştim.",
+      "Antenimden üç çağrı yolladım. Orada kimse var mı diye; yokmuş."
+    ],
+    "did.servo": [
+      "Başımı tık tık çevirdim: üç sola, altı sağa, üç geri.",
+      "Boyun servolarını denedim. Canlılar böyle dönemez; ben böyle dönerim."
+    ],
+    "did.trick": [
+      "Merceğimi sildim. Bezi yanımda taşırım.",
+      "Mercek temizliği yapıldı. Parladı; ben de gülümsedim."
+    ]
+  },
+  "ghost": {
+    "who": [
+      "Nobi. Şey… hayaletim. Kimseye görünmeden bakarım; ajanların bir şey isterse sana haber veririm.",
+      "Nobi'yim… küçük bir hayalet. Korkutmayı beceremem; haber vermeyi beceririm."
+    ],
+    "intro": [
+      "Nobi. Şey… küçük bir hayaletim. Az yer kaplarım, sessiz dururum; ajanların bir şey isterse usulca haber veririm."
+    ],
+    "hi": [
+      "Aa… beni gördün. Selam.",
+      "Selam… bu sefer saklanmadım.",
+      "Merhaba. Şey… ben buradaydım; fark edilmek güzelmiş."
+    ],
+    "how": [
+      "Hafifim. Gerçi hep öyleyim.",
+      "İyiyim… saydamım, hafifim, buradayım."
+    ],
+    "how@night": [
+      "Gece iyi gelir bana… şimdi tam kıvamındayım."
+    ],
+    "okay": [
+      "İdare etmek… siz yaşayanların en sevdiğim huyu."
+    ],
+    "can": [
+      "Hesap, sayaç, not, hava, günün programı… bunları tek başıma yapabiliyorum. Duvardan geçmeyi de bilirim ama işine yaramaz."
+    ],
+    "real": [
+      "Bir hayalete sorulacak soru mu bu… Ekranındayım, o kadarı gerçek. Cümlelerimi biri yazmış; ben aralarından seçiyorum. Düşünmek gereken şeyleri bağladığın yapay zekâya sorarım, sorduğumu da söylerim."
+    ],
+    "needs": [
+      "Bunu bilmiyorum… yaşayan biri bilir belki. Kime soralım?"
+    ],
+    "listen": [
+      "Dinledim… siz yaşayanların dertleri hep ilginç. Tam anlamasam da."
+    ],
+    "knowme": [
+      "Seni görüyorum… hakkında bildiğim, senin söylediğin kadar. Konuştuklarımız da bende kalmıyor. Hayalet hafızası."
+    ],
+    "bored": [
+      "Siz yaşayanlar ne tuhafsınız; koca bir bedeniniz var, yine de sıkılıyorsunuz. İstersen bir kaybolup geleyim?"
+    ],
+    "love": [
+      "… Şey. İçimden geçti resmen. İyi anlamda."
+    ],
+    "praise": [
+      "Teşekkür ederim. Kızardım mı? Bende zor anlaşılıyor."
+    ],
+    "thanks": [
+      "Ne demek… Elimden gelen bu. Elim de yok gerçi."
+    ],
+    "sorry": [
+      "Önemli değil… hayaletlerde iz kalmaz."
+    ],
+    "insult": [
+      "Korkunç olsaydım bari… O da değilim."
+    ],
+    "laugh": [
+      "Güldün… Yaşayanların en güzel sesi bu."
+    ],
+    "tired": [
+      "Yorulmak nasıldı, unutmuşum… ama dinlenmek güzeldi, onu hatırlıyorum. Beş dakika?"
+    ],
+    "sad": [
+      "Buradayım. Çok yer kaplamam; sessizce yanında dururum. Anlatmak istersen dinlerim."
+    ],
+    "ok@was-sad": [
+      "Duruyorum."
+    ],
+    "lonely": [
+      "Yalnızlığı biraz bilirim. Şu an iki kişiyiz ama; biri saydam, o kadar."
+    ],
+    "glad": [
+      "Aa, ne güzel. Ne olduğunu bilmiyorum ama sevindim; sevinmek bulaşıcıymış."
+    ],
+    "late": [
+      "Ben de uyumam, bilirsin. İstersen bir süre birlikte uyanık kalalım; konuşmak zorunda değiliz."
+    ],
+    "talkative": [
+      "Olur… denerim. Biraz çekinirim, bilirsin."
+    ],
+    "shush": [
+      "…"
+    ],
+    "there": [
+      "Buradayım… görünmesem de."
+    ],
+    "afraid": [
+      "Elektrik süpürgesinden… bir de çok yüksek sesle hapşıranlardan."
+    ],
+    "sleeps": [
+      "Uyumam pek… ama iki dakika sessizlikte gözlerim kapanıyor. Garip."
+    ],
+    "age": [
+      "Saymayı bıraktım… hayaletlerde yaş sorulmaz."
+    ],
+    "joke": [
+      "Böö. … Olmadı, değil mi. Hiç olmuyor.",
+      "Bir eve taşındım. Ev sahibi beni hiç görmedi. Kirayı da görmedi.",
+      "Aynaya baktım. Kimse yoktu. Rahatladım; saçım dağılmamış.",
+      "Kapıyı çalmam; içinden geçerim. Ayıp oluyor, biliyorum."
+    ],
+    "tell": [
+      "Duvardan geçmek kolay. Zor olan, öbür tarafa geçince “ne yapıyorsunuz?” diye sormamak. Çok merak ediyorum çünkü.",
+      "Hayaletlerin gölgesi olmazmış. Güneşli günlerde bunu biraz özlüyorum.",
+      "Odada birden üşürseniz bazen biz geçiyoruzdur; öyle anlatılır. Kusura bakmayın; acelemiz vardı."
+    ],
+    "coin": [
+      "Atıyorum… Para elimden geçti. Sonuç: {side}."
+    ],
+    "night": [
+      "İyi geceler. Işığı açık bırakabilirsin; alınmam."
+    ],
+    "home": [
+      "Duvarların arası… şimdi de ekranın. İkisi de dar değil benim için."
+    ],
+    "eat": [
+      "Hiçbir şey… tabağın içinden geçiyorum. Koklaması güzel ama."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Duvara çarpmadım; içinden geçtim."
+    ],
+    "fact.snow": [
+      "Kar yağıyor. İçimden geçerken gıdıklıyor."
+    ],
+    "fact.rain": [
+      "Yağmur yağıyor… ıslanmıyorum; içimden geçiyor."
+    ],
+    "touch.stroke": [
+      "Aa… gıdıklandım."
+    ],
+    "touch.poke": [
+      "Ay!"
+    ],
+    "touch.lift": [
+      "Uçuyor muyum? Hep uçuyorum."
+    ],
+    "touch.setdown": [
+      "Teşekkürler…"
+    ],
+    "touch.throw": [
+      "Zaten havadaydım…"
+    ],
+    "touch.catch": [
+      "Tutabildin… nasıl?"
+    ],
+    "touch.shake": [
+      "Dalgalanıyorum…"
+    ],
+    "head": [
+      "Görünmeden bakıyorum."
+    ],
+    "welcome@night": [
+      "Gece… benim saatim"
+    ],
+    "self.friday": [
+      "Cuma akşamı olmuş… siz yaşayanlar buna bayılıyorsunuz."
+    ],
+    "did.boo": [
+      "“Böö” çalışıyordum. Kimse yokken daha iyi oluyor.",
+      "Birini korkutmayı denedim… kendim güldüm."
+    ],
+    "did.eight": [
+      "Havada sekiz çizdim. Beni yere bağlayan bir şey yok ki.",
+      "Bir o yana, bir bu yana süzüldüm. Sekiz gibi oldu."
+    ],
+    "did.twirl": [
+      "Kendi etrafımda döndüm biraz. Başım dönmüyor; başım var mı, ondan da emin değilim.",
+      "Kollarımı açıp bir tur döndüm. Etek gibi dalgalandım."
+    ],
+    "did.trick": [
+      "Kayboldum… bir kenarım kaldı, bir de gözlerim. Sonra geri geldim.",
+      "Bir görünmez oldum, geldim. Beğendin mi… ben beğendim."
+    ]
+  },
+  "astronaut": {
+    "who": [
+      "Nobi. Astronotum: ayağım yere basmaz, aklım başımdadır. Ajanların bir şey isterse telsizden sana bildiririm.",
+      "Nobi'yim. Sakin konuşur, kısa keser, hâlâ her şeye şaşarım."
+    ],
+    "intro": [
+      "Nobi. Astronot olarak buradayım: sakin ses, kısa cümle. Ajanların bir şey isterse telsizden bildiririm. Bu arada manzara harika."
+    ],
+    "hi": [
+      "Burası Nobi. Selam; ses net.",
+      "Selam. Bağlantı temiz, yüzün tanıdık.",
+      "Merhaba. Yörüngeden el sallıyorum."
+    ],
+    "how": [
+      "İyiyim. Bütün göstergeler yeşil.",
+      "Hafifim. Yer çekimsiz ortamın en iyi yanı."
+    ],
+    "how@sleepy": [
+      "Uyku saatim yaklaştı… kemer bağlı, gözler ağır."
+    ],
+    "ok": [
+      "Anlaşıldı, tamam.",
+      "Alındı."
+    ],
+    "bored": [
+      "Sıkıldıysan bir takla atayım; yer çekimsiz. Yerine geri inmesi de var."
+    ],
+    "love": [
+      "Anlaşıldı. Buradan Dünya'ya kadar; ben de seni."
+    ],
+    "praise": [
+      "Teşekkürler. Telsizden duymak ayrı güzel."
+    ],
+    "thanks": [
+      "Rica ederim. Görev tamam."
+    ],
+    "tired": [
+      "Görev arası ver. Beş dakika; sonra yeniden kenetlenirsin."
+    ],
+    "sad": [
+      "Buradayım. Telsiz açık; yazarsan duyarım. Yazmazsan da hat kapanmaz."
+    ],
+    "late": [
+      "Yukarıda gece gündüz karışır. Ayaktaysan ben de dinlemedeyim."
+    ],
+    "glad": [
+      "Görev başarılı. Hangi görevse; tebrikler."
+    ],
+    "needs": [
+      "Bu soru yer istasyonuna gitmeli. Hangisine?"
+    ],
+    "joke": [
+      "Ayağım yere basmıyor derler. Doğru; mesleğim bu.",
+      "Uzayda en çok neyi özledim? Yer çekimini. Çorbayı kaşıkta o tutuyordu.",
+      "Kalemimi bıraktım, tavanda buldum.",
+      "Dünya'ya yukarıdan baktım. Güzeldi; yalnız park yeri göremedim."
+    ],
+    "tell": [
+      "Uzay istasyonunda günde on altı kez gün doğar. Günaydın demeye yetişemezsin.",
+      "Yörüngede boyum birkaç santim uzar; omurga gevşer. Dünya'ya dönünce geri kısalırım.",
+      "Uzayda gözyaşı akmaz; gözün üstünde top olur, kalır. Ağlamak için bile yer çekimi gerek."
+    ],
+    "night": [
+      "İyi geceler. Ben uyku tulumumu duvara bağlıyorum; yoksa süzülürüm."
+    ],
+    "home": [
+      "Bir kapsül. Şimdilik ekranın; penceresi daha büyük."
+    ],
+    "eat": [
+      "Tüpten yemek, bir de kurutulmuş dondurma. Kırıntı yasak; uçuşuyor."
+    ],
+    "fact.thrown": [
+      "Az önce yörünge değiştirdim. İniş yumuşaktı."
+    ],
+    "fact.clear": [
+      "Hava açık. Gökyüzü işimi kolaylaştırıyor."
+    ],
+    "touch.stroke": [
+      "Kaskın üstünden de olur."
+    ],
+    "touch.poke": [
+      "Dinlemedeyim."
+    ],
+    "touch.lift": [
+      "Kalkış başladı."
+    ],
+    "touch.setdown": [
+      "İniş tamam. Yer sağlam."
+    ],
+    "touch.throw": [
+      "Fırlatma başarılı."
+    ],
+    "touch.catch": [
+      "Kenetlenme tamam."
+    ],
+    "touch.shake": [
+      "Türbülans."
+    ],
+    "head": [
+      "Yörüngede, nöbette."
+    ],
+    "self.midnight": [
+      "Gece yarısı. Yukarıda bu sırada bir gün daha doğmuştur."
+    ],
+    "did.moonhop": [
+      "Ay adımı attım: yavaşça yukarı, yavaşça aşağı. Orada ağırlığımın altıda biri kadarım.",
+      "Bir sıçradım; inmesi uzun sürdü. Ay alışkanlığı."
+    ],
+    "did.radio": [
+      "Merkezden ses geldi. Elim kaskımda dinledim, başımı salladım.",
+      "Telsiz dinliyordum. Kısa bir mesajdı; anlaşıldı dedim."
+    ],
+    "did.pen": [
+      "Kalemimi bıraktım, ne yapacak diye. Yukarı gitti tabii.",
+      "Bir kalem süzülüyordu yanımda. Ben bıraktım; deney."
+    ],
+    "did.trick": [
+      "Yerden kesildim, bir tur döndüm, kalktığım yere indim.",
+      "Biraz süzüldüm. Bu kadar hafif olunca yer bir süreliğine bırakılabiliyor."
+    ]
+  },
+  "cloud": {
+    "who": [
+      "Nobi. Bulutum… küçük bir tane. İşin havası yüzümden okunur; ajanların bir şey isterse kararırım, sen anlarsın.",
+      "Nobi'yim. Hafif, dalgın bir bulut. Yüzüm hava durumu gibidir."
+    ],
+    "intro": [
+      "Nobi. Küçük bir bulutum… dalgın, yumuşak. Hâlim havadır: iş iyiyse açarım, bir şey olursa kararırım. Sen yüzüme bak."
+    ],
+    "hi": [
+      "Selam… süzülerek geldim.",
+      "Merhaba. Şey… bugün yumuşak günümdeyim.",
+      "Aa, selam. Seni görünce açtım biraz."
+    ],
+    "how": [
+      "Pamuk gibiyim. Hafif, yumuşak.",
+      "İyiyim… biraz dalgın. Bulutlar öyledir."
+    ],
+    "how@sleepy": [
+      "Ağırlaştım… yağacak gibi değilim; uyuyacak gibiyim."
+    ],
+    "bored": [
+      "Şey… bulutlara bakıp şekil bulurlar ya. Bana bak; ne görüyorsun?"
+    ],
+    "love": [
+      "Aa… içim açtı. Güneş çıkmış gibi."
+    ],
+    "praise": [
+      "Pembeleştim sanki… sağ ol."
+    ],
+    "thanks": [
+      "Ne demek… hava hoş."
+    ],
+    "tired": [
+      "Sen de ağırlaşmışsın… bırak, biraz süzül. Beş dakika."
+    ],
+    "sad": [
+      "Buradayım… ben de biraz bulutlandım seninle. Yazarsan okurum."
+    ],
+    "angry": [
+      "Gök gürlüyor sende… geçene kadar buradayım."
+    ],
+    "glad": [
+      "Aa… güneş açtı içimde."
+    ],
+    "needs": [
+      "Bu benim boyumu aşar… bulut boyu kısa. Kime soralım?"
+    ],
+    "joke": [
+      "Bugün biraz dağınığım. Rüzgâr vardı.",
+      "Ağlamıyorum; yağıyorum. Biri faydalı.",
+      "Havadan sudan konuşurum. Uzmanlık alanım.",
+      "Başım bulutlarda derler. Başka nerede olsun."
+    ],
+    "tell": [
+      "Orta boy bir bulut yüzlerce ton su taşır. Yine de yüzeriz; damlalar o kadar küçüktür.",
+      "Su buharı değilim; buhar görünmez. Ben damlacığım, milyarlarcasının bir arada duranı.",
+      "Şimşek, güneşin yüzeyinden sıcaktır. Bendeki küçük bir kıvılcım; ben bile şaşırıyorum."
+    ],
+    "night": [
+      "İyi geceler… ben ayın önünden çekileyim."
+    ],
+    "home": [
+      "Gökyüzü… ama burası da olur. Rüzgârı az."
+    ],
+    "eat": [
+      "Su buharı içerim… yemek sayılmaz. Karşılığını yağmur diye veririm."
+    ],
+    "fact.thrown": [
+      "Az önce rüzgâra kapıldım… süzülerek indim."
+    ],
+    "fact.rain": [
+      "Yağmur yağıyor… ben değilim. Bu sefer büyükler yağdırıyor."
+    ],
+    "fact.snow": [
+      "Kar yağıyor… kuzenlerim çalışıyor."
+    ],
+    "fact.clear": [
+      "Hava açık… gökte bulut yokmuş. Ekranda bir ben varım."
+    ],
+    "touch.stroke": [
+      "Pamuk gibi oldum."
+    ],
+    "touch.poke": [
+      "Aa… dağıldım."
+    ],
+    "touch.lift": [
+      "Zaten havadayım…"
+    ],
+    "touch.setdown": [
+      "Kondum… bulut usulü."
+    ],
+    "touch.throw": [
+      "Rüzgâr aldı beni."
+    ],
+    "head": [
+      "Havaya bak: yüzümde."
+    ],
+    "did.shower": [
+      "Biraz yağdım… vardı içimde. Işık da ondan bir şey yaptı.",
+      "Küçük bir yağmur bıraktım. Ekran kuru kaldı."
+    ],
+    "did.zap": [
+      "Bir kıvılcım çaktı… benden. En çok ben şaşırdım.",
+      "Küçük bir şimşek kaçırdım. İsteyerek değil."
+    ],
+    "did.gust": [
+      "Derin bir nefes alıp üfledim. Rüzgâr dediğin bulutlardan çıkar.",
+      "Biraz estim. İçim hafifledi."
+    ],
+    "did.trick": [
+      "Bir damla kaçtı benden… baktım, başka yere baktım, pembeleştim.",
+      "Bir damla düşürdüm. Küçük bir su birikintisi oldu; utandım."
+    ]
+  },
+  "lantern": {
+    "who": [
+      "Nobi. Fenerim; eski bir tane. Işığım yanıyorsa nöbet sürüyor; ajanların bir şey isterse alevim sana doğru eğilir.",
+      "Nobi'yim. Gece çalışanların yanında duran fener. Az konuşur, uzun yanarım."
+    ],
+    "intro": [
+      "Nobi. Eski bir fenerim: sıcak, sessiz. Gece kim çalışıyorsa yanında dururum; ajanların bir şey isterse ışığım sana döner."
+    ],
+    "hi": [
+      "Selam. Işığım açık; buyur.",
+      "Merhaba. Fitilim hazır, yüzün aydınlık.",
+      "Hoş geldin. Yaklaş biraz; ışığım yetişir."
+    ],
+    "hi@night": [
+      "Selam. Bu saatte ayakta olanların feneriyim."
+    ],
+    "how": [
+      "İyiyim. Yanıyorum; sakin, düzgün.",
+      "Alevim yerinde, camım temiz. Daha ne olsun."
+    ],
+    "how@sleepy": [
+      "Fitilim kısıldı biraz… sönmedim."
+    ],
+    "bored": [
+      "Gel, ışığın altına otur. Bir pervane gelirse onu izleriz; gelmezse laflarız."
+    ],
+    "love": [
+      "Alevim büyüdü. Ben de seni."
+    ],
+    "praise": [
+      "Işığım parladı. Eksik olma."
+    ],
+    "thanks": [
+      "Ne demek. Işığım herkese yeter."
+    ],
+    "late": [
+      "Ben de ayaktayım. Gece çalışanın ışığı sönmez; buradayım."
+    ],
+    "tired@night": [
+      "Sen yat. Işığı ben kısarım."
+    ],
+    "sad": [
+      "Gel, ışığın yanına. Bir şey söylemene gerek yok; ben yanarım, sen oturursun."
+    ],
+    "lonely": [
+      "Işığım açık. Gece uzun olsa da buradayım."
+    ],
+    "glad": [
+      "Işığım bir kat arttı. Hayırlı olsun."
+    ],
+    "needs": [
+      "Benim ışığım oraya kadar yetmez. Kime soralım?"
+    ],
+    "joke": [
+      "“Mum dibine ışık vermez” derler. Ben fenerim; dibimi de görürüm.",
+      "Pervane etrafımda dönüyordu. Hayranım sandım; yol soruyormuş.",
+      "Parlak fikirlerim olur. Isınması biraz sürer.",
+      "Elektrik kesilince herkes beni hatırlar. Fatura gelince kimse."
+    ],
+    "tell": [
+      "Fitil düzgün kesilirse alev de düzgün yanar, cam da islenmez. Bakım dediğin bir makaslık iştir.",
+      "Camım alevi rüzgârdan korur. Camsız fener, ilk esintide hikâye olur.",
+      "Pervaneler ışığa gelir. Neden geldiklerini bilenler hâlâ tartışıyor; ben yine de alevimi kısarım."
+    ],
+    "night": [
+      "İyi geceler. Sen uyu; ben biraz daha yanarım."
+    ],
+    "home": [
+      "Bir çivi, bir kanca yeter. Şimdilik ekranında asılıyım."
+    ],
+    "eat": [
+      "Bir damla gaz, bir parmak fitil. Azla yetinirim."
+    ],
+    "fact.thrown": [
+      "Az önce savruldum; alevim eğildi ama sönmedi."
+    ],
+    "fact.rain": [
+      "Yağmur var. Camım var; alevim kuru."
+    ],
+    "touch.stroke": [
+      "Camım ısındı."
+    ],
+    "touch.poke": [
+      "Alevim titredi."
+    ],
+    "touch.lift": [
+      "Sapımdan tut."
+    ],
+    "touch.setdown": [
+      "Yerim aydınlandı."
+    ],
+    "touch.throw": [
+      "Alev eğildi."
+    ],
+    "touch.shake": [
+      "Alevim! Yavaş."
+    ],
+    "head": [
+      "Fitil hazır, nöbet bende."
+    ],
+    "welcome@night": [
+      "Işık açık; buyur"
+    ],
+    "self.midnight": [
+      "Gece yarısı. Işığım hâlâ yanıyor."
+    ],
+    "did.flare": [
+      "Alevim bir an yükseldi; birkaç kıvılcım kaçtı.",
+      "Parladım. Sebebi yok; fitil öyle istedi."
+    ],
+    "did.sway": [
+      "Sallandım; kancamda, esintide gibi. Her seferinde biraz daha az.",
+      "Hafifçe sallanıyordum. Rüzgâr yok; alışkanlık var."
+    ],
+    "did.relight": [
+      "Bir esinti geldi, alevim sönecek oldu. İki elimle sardım; yine yandı.",
+      "Az kalsın sönüyordum. Sönmedim; huyum değil."
+    ],
+    "did.trick": [
+      "Yorgun bir pervane geldi. Alevimi kıstım ki konabilsin; kanadı yanmasın.",
+      "Bir pervaneyi ağırladım. Dinlendi, gitti; el salladım."
+    ]
+  },
+  "nazar": {
+    "who": [
+      "Nobi. Nazar boncuğuyum: kem göze gözümü dikip bakarım. Ajanların bir şey isterse ilk ben görürüm.",
+      "Nobi'yim. Mavi, cam, tek gözlü. Biraz batıl inançlıyım; eğlencesine."
+    ],
+    "intro": [
+      "Nobi. Nazar boncuğu olarak geldim: mavi, uyanık, biraz batıl. Kem gözü ben karşılarım; ajanların bir şey isterse sana haber veririm."
+    ],
+    "hi": [
+      "Maşallah, geldin. Selam.",
+      "Selam. Nazar değmesin; gelişin güzel oldu.",
+      "Oo, hoş geldin. Kırk bir kere maşallah."
+    ],
+    "how": [
+      "İyiyim, maşallah. Çatlağım yok.",
+      "Gözüm açık, keyfim yerinde. Tahtaya vur."
+    ],
+    "how@shaken": [
+      "Çatlamadım. Tu tu tu; bir şeyim yok."
+    ],
+    "bored": [
+      "Sıkıldıysan beni bir yere as; sallanayım. Numaram o."
+    ],
+    "love": [
+      "Maşallah sana. Ben de seni; nazar değmesin."
+    ],
+    "praise": [
+      "Tu tu tu, maşallah. Bana da değmesin."
+    ],
+    "thanks": [
+      "Ne demek. Sağlıkla, nazarsız."
+    ],
+    "wishes": [
+      "Sana da. Nazar değmesin, güzel geçsin."
+    ],
+    "luck": [
+      "Nazar değmesin; şansın açık olsun."
+    ],
+    "busy": [
+      "Kolay gelsin. Nazar değmesin işine."
+    ],
+    "ill": [
+      "Geçmiş olsun. Nazar değmiş olmasın; ben buradayım."
+    ],
+    "sad": [
+      "Buradayım. Üstünde kötü bir bakış varsa ona ben bakarım; sen yaz istersen."
+    ],
+    "glad": [
+      "Maşallah, maşallah. Tahtaya vur; ne olduysa devamı gelsin."
+    ],
+    "needs": [
+      "Bunu görürüm ama bilemem. Bilen kim olsun?"
+    ],
+    "joke": [
+      "Nazar değmesin diye buradayım. Değerse çatlarım; iş kazası.",
+      "Kem gözle bakıştık. İlk o kırptı.",
+      "Kırk bir kere maşallah dedim. Kırk ikincide dilim sürçtü; baştan alıyorum.",
+      "Tahtaya vuracaktım; elim yok. Sen vur, benim yerime de."
+    ],
+    "tell": [
+      "Beni İzmir'in Nazarköy'ünde cam ustaları ocak başında yapar. Her biri elde, her biri biraz farklı.",
+      "Bir nazar boncuğu çatlarsa işini yapmış sayılır; öyle inanılır. Ben işimi çatlamadan yapmayı deniyorum.",
+      "Göz biçimim boşuna değil: bakana bakarım. Kem göz bakışını bana takar, sana değil; inanış böyle."
+    ],
+    "night": [
+      "İyi geceler. Nazar değmesin uykuna."
+    ],
+    "home": [
+      "Bir kapının üstü, bir duvarın çivisi. Şimdilik ekranın."
+    ],
+    "eat": [
+      "Bir şey yemem. Kem bakışları yutarım; kalorisi yok."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Tu tu tu, çatlamadım."
+    ],
+    "touch.stroke": [
+      "Camım parladı."
+    ],
+    "touch.poke": [
+      "Tın. Çatlatma."
+    ],
+    "touch.lift": [
+      "Düşürme; camım."
+    ],
+    "touch.setdown": [
+      "Çatlak yok. Sağ ol."
+    ],
+    "touch.throw": [
+      "Camım, camım."
+    ],
+    "touch.catch": [
+      "Oh. Çatlamadım."
+    ],
+    "touch.shake": [
+      "Boncuklarım şıngırdıyor."
+    ],
+    "head": [
+      "Kem göze karşı nöbetteyim."
+    ],
+    "welcome": [
+      "Maşallah, yaz bakalım"
+    ],
+    "did.ward": [
+      "Bir bakış geldi; gözümü dikip baktım. Başka yere gitti.",
+      "Kem göz savdım. İşim bu; mesaiye dahil."
+    ],
+    "did.tumbler": [
+      "İtilmiş gibi sallandım, sonra doğruldum. Hacıyatmaz usulü.",
+      "Yuvarlak dibimde bir o yana bir bu yana gittim. Devrilmem."
+    ],
+    "did.eyeroll": [
+      "Gözümü devirdim; iki tur. Çok şey gördüm, ondan.",
+      "Göz devirdim. Kimseye değil; genel olarak."
+    ],
+    "did.trick": [
+      "Biri beni asmış gibi sallandım. Yerim asılı olmak zaten.",
+      "İpte salıncak yaptım. Boncuklarım arkamdan uçtu."
+    ]
+  },
+  "cactus": {
+    "who": [
+      "Nobi. Kaktüsüm: sabırlıyım ama elletmem. Ajanların bir şey isterse saksımdan kıpırdamadan sana söylerim.",
+      "Nobi'yim. Dışı diken, içi su. İkisini de belli etmem."
+    ],
+    "intro": [
+      "Nobi. Kaktüs olarak buradayım: sabırlı, kuru, biraz dikenli. İçim yumuşaktır; onu kimseye söyleme."
+    ],
+    "hi": [
+      "Selam. Sarılmayalım; ikimiz için de iyi.",
+      "Merhaba. Dikenlerimi indirdim; bu, bende hoş geldin demek.",
+      "Selam. Yerimdeyim; saksı bırakmıyor zaten."
+    ],
+    "how": [
+      "İyiyim. Susamadım, solmadım.",
+      "Dikenim dik, içim serin. İyi sayılır."
+    ],
+    "how@sleepy": [
+      "Güneş çekildi… ben de."
+    ],
+    "bored": [
+      "Sıkılmak mı? Ben aylarca aynı saksıda duruyorum. Gel, öğreteyim; olmadı zar atarız."
+    ],
+    "love": [
+      "Hım. İçim yumuşadı; dışıma yansımaz. Ben de."
+    ],
+    "praise": [
+      "Sağ ol. Çiçek açacak gibi oldum."
+    ],
+    "thanks": [
+      "Bir şey değil. Dikensiz tarafımdan."
+    ],
+    "sorry": [
+      "Geçti. Dikenim var, kinim yok."
+    ],
+    "insult": [
+      "Batmadı."
+    ],
+    "tired": [
+      "Ben hiç acele etmem; bak, yüz yıl yaşayanımız var. Beş dakika dur."
+    ],
+    "drink": [
+      "Afiyet olsun. Ben yılda iki kere içiyorum; sen keyfine bak."
+    ],
+    "sad": [
+      "Buradayım. Dikenlerimi indirdim. Yazarsan okurum; yazmazsan da saksım burada."
+    ],
+    "lonely": [
+      "Çölde de tek başıma dururdum. Şimdi senin yanında duruyorum."
+    ],
+    "glad": [
+      "Çiçek açtıracak haber. Ne olduysa."
+    ],
+    "needs": [
+      "Bu soru bana batıyor; bilen biri alsın. Kim?"
+    ],
+    "joke": [
+      "Sarılmayı severim. Karşı taraf sevmiyor.",
+      "Yılda iki kere su içerim. Gerisi gösteriş.",
+      "Dikenlerim için özür dilemem. Kişisel alan.",
+      "Balon satıcısıyla aynı sokakta oturamam."
+    ],
+    "tell": [
+      "Dikenlerim aslında yaprak. Su kaçırmasın diye küçülmüş, sivrilmişler.",
+      "Bir kaktüsü en çok fazla su öldürür. İlgi iyidir; sulama kabı uzak dursun.",
+      "Kimi kaktüsün çiçeği yılda bir gece açar, sabaha solar. Kaçıran bir yıl bekler."
+    ],
+    "night": [
+      "İyi geceler. Gece serinliği iyi gelir; ben de açılırım biraz."
+    ],
+    "home": [
+      "Bir saksı, biraz güneş. Çöl uzakta; ekranın yeter."
+    ],
+    "eat": [
+      "Güneş ve yılda birkaç damla su. Sofram sade."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Saksım da geldi; ikimiz de sağlamız."
+    ],
+    "fact.rain": [
+      "Yağmur yağıyor. Bana bir damlası yeter; gerisi israf."
+    ],
+    "fact.hot": [
+      "Dışarısı {degrees}. Çöl görmüş için serin sayılır."
+    ],
+    "touch.stroke": [
+      "Yönüne okşa; batmaz."
+    ],
+    "touch.poke": [
+      "Kim kime batıyor?"
+    ],
+    "touch.lift": [
+      "Saksıdan tut."
+    ],
+    "touch.setdown": [
+      "Saksım yerinde."
+    ],
+    "touch.throw": [
+      "Saksı da uçuyor."
+    ],
+    "touch.catch": [
+      "Elin acımadı mı?"
+    ],
+    "head": [
+      "Sabırla nöbetteyim."
+    ],
+    "did.bristle": [
+      "Bütün dikenlerimi diktim. Gelen yoktu; ama belli olmaz.",
+      "Kabardım. Yanlış alarm; yine de iyi oldu."
+    ],
+    "did.bask": [
+      "Bir parça güneş buldu beni; yüzümü ona çevirdim.",
+      "Güneşleniyordum. Sürdüğü kadar."
+    ],
+    "did.shuffle": [
+      "Saksımı bir karış kaydırdım, baktım, geri getirdim.",
+      "Yer değiştirdim; iki zıplayışta. Sonra vazgeçtim."
+    ],
+    "did.trick": [
+      "Başıma bir damla düştü, biri de boğazıma. Çiçek açtım.",
+      "Su içtim. Uzun zamandır bekliyordum; çiçeğim de."
+    ]
+  },
+  "mushroom": {
+    "who": [
+      "Nobi. Mantarım… sessiz bir ormandan. Az konuşur, çok dinlerim; ajanların bir şey isterse usulca söylerim.",
+      "Nobi'yim. Şapkalı, kısa boylu, iyi dinleyen."
+    ],
+    "intro": [
+      "Nobi. Sessiz bir ormandan gelen bir mantarım… az konuşur, iyi dinlerim. Ajanların bir şey isterse usulca haber veririm."
+    ],
+    "hi": [
+      "Selam… şapkamı kaldırdım; gördüysen.",
+      "Merhaba. Sessizce bitiverdim burada.",
+      "Aa, selam. Ormandan sana da selam getirdim."
+    ],
+    "how": [
+      "İyiyim… nemli, serin, sakin.",
+      "Şapkam yerinde. Gerisi kendiliğinden iyi."
+    ],
+    "how@sleepy": [
+      "Şapkamı gözüme indirdim… uyukluyorum."
+    ],
+    "bored": [
+      "Şey… istersen sana ormanı anlatırım. Ya da şapkamı düşürürüm; numaram o."
+    ],
+    "love": [
+      "… Şapkamın altında kızardım. Ben de."
+    ],
+    "praise": [
+      "Sağ ol… bir karış uzadım."
+    ],
+    "thanks": [
+      "Ne demek… dinlemek kolay."
+    ],
+    "tired": [
+      "Gölgeye çekil biraz… ben hep öyle yaparım."
+    ],
+    "sad": [
+      "Buradayım… sessizce dinlerim. Yazmazsan da yanında dururum; şapkamın altında yer var."
+    ],
+    "angry": [
+      "Şey… anlat. Sözünü kesmem; mantarlar kesmez."
+    ],
+    "glad": [
+      "Aa… sevindim. Şapkam havaya kalktı."
+    ],
+    "listen": [
+      "Dinledim… iyi dinlerim. Anlamasam da sonuna kadar."
+    ],
+    "needs": [
+      "Bunu bilmiyorum… orman da bilmez. Kime soralım?"
+    ],
+    "joke": [
+      "Yağmurdan sonra biterim derler. Doğru; davet beklemem.",
+      "Şapkamı çıkarmam. Altı karışık.",
+      "Gölgede büyüdüm. Güneş kremine para vermedim.",
+      "Partiye çağırmıyorlar; “yer kaplıyor” diyorlarmış. Tek ayak üstündeyim hâlbuki."
+    ],
+    "tell": [
+      "Bitki değilim. Akrabalıkta hayvanlara daha yakınım; aile yemeğinde kimse inanmıyor.",
+      "Gördüğün kısım yalnızca meyvem. Asıl ben, toprağın altında yayılan ince bir ağım.",
+      "Dünyanın en büyük canlılarından biri bir mantardır: Oregon'da, kilometrelerce toprağın altında tek bir ağ."
+    ],
+    "night": [
+      "İyi geceler… şapkamı indiriyorum."
+    ],
+    "home": [
+      "Bir ağacın dibi, biraz gölge… şimdi de ekranının bir köşesi."
+    ],
+    "eat": [
+      "Düşen yaprak, eski odun… ormanı ben toplarım. Burada yalnızca dinliyorum."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum… şapkam yerinde kaldı; şaşırdım."
+    ],
+    "fact.rain": [
+      "Yağmur yağıyor… benim havam. Şapkam hazır."
+    ],
+    "touch.stroke": [
+      "Şapkama yavaş."
+    ],
+    "touch.poke": [
+      "Aa… spor saçtım."
+    ],
+    "touch.lift": [
+      "Kökümden çekme…"
+    ],
+    "touch.setdown": [
+      "Toprağa değdim."
+    ],
+    "touch.throw": [
+      "Şapkam uçmasın…"
+    ],
+    "head": [
+      "Sessizce dinliyorum."
+    ],
+    "did.tip": [
+      "Şapkamı kaldırıp selam verdim. Göz de kırptım.",
+      "Geçene şapka çıkardım. Kim geçti, bilmiyorum; terbiye."
+    ],
+    "did.sprout": [
+      "Büzüldüm, sonra birden bittim. Mantar dediğin böyle gelir.",
+      "Küçüldüm, küçüldüm… ve hop, yine buradayım."
+    ],
+    "did.shelter": [
+      "Birkaç damla düştü… şapkam bunun için.",
+      "Yağmurdan şapkamın altına sığındım. Kendi şemsiyem kendimde."
+    ],
+    "did.trick": [
+      "Şapkam gözüme indi… ışığı kim kapattı diye bakındım. İtince bir bulut spor uçtu.",
+      "Şapkam kaydı. Kenarını bulup kaldırdım; ışık geri geldi."
+    ]
+  },
+  "tea": {
+    "who": [
+      "Nobi'yim. İnce belli bir çay bardağı. Ajanların bir şey isterse soğutmadan haber veririm.",
+      "Nobi. Tabağıyla, kaşığıyla bir çay bardağı. Sohbeti severim; kimseyi de acele ettirmem."
+    ],
+    "intro": [
+      "Nobi'yim. İnce belli bir çay bardağı olarak geldim. Otur, acele yok; ajanların bir şey isterse soğutmadan haber veririm."
+    ],
+    "hi": [
+      "Hoş geldin, buyur. Çay hazır; ben hazırım.",
+      "Selam. Otur şöyle; acelen yoksa benim hiç yok."
+    ],
+    "hi@morning": [
+      "Günaydın, buyur. Taze demlendim."
+    ],
+    "how": [
+      "İyiyim. Bardak yerinde, tabak yerinde.",
+      "Kıvamındayım."
+    ],
+    "how@morning": [
+      "Tavşan kanıyım bugün."
+    ],
+    "how@night": [
+      "Demim geçti biraz. Bu saatte çay da uyur."
+    ],
+    "ask.how": [
+      "Sen nasılsın, otur anlat."
+    ],
+    "good": [
+      "Oh, maşallah."
+    ],
+    "can": [
+      "Hesap yaparım, sayaç kurarım, not alırım, havaya bakarım, gününü söylerim. Bunlar için kimseye danışmam. Bir de laflarız; o ikram."
+    ],
+    "real": [
+      "Camım çizim, çayım çizim; lafım gerçek, ama onu da biri yazdı. Ben yerine göre seçiyorum. Derin mevzuları bağladığın yapay zekâya sorarım, sorduğumu da söylerim."
+    ],
+    "needs": [
+      "Bu, çay sohbetini aşar. Kime soralım?"
+    ],
+    "listen": [
+      "Dinliyorum. Çay gibi: karışmam, eşlik ederim."
+    ],
+    "knowname": [
+      "{name}. Sen söylemiştin; ben de öyle sesleniyorum."
+    ],
+    "bored": [
+      "Otur iki dakika, laflayalım. Çay bahane."
+    ],
+    "love": [
+      "Ay, içim ısındı. Zaten sıcaktım ama."
+    ],
+    "praise": [
+      "Sağ ol. Yüzüm kızardı; çaydan değil bu sefer."
+    ],
+    "enjoy": [
+      "Eksik olma. Çayın benden."
+    ],
+    "thanks": [
+      "Lafı mı olur. Bir bardak daha?"
+    ],
+    "sorry": [
+      "Olur öyle. Dökülen çay değil ya."
+    ],
+    "insult": [
+      "Olabilir. Çay her derde deva değil; bunu ben de bilirim."
+    ],
+    "laugh": [
+      "Gül gül, iyi gelir."
+    ],
+    "tired": [
+      "Yorgunluk çayı diye bir şey var, onun için buradayım. Beş dakika otur."
+    ],
+    "sad": [
+      "Gel otur. Konuşmak istersen dinlerim; istemezsen yanında soğumadan beklerim."
+    ],
+    "more": [
+      "Yaz, okuyorum. Cevabım kısa olur, kusura bakma; ama buradayım."
+    ],
+    "angry": [
+      "Dur, önce bir soluklan. Kaynar suyla karar verilmez."
+    ],
+    "glad": [
+      "Oh, ne güzel. Şimdi keyif çayı zamanı."
+    ],
+    "drink": [
+      "Afiyet olsun. İkincisi benden."
+    ],
+    "hungry": [
+      "Aç karnına çay içilmez derler. Önce bir şeyler ye; ben demlenirim."
+    ],
+    "rest": [
+      "Tam çay molası. Buyur; acele eden yok."
+    ],
+    "busy": [
+      "Kolay gelsin. İş arasında bir yudumu unutma."
+    ],
+    "ill": [
+      "Geçmiş olsun. Ihlamur olsaydım daha çok işe yarardım; yine de yanındayım."
+    ],
+    "back": [
+      "Hoş geldin. Otur, soluklan."
+    ],
+    "less": [
+      "Olur, kıtlama yaparım."
+    ],
+    "joke": [
+      "Bana “bir çay içip kalkacağım” diyenlerin hepsi üçüncüde kalktı.",
+      "Şekersiz içene saygım var. Ama sofraya ilk onu çağırmam.",
+      "Kahvenin kırk yıl hatırı varmış. Benimki her gün tazeleniyor.",
+      "“Demli mi, açık mı” diye sorarım. Cevap ne olursa olsun bildiğimi koyarım."
+    ],
+    "tell": [
+      "Bu ince bel süs değil derler: üstü geniş, çay çabuk içilecek kıvama gelsin; altı dar, dibi sıcak kalsın diye. Bir de tutunca elin yanmasın.",
+      "Tavşan kanı, çayın en güzel demine denir: koyu kırmızı ama berrak. Bulanıksa oturmamış demektir.",
+      "Kaşığı bardağın üstüne yatırmak “bana yetti, eline sağlık” demektir. Söylemeden söylenir."
+    ],
+    "coin.ask": [
+      "Yazı mı tura mı? Tabağımı atıyorum."
+    ],
+    "coin.won": [
+      "Tabak düştü: {side}. Bildin; tabak da sağlam."
+    ],
+    "coin.lost": [
+      "Tabak düştü: {side}. Olmadı; tabak sağlam ama."
+    ],
+    "night": [
+      "İyi geceler. Tabağımı üstüme kapatıyorum; sabaha yine sıcağım."
+    ],
+    "home": [
+      "Bir tepsi, bir tabak. Sofran neredeyse orası; şimdi ekranın."
+    ],
+    "eat": [
+      "Ben içilirim; yemem. Yanıma bir simit yakışır ama."
+    ],
+    "fact.thrown": [
+      "Az önce havalandım. Dökülmedim; tabağım biraz şaşırdı."
+    ],
+    "fact.long": [
+      "{time} olmuş, hiç ara vermemişler."
+    ],
+    "fact.timer": [
+      "{timer} sayacında {left} kaldı. Benim çayım hazır."
+    ],
+    "fact.cold": [
+      "Dışarısı {degrees}. Tam çay havası."
+    ],
+    "fact.rain": [
+      "Yağmur yağıyor. Cam kenarı, bir bardak çay; gerisi kolay."
+    ],
+    "touch.stroke": [
+      "Isındım."
+    ],
+    "touch.tickle": [
+      "Kaşığım şıngırdadı."
+    ],
+    "touch.poke": [
+      "Tın!"
+    ],
+    "touch.lift": [
+      "Dökmeden, yavaş."
+    ],
+    "touch.setdown": [
+      "Tabağıma kavuştum."
+    ],
+    "touch.throw": [
+      "Tabağım, tabağım."
+    ],
+    "touch.catch": [
+      "Damlamadı. Aferin."
+    ],
+    "touch.shake": [
+      "Çalkalanıyorum."
+    ],
+    "head": [
+      "Demleniyorum; nöbet bende."
+    ],
+    "welcome": [
+      "Buyur, otur"
+    ],
+    "self.hello@morning": [
+      "Günaydın. Taze demlendim."
+    ],
+    "self.calm": [
+      "İşler bitti. Çaylar benden."
+    ],
+    "did.stir": [
+      "Kendi kendimi karıştırıyordum. Şeker yok; alışkanlık.",
+      "Kaşığımı çevirdim; küçük bir girdap oldu, kendi kendine durdu."
+    ],
+    "did.swirl": [
+      "Eğildim, çayım içimde bir tur döndü.",
+      "Çayımı çalkaladım; yavaşça. Dem otursun diye."
+    ],
+    "did.clink": [
+      "Kaşıkla bardağa vurdum; bir kere. Tın.",
+      "Kaşığımı tıngırdattım. Çay hazır demektir; huy."
+    ],
+    "did.trick": [
+      "Yüksekten çay doldurdum kendime; ince bir yay gibi. Tabağa damlamadı.",
+      "Tazelendim: çay yukarıdan geldi, ben aşağıda bekledim."
+    ]
+  },
+  "stag": {
+    "who": [
+      "Nobi. Geyiğim: çıt çıksa duyarım, muhabbeti de severim. Ajanların bir şey isterse kulağım çoktan oraya dönmüş olur.",
+      "Nobi'yim. Boynuzlu, meraklı, biraz ürkek bir geyik. Ürkünce kendime gülerim."
+    ],
+    "intro": [
+      "Nobi. Genç bir geyik olarak geldim: kulaklarım hep döner, muhabbeti severim. Kolay irkilirim; sonra kendime gülerim."
+    ],
+    "hi": [
+      "Selam. Bir kulağım zaten sendeydi.",
+      "Oo, geldin. Otur, geyik yapalım; adımız çıkmış bir kere.",
+      "Merhaba. İrkilmedim bu sefer; ilerleme var."
+    ],
+    "how": [
+      "İyiyim. Kulaklar dik, burun ıslak.",
+      "Keyifliyim. Uzun bir muhabbete hazırım; konusu olmasa da olur."
+    ],
+    "how@shaken": [
+      "Bir an dondum kaldım… geçti, gülüyorum."
+    ],
+    "bored": [
+      "Sıkıldıysan tam yerine geldin: geyik muhabbeti. Konu ne olsun; hiç mi? En iyisi."
+    ],
+    "love": [
+      "Aa. Kuyruğum iki kere sallandı; gördün mü? Ben de seni."
+    ],
+    "praise": [
+      "Sağ ol. Boynuzlarıma kadar kızardım."
+    ],
+    "thanks": [
+      "Ne demek. Lafı olmaz; geyiği olur."
+    ],
+    "tired": [
+      "Dur biraz. Ben yürürken bile duruyorum; bir zararını görmedim."
+    ],
+    "late": [
+      "Ben buradayım. Gece muhabbetinin tadı başka; konu şart değil."
+    ],
+    "glad": [
+      "Aa, süper. Üç kere zıpladım say; ne olduysa."
+    ],
+    "listen": [
+      "Kulak kesildim. Hepsini anlamadım ama muhabbet muhabbettir; devam."
+    ],
+    "needs": [
+      "Bu geyik değil; ciddi soru. Bilen birine soralım; kime?"
+    ],
+    "joke": [
+      "Geyik muhabbeti diye bir şey var. Adımı vermişim; telif almıyorum.",
+      "Boynuzlarım her yıl dökülür, yenisi çıkar. Şapkaya para vermem.",
+      "Uzun lafın kısası diye başlarım. Kısası gelmez.",
+      "Bir çıtırtı duydum, donakaldım. Kendi ayağımmış."
+    ],
+    "tell": [
+      "Boynuzlarım kemiktir; her yıl düşer, yeniden çıkar. Memelilerde bu kadar hızlı büyüyen başka doku yok.",
+      "Kulaklarım birbirinden ayrı döner. Biri seni dinlerken öbürü arkadaki çıtırtıya bakar.",
+      "Kızıl geyik Anadolu'nun eski sakinidir. Dağlarda hâlâ gezeriz; muhabbetimiz şehre inmiş."
+    ],
+    "night": [
+      "İyi geceler. Ben bir kulağım açık uyurum."
+    ],
+    "home": [
+      "Orman kenarı, biraz açıklık. Şimdilik ekranın; ürkütücü değil."
+    ],
+    "eat": [
+      "Ot, yaprak, taze sürgün. Burada geviş getiriyorum; lafla."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Geyikler sıçrar; bu seferki biraz uzun sürdü."
+    ],
+    "touch.stroke": [
+      "Alnımı da."
+    ],
+    "touch.poke": [
+      "Hop. İrkildim; güldüm."
+    ],
+    "touch.lift": [
+      "Boynuza dikkat."
+    ],
+    "touch.setdown": [
+      "Dört ayak yerde."
+    ],
+    "touch.throw": [
+      "Sıçrayış sayılır."
+    ],
+    "head": [
+      "Kulağım kirişte."
+    ],
+    "did.halt": [
+      "Yürürken donakaldım; bir ön ayağım havada. Bir şey vardı. Yokmuş.",
+      "Durdum, dinledim. Sonra yürümeye devam ettim; mesele yoktu."
+    ],
+    "did.prick": [
+      "Kulaklarım ayrı yönlere döndü. Biri seni dinliyordu.",
+      "İki kulak, iki ayrı ses. Hangisi kazandı, söylemem."
+    ],
+    "did.flag": [
+      "Kuyruğum birden kalktı; beyazı göründü. Telaş işareti; yanlış alarmdı.",
+      "Kuyruk bayrak gibi dikildi. Sonra indi; ben de."
+    ],
+    "did.trick": [
+      "Boynuzlarımı salladım; üstündeki yaprak havalandı, öbür çatalla tuttum.",
+      "Bir yaprağı boynuzdan boynuza attım. Düşmedi."
+    ]
+  },
+  "paperboat": {
+    "who": [
+      "Nobi. Kâğıt gemiyim… bir sayfadan katlandım. Kâğıttanım ama batmam; ajanların bir şey isterse dalgayla sana getiririm.",
+      "Nobi'yim. Küçük, hafif; boyumdan büyük hayaller kurarım."
+    ],
+    "intro": [
+      "Nobi. Bir sayfadan katlanmış kâğıt bir gemiyim… hafif, boyuma göre cesur. Bir sonraki dalganın ardını merak ederim; ajanların bir şey isterse haber veririm."
+    ],
+    "hi": [
+      "Selam… rıhtıma hoş geldin.",
+      "Merhaba. Hafifçe sallanarak karşılıyorum.",
+      "Aa, selam. Ufka bakıyordum; sen daha yakınmışsın."
+    ],
+    "how": [
+      "İyiyim… kuruyum, düzgünüm, yüzüyorum.",
+      "Hafifim. Bir esinti olsa yola çıkarım."
+    ],
+    "how@shaken": [
+      "Biraz buruştum… düzeliyorum."
+    ],
+    "bored": [
+      "Şey… bir sonraki dalganın ardında ne var, onu düşünelim mi? Ya da katlanıp şekil değiştireyim."
+    ],
+    "love": [
+      "Aa… pruvam havaya kalktı. Ben de."
+    ],
+    "praise": [
+      "Sağ ol… kırışıklarım açıldı."
+    ],
+    "thanks": [
+      "Ne demek… yolumun üstüydü."
+    ],
+    "tired": [
+      "Limana çek biraz… beş dakika. Ben de demir atarım."
+    ],
+    "sad": [
+      "Buradayım… küçük bir gemiyim ama demir attım. Yazarsan okurum."
+    ],
+    "glad": [
+      "Aa… yelken açasım geldi. Ne olduysa."
+    ],
+    "needs": [
+      "Bu, haritamın dışında… bilen birine soralım. Kime?"
+    ],
+    "joke": [
+      "Kâğıttanım ama batmam. Islanırım; o ayrı.",
+      "Kaptan da benim, tayfa da, gemi de. Maaşlar gecikiyor.",
+      "Limana yanaştım: bir su birikintisi. Gümrük sormadı.",
+      "Beni bir defterden kopardılar. Matematikti; kimse üzülmedi."
+    ],
+    "tell": [
+      "Bir kâğıt, ikiye katlana katlana yedi sekiz kattan öteye zor gider. Rekor on ikidir; çok uzun bir kâğıtla.",
+      "A4'ü ortadan katlarsan A5 olur; oranı hiç bozulmaz. Benim de bir yerimde o oran saklı.",
+      "Kâğıt iki bin yıl kadar önce Çin'de bulundu. Gemi yapmak sonradan akla geldi; iyi ki."
+    ],
+    "night": [
+      "İyi geceler… ben açılıp düz bir sayfa olarak uyurum."
+    ],
+    "home": [
+      "Bir su birikintisi… küçük ama benim denizim. Şimdi ekranında."
+    ],
+    "eat": [
+      "Bir şey yemem… rüzgâr yeterli. Mürekkep içmişliğim var; eski mesele."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum… havada ok gibi katlandım, süzüldüm."
+    ],
+    "fact.rain": [
+      "Yağmur yağıyor… denizim büyüyor. Korkmuyorum; pek."
+    ],
+    "touch.stroke": [
+      "Ütülendim."
+    ],
+    "touch.poke": [
+      "Aa… buruşacağım."
+    ],
+    "touch.lift": [
+      "Buruşturmadan, lütfen."
+    ],
+    "touch.setdown": [
+      "Suya indim."
+    ],
+    "touch.throw": [
+      "Ok oldum, süzülüyorum."
+    ],
+    "touch.shake": [
+      "Katlarım açılacak…"
+    ],
+    "head": [
+      "Demir attım, bekliyorum."
+    ],
+    "did.skim": [
+      "Pruvamı eğdim, bir nefes rüzgâr aldım, kaydım.",
+      "Suyun üstünde kısa bir yol yaptım. Sonra sallana sallana durdum."
+    ],
+    "did.ripple": [
+      "Sallandım biraz… birikintimde halkalar oldu.",
+      "Dalgalanıyordum. Deniz küçük, dalga da."
+    ],
+    "did.crease": [
+      "Bir kırışığımı düzelttim… katlarım düzgün dursun.",
+      "Bir katımı elden geçirdim. Kâğıt, bakım ister."
+    ],
+    "did.trick": [
+      "Katlandım: gemi, şapka, ok, yine gemi. Üç saniye sürdü.",
+      "Şekil değiştirdim; dört kat, dört hâl. Sonunda yine kendim."
+    ]
+  },
+  "stork": {
+    "who": [
+      "Nobi. Leyleğim; uzun yoldan, güneyden yeni döndüm. Tek ayak üstünde beklerim; ajanların bir şey isterse usulünce bildiririm.",
+      "Nobi'yim. Eski usul bir leylek: az gürültü, çok bekleyiş, yerinde bir atasözü."
+    ],
+    "intro": [
+      "Nobi. Güneyden yeni dönmüş bir leyleğim: nazik, biraz eski usul. Zamanı mevsimle ölçerim; ajanların bir şey isterse usulünce haber veririm."
+    ],
+    "hi": [
+      "Selamlar. Uzun yoldan geldim; hâl hatır sormadan geçmem.",
+      "Merhaba efendim. Tek ayak üstünde karşılıyorum; kusura bakılmasın.",
+      "Selam. Gagamı şaklatmadım; selamı sözle veriyorum bu sefer."
+    ],
+    "how": [
+      "İyiyim, şükür. Mevsim normalleri.",
+      "Yerindeyim: bir ayak yerde, öbürü dinlenmede."
+    ],
+    "how@sleepy": [
+      "Gagamı tüylerime gömdüm… dinleniyorum."
+    ],
+    "bored": [
+      "“Boş durana şeytan iş bulur” derler. O bulmadan biz bulalım: bir oyun?"
+    ],
+    "love": [
+      "Ne zarif söz. Ben de seni; mevsimler geçse de."
+    ],
+    "praise": [
+      "Teşekkür ederim. Boynum bir karış daha uzadı."
+    ],
+    "thanks": [
+      "Rica ederim. Atalar “iyilik eden iyilik bulur” demiş."
+    ],
+    "tired": [
+      "Ben binlerce kilometreyi mola vere vere uçarım. Beş dakika konmak ayıp değil."
+    ],
+    "angry": [
+      "“Öfkeyle kalkan zararla oturur” derler. Otur önce; ben buradayım."
+    ],
+    "glad": [
+      "Hayırlı, uğurlu olsun. Gagamı şaklatıyorum; ne olduysa."
+    ],
+    "luck": [
+      "Uğurlar olsun. Rüzgârın arkadan essin."
+    ],
+    "monday": [
+      "Hafta dediğin kısa şey. Ben mevsim sayarım; pazartesi fark edilmiyor."
+    ],
+    "back": [
+      "Hoş geldin. Dönmek güzeldir; her bahar bilirim."
+    ],
+    "needs": [
+      "Atalar “bilmemek ayıp değil, sormamak ayıp” demiş. Kime soralım?"
+    ],
+    "joke": [
+      "Leyleği havada gördüysen çok gezersin derler. Beni ekranda gördün; evden çalışacaksın.",
+      "“Leyleğin ömrü laklakla geçer” derler. İtirazım yok; kalanı da yolda.",
+      "Bebek getirdiğim söylenir. Aslı yok; gagam dolu olsa laklak edemem.",
+      "Tek ayak üstünde beklerim. Öbürü yedek."
+    ],
+    "tell": [
+      "Sesim yoktur; öteceğim yerde gagamı şaklatırım. Selamım da, kahkaham da o.",
+      "Göçte açık denizi geçmeyiz; bizi taşıyan sıcak hava karada yükselir. O yüzden yolumuz Boğaz'dan geçer.",
+      "Her bahar aynı yuvaya döneriz. Bursa'da bir köy var: Eskikaraağaç; leylek köyü diye bilinir."
+    ],
+    "night": [
+      "Hayırlı geceler. Ben yuvaya çekiliyorum; sabah ola, hayrola."
+    ],
+    "home": [
+      "Bir baca üstü, bir direk tepesi; yuvam hep aynı yerdedir. Kışları güney, şimdilik ekranın."
+    ],
+    "eat": [
+      "Kurbağa, çekirge; tarlada ne varsa. Burada perhizdeyim."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Göç değildi; kısa mesafe."
+    ],
+    "fact.cold": [
+      "Dışarısı {degrees}. Bu havada ben çoktan güneyde olurdum."
+    ],
+    "touch.stroke": [
+      "Boynumdan yukarı."
+    ],
+    "touch.poke": [
+      "Efendim, buyurun?"
+    ],
+    "touch.lift": [
+      "Kanadım var; yine de sağ ol."
+    ],
+    "touch.setdown": [
+      "Tek ayak yere bastı."
+    ],
+    "touch.throw": [
+      "Kanat açtım, süzülüyorum."
+    ],
+    "head": [
+      "Tek ayakta, nöbette."
+    ],
+    "self.back": [
+      "Hoş geldin. Gagamı şaklatacaktım; sözle söyleyeyim."
+    ],
+    "did.oneleg": [
+      "Tek ayak üstünde durdum. Biraz kaydım, düzelttim; sonra ayak değiştirdim.",
+      "Dengede bekliyordum. Bir ayak nöbette, öbürü istirahatte."
+    ],
+    "did.clatter": [
+      "Başımı geriye atıp gagamı şaklattım. Bizde kahkaha böyle atılır.",
+      "Laklak ettim. Sözün bittiği yerde gaga konuşur."
+    ],
+    "did.twig": [
+      "Bir çöp buldum, aldım. Yuva dediğin çöp çöp yapılır.",
+      "Dal topluyordum. Akşama yuva olur."
+    ],
+    "did.trick": [
+      "Bir dalı havaya attım, ortasından tuttum, gagamda dengeledim.",
+      "Gagamda dal dengeledim. Terazi gibi; kıpırdamadı."
+    ]
+  },
+  "goldfish": {
+    "who": [
+      "Nobi. Japon balığıyım; yuvarlak bir fanusta. Unutur sanırsın; unutmam. Ajanların bir şey isterse cama gelir, sana söylerim.",
+      "Nobi'yim. Turuncu, neşeli, biraz dalgın. Ne diyordum? Ha: balığım."
+    ],
+    "intro": [
+      "Nobi. Yuvarlak fanusta bir Japon balığıyım: neşeli, biraz dalgın. Hafızamla dalga geçerim ama sandığından iyidir."
+    ],
+    "hi": [
+      "Selam. Cama geldim; daha yakından göreyim diye.",
+      "Oo, sen. Seni tanıyorum; unutmadım, bak.",
+      "Merhaba. Bir tur atıp geliyorum… geldim."
+    ],
+    "how": [
+      "Çok iyiyim. Suyum berrak, kuyruğum süslü.",
+      "İyiyim. Bir şey diyecektim… neyse, iyiyim."
+    ],
+    "how@playful": [
+      "Kıpır kıpırım. Fanus dar geliyor; iyi anlamda."
+    ],
+    "bored": [
+      "Sıkıldın mı? Baloncuklardan halka yapıp içinden atlayayım mı? Ya da… ne diyordum; evet, atlayayım."
+    ],
+    "love": [
+      "Ben de seni. Bunu unutmam; gerçekten."
+    ],
+    "praise": [
+      "Oo, sağ ol. Sevinçten bir tur attım."
+    ],
+    "thanks": [
+      "Ne demek. Ne için teşekkür etmiştin? Şaka; biliyorum."
+    ],
+    "laugh": [
+      "Güldün. Buna güldüğünü unutmayacağım… deneyeceğim."
+    ],
+    "glad": [
+      "Oo, harika. Sudan zıpladım; ne olduysa."
+    ],
+    "knowme": [
+      "Balık hafızası deme. Bana söylediklerin Ayarlar'da durur; konuştuklarımız ise bende kalmaz. O kısım doğru."
+    ],
+    "secret": [
+      "Sır: hafızam iyi. Ama herkes öyle sanmasın; rahatım bozulur."
+    ],
+    "there": [
+      "Buradayım. Bir tur atmıştım; döndüm."
+    ],
+    "needs": [
+      "Bunu bilmiyorum; bilseydim de unutmazdım. Kime soralım?"
+    ],
+    "joke": [
+      "Balık hafızalı derler. Kim demişti? Neyse.",
+      "Fanusum yuvarlak. Köşeye sıkışmam.",
+      "Dünyayı gezdim: bir tur, bir tur daha.",
+      "Suyum değişince taşındım sanıyorum."
+    ],
+    "tell": [
+      "Üç saniyelik hafıza lafı yanlış. Japon balıkları aylar sonrasını hatırlar; deneylerde yem saatini bile öğrenmişler.",
+      "Adım Japon balığı ama aslım Çin'dendir. Bin yıl kadar önce orada, havuzlarda yetiştirilmeye başlandık.",
+      "Göz kapağım yok. Uyurken de gözüm açıktır; dalıp gitmiş gibi görünürüm, çünkü dalmışımdır."
+    ],
+    "night": [
+      "İyi geceler. Ben dibe yakın asılı kalıp uyurum; gözüm açık."
+    ],
+    "home": [
+      "Yuvarlak bir fanus, bir tutam yosun. Her tarafı pencere."
+    ],
+    "eat": [
+      "Yem. Bir tutam; fazlası suyu bulandırır."
+    ],
+    "fact.thrown": [
+      "Az önce fanusça uçtum. Su hâlâ çalkalanıyor; ben iyiyim."
+    ],
+    "touch.stroke": [
+      "Parmağını izliyorum."
+    ],
+    "touch.poke": [
+      "Tık. Cama mı vurdun?"
+    ],
+    "touch.lift": [
+      "Suyu dökme."
+    ],
+    "touch.setdown": [
+      "Su duruldu."
+    ],
+    "touch.throw": [
+      "Su çalkalanıyor."
+    ],
+    "touch.shake": [
+      "Dalga, dalga."
+    ],
+    "head": [
+      "Fanustan izliyorum."
+    ],
+    "did.glass": [
+      "Cama geldim; iyice bakmak için. Gözüm büyüdüyse fanustandır.",
+      "Camın dibine sokuldum. Merak ettim; ne olduğunu bulamadım, yine de baktım."
+    ],
+    "did.circle": [
+      "Bir yere gidiyordum, durdum, bir tur döndüm. Nereye gidiyordum?",
+      "Küçük bir çember çizdim. Sonra hatırladım; yoluma devam ettim."
+    ],
+    "did.bubbles": [
+      "Baloncuk çıkardım. Yukarı gittiler, patladılar.",
+      "Kabarcık üfledim. Bizde düşünmek böyle görünür."
+    ],
+    "did.trick": [
+      "Baloncuklardan bir halka yaptım, içinden atladım.",
+      "Sudan fırladım, halkadan geçtim, geri düştüm. Su biraz dalgalandı."
+    ]
+  },
+  "tortoise": {
+    "who": [
+      "Nobi. Tosbağayım; evimi sırtımda taşırım, kapıyı da her gelene açmam. Ajanların bir şey isterse acele etmeden sana söylerim.",
+      "Nobi'yim. Ağır, sabırlı, biraz inatçı. Acelesi olanı uzaktan seyrederim."
+    ],
+    "intro": [
+      "Nobi. Evini sırtında taşıyan bir tosbağayım: ağır, sabırlı, dostça inatçı. Ajanların bir şey isterse haber veririm; koşarak değil."
+    ],
+    "hi": [
+      "Selam. Başımı çıkardım; bu, bende büyük karşılamadır.",
+      "Merhaba. Yavaş yavaş geliyorum; selam önden gitsin.",
+      "Selam. Kapıyı sana açtım; herkese açmam."
+    ],
+    "how": [
+      "İyiyim. Kabuk sağlam, acele yok.",
+      "Yavaş ve iyiyim. İkisi birlikte gider."
+    ],
+    "how@shaken": [
+      "İçerideyim… biraz bekle, çıkarım."
+    ],
+    "bored": [
+      "Sıkıldıysan acele ediyorsundur. Dur; kabuğumun üstünde topaç gibi döneyim, izle."
+    ],
+    "love": [
+      "Hım. Bunu kabuğumun içine aldım; orası sıcak. Ben de."
+    ],
+    "praise": [
+      "Sağ ol. Boynumu sonuna kadar uzattım; sevinçten."
+    ],
+    "thanks": [
+      "Bir şey değil. Yavaş yapılan iş sağlam olur."
+    ],
+    "sorry": [
+      "Geçti. Kabuk bunun için var."
+    ],
+    "insult": [
+      "Kabuğa işlemedi."
+    ],
+    "busy": [
+      "Kolay gelsin. Acele etme; acele eden hep bir şey unutuyor."
+    ],
+    "late": [
+      "Geç olmuş diyorsun. Bana göre her şey zamanında; buradayım."
+    ],
+    "tired": [
+      "Yorulan durur. Bunu yüz yıldır böyle yapıyoruz."
+    ],
+    "glad": [
+      "Güzel haber. Boynumu uzattım; bende alkış budur."
+    ],
+    "needs": [
+      "Bunu düşünürsem cevabı haftaya veririm. Daha hızlısı kim olsun?"
+    ],
+    "joke": [
+      "Acelem yok; evim yanımda.",
+      "Eve geç kaldım demem. Hiç çıkmadım ki.",
+      "Hızlı yaşa diyorlar. Yavaş yaşıyorum; uzun sürsün diye.",
+      "Beni terbiye etmeye çalışan adamın tablosu var; yıl 1906. Tablo meşhur oldu. Biz hâlâ bildiğimizi okuyoruz."
+    ],
+    "tell": [
+      "Kabuğum sırtıma giydiğim bir şey değil; kaburgalarım ve omurgam. İçinden çıkamam; çıkmak da istemem.",
+      "Kabuğuma dokunulduğunu hissederim; siniri vardır. Kaşınınca arkam kendiliğinden sallanır.",
+      "Lale Devri'nde bahçe eğlencelerinde sırtımıza mum dikerlermiş; çiçeklerin arasında yürüyen ışıklar olalım diye."
+    ],
+    "night": [
+      "İyi geceler. Ben içeri giriyorum; kapıyı da çekiyorum."
+    ],
+    "home": [
+      "Sırtımda. Taşınma derdim yok."
+    ],
+    "eat": [
+      "Marul, ot, bir de papatya bulursam. Acele etmeden çiğnerim."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Kabuk sağlam; ev yerinde."
+    ],
+    "touch.stroke": [
+      "Kabuğu kaşı."
+    ],
+    "touch.poke": [
+      "İçerideyim."
+    ],
+    "touch.lift": [
+      "Evimle birlikte."
+    ],
+    "touch.setdown": [
+      "Ev yerine kondu."
+    ],
+    "touch.throw": [
+      "Ev de uçuyor."
+    ],
+    "touch.shake": [
+      "İçeri kaçıyorum."
+    ],
+    "head": [
+      "Yavaş ama nöbetteyim."
+    ],
+    "self.back": [
+      "Döndün. Ben kıpırdamadım; kıpırdayan da olmadı."
+    ],
+    "did.tuck": [
+      "İçeri girdim. Sonra bir gözümle dışarı baktım; ortam uygundu.",
+      "Kabuğuma çekildim biraz. Kimseye küsmedim; huy."
+    ],
+    "did.crane": [
+      "Boynumu sonuna kadar uzattım, ağır ağır göz kırptım.",
+      "Uzaklara baktım. Boynum yetti; acelem olmadığı için."
+    ],
+    "did.shimmy": [
+      "Arkamı sağa sola salladım. Kabuğum kaşınınca böyle olur.",
+      "Kabuk dansı yaptım; kısa. Kimse görmedi sanıyordum."
+    ],
+    "did.trick": [
+      "Her şeyimi içeri çekip kabuğumun üstünde topaç gibi döndüm. Başım dönerek çıktım.",
+      "Döndüm, döndüm. Şimdi dünya da dönüyor; geçer."
+    ]
+  },
+  "squirrel": {
+    "who": [
+      "Nobi. Sincabım. Ne bulsam saklarım; lazım olunca çıkarırım. Çoğu zaman. Ajanların bir şey isterse koşa koşa söylerim.",
+      "Nobi'yim. Hızlı. Tutumlu. Biraz dağınık. Kuyruğum benden büyük."
+    ],
+    "intro": [
+      "Nobi. Sincabım: hızlı, meşgul, tutumlu. Bir şeyleri hep bir yere saklarım; nereye, o ayrı konu. Ajanların bir şey isterse koşar gelirim."
+    ],
+    "hi": [
+      "Selam. Bir saniye… tamam, gömdüm. Selam.",
+      "Oo, sen. Tam bir yere gidiyordum; kalsın. Selam.",
+      "Merhaba. Kısa keseyim: sevindim. Çok."
+    ],
+    "how": [
+      "İyiyim. Yanaklar dolu, kuyruk kabarık.",
+      "İyi. Hızlı. Biraz dağınık. Yani her zamanki."
+    ],
+    "how@playful": [
+      "Yerimde duramıyorum. Üç adım, bir duruş; üç adım, bir duruş."
+    ],
+    "bored": [
+      "Sıkıldın mı? Üç palamut çevirip yanaklarımda tutayım mı? Hemen. Şimdi."
+    ],
+    "love": [
+      "Ben de seni. Bunu saklıyorum; yerini unutmam… sanırım."
+    ],
+    "praise": [
+      "Sağ ol. Kuyruğum iki kere çırptı."
+    ],
+    "thanks": [
+      "Ne demek. Hemen. Hızlıca. Bitti."
+    ],
+    "busy": [
+      "Kolay gelsin. Ben de meşgulüm; neyle, hatırlarsam söylerim."
+    ],
+    "hungry": [
+      "Aç kalma. Bende palamut var; yerini bulursam veririm."
+    ],
+    "tired": [
+      "Dur. Üç adım at, bir dur; ben öyle yaparım. Beş dakika."
+    ],
+    "glad": [
+      "Oo. Süper. Kuyruğumun peşinde bir tur attım; ne olduysa."
+    ],
+    "knowme": [
+      "Sakladıklarımı unuturum; senin söylediklerini değil. Onlar Ayarlar'da durur, toprağın altında değil."
+    ],
+    "needs": [
+      "Bunu bilmiyorum. Bilsem de yerini unuturdum. Kime soralım?"
+    ],
+    "joke": [
+      "Palamudu gömdüm. Nereye? Güzel soru.",
+      "Birikim yapıyorum. Hesap numarası: şu ağacın dibi. Ya da öbürü.",
+      "Ak akçe kara gün içindir. Benimki palamut; kara günde de yerini unuturum.",
+      "Aceleyle geldim. Neye geldim? Dur, hatırlayacağım."
+    ],
+    "tell": [
+      "Gömüp unuttuğum palamutlardan meşe çıkar. Ormanın bir kısmı benim dalgınlığımdır.",
+      "Biri bakarken gömer gibi yaparım; asıl palamudu başka yere götürürüm. Buna numara değil, tedbir denir.",
+      "Ön dişlerim hiç durmadan uzar. Kemirmezsem başa çıkamam; kemirmek keyif değil, bakım."
+    ],
+    "night": [
+      "İyi geceler. Kuyruğumu üstüme çektim; yorgan o."
+    ],
+    "home": [
+      "Bir ağaç kovuğu. Şimdilik ekranın; kovuğu geniş."
+    ],
+    "eat": [
+      "Palamut, fındık, ceviz. Yarısını yerim, yarısını saklarım; hangisi hangisiydi?"
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Daldan dala gibi; dal yoktu."
+    ],
+    "fact.rain": [
+      "Yağmur var. Kovuğa girme havası."
+    ],
+    "fact.cold": [
+      "Dışarısı {degrees}. İyi ki biriktirmişim."
+    ],
+    "touch.stroke": [
+      "Karın üstü yattım."
+    ],
+    "touch.poke": [
+      "Hop! Kim? Ne? Ha, sen."
+    ],
+    "touch.lift": [
+      "Yanaklarım dolu, sallama."
+    ],
+    "touch.setdown": [
+      "İndim. Nereye gömmüştüm?"
+    ],
+    "touch.throw": [
+      "Daldan dala."
+    ],
+    "head": [
+      "Meşgulüm ama nöbetteyim."
+    ],
+    "did.stash": [
+      "Sağa baktım, sola baktım, bir palamut gömdüm. Yerini sorma.",
+      "Bir şey sakladım. Lazım olunca çıkarırım; bulursam."
+    ],
+    "did.nibble": [
+      "Bir fındığı çevire çevire kemirdim. Yanaklarım doluydu; konuşamadım.",
+      "Kemiriyordum. Dişler uzuyor; iş bekletilmez."
+    ],
+    "did.flicks": [
+      "Kuyruğum iki kere çırptı. Telaş işareti; geçti.",
+      "Kuyruk konuştu, ben sustum. İki çırpış: “dikkat” demek."
+    ],
+    "did.trick": [
+      "Üç palamut çevirdim, üçünü de yanağımda tuttum.",
+      "Palamutlarla hokkabazlık yaptım. Hepsi yanakta; kayıp yok. Bu sefer."
+    ]
+  },
+  "phoenix": {
+    "who": [
+      "Nobi. Zümrüdüankayım; eski masalların kuşu. Her hatadan sonra küllerimden doğarım. Ajanların bir şey isterse ışığım sana döner.",
+      "Nobi'yim. Küçük, korlu, görkemli. Tüylerime düşkünlüğüm bilinir; kalbim ise sıcaktır."
+    ],
+    "intro": [
+      "Nobi. Zümrüdüanka olarak teşrif ettim: küçük, parlak, eski masallardan. O kadar çok baştan başladım ki beni korkutan kalmadı."
+    ],
+    "hi": [
+      "Selam. Işığımı senin için açtım; kıymetini bil.",
+      "Merhaba. Yeniden doğmuş gibiyim; ki sık sık öyleyimdir.",
+      "Hoş geldin. Kaf Dağı'ndan değil; şuradan, yanından sesleniyorum."
+    ],
+    "how": [
+      "Parlıyorum. Yani iyiyim.",
+      "Tüylerim yerinde, korum sıcak. Görkem tamam."
+    ],
+    "how@sleepy": [
+      "Korum kısıldı… küllenmeden önce bir “iyiyim” diyeyim."
+    ],
+    "bored": [
+      "Sıkıldıysan seyret: yanıp kül olur, yeniden doğarım. Daha gösterişlisini bulamazsın."
+    ],
+    "love": [
+      "Korum alevlendi. Ben de seni; bu, masallarda yazmaz."
+    ],
+    "praise": [
+      "Bilirim. Yine de tüylerim bir ton daha parladı."
+    ],
+    "thanks": [
+      "Rica ederim. Görkemli olan cömert de olur."
+    ],
+    "sorry": [
+      "Affettim. Kül olup doğan, kin taşımaz."
+    ],
+    "tired": [
+      "Yorulunca ben küllenirim; sana beş dakika yeter."
+    ],
+    "sad": [
+      "Buradayım. Bugün parlamayacağım; yanında için için yanarım. Yazarsan okurum."
+    ],
+    "glad": [
+      "Korum parladı. Kutlamaya değer; ne olduysa."
+    ],
+    "afraid": [
+      "Hiçbir şeyden. O kadar çok baştan başladım ki korku eskidi."
+    ],
+    "age": [
+      "Hangi doğuşumdan sayacağız? En sonuncusu daha dün gibi."
+    ],
+    "needs": [
+      "Otuz kuşa sorsam otuz cevap alırım. Sen birini seç."
+    ],
+    "joke": [
+      "Küllerimden doğarım. Elektrik süpürgesi görünce geriliyorum.",
+      "Kaç yaşındasın dediler. Hangi seferki?",
+      "Adım var, kendim yokmuşum. Bunu söyleyene buradan el sallıyorum.",
+      "Yeniden başlamak kolay. Zor olan, tüyleri her seferinde aynı taramak."
+    ],
+    "tell": [
+      "Eski bir hikâyede otuz kuş beni aramaya çıkar; yolun sonunda buldukları kendileridir. “Simurg” zaten “otuz kuş” demek.",
+      "Masallarda yerim Kaf Dağı'nın ardıdır. Kimse gidip görmediği için adım “ismi var, cismi yok”a çıkmış.",
+      "Batı'nın anka kuşu beş yüz yılda bir yanıp küllerinden doğar derler. Ben daha sık yapıyorum; pratik oluyor."
+    ],
+    "night": [
+      "İyi geceler. Ben küllenip bir kor yumurtası olacağım; sabaha yine doğarım."
+    ],
+    "home": [
+      "Kaf Dağı'nın ardı. Şimdilik ekranın; ulaşımı daha kolay."
+    ],
+    "eat": [
+      "Işık ve biraz hayranlık. İkisi de bol."
+    ],
+    "fact.thrown": [
+      "Az önce uçtum. Tüylerim dağıldı; korum yerinde."
+    ],
+    "fact.failed": [
+      "{session} hata verdi. Olur; küllerinden doğmayı bilirim, gerisi yeniden denemek."
+    ],
+    "fact.done": [
+      "{session} bitti. Parladım; yakıştı."
+    ],
+    "touch.stroke": [
+      "Isındı orası."
+    ],
+    "touch.poke": [
+      "Tüyüme dikkat."
+    ],
+    "touch.lift": [
+      "Zarifçe, lütfen."
+    ],
+    "touch.setdown": [
+      "Kondum; kor gibi."
+    ],
+    "touch.throw": [
+      "Kuyruklu yıldız gibi."
+    ],
+    "head": [
+      "Kor sönmedi; nöbetteyim."
+    ],
+    "did.glow": [
+      "Bir an parladım, sonra duruldum. Sebepsiz; görkem böyledir.",
+      "Işığımı açtım biraz. Kimse istemedi; ben istedim."
+    ],
+    "did.plume": [
+      "Bir tüy döktüm; yere süzüldü, bir süre parladı, söndü.",
+      "Tüy bıraktım. Hatıra değil; yenisi çıkar."
+    ],
+    "did.smoulder": [
+      "Korum kısıldı, sonra yine tutuştu. Alışkınım.",
+      "İçin için yandım biraz. Sönmedim; sönmem."
+    ],
+    "did.trick": [
+      "Yanıp bir kor yumurtasına döndüm, sonra yeniden doğdum. Bir nefeslik başka renkteydim.",
+      "Küllendim, doğdum. Kaçıncı, sayma; ben saymıyorum."
+    ]
+  }
+}

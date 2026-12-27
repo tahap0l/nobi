@@ -16,7 +16,8 @@ const is = answer(null);
 const unsaid = (from) => ({ has: "unsaid", says: null, from });
 
 export const products = [
-  { id: "nobi", name: "Nobi", read: { tr: "4.6.5", en: "4.6.5" } },
+  // Its own column stands for the version the site is released with (compareTable in scripts/website.mjs).
+  { id: "nobi", name: "Nobi", read: "{{version}}" },
   { id: "openbar", name: "Openbar", read: { tr: "25 Aralık 2026'da okundu", en: "Read on 25 December 2026" } },
   { id: "codeisland", name: "CodeIsland", read: { tr: "25 Aralık 2026'da okundu", en: "Read on 25 December 2026" } },
   { id: "coucou", name: "coucou", read: { tr: "25 Aralık 2026'da okundu", en: "Read on 25 December 2026" } },

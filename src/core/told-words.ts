@@ -31,6 +31,13 @@ export interface ToldWords {
   yet?: RegExp;
 }
 
+/**
+ * Files, formats and the parts of a program, by the names they have in every language: "add a badge *to the README*",
+ * "README'ye rozet ekle", "READMEにバッジを追加". What goes into one of them is work on it, like what goes into one of a
+ * language's own `works`, and no note; "add README review tomorrow" is one.
+ */
+export const CODE_WORKS = "readme|changelog|licence|license|dockerfile|makefile|gitignore|html|css|scss|javascript|typescript|js|ts|json|yaml|yml|xml|sql|markdown|api|sdk|cli|ui|db|repo|repository|backend|frontend|endpoint|codebase|config|stylesheet|navbar|sidebar|header|footer|homepage|landing page";
+
 export const TOLD_WORDS: Record<Lang, ToldWords> = {
   en: {
     beside: "will|it|is|it's|be|going|to|gonna|what|what's|whats|the|how|how's|hows|like|do|does|i|need|an|a|my|take|bring|should|outside|there|any|now|still|check|show|tell|me|please|for|on|at|of|and|or|have|got|today's|tomorrow's|degrees|warm|cold|sunny|hot|currently|week|weekend|this|next|all|see|open|are|we|forecast|weather|chance",

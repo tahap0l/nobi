@@ -14,6 +14,7 @@ import type { Wish } from "../core/wish";
 import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { k, kName } from "../i18n/talk";
+import { lineOf } from "./chat";
 import { joinName } from "../ui/cards/day-event";
 import { h, icon } from "../ui/dom";
 import { acts, button, say, trouble } from "./does";
@@ -45,7 +46,7 @@ export function sayingOf(how: string, about: string, hands: Hands): HTMLElement 
   switch (how) {
     case "timer": return timerOver(what as Timer, hands);
     case "note": return Array.isArray(what) && what.length ? allDue(what as Entry[], hands) : null;
-    case "birthday": case "morning": case "back": case "waits": case "rain": return nudged(how, what as Facts, hands);
+    case "birthday": case "morning": case "back": case "waits": case "rain": case "hello": return nudged(how, what as Facts, hands);
     default: return null;
   }
 }
@@ -61,8 +62,11 @@ function nudged(reason: Nudge, facts: Facts, hands: Hands): HTMLElement {
   const settle = (on: boolean) => () => { void Bridge.nudgeSet(reason, on); hands.over(el); };
   const show = button(k("k.show"), () => { hands.over(el); void Bridge.buddyOpenIsland(); }, true);
   const never = button(k("k.nudge.never"), settle(false));
+  // A morning with nothing in it is a hello, in its own words.
+  const hi = reason === "hello" ? lineOf("self.hello") || k("k.hi.morning") : "";
   const el: HTMLElement = h("div", { class: "turn-body" },
     reason === "birthday" || reason === "morning" ? say(hello[reason], "answer big") : null,
+    hi ? say(hi, "answer big") : null,
     reason === "back" ? say(k("k.nudge.back"), "note") : null,
     reason === "waits" ? say(k("k.nudge.waits", { name: session, n: minutes })) : null,
     rows.length ? h("ul", { class: rows.some((row) => row.time) ? "rows" : "rows untimed" }, ...rows.map((row) => h("li", { class: "row" },

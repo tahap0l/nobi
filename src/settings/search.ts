@@ -63,6 +63,7 @@ export interface IndexCard {
 const WORDS: Partial<Record<MsgKey, string>> = {
   "now.pause": "pause; duraklat; quit; exit; close nobi; çıkış; kapat",
   "genel.langTitle": "language; english; turkish; dil; türkçe; ingilizce",
+  "purpose.title": "mode; minimal; personal; developer; use; kullanım modu; mod; sade; kişisel; geliştirici; amaç",
   "genel.tone": "theme; dark mode; dark; light; night mode; light mode; tema; karanlık mod; koyu; açık tema; gece modu; koyu tema",
   "genel.autostart": "start at login; startup; autostart; launch; başlangıçta aç; otomatik başlat; windows ile başlat",
   "genel.mascotTheme": "mascot; owl; pet; color; colour; maskot; baykuş; renk",
@@ -71,6 +72,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "asst.click": "bubble; ask; chat; balon; sor",
   "genel.buddy.size": "size; boyut; büyüt",
   "says.title": "speaks up; bubble; konuşma; balon; sessiz",
+  "says.level": "talk; chat; quiet; thoughts; small talk; konuşkan; sohbet; sessiz; laf",
   "says.morning": "morning; briefing; sabah; özet",
   "me.title": "memory; remember; privacy; hafıza; hatırla; gizlilik",
   "genel.buddy.lively": "animation; reduce motion; moving about; when it is there; animasyon; gezinme; hareket; ne zaman",
@@ -133,6 +135,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "tester.drill": "drill; practice; quiz; tatbikat; alıştırma",
   "rules.yours": "rules; whitelist; allowlist; block; kural; beyaz liste; engelle; yasakla",
   "proj.title": "trusted; trust; project; güvenilen klasör; proje",
+  "proj.notes": "memory; remember; hafıza; hatırla",
   "reasons.title": "deny reason; message; ret gerekçesi; mesaj",
   "del.title": "undo; deleted files; trash; restore; geri al; silinen dosya; çöp kutusu",
   "hist.keep": "history; log; logs; audit; geçmiş; günlük",
@@ -160,7 +163,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
 };
 
 /** The sounds and the notifications there are, in their order on the page. */
-const SOUNDS = ["approval", "danger", "finish", "error", "focus", "timer", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
+const SOUNDS = ["approval", "danger", "finish", "error", "focus", "timer", "reminder", "hoot", "talk", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
 const TOASTS = ["approval", "finished", "error", "waiting"] as const;
 
 /** What else is typed by whoever looks for one of those who can answer. */
@@ -190,6 +193,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "now.pause" },
       { label: "now.island" },
       { label: "genel.langTitle" },
+      { label: "purpose.title", fk: "purpose" },
       { label: "genel.tone", hint: "genel.toneClock" },
       { label: "genel.autostart" },
     ],
@@ -216,8 +220,8 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.buddy.reset" },
     ],
   },
-  { tab: "maskot", title: "says.title", rows: [{ label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.rain" }] },
-  { tab: "maskot", title: "me.title", rows: [{ label: "me.name" }, { label: "me.birthday" }] },
+  { tab: "maskot", title: "says.title", rows: [{ label: "says.level" }, { label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.rain" }] },
+  { tab: "maskot", title: "me.title", rows: [{ label: "me.name" }, { label: "me.birthday" }, { label: "misread.title" }] },
 
   // Who answers
   {
@@ -317,6 +321,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "ajanlar", title: "agents.here" },
   { tab: "ajanlar", title: "agents.pill.nowhere", fk: "fold:elsewhere" },
   { tab: "ajanlar", title: "agents.other.title", rows: [{ label: "agents.other.name", fk: "other-agent:name" }], fk: "fold:other-tool" },
+  { tab: "ajanlar", title: "can.title", fk: "fold:can" },
   { tab: "ajanlar", title: "scripts.title", fk: "fold:scripts", rows: [{ label: "scripts.link", fk: "scripts:link", on: ["macos", "linux"] }] },
 
   // Prompt Studio
@@ -327,7 +332,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   // Safety
   { tab: "guvenlik", title: "guv.ceilingTitle", desc: "guv.ceilingDesc" },
   { tab: "guvenlik", title: "guv.brakeTitle", desc: "guv.brakeDesc", rows: [{ label: "guv.brake.auto" }, { label: "guv.brake.never" }] },
-  { tab: "guvenlik", title: "phone.title", desc: "phone.desc", rows: [{ label: "phone.after" }] },
+  { tab: "guvenlik", title: "phone.title", desc: "phone.desc", rows: [{ label: "phone.after" }, { label: "phone.done" }] },
   { tab: "guvenlik", title: "guv.pkgTitle", desc: "guv.pkgDesc" },
   { tab: "guvenlik", title: "guv.holdTitle", rows: [{ label: "guv.guardRow", hint: "guv.guardA11y" }] },
   { tab: "guvenlik", title: "guv.catTitle" },
@@ -337,7 +342,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "kurallar", title: "rules.yours", desc: "rules.cardDesc", rows: [{ label: "rules.templatesTitle" }] },
   { tab: "kurallar", title: "sug.title", desc: "sug.desc" },
   { tab: "kurallar", title: "grants.title", desc: "grants.desc" },
-  { tab: "kurallar", title: "proj.title", desc: "proj.trustedText" },
+  { tab: "kurallar", title: "proj.title", desc: "proj.trustedText", rows: [{ label: "proj.notes", hint: "proj.notesNone", fk: "projectNotes" }] },
   { tab: "kurallar", title: "reasons.title", desc: "reasons.desc" },
 
   // History

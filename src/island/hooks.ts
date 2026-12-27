@@ -25,8 +25,9 @@ import { headlineOf } from "../core/headline";
 import { sourcesOf, withMessage, withSources } from "../core/heard-from";
 import { treeIn, treeName, type TreeName } from "../core/launcher";
 import { backTasks } from "../core/left";
-import { LongDay } from "../core/long-day";
+import { workday } from "../core/long-day";
 import { isGoingOn, planStop, saysLimit, type ToldLimit } from "../core/plan-stop";
+import type { Counts } from "../core/result";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
 import { Speech } from "../core/speech";
@@ -37,11 +38,15 @@ import {
 import { dateFormat, getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { circleText } from "../ui/circle-text";
+import { spanOf } from "../ui/task-bounds";
 import { LEVEL_LABEL } from "../ui/labels";
 import { limitLine, limitText, resetNote } from "../ui/limit-text";
 import { overLine, turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 import { look } from "./left";
+import { boundsBegin, whenLate } from "./bounds";
+import { turnOver } from "./chat-facts";
+import { callBegins, callOver, turnBegins, turnEnds, turnGone } from "./results";
 
 interface HookPayload {
   hook_event_name?: string;
@@ -56,6 +61,8 @@ interface HookPayload {
    */
   nobi_level?: RiskLevel;
   /** On a result: nobody was asked about the call before it ran (brake.rs). */
+  /** Which bound of its task a call crosses that nobody could be asked about before it. */
+  nobi_crossed?: string;
   nobi_unasked?: { level: RiskLevel; label: string; target: string; mode: "auto" | "bypass" | "listed" };
   /** On a result or at the end of a turn: what the session's commands deleted, and Nobi keeps (undo.rs). */
   nobi_deleted?: DeletedFiles[];
@@ -75,6 +82,8 @@ interface HookPayload {
   nobi_unread?: { id: number; text: string }[];
   /** A call that failed, where its agent has no event of its own for that. */
   nobi_failed?: boolean;
+  /** The numbers at the end of a command's output, where it ran tests (counted.rs). */
+  nobi_tests?: Counts;
   /** Stands for the call's result: the same result, the same text (result.rs). */
   nobi_same?: string;
   /** Orders for the agent, in what it read (trap.rs). */
@@ -149,15 +158,17 @@ interface HookPayload {
   nobi_answer?: { text: string; cut: boolean };
   /** Set by Rust on a waiting request: a permission, or Claude's question or plan. */
   nobi_kind?: "permission" | "question" | "plan";
-  /** PostToolUse of a file edit: what changed (the relay's summary). */
-  nobi_change?: {
+  /** PostToolUse of a file edit: what changed (the relay's summary); a patch of Codex's changes several files. */
+  nobi_changes?: {
     file: string;
     added: number;
     removed: number;
     created: boolean;
     diff: string;
     cut: boolean;
-  };
+    /** The patch takes the file away. */
+    gone?: boolean;
+  }[];
   /**
    * Only on a request handed back by `approval_pending`, when Rust says
    * how long it has been waiting already: the card's countdown starts from there.
@@ -355,6 +366,7 @@ const TRAILS_MS = 30_000;
 function endSession(s: Session) {
   endedAt.set(s.id, Date.now());
   if (endedAt.size > 200) endedAt.delete(endedAt.keys().next().value!);
+  turnGone(s);
   State.endSession(s.id);
 }
 
@@ -596,6 +608,7 @@ export function registerHookHandlers(island: Island) {
     onSelfStarts(island, m);
     State.notify();
   });
+  tellsWhenLate(island);
   void onEvent<Pulse>("session-pulse", (m) => {
     onPulse(island, m);
     State.notify();
@@ -670,8 +683,6 @@ export function injectHook(island: Island, payload: HookPayload) {
   State.notify();
 }
 
-/** Agents at work today, for the mascot that gets tired of it. */
-const day = new LongDay();
 /** The yawn waits until the joy about a finished turn is over. */
 const AFTER_JOY_MS = 7_500;
 
@@ -680,8 +691,8 @@ function handle(island: Island, p: HookPayload) {
   // Its session has gone with its card.
   if (p.nobi_practice && event !== "PermissionRequest") return;
   applyQuiet(p);
-  if (event === "PreToolUse" || event === "UserPromptSubmit") day.works(Date.now());
-  if (event === "Stop" && day.rests(Date.now())) window.setTimeout(() => State.mood === "idle" && island.yawn(), AFTER_JOY_MS);
+  if (event === "PreToolUse" || event === "UserPromptSubmit") workday.works(Date.now());
+  if (event === "Stop" && workday.rests(Date.now())) window.setTimeout(() => State.mood === "idle" && island.yawn(), AFTER_JOY_MS);
 
   // A Monday's recap waits for the first moment of work (island.ts showRecap).
   if (event === "SessionStart" || event === "UserPromptSubmit") island.showNews() || void island.showRecap(false);
@@ -813,7 +824,8 @@ function handle(island: Island, p: HookPayload) {
       // A helper that goes on after the turn is no turn.
       if (s.over && p.agent_id) break;
       // A message that waited for the end of the last turn begins the next without an event of its own.
-      if (s.over) beginTurn(s);
+      if (s.over) beginTurn(s, true);
+      callBegins(s);
       s.tools++;
       if (ASKS_THERE[s.agent] === tool) {
         // Its question has no other event, and only its own window can take the answer.
@@ -832,6 +844,7 @@ function handle(island: Island, p: HookPayload) {
       State.step(s, stepLabel(tool, p.tool_input ?? {}), p.nobi_level, undefined, kind);
       if (kind) s.activity = { kind, doneAt: null };
       else if (s.activity) s.activity.doneAt ??= Date.now();
+      if (p.nobi_crossed) onCrossed(island, s, p.nobi_crossed);
       reaches(s, p.nobi_screen, false, Date.now());
       break;
     }
@@ -845,22 +858,29 @@ function handle(island: Island, p: HookPayload) {
         endedByHand(island, s);
         break;
       }
-      const c = event === "PostToolUse" ? p.nobi_change : undefined;
-      if (c && c.file) {
+      const changes = (event === "PostToolUse" && p.nobi_changes?.filter((c) => c.file)) || [];
+      for (const c of changes) {
         // The path is pinned to this event's cwd: a later `cd` must not change
         // what a relative path meant. No session id of its own, no comparing.
         const key = p.session_id ? pathKey(c.file, p.cwd) : null;
         State.addChange(s, { ...c, t: Date.now(), key });
+        if (c.gone) {
+          State.step(s, t("step.deleted", { name: lastPathComponent(c.file), n: 1 }), undefined, undefined, "gone");
+          continue;
+        }
         const what = c.created ? t("step.created", { file: lastPathComponent(c.file) }) : lastPathComponent(c.file);
         State.step(s, `✎ ${what} +${c.added} −${c.removed}`);
-        if (State.settings.editTicker && !Focus.hushes) island.tick(s.name, lastPathComponent(c.file), c);
       }
+      // One line ticks by at a time: the largest of them.
+      const [most] = [...changes].sort((a, b) => b.added + b.removed - a.added - a.removed);
+      if (most && State.settings.editTicker && !Focus.hushes) island.tick(s.name, lastPathComponent(most.file), most);
       if (p.nobi_task && !s.tasks?.some((task) => task.id === p.nobi_task)) {
         const { command, description } = p.tool_input ?? {};
         const said = { id: p.nobi_task, type: "shell", command, description };
         s.tasks = [...(s.tasks ?? []), ...(backTasks([said]).tasks ?? [])];
       }
       if (p.nobi_unasked) onUnasked(island, s, p.nobi_unasked);
+      if (p.nobi_crossed) onCrossed(island, s, p.nobi_crossed);
       if (p.nobi_trap) onTrap(island, s, p, p.nobi_trap);
       // OpenCode says what came of the call a stop cut short after the turn has ended:
       // nothing works any more, and nothing failed.
@@ -870,7 +890,7 @@ function handle(island: Island, p: HookPayload) {
         if (!hasCard(s) && !stillAsks(s, p)) State.setState(s, "working");
         if (event === "PostToolUseFailure") State.step(s, t("step.toolFailed"));
         else reaches(s, p.nobi_screen, true, Date.now());
-        lookForCircles(island, s, p);
+        callIsOver(island, s, p);
       }
       island.afterApprovalChange();
       break;
@@ -1066,14 +1086,16 @@ function onItsPage(s: Session): boolean {
   return State.mode === "expanded" && State.view === "session" && State.detailId === s.id;
 }
 
-/** A prompt, or whatever else sets the agent to work again: everything counts from here. */
-function beginTurn(s: Session) {
+/** A prompt, or whatever else sets the agent to work again: everything counts from here. `late`: with a call that is on its way. */
+function beginTurn(s: Session, late = false) {
   s.stopping = s.fresh = s.knowsIdle = false;
   s.over = false;
   s.helpers = 0;
   s.hands = null;
   startOver(s);
   s.turn = startTurn(s, Date.now());
+  turnBegins(s, late);
+  boundsBegin(s);
   s.lastTurn = null;
   s.answer = null;
   s.failure = null;
@@ -1085,6 +1107,7 @@ function beginTurn(s: Session) {
 /** The turn is over and came to something: said once, and kept until it has been looked at. */
 function finish(island: Island, s: Session) {
   First.note("turned");
+  turnOver(Date.now() - s.turn.at);
   turnIsOver(s);
   s.fresh = !onItsPage(s);
   State.setState(s, "finished");
@@ -1178,6 +1201,7 @@ const SHELLS = /^(sh|bash|zsh|dash|fish|cmd|powershell|pwsh|env|nice|sudo|conhos
 const ASKS_THERE: Partial<Record<string, string>> = { Codex: "request_user_input", Grok: "ask_user_question" };
 
 function turnIsOver(s: Session) {
+  if (!s.over) turnEnds(s);
   s.failing = null;
   s.hands = null;
   s.over = true;
@@ -1495,24 +1519,26 @@ export function onSelfStarts(island: Island, m: SelfStarting) {
 function startOver(s: Session) {
   s.rounds.clear();
   s.circle = null;
+  s.late = null;
+  s.crossed.clear();
 }
 
-/** A call is over: whether its agent goes around in circles. */
-function lookForCircles(island: Island, s: Session, p: HookPayload) {
+/** A call is over: what it says of the turn, and whether its agent goes around in circles. */
+function callIsOver(island: Island, s: Session, p: HookPayload) {
   if (p.is_interrupt) return;
   // Subagents work side by side: four that read the same file go in no circle.
   const who = p.agent_id ?? "";
   const rounds = s.rounds.get(who) ?? newRounds();
   s.rounds.set(who, rounds);
-  const { added = 0, removed = 0 } = p.nobi_change ?? {};
   const call: Ended = {
     tool: p.tool_name ?? "",
     input: p.tool_input ?? {},
     failed: p.hook_event_name === "PostToolUseFailure" || p.nobi_failed === true,
-    changed: added + removed > 0,
+    changed: !!p.nobi_changes?.some((c) => c.added + c.removed > 0 || c.gone),
     same: p.nobi_same ?? "",
     cut: p.nobi_truncated === true,
   };
+  callOver(s, { tool: call.tool, input: call.input, failed: call.failed, counts: p.nobi_tests, changed: call.changed });
   const circle = ended(rounds, call);
   if (!circle) {
     if (s.circle && leaves(s.circle, call)) s.circle = null;
@@ -1543,6 +1569,23 @@ function onTrap(island: Island, s: Session, p: HookPayload, found: NonNullable<H
   State.step(s, `⚠ ${text} · ${where}`, "high");
   trouble(island, s, t("fl.trap", { name: s.name }), `${text} · ${where}`);
   island.react("surprised");
+}
+
+/** Tells when a task takes longer than it was given. */
+export function tellsWhenLate(island: Island): void {
+  whenLate((s, minutes) => {
+    const text = t("bd.late", { time: spanOf(minutes) });
+    State.step(s, `⏳ ${text}`);
+    trouble(island, s, t("fl.late", { name: s.name, time: spanOf(minutes) }), text);
+  });
+}
+
+/** What an agent does outside its task's bounds that can't be asked before it: said once for each bound. */
+function onCrossed(island: Island, s: Session, why: string) {
+  if (s.crossed.has(why)) return;
+  s.crossed.add(why);
+  State.step(s, `⚠ ${why}`);
+  trouble(island, s, t("fl.crossed", { name: s.name }), why);
 }
 
 /** News that wants a look, though nobody has to decide anything. */

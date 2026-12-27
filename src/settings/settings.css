@@ -98,6 +98,8 @@ button:disabled { cursor: default; }
 .nav-item.first:not(:first-child) { margin-top: 11px; }
 .nav-item .ico { flex-shrink: 0; }
 .nav-item:hover { background: var(--sunk); color: var(--text); }
+.nav-item[hidden] { display: none; }
+.nav-more { color: var(--muted); font-weight: var(--w-book); }
 .nav-item.on { background: var(--raised); color: var(--text); font-weight: var(--w-bold); }
 .nav-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-badge { display: none; }
@@ -854,7 +856,28 @@ code.path,
 .mascot-stage-text { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); min-width: 0; padding: 10px 0 6px 12px; }
 .mascot-stage-name { color: var(--strong); font: var(--w-medium) var(--t-number)/1.08 var(--display); letter-spacing: -1.4px; overflow-wrap: anywhere; }
 .mascot-stage-trait { color: var(--text-2); font-size: var(--t-lead); }
-.mascot-stage-act { margin-top: 13px; }
+.mascot-stage-act { margin-top: 10px; }
+/* What it says, and the line to say something to it. Two lines of it are kept free: nothing jumps as it speaks. */
+.mascot-stage-talk { display: flex; flex-direction: column; gap: var(--s-2); width: 100%; margin-top: 10px; }
+.mascot-stage-said {
+  position: relative;
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 3.1em;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--r-card);
+  background: var(--raised);
+  color: var(--strong);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.mascot-stage-said[hidden] { display: none; }
+/* Toward the mascot beside it. */
+.mascot-stage-said::before { content: ""; position: absolute; top: 50%; left: -7px; width: 7px; height: 14px; margin-top: -7px; background: inherit; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+.mascot-stage-line { width: min(100%, 300px); }
 
 .mascot-gallery { position: relative; display: flex; flex-direction: column; gap: var(--s-3); }
 /* Room for the frame that a search result draws round it (.search-glow). */
@@ -972,6 +995,22 @@ code.path,
 .folds > .agent-row { min-height: 44px; border: 0; }
 .folds > .agent-row + .fold { padding-top: 0; border: 0; }
 /* Those that aren't connected, one line each; two beside each other where nothing else stands in them. */
+/* Who can do what: one line an agent, one column a question. */
+.can-wrap { overflow-x: auto; margin: 0 -6px; padding: 0 6px; }
+.can { width: 100%; border-collapse: collapse; font-size: var(--t-small); table-layout: fixed; }
+.can th:first-child { width: 144px; }
+.can th:nth-child(9) { width: 64px; }
+.can th:last-child { width: 74px; }
+.can th { font-weight: var(--w-book); text-align: start; }
+.can thead th { padding: 4px 2px 9px; color: var(--muted); font-size: var(--t-meta); line-height: 1.25; text-align: center; vertical-align: bottom; hyphens: auto; overflow-wrap: anywhere; }
+.can thead th:first-child { padding-left: 0; text-align: start; }
+.can tbody th { padding: 8px 10px 8px 0; color: var(--text); white-space: nowrap; }
+.can td { padding: 8px 5px; color: var(--muted); text-align: center; }
+.can tbody tr { border-top: 1px solid var(--line); }
+.can .ico { display: inline-block; vertical-align: middle; }
+.can .can-yes { color: var(--green-ink); }
+.can .can-part { color: var(--amber-ink); }
+.can .can-tried { padding-inline: 2px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .agent-list.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; }
 .agent-list > .agent-row { padding: 7px 0; border: 0; }
 /* A tool Nobi has no name for: its name, its file, and in. */
@@ -1521,6 +1560,14 @@ body:has(> .wz-overlay.alone) > #settings-root { display: none; }
 /* What is wrong with it stands under it. */
 .wz-agents :is(.notice, .health) { flex-basis: 100%; margin: 0; }
 .wz-agents .checklist .ok { display: none; }
+.wz-asks { margin: 9px 0 11px; color: var(--strong); font-size: var(--t-body); font-weight: var(--w-bold); }
+.wz-purposes { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); margin-bottom: 11px; }
+.wz-purpose { display: flex; flex-direction: column; gap: 5px; padding: 13px 14px 14px; border: 1.5px solid transparent; border-radius: var(--r-control); background: var(--raised); color: var(--text-2); font-size: var(--t-meta); line-height: 1.4; text-align: start; transition: background-color var(--d-fast), border-color var(--d-fast); }
+.wz-purpose:hover { background: var(--raised-hover); }
+.wz-purpose strong { color: var(--strong); font-size: var(--t-body); font-weight: var(--w-bold); }
+.wz-purpose .ico { margin-bottom: 3px; color: var(--muted); }
+.wz-purpose.on { border-color: var(--accent); }
+.wz-purpose.on .ico { color: var(--accent); }
 .wz-pick { display: inline-flex; align-items: center; gap: var(--s-2); height: 40px; margin: -4px 0; padding: 0 12px 0 6px; border: 0; border-radius: var(--r-control); background: var(--raised); color: var(--text); font-size: var(--t-body); font-weight: var(--w-medium); transition: background-color var(--d-fast); }
 .wz-pick:hover { background: var(--raised-hover); }
 .wz-pick canvas { width: 32px; height: 32px; }
@@ -1611,7 +1658,6 @@ body:has(> .wz-overlay.alone) > #settings-root { display: none; }
   .head-sub { display: none; }
 }
 
-/* Short windows (down to the 520 px minimum): a tighter sidebar. */
 /* Not laid out yet (main.ts `unfold`): it holds about the room it will need. */
 .card.later { content-visibility: hidden; contain-intrinsic-size: auto 300px; }
 
@@ -1627,6 +1673,14 @@ body:has(> .wz-overlay.alone) > #settings-root { display: none; }
 @media (max-height: 600px) and (max-width: 920px) {
   .brand { display: none; }
   .nav-badge.count { top: 1px; right: 1px; font-size: var(--t-meta); }
+}
+/* 1366x768 at 200 %, 1280x720 at 175 %: the setup is its agents, and the button. */
+@media (max-height: 380px) {
+  .wz-overlay { padding: 8px; }
+  .wz-mascot, .wz-tagline { display: none; }
+  .wz-body { padding: 16px 24px 12px; }
+  .wz-foot { padding: 2px 24px 12px; }
+  .wz-close.btn { top: 10px; right: 10px; }
 }
 
 /* ── Contrast themes ──────────────────────────────────────────────────────

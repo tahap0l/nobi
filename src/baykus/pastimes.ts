@@ -125,10 +125,10 @@ const PANELS = 5;
 const LEAN = 0.34;
 
 /** Held in the right hand, behind everything else of the mascot. `roof`: no higher than this is there room. */
-export function umbrella(s: Stage, w: number, shoulder: { x: number; y: number }, roof: number): void {
+export function umbrella(s: Stage, w: number, shoulder: { x: number; y: number }, roof: number, grip?: readonly [number, number]): void {
   const { ctx } = s;
-  // The hand is where the limb ends that is a little raised (owl.ts `drawLimb`), as far out as the rim has room.
-  const [gx, gy] = [Math.min(shoulder.x + 13, 47), shoulder.y + 19];
+  // The hand is where the limb ends that is a little raised (owl.ts `drawLimb`), as far out as the rim has room; or where it says it is.
+  const [gx, gy] = grip ?? [Math.min(shoulder.x + 13, 47), shoulder.y + 19];
   // The middle of its rim, as high as the arch, leaning, has room for.
   const up = Math.hypot(WIDE * Math.sin(LEAN), ARCH * Math.cos(LEAN));
   const rim = roof + up + 2;

@@ -27,6 +27,22 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **An agent going in circles is told from what it does** (`src/core/circles.ts`), never from what it says; it is shown, and stops nothing.
 - **Rules are suggested, never made** (`suggest.rs`): from the user's own answers in the history, only what the auto-allow ceiling lets pass, and each one tried against the requests it comes from. The user adds it, or turns it down for good (`unwanted-rules.json`).
 - **Before a command deletes, the files are kept** (`undo.rs`: hard links in the `undo` folder of the data folder, copies where those won't do; what git would throw away is found by `worktree.rs`, which reads the index itself and never starts git). Keeping may never hold the command up (`KEEP` in `pipe.rs`), nor fail it. Restoring never writes over a file that came there since; what was not deleted after all is let go at once. What can't be kept is said on the card, never passed over. Which files a command deletes is read in `risk/deletes.rs`; what is meant to leave nothing (`shred`) is never kept. The word on the buttons is **Restore** / **Geri al**.
+- **What came of a turn is looked at, never believed** (`snap.rs`, `src/core/result.ts`, `src/core/proof.ts`). git takes the folder as a turn begins
+  and as it ends into an index and objects of Nobi's own (`turns` in the data folder), through `worktrees/git.rs` alone: nothing in the repository
+  is written, and none of its hooks, filters or programs runs. A result holds for one content (`print`), one command and one computer, and what
+  nobody knows is never as good as fine. Numbers count only for a run whose line can have printed no others (`mixed`). Nothing goes back over what
+  was written since (`came_since`), through a link, or for a file that git wasn't shown as the turn began (`Unseen`).
+- **A check is the user's own** (`checks.rs`): chosen for each project, a real press each time, no shell, never by itself, and gone from the button
+  once its program is another. On Linux it isn't run from the island once the turn has rewritten what it does (`rewritten`, `ORDERS`).
+- **Two worktrees are held against each other beside the repository** (`clash.rs`, `git merge-tree`): nothing is merged, and “no clash” is never
+  worded as “works”. What one of them has comes into the project as changes in no commit (`Turns::bring`), and only over files nobody touched.
+- **A task's bounds only ever add a question** (`bounds.rs`, `rules::judge`): the user's words in the launcher, kept for the one session that began in
+  their folder. The island asks whatever the agent's mode (`agents::asks`, `bound`); where nobody can be asked before a call it says so afterwards
+  (`nobi_crossed`), and the launcher promises no more than that (`NEVER_HELD` in `src/core/agents-can.ts`).
+- **Notes on a project are a page of the user's** (`project_notes.rs`): nobody else writes in it, and it goes to an agent only as it stands there, with
+  one message, when the user says so. A hand-over (`src/core/handoff.ts`) is a text they read first, too.
+- **“That's not what I meant”** (`misread.rs`, `src/talk/misread.ts`) keeps the line on this computer. It is an example for a test and is sent nowhere.
+- **What Nobi is used for** (`src/core/purpose.ts`) says what is seen, and never what is guarded: no setting of the safety pages may depend on it.
 - **Batch approval covers LOW only** (`pipe::allow_low`): never medium or above, never a question or plan, one physical click for the lot.
 - **The launcher (`launch.rs`) never lets the first message become code**, for any agent of its table (`launch/who.rs`; one line more is another agent): Windows starts the program itself (never through PowerShell or `cmd /k`), macOS and Linux pass the message, and whatever else is the user's, in environment variables to shell scripts made of constants, and one that starts with `-`, `!` or `&`, or is a single word, gets a space so no agent takes it for an option or a command. A new agent is tried with its real program and the nasty messages of the tests. The page never names a file, only the number of one the user gave (`launch/files.rs`). The island only starts it; it never answers anything for the new session.
 - **An agent's worktree is Nobi's to make and to take away, and no other** (`worktrees.rs`, `worktrees.json`). git runs there with fixed arguments, without the repository's hooks, filters and monitor (`worktrees/git.rs`): whoever needs git elsewhere starts it through that. Left out by `.git/info/exclude`, never `.gitignore`. What git doesn't have is copied only when the user or `.worktreeinclude` says so. A branch with commits of its own stays, what is in no commit is asked about by name and kept (`undo.rs`), files git ignores too (`Search`; only what `risk::nobody_misses` names goes unasked), and in doubt it stays; the yes holds for what was shown, not for what came since (`print`). What is named after the message (worktree, branch) stands in no log line and is never said aloud.
@@ -48,7 +64,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   - Off until the user sets it up: the weather card (`widgets/weather.rs`: Open-Meteo, the forecast of the chosen places, their air once it was
     asked for on the large card, places of a name on **Find**), calendars kept elsewhere (`agenda/calendars/fetch.rs`: the addresses the user
     gave, https only), the package check (`packages.rs`: npm, PyPI or crates.io, and OSV, about the packages a request installs, by name and
-    version and nothing else), the phone (`phone.rs`: `api.telegram.org`, only while a request waits or a phone is being connected), and looking
+    version and nothing else), the phone (`phone.rs`: `api.telegram.org`, only while a request waits, a phone is being connected or, where that is switched on, once as a task has ended), and looking
     for a new version once a day (`update.rs`, `update_notify`; without it only on the button in Settings → About), which sends nothing about
     the install.
   - On a press alone: the day's exchange rates (`rates.rs`: Frankfurter, all of them at once), a video in Nobi's own window (`cinema.rs`:
@@ -91,6 +107,15 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   `quiet::reason` first, with limits against a flood, in memory only. An answer goes back to whoever asked and does nothing in Nobi. The words
   (`nobi notify`, `ask`, `progress`, `mcp`), what they print and their exit codes stand in people's scripts: they are only added to, and
   nothing that isn't understood ends with 0. How `nobi` is called is `command.rs`: nobody's PATH is touched, a link is made on a press only.
+- **Small talk is the mascot's own** (`src/core/chat.ts`): what people say stands in `src/i18n/hears/<lang>.json`, what it says to that in
+  `src/i18n/chat/<lang>.json`, written for each language and not translated; `chat-lines.ts` has the pools and `chat-check.ts` what a file has to
+  keep to (`npm run check:chat`). A language without a line has that language's `all`, never English. No model and no network: a line with a slot is
+  said only while something stands for it (`varsOf`), and nothing claims what nobody saw (“all is well”), a thing it didn't do, or that somebody owes it
+  something. Who is sad gets no joke, no question and no advice, and is never handed to an AI by itself; `crisis` is one text for all characters, and a
+  change to it or to the words it is told by is read by somebody who speaks the language. What is said there has `stays: "here"`: it leaves with no
+  question. A new phrase must be no wish (`tests/chat-words.test.mjs`).
+- **How much it says of its own accord is one setting** (`talk_level`, `chat.rs`): a word without a bubble, to a hand or for a moment, passes
+  `say` there and `quiet::reason` first. The pages ask for one by its name and never bring the words.
 - **What the mascot says by itself goes through `nudge.rs`** (the moment) and `src/island/nudges.ts` (the words): never past `quiet::reason`, never into typing, three times a
   day at most, each reason with a switch in Settings and **Not this again** in the bubble. What the user has set themselves, a timer, a note, a meeting,
   isn't one of these. What it knows about the user (`me.rs`, `me.json`) it was told by them: nothing is found out, nothing of it goes along with a
@@ -208,6 +233,9 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   worked out as it begins (`fling.rs`), and each of the 22 is built in its own way there (`build`). It moves no window but its own. In a
   Wayland session it sits on none: on some windows and not on others would look broken. There and on Windows a mouse carries it without the
   system (`hold::carries`): the page keeps the pointer, and Rust moves the window after it.
+- **What a mascot does between two tricks** (`src/baykus/`, `src/buddy/outings.ts`, `src-tauri/src/stroll.rs`): small things of its own, by the hour, never
+  the same one twice; its feet go exactly as fast as its window. After two calm minutes it sleeps and draws nothing, and what wakes it for a moment
+  is looked at every few minutes, never by a loop. `scripts/check-mascot.mjs` and the tests of the outings hold it inside its window.
 - **The mascot moves when its user says so** (`src/core/lively.ts`). While the system asks for less movement it keeps still, *How lively* says
   *Calm*, and *Normal* or *Lively* chosen there is the user's word against that (`buddyMotion`). Whatever moves in its window asks `still()`
   there or `hold::is_still`, never `prefers-reduced-motion`; the island and the settings go by the system.

@@ -1,16 +1,20 @@
 // What a mascot does of its own accord when nothing is going on: it stretches,
 // sneezes, watches a firefly, or does the one thing only its kind does (the wolf
-// has a moon to howl at, the panda has bamboo).
+// has a moon to howl at, the panda has bamboo). Between these numbers it is never
+// quite still either: the small things everybody does are in fidgets.ts, and the
+// three each kind has of its own in quirks.ts.
 //
 // A trick only says where things are `sec` seconds into it. The engine (owl.ts)
-// decides when one is played, eases it in and out by a weight, and drops it the
-// moment something happens. Lengths are owl units: the feet stand at 48, the top
-// of the head is near −44, and up to 62 to either side is drawn.
+// decides when one is played (whims.ts says which), eases it in and out by a
+// weight, and drops it the moment something happens. Lengths are owl units: the
+// feet stand at 48, the top of the head is near −44, and up to 62 to either side
+// is drawn.
 
 import { clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
 import { roundRect } from "../core/round-rect";
 import { shape, type Stage } from "./stage";
+import { teaLine } from "./wares";
 
 const TAU = Math.PI * 2;
 
@@ -43,9 +47,16 @@ export interface Moves {
   spin: number;
   /** The part only this one has (a flame, a flower, a cap), turned down or out of its place: −1–1. */
   own: number;
+  /** Another thing only this one can do, for one that has two of them: −1–1. */
+  other: number;
   /** From foot to foot on the spot, 0–1, and which beat of the music it is on: a step to each. */
   steps: number;
   beat: number;
+  /** Each eye on its own: so far apart from where it looks, −1–1 (the chameleon's turrets). */
+  apart: number;
+  /** A colour of its own comes over one that changes colour, 0–1; `hue` says which of them (`HUES` in owl.ts). */
+  flush: number;
+  hue: number;
 }
 
 /** A sudden thing: it swings on by itself, whatever the trick does next. */
@@ -55,11 +66,27 @@ export interface Kicks {
   jolt(v: number): void;
   blink(): void;
   hop(height: number, seconds: number): void;
+  /** An ear, a tuft or a crest twitches on that side (−1 left, 1 right), and the tail flicks. */
+  flick(side: number, v: number): void;
+  tail(v: number): void;
 }
 
+/** When a small thing suits best: late and early, or in the middle of the day. */
+export type Suits = "sleepy" | "lively";
+
 export interface Trick {
+  /** What it is called, for whoever asks what it is doing (`OwlEngine.doing`). */
+  name: string;
   /** Seconds it takes. */
   dur: number;
+  /**
+   * A small thing between the numbers: a scratch, a look round, a shifted weight. It is no number of
+   * its own (`OwlEngine.playing`), and comes far more often.
+   */
+  small?: true;
+  /** It may as well be done the other way round, to the left what is to the right: the engine tosses for it. */
+  sided?: true;
+  suits?: Suits;
   look?(to: (part: Look, value: number) => void, sec: number): void;
   move?(m: Moves, sec: number): void;
   /** Moments: how far in, and what happens. */
@@ -75,8 +102,36 @@ export function hump(t: number, a: number, b: number, c: number, d: number): num
   return x * x * (3 - 2 * x);
 }
 
+const ACORN_NUT = shape([0, 5.6, 1], [3.4, 2.4], [3.6, -1.4], [0, -2.4], [-3.6, -1.4], [-3.4, 2.4]);
+const ACORN_CUP = shape([-4.2, -1], [-3.6, -3.6], [0, -5], [3.6, -3.6], [4.2, -1], [0, -0.2]);
+
+/** An acorn: its nut, its cup and its stalk; `size` 1 is as large as a squirrel's hand. */
+export function acorn(s: Stage, x: number, y: number, size = 1, turn = 0): void {
+  const { ctx } = s;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  ctx.scale(size, size);
+  s.fill(ACORN_NUT, s.down2("acorn/nut", -2, 6, "#D9A050", "#A8692A"));
+  s.fill(ACORN_CUP, "#6E4526");
+  s.fade(s.d1, () => {
+    s.dot(-1.4, 1, 0.9, 1.7, "#F4D49A", 0.2);
+    s.strokes("#6E4526", 1.1, (c) => {
+      c.moveTo(0, -5);
+      c.lineTo(0.8, -6.8);
+    });
+  });
+  ctx.restore();
+}
+
+/** What swings on after `at`, `hz` times a second, and has died away after `life` seconds. */
+function swings(t: number, at: number, hz: number, life: number): number {
+  const u = t - at;
+  return u <= 0 || u >= life ? 0 : Math.sin(u * hz * TAU) * (1 - u / life) ** 2;
+}
+
 /** A soft round light. */
-function shine(s: Stage, id: string, x: number, y: number, r: number, color: string): void {
+export function shine(s: Stage, id: string, x: number, y: number, r: number, color: string): void {
   const { ctx } = s;
   ctx.save();
   ctx.translate(x, y);
@@ -93,7 +148,7 @@ function shine(s: Stage, id: string, x: number, y: number, r: number, color: str
 }
 
 /** Puffs of dust or breath that spread from a point: `age` seconds after they left it. */
-function puffs(s: Stage, x: number, y: number, age: number, life: number, color: string, aim: number, spread: number): void {
+export function puffs(s: Stage, x: number, y: number, age: number, life: number, color: string, aim: number, spread: number): void {
   if (age <= 0 || age >= life) return;
   const u = age / life;
   s.fade(0.7 * (1 - u) * s.d1, () => {
@@ -107,7 +162,7 @@ function puffs(s: Stage, x: number, y: number, age: number, life: number, color:
 }
 
 /** A star of four points. */
-function glint(s: Stage, x: number, y: number, r: number, color: string): void {
+export function glint(s: Stage, x: number, y: number, r: number, color: string): void {
   const { ctx } = s;
   ctx.beginPath();
   ctx.moveTo(x, y - r);
@@ -132,7 +187,9 @@ export function note(s: Stage, x: number, y: number, size: number, color: string
 // ── For everyone ────────────────────────────────────────────────────────────
 
 const stretch: Trick = {
+  name: "stretch",
   dur: 2.9,
+  suits: "sleepy",
   look(to, sec) {
     const w = hump(sec, 0.15, 0.95, 1.7, 2.3);
     to("open", lerp(1, 0.02, hump(sec, 0.3, 0.8, 1.9, 2.3)));
@@ -153,6 +210,7 @@ const stretch: Trick = {
 
 const SNEEZE = 1.15;
 const sneeze: Trick = {
+  name: "sneeze",
   dur: 2.7,
   look(to, sec) {
     const up = hump(sec, 0.1, 0.95, SNEEZE - 0.04, SNEEZE + 0.02);
@@ -193,6 +251,7 @@ function fly(sec: number): [x: number, y: number] {
 }
 
 const firefly: Trick = {
+  name: "firefly",
   dur: 5.9,
   look(to, sec) {
     const [x, y] = fly(sec);
@@ -224,6 +283,7 @@ const firefly: Trick = {
 
 /** An owl can look behind itself without moving its feet. */
 const swivel: Trick = {
+  name: "swivel",
   dur: 4,
   look(to, sec) {
     to("open", lerp(1, 0.86, hump(sec, 0.1, 0.5, 3.4, 3.8)));
@@ -242,6 +302,7 @@ const swivel: Trick = {
 
 /** A moon comes up, and there is only one thing to do. */
 const howl: Trick = {
+  name: "howl",
   dur: 4.4,
   look(to, sec) {
     const w = hump(sec, 0.9, 1.5, 3.3, 3.8);
@@ -287,6 +348,7 @@ const howl: Trick = {
 
 /** The hawk hangs in the air and looks for something small below. */
 const hover: Trick = {
+  name: "hover",
   dur: 3.8,
   look(to, sec) {
     const w = hump(sec, 0.4, 0.8, 2.6, 3);
@@ -307,6 +369,7 @@ const hover: Trick = {
 
 /** Three bubbles, eight arms: not a fair contest. */
 const juggle: Trick = {
+  name: "juggle",
   dur: 4.8,
   look(to, sec) {
     const w = hump(sec, 0.2, 0.7, 4.1, 4.6);
@@ -351,6 +414,7 @@ const juggle: Trick = {
 
 /** A good shake settles the mane; the roar after it is for show. */
 const shake: Trick = {
+  name: "shake",
   dur: 3.4,
   look(to, sec) {
     const w = hump(sec, 0.1, 0.3, 1.1, 1.4);
@@ -387,6 +451,7 @@ const shake: Trick = {
 
 /** A small song, for nobody in particular. */
 const sing: Trick = {
+  name: "sing",
   dur: 4.4,
   look(to, sec) {
     const w = hump(sec, 0.2, 0.6, 3.8, 4.3);
@@ -417,6 +482,7 @@ const sing: Trick = {
 
 /** The eagle opens its wings and lets the sun have a look at them. */
 const sun: Trick = {
+  name: "sun",
   dur: 3.9,
   look(to, sec) {
     const w = hump(sec, 0.3, 1, 2.8, 3.5);
@@ -458,6 +524,7 @@ const sun: Trick = {
 
 /** Something moved under the snow. */
 const pounce: Trick = {
+  name: "pounce",
   dur: 3.2,
   look(to, sec) {
     const wait = hump(sec, 0.1, 0.4, 1.25, 1.35);
@@ -483,6 +550,7 @@ const BONE = shape([-13, -2.4], [13, -2.4], [15, -6.4], [20, -5.4], [20.4, -1], 
 
 /** The best bone. */
 const bone: Trick = {
+  name: "bone",
   dur: 4.6,
   look(to, sec) {
     const w = hump(sec, 0.3, 0.6, 3.9, 4.4);
@@ -520,6 +588,7 @@ const bone: Trick = {
 
 /** Wool rolls by. Nobody could leave it alone. */
 const yarn: Trick = {
+  name: "yarn",
   dur: 4.6,
   look(to, sec) {
     const x = yarnAt(sec);
@@ -571,6 +640,7 @@ function yarnAt(sec: number): number {
 
 /** Bamboo: breakfast, lunch and most of the afternoon. */
 const bamboo: Trick = {
+  name: "bamboo",
   dur: 5.2,
   look(to, sec) {
     const w = hump(sec, 0.3, 0.6, 4.4, 5);
@@ -624,6 +694,7 @@ const FISH = shape([-8, 0], [-3.4, -4.4], [4, -3.4], [8, 0, 1], [4, 3.4], [-3.4,
 
 /** The sea sends lunch. */
 const fish: Trick = {
+  name: "fish",
   dur: 3.6,
   look(to, sec) {
     const [x, y] = fishAt(sec);
@@ -680,6 +751,7 @@ function fishAt(sec: number): [x: number, y: number] {
 
 /** Small dragons practise. */
 const smoke: Trick = {
+  name: "smoke",
   dur: 4.3,
   look(to, sec) {
     const puffed = hump(sec, 0.1, 0.7, 0.85, 0.95);
@@ -716,6 +788,7 @@ const smoke: Trick = {
 
 /** Every so often a lens wants a wipe. It has a cloth for that. */
 const polish: Trick = {
+  name: "polish",
   dur: 4.8,
   look(to, sec) {
     const at = hump(sec, 0.5, 1, 3, 3.4);
@@ -757,6 +830,7 @@ const polish: Trick = {
 
 /** It fades away until only its edge is left, and its eyes; then it is back, and rather pleased with itself. */
 const vanish: Trick = {
+  name: "vanish",
   dur: 5.6,
   look(to, sec) {
     const sly = hump(sec, 0.1, 0.4, 0.9, 1.2);
@@ -785,6 +859,7 @@ const vanish: Trick = {
 const DOWN_AGAIN = 5.5;
 /** With so little weight one can let go of the ground for a moment, turn right over, and come down where one was. */
 const adrift: Trick = {
+  name: "adrift",
   dur: 6.6,
   look(to, sec) {
     const up = hump(sec, 0.6, 1.4, 4.6, DOWN_AGAIN);
@@ -820,6 +895,7 @@ const adrift: Trick = {
 const DRIP = 1.75;
 /** One drop gets away from it. It looks at that, looks elsewhere, and goes pink. */
 const drip: Trick = {
+  name: "drip",
   dur: 6,
   look(to, sec) {
     const held = hump(sec, 0.3, 0.8, 1.2, 1.35);
@@ -886,6 +962,7 @@ const drip: Trick = {
 const LICK = 1.75;
 /** A fly's opinion of chameleons is short. */
 const tongue: Trick = {
+  name: "tongue",
   dur: 3.7,
   look(to, sec) {
     const [x, y] = gnat(sec);
@@ -972,6 +1049,7 @@ const MOTH_WING = shape([0, -0.6], [2.6, -4.6], [7.4, -6], [8.6, -2.4], [6, 0.8]
 
 /** A tired moth: the lantern turns itself down, so that it can sit there without burning its wings. */
 const moth: Trick = {
+  name: "moth",
   dur: 6.3,
   look(to, sec) {
     const [x, y] = mothAt(sec);
@@ -1058,6 +1136,7 @@ function swingAt(sec: number): number {
 
 /** Somebody hangs the bead up where it belongs, and it makes the most of it. */
 const swing: Trick = {
+  name: "swing",
   dur: 5.2,
   look(to, sec) {
     const w = hump(sec, 0.9, 1.3, 3.9, 4.3);
@@ -1104,7 +1183,7 @@ const PLOP = 0.72;
 const GULP = 2.72;
 
 /** A drop of water, its middle at x, y, `r` wide. */
-function drop(s: Stage, x: number, y: number, r: number): void {
+export function drop(s: Stage, x: number, y: number, r: number): void {
   const { ctx } = s;
   ctx.beginPath();
   ctx.moveTo(x, y - r * 1.9);
@@ -1118,6 +1197,7 @@ function drop(s: Stage, x: number, y: number, r: number): void {
 
 /** It has waited a long time for this: a drop on the head, one down the throat, and it blooms. */
 const drink: Trick = {
+  name: "drink",
   dur: 5.4,
   look(to, sec) {
     const waits = hump(sec, 1.15, 1.6, GULP - 0.12, GULP);
@@ -1171,6 +1251,7 @@ const PUSH = 2.5;
 
 /** The cap comes down over its eyes. Once it has found the brim, the light comes back, and a cloud of spores with it. */
 const slip: Trick = {
+  name: "slip",
   dur: 4.9,
   look(to, sec) {
     const dark = hump(sec, SLIP, SLIP + 0.12, PUSH - 0.05, PUSH + 0.05);
@@ -1234,6 +1315,360 @@ const slip: Trick = {
 export const EVERYONE: readonly Trick[] = [stretch, sneeze, firefly];
 
 /** What only one does. */
+// ── The tea glass's: the pour ───────────────────────────────────────────────
+
+/** Filled from high up, in the thin stream of a tea garden, and not a drop beside it; then one proud clink of the spoon. */
+const pour: Trick = {
+  name: "pour",
+  dur: 4.3,
+  look(to, sec) {
+    const up = hump(sec, 0.2, 0.6, 2.7, 3.1);
+    to("gazeY", 0.95 * up);
+    to("nod", -2.4 * up);
+    to("eye", 1 + 0.12 * up);
+    to("tuft", 0.7 * up);
+    to("happy", hump(sec, 3.1, 3.4, 3.9, 4.25));
+    to("blush", 0.7 * hump(sec, 2.6, 3.2, 3.9, 4.25));
+  },
+  move(m, sec) {
+    // It fills to the brim, and what was too much is gone again by the end.
+    m.own = hump(sec, 0.8, 2.6, 3.4, 4.25);
+    m.tall = 0.02 * hump(sec, 0.3, 0.7, 2.7, 3.1);
+  },
+  beats: [[0.78, (k) => k.squash(1.4)], [2.78, (k) => k.squash(-1.4)], [3.2, (k) => k.flick(1, 10)], [3.3, (k) => k.blink()]],
+  front(s, sec, w) {
+    const head = seg(sec, 0.55, 0.8);
+    const tail = seg(sec, 2.5, 2.75);
+    if (head <= 0 || tail >= 1) return;
+    const { ctx } = s;
+    // Where it meets the tea, and where it comes from: above the window's edge.
+    const to = teaLine(s) + s.headDy;
+    const [y0, y1] = [lerp(-84, to, tail), lerp(-84, to, head)];
+    const at = (y: number) => 5.6 * ((to - y) / (to + 84)) ** 2 + 0.5 * Math.sin(sec * 9 + y * 0.12);
+    s.fade(w, () => {
+      // Out of thin air: it is not there yet where the window ends.
+      for (const [id, color, width] of [["dark", "#C9431A", 2.6], ["light", "#F5892F", 1.4]] as const) {
+        const thin = s.grad(`pour/${id}`, (c) => {
+          const g = c.createLinearGradient(0, -80, 0, -62);
+          g.addColorStop(0, `${color}00`);
+          g.addColorStop(1, `${color}ff`);
+          return g;
+        });
+        ctx.beginPath();
+        ctx.moveTo(at(y0), y0);
+        for (let i = 1; i <= 8; i++) {
+          const y = lerp(y0, y1, i / 8);
+          ctx.lineTo(at(y), y);
+        }
+        ctx.strokeStyle = thin;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+      // Where it falls in: rings on the tea, and a drop or two that leap.
+      if (head >= 1 && tail <= 0) {
+        for (let i = 0; i < 2; i++) {
+          const u = (sec * 1.7 + i * 0.5) % 1;
+          ctx.globalAlpha *= 1 - u;
+          s.strokes("#FFD9A8", 0.8, (c) => c.ellipse(0, to + 0.4, 2 + 9 * u, 0.6 + 1.6 * u, 0, 0, TAU));
+          ctx.globalAlpha /= 1 - u;
+          const hop = (sec * 2.3 + i * 0.37) % 1;
+          s.dot((i ? 4.4 : -3.6) * hop, to - 6 * hop * (1 - hop) * 4 * 0.5, 0.9, 0.9, "#F5892F");
+        }
+      }
+    });
+  },
+};
+
+// ── The stag's: the leaf ────────────────────────────────────────────────────
+
+const LEAF_FORM = shape([0, -5.4, 1], [3.4, -2.4], [3.8, 1.6], [0.8, 5, 1], [-3, 2.4], [-3.6, -1.6]);
+/** Where the leaf lies on the one antler and on the other, and how high it flies between them. */
+const [FROM, TO, HIGH] = [[-36, -55], [35, -54], -70] as const;
+
+/** A leaf comes down on one of its antlers. A shake of its head, and it is caught on the other. */
+const toss: Trick = {
+  name: "toss",
+  dur: 4.6,
+  look(to, sec) {
+    const sees = hump(sec, 0.7, 1.1, 1.9, 2.1);
+    const after = hump(sec, 2.2, 2.5, 3.1, 3.3);
+    to("gazeX", -0.75 * sees + 0.8 * after - 0.75 * hump(sec, 0.1, 0.5, 0.7, 1.1) + 0.6 * hump(sec, 3.9, 4.1, 4.3, 4.6));
+    to("gazeY", 0.9 * (hump(sec, 0.1, 0.5, 1.9, 2.1) + after));
+    to("eye", 1 + 0.1 * sees);
+    to("tuft", 0.6 * hump(sec, 0.5, 0.8, 3, 3.3));
+    to("happy", hump(sec, 3.15, 3.35, 3.8, 4.05));
+    to("blush", 0.5 * hump(sec, 3.1, 3.4, 3.9, 4.2));
+  },
+  move(m, sec) {
+    // Down on that side, and up with a jerk: the leaf goes its own way.
+    m.roll = -0.17 * hump(sec, 1.55, 2.02, 2.06, 2.2) + 0.2 * hump(sec, 2.04, 2.22, 2.4, 2.9) + 0.05 * swings(sec, 2.9, 2.4, 0.5);
+    m.tall = -0.03 * hump(sec, 1.6, 2, 2.04, 2.14) + 0.03 * hump(sec, 2.06, 2.2, 2.5, 2.9) + 0.025 * hump(sec, 3.1, 3.3, 3.9, 4.2);
+    m.wag = 0.16 * Math.sin((sec - 3.2) * TAU * 2.4) * hump(sec, 3.15, 3.3, 3.8, 4);
+  },
+  beats: [[1.02, (k) => k.flick(-1, 7)], [2.08, (k) => k.squash(-2.4)], [3.02, (k) => (k.flick(1, 8), k.squash(1.6))], [3.3, (k) => k.blink()]],
+  front(s, sec, w) {
+    const { ctx } = s;
+    // It comes down, lies there, flies, lies again, and slips off.
+    let [x, y, turn, a] = [0, 0, 0, 1];
+    if (sec < 1) {
+      const u = sec;
+      x = FROM[0] + 10 * (1 - u) + 6 * Math.sin(u * 9);
+      y = lerp(-80, FROM[1], u * u * (3 - 2 * u));
+      turn = 0.9 * Math.sin(u * 9 + 1);
+      a = seg(sec, 0.05, 0.3);
+    } else if (sec < 2.1) {
+      [x, y, turn] = [FROM[0] + 0.3 * Math.sin(sec * 3), FROM[1], -0.3];
+    } else if (sec < 3) {
+      const u = (sec - 2.1) / 0.9;
+      x = lerp(FROM[0], TO[0], u);
+      y = lerp(FROM[1], TO[1], u) + (HIGH - (FROM[1] + TO[1]) / 2) * 4 * u * (1 - u);
+      turn = -0.3 + 7.4 * u;
+    } else if (sec < 3.9) {
+      [x, y, turn] = [TO[0], TO[1], 0.5];
+    } else {
+      const u = (sec - 3.9) / 0.7;
+      x = TO[0] + 12 * u + 4 * Math.sin(u * 7);
+      y = lerp(TO[1], -22, u * u);
+      turn = 0.5 + 2.4 * u;
+      a = 1 - seg(u, 0.5, 1);
+    }
+    s.fade(w * a, () => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      s.fill(LEAF_FORM, s.down2("toss/leaf", -5, 5, "#F2B33A", "#D9641E"));
+      s.fade(s.d1, () => s.strokes("#9A4A12", 0.7, (c) => {
+        c.moveTo(0, -4.6);
+        c.lineTo(0.4, 6.6);
+      }));
+      ctx.restore();
+    });
+  },
+};
+
+// ── The paper boat's: boat, hat, dart, boat ─────────────────────────────────
+
+/** Three folds in as many seconds, each through the flat and each landing with a small bounce: a hat, a dart, and a boat again. */
+const refold: Trick = {
+  name: "refold",
+  dur: 4.3,
+  look(to, sec) {
+    to("eye", 1 + 0.07 * (hump(sec, 1, 1.1, 1.3, 1.5) + hump(sec, 2, 2.1, 2.3, 2.5)));
+    to("gazeY", 0.4 * hump(sec, 0.1, 0.3, 0.45, 0.6));
+    to("happy", hump(sec, 3.3, 3.5, 3.9, 4.2));
+    to("blush", 0.6 * hump(sec, 3.2, 3.5, 3.9, 4.2));
+  },
+  move(m, sec) {
+    const fold = (from: number): number => {
+      const u = seg(sec, from, from + 0.56);
+      return u * u * (3 - 2 * u);
+    };
+    m.own = (fold(0.5) + fold(1.5) + fold(2.5)) / 3;
+    // The dart points to its right, so its face goes to its tail.
+    m.turn = -0.5 * hump(sec, 1.72, 1.86, 2.66, 2.8);
+    // A breath before each fold.
+    m.tall = 0.03 * (hump(sec, 0.2, 0.4, 0.5, 0.6) + hump(sec, 1.2, 1.4, 1.5, 1.6) + hump(sec, 2.2, 2.4, 2.5, 2.6));
+  },
+  beats: [
+    [1.06, (k) => (k.hop(3.4, 0.26), k.squash(1.6))], [2.06, (k) => (k.hop(3.4, 0.26), k.squash(1.6))], [3.06, (k) => (k.hop(4.4, 0.3), k.squash(2.2))],
+    [3.4, (k) => k.blink()],
+  ],
+};
+
+// ── The stork's: the twig on its bill ───────────────────────────────────────
+
+const TWIG_FORM = shape([-11, 0.4, 1], [0, -1.6], [11, 0.2, 1], [0, 1]);
+
+/** It picks up a twig, tosses it, catches it by the middle on its bill, and keeps it level there for as long as it can keep a straight face. */
+const balance: Trick = {
+  name: "balance",
+  dur: 5.2,
+  look(to, sec) {
+    to("gazeY", -0.6 * hump(sec, 0.1, 0.4, 0.8, 1.1) + 0.9 * hump(sec, 1.5, 1.7, 2.4, 2.6));
+    to("eye", 1 + 0.1 * hump(sec, 1.5, 1.7, 2.3, 2.5));
+    to("wingL", 0.3 * hump(sec, 2.4, 2.7, 3.9, 4.2));
+    to("wingR", 0.3 * hump(sec, 2.4, 2.7, 3.9, 4.2));
+    to("happy", hump(sec, 4.4, 4.6, 4.9, 5.15));
+    to("blush", 0.6 * hump(sec, 4.3, 4.6, 4.9, 5.2));
+  },
+  move(m, sec) {
+    // Down for it, up with it, a flick of the head, and back under it as it comes down.
+    m.own = -hump(sec, 0.2, 0.8, 0.95, 1.5) + hump(sec, 1.56, 1.72, 4.1, 4.5);
+    m.other = -hump(sec, 0.86, 0.94, 1.6, 1.66) - hump(sec, 2.42, 2.46, 4.2, 4.3);
+    m.lean = 0.02 * Math.sin((sec - 2.5) * 5.2) * hump(sec, 2.5, 2.7, 3.9, 4.1);
+  },
+  beats: [[0.9, (k) => k.squash(0.8)], [1.6, (k) => k.squash(-1.6)], [2.44, (k) => k.squash(1.4)], [4.4, (k) => k.blink()]],
+  front(s, sec, w) {
+    // In the air between the flick and the catch; and once more as it lets it slip off.
+    const { ctx } = s;
+    let [x, y, turn, a] = [0, 0, 0, 0];
+    const [bx, by] = [3.4 + s.aside, -86 + s.headDy + 15 + 2];
+    if (sec > 1.63 && sec < 2.44) {
+      const u = (sec - 1.63) / 0.81;
+      [x, y, turn, a] = [bx - 6 * (1 - u), by + 30 - 30 * u - 46 * u * (1 - u), 7.4 * (1 - u) * (1 - u), 1];
+    } else if (sec > 4.26) {
+      const u = (sec - 4.26) / 0.7;
+      [x, y, turn, a] = [bx + 20 * u, by + 40 + 76 * u * u, 2.6 * u, 1 - Math.max(0, (u - 0.6) / 0.4)];
+    }
+    if (a <= 0) return;
+    s.fade(w * a, () => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      s.fill(TWIG_FORM, "#6E4D2A");
+      s.fade(s.d1, () => s.strokes("#A57A48", 1, (c) => {
+        c.moveTo(-10, -0.2);
+        c.quadraticCurveTo(0, -1.8, 10, -0.4);
+      }));
+      ctx.restore();
+    });
+  },
+};
+
+// ── The goldfish's: through a ring of bubbles ───────────────────────────────
+
+/** Where the ring hangs over the bowl, and how wide it is. */
+const [RING_Y, RING_RX, RING_RY] = [-47, 15, 4.4] as const;
+
+/** One half of the ring: the far side behind the fish, the near side before it. */
+function bubbleRing(s: Stage, sec: number, w: number, near: boolean): void {
+  // They come up out of the water one by one, hang in a ring, and burst as it goes through.
+  const burst = seg(sec, 2.52, 2.8);
+  if (sec < 0.5 || burst >= 1) return;
+  s.fade(w * s.d1, () => {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU + 0.3;
+      if (Math.sin(a) > 0 !== near) continue;
+      const u = seg(sec, 0.5 + 0.09 * i, 1.5 + 0.09 * i);
+      if (u <= 0) continue;
+      const rise = u * u * (3 - 2 * u);
+      const [x, y] = [lerp(4 * Math.cos(a), RING_RX * Math.cos(a), rise), lerp(-10, RING_Y + RING_RY * Math.sin(a), rise) + 0.8 * Math.sin(sec * 3 + i)];
+      const r = (near ? 2.6 : 2.1) * (0.6 + 0.4 * rise) * (1 + 0.9 * burst);
+      s.fade(1 - burst, () => {
+        s.strokes("#DFF8F6", 0.9, (c) => c.ellipse(x, y, r, r, 0, 0, TAU));
+        s.dot(x - 0.3 * r, y - 0.3 * r, 0.3 * r, 0.3 * r, "#FFFFFF");
+      });
+    }
+  });
+}
+
+/** It blows a ring of bubbles up out of its bowl, takes a run from the bottom, and goes through the middle of it. */
+const leap: Trick = {
+  name: "leap",
+  dur: 4.4,
+  look(to, sec) {
+    to("gazeY", 0.9 * hump(sec, 0.6, 0.9, 2.1, 2.3));
+    to("eye", 1 + 0.1 * hump(sec, 1.6, 1.9, 2.6, 2.9));
+    to("happy", hump(sec, 3.2, 3.4, 3.9, 4.3));
+    to("blush", 0.7 * hump(sec, 3.1, 3.4, 3.9, 4.3));
+  },
+  move(m, sec) {
+    m.mouth = 0.7 * (hump(sec, 0.4, 0.5, 0.6, 0.7) + hump(sec, 0.8, 0.9, 1, 1.1) + hump(sec, 1.2, 1.3, 1.4, 1.5));
+    // Down first, then up: right out of its bowl.
+    const air = seg(sec, 2.2, 3.06);
+    m.lift = -1.6 * hump(sec, 1.7, 2.1, 2.2, 2.3) + 9.6 * 4 * air * (1 - air);
+    m.wag = 0.34 * Math.sin(sec * 23) * hump(sec, 1.9, 2.05, 2.3, 2.5);
+  },
+  beats: [[2.22, (k) => k.squash(-1.6)], [3.06, (k) => k.squash(2.6)], [3.5, (k) => k.blink()]],
+  back: (s, sec, w) => bubbleRing(s, sec, w, false),
+  front: (s, sec, w) => bubbleRing(s, sec, w, true),
+};
+
+// ── The tortoise's: a top ───────────────────────────────────────────────────
+
+/** Everything in, and round it goes on its shell like a top: slowly, fast, slowly. It comes out and the room is still going round. */
+const top: Trick = {
+  name: "top",
+  dur: 5.2,
+  look(to, sec) {
+    const giddy = hump(sec, 3.9, 4.1, 4.6, 5);
+    to("gazeX", 0.8 * Math.sin((sec - 3.9) * 7.4) * giddy);
+    to("gazeY", 0.3 * Math.cos((sec - 3.9) * 7.4) * giddy);
+    to("eye", 1 + 0.1 * giddy);
+    to("happy", hump(sec, 4.9, 5, 5.1, 5.2));
+  },
+  move(m, sec) {
+    m.own = hump(sec, 0.2, 0.5, 3.4, 4);
+    // Six times round in all; where the seams of its shell are is all that tells.
+    const u = seg(sec, 0.7, 3.5);
+    m.other = (6 * u * u * (3 - 2 * u)) % 1;
+    const fast = hump(sec, 0.9, 1.5, 2.7, 3.4);
+    m.lean = 0.05 * Math.sin(sec * 8.6) * fast;
+    m.x = 2.4 * Math.sin(sec * 8.6 + 1.4) * fast;
+    m.roll = 0.13 * Math.sin((sec - 3.9) * 7.4) * hump(sec, 3.9, 4.1, 4.5, 5);
+  },
+  beats: [[0.5, (k) => k.squash(2)], [4, (k) => (k.squash(-1.2), k.blink())], [4.7, (k) => k.blink()]],
+  back(s, sec) {
+    // The dust it raises.
+    for (const [at, x, aim] of [[1.3, -40, Math.PI * 1.1], [1.9, 30, -0.1], [2.5, -40, Math.PI * 1.1]] as const) puffs(s, x, 46, sec - at, 0.6, "#C9BFA4", aim, 1);
+  },
+};
+
+// ── The squirrel's: three acorns ────────────────────────────────────────────
+
+/** Three acorns go round in the air over its hands; then one after the other they are in its cheeks, and it stands there with all three. */
+const acorns: Trick = {
+  name: "acorns",
+  dur: 5.2,
+  look(to, sec) {
+    const juggles = hump(sec, 0.3, 0.6, 2.9, 3.4);
+    to("gazeY", 0.7 * juggles);
+    to("gazeX", 0.5 * Math.sin(sec * 7) * juggles);
+    to("wingL", 0.34 * juggles + 0.1 * Math.sin(sec * 14) * juggles);
+    to("wingR", 0.34 * juggles - 0.1 * Math.sin(sec * 14) * juggles);
+    to("eye", 1 + 0.06 * juggles);
+    to("happy", hump(sec, 4.2, 4.35, 4.8, 5.1));
+    to("blush", 0.6 * hump(sec, 3.6, 4, 4.8, 5.1));
+  },
+  move(m, sec) {
+    // One into its mouth, and another, and the third: its cheeks grow by each. Then all of it goes down.
+    m.own = (hump(sec, 2.86, 2.96, 9, 9) + hump(sec, 3.16, 3.26, 9, 9) + hump(sec, 3.46, 3.56, 9, 9)) / 3 * (1 - hump(sec, 4.5, 4.7, 9, 9));
+    m.mouth = 0.6 * (hump(sec, 2.78, 2.86, 2.9, 2.98) + hump(sec, 3.08, 3.16, 3.2, 3.28) + hump(sec, 3.38, 3.46, 3.5, 3.58));
+    m.tall = 0.02 * hump(sec, 0.3, 0.6, 2.9, 3.4);
+  },
+  beats: [[2.94, (k) => k.squash(1)], [3.24, (k) => k.squash(1)], [3.54, (k) => k.squash(1.4)], [4.6, (k) => (k.squash(2), k.blink())]],
+  front(s, sec, w) {
+    s.fade(w, () => {
+      for (let i = 0; i < 3; i++) {
+        // Its turn to be caught.
+        const caught = 2.8 + 0.3 * i;
+        if (sec < 0.25 || sec > caught + 0.14) continue;
+        const u = ((sec * 0.9 + i / 3) % 1 + 1) % 1;
+        // Round a lying eight over its hands.
+        let [x, y] = [19 * Math.sin(u * TAU), 34 - 16 * Math.abs(Math.cos(u * TAU))];
+        const into = seg(sec, caught - 0.2, caught + 0.1);
+        [x, y] = [lerp(x, 0, into), lerp(y, 6 + s.headDy, into)];
+        s.fade(Math.min(1, (sec - 0.25) / 0.2) * (1 - seg(sec, caught + 0.04, caught + 0.14)), () => acorn(s, x + s.aside, y, 1 - 0.3 * into, u * 9));
+      }
+    });
+  },
+};
+
+// ── The phoenix's: down to the egg, and up again ────────────────────────────
+
+/** It burns right down to an egg of ash, lies there for a breath, and comes out of it in other colours; then in its own again, brighter than before. */
+const rebirth: Trick = {
+  name: "rebirth",
+  dur: 5.6,
+  look(to, sec) {
+    to("open", 1 - 0.95 * hump(sec, 0.3, 0.9, 2.3, 2.6));
+    to("tuft", 0.9 * hump(sec, 2.5, 2.7, 4.4, 5));
+    to("wingL", 0.5 * hump(sec, 2.5, 2.8, 3.6, 4.4));
+    to("wingR", 0.5 * hump(sec, 2.5, 2.8, 3.6, 4.4));
+    to("eye", 1 + 0.1 * hump(sec, 2.5, 2.7, 3.2, 3.6));
+    to("happy", hump(sec, 4.7, 4.9, 5.3, 5.55));
+    to("blush", 0.6 * hump(sec, 4.4, 4.8, 5.3, 5.55));
+  },
+  move(m, sec) {
+    // Dimmer and dimmer, and in; a breath; out, and bright; other colours, and its own.
+    m.other = hump(sec, 0.5, 1.3, 2.3, 2.7) - hump(sec, 2.9, 3.3, 3.9, 4.5);
+    m.own = -0.8 * hump(sec, 0.2, 1, 1.4, 1.6) + hump(sec, 2.4, 2.7, 4.6, 5.4);
+    m.lift = 5 * hump(sec, 2.5, 2.9, 3.9, 4.6);
+    m.tall = -0.04 * hump(sec, 0.5, 1.3, 2.3, 2.5) + 0.03 * hump(sec, 2.5, 2.8, 3.9, 4.6);
+  },
+  beats: [[1.34, (k) => k.squash(1.6)], [2.5, (k) => (k.squash(-3), k.ruffle(6))], [4.7, (k) => k.blink()]],
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1257,4 +1692,12 @@ export const OWN: Record<MascotTheme, Trick> = {
   nazar: swing,
   cactus: drink,
   mushroom: slip,
+  tea: pour,
+  stag: toss,
+  paperboat: refold,
+  stork: balance,
+  goldfish: leap,
+  tortoise: top,
+  squirrel: acorns,
+  phoenix: rebirth,
 };

@@ -46,6 +46,9 @@ const UP_BY: Duration = Duration::from_secs(40);
 const GONE_BY: Duration = Duration::from_secs(10);
 /// Left alone for so long, its window goes, and the memory its page needs with it.
 static REST: Later = Later::new("talk-rest", Duration::from_secs(600), rest);
+/// It fades as it closes (`--d-fast`), and its page draws the empty window: hidden before that, it would come again with
+/// what was last seen in it, until the page had drawn the new.
+static FADES: Later = Later::new("talk-fades", Duration::from_millis(170), has_faded);
 
 /// A rectangle: x, y, width, height, in the unit places are saved in (`buddy::IN_POINTS`).
 type Rect = (f64, f64, f64, f64);
@@ -107,6 +110,8 @@ static PAGE: Mutex<Page> = Mutex::new(Page::Missing);
 /// How often its window has been made: whoever waits for one doesn't take the next for it.
 static MADE: AtomicU64 = AtomicU64::new(0);
 static OPEN: AtomicBool = AtomicBool::new(false);
+/// What is open is only a word beside the mascot (`chat.rs`): a click on that opens the bubble, and doesn't close it.
+static THOUGHT: AtomicBool = AtomicBool::new(false);
 /// It hangs from the island though there is a mascot (`Wish::by_island`).
 static BY_ISLAND: AtomicBool = AtomicBool::new(false);
 
@@ -601,7 +606,7 @@ pub fn say(app: &AppHandle, how: &str, about: &str) {
 
 /// A click on the mascot, or the shortcut: open, or done with it.
 pub fn toggle(app: &AppHandle) {
-    if is_open() {
+    if is_open() && !THOUGHT.load(Ordering::SeqCst) {
         close(app);
     } else {
         open(app, Wish { how: "ask".into(), ..Wish::default() });
@@ -640,6 +645,7 @@ fn show(app: &AppHandle, wish: &Wish) {
     crate::revive::wanted(app, LABEL);
     crate::stroll::end();
     let was_open = OPEN.swap(true, Ordering::SeqCst);
+    THOUGHT.store(wish.how == "thought", Ordering::SeqCst);
     look_after(app, OPENED.fetch_add(1, Ordering::SeqCst) + 1, wish);
     let side = side(&anchor);
     let size = stands().filter(|_| was_open).map_or(SMALLEST, |(_, _, size)| size);
@@ -655,6 +661,8 @@ fn show(app: &AppHandle, wish: &Wish) {
     }
     put(app, &win, &anchor, side, size);
     let _ = app.emit_to(LABEL, "talk-open", wish);
+    // In a call, in quiet hours or in front of a film it talks without a sound.
+    let _ = app.emit_to(buddy::LABEL, "buddy-mum", crate::quiet::reason_at_once(&crate::current(app)).is_some());
     mascot(app, "open");
     if !wish.unasked() {
         crate::island::take_keys(&win);
@@ -703,11 +711,25 @@ pub fn close(app: &AppHandle) {
     REST.poke(app);
     let handle = app.clone();
     let _ = crate::busy::on_main(app, "talk::close", move || {
-        if let Some(win) = window(&handle) {
-            crate::island::return_keys(&win);
-        }
         let _ = handle.emit_to(LABEL, "talk-closed", ());
+        if let Some(win) = window(&handle) {
+            // On a Mac the keyboard is back where it was once the window is gone, and not before.
+            if crate::island::return_keys(&win) && cfg!(target_os = "macos") {
+                crate::island::hide_bubble(&win);
+            }
+        }
+        FADES.poke(&handle);
         mascot(&handle, "");
+    });
+}
+
+/// Unless it has been opened again meanwhile.
+fn has_faded(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = crate::busy::on_main(app, "talk::has_faded", move || {
+        if let Some(win) = window(&handle).filter(|_| !is_open()) {
+            crate::island::hide_bubble(&win);
+        }
     });
 }
 

@@ -481,7 +481,7 @@ test("an error outlives the prompt that follows at once, and Gemini's words befo
 const edited = (added, removed, more = {}) =>
   send("PostToolUse", {
     tool_name: "Edit", tool_input: { file_path: "/w/app/a.ts" },
-    nobi_change: { file: "/w/app/a.ts", added, removed, created: false, diff: `@@\n+${added}\n-${removed}`, cut: false, ...more },
+    nobi_changes: [{ file: "/w/app/a.ts", added, removed, created: false, diff: `@@\n+${added}\n-${removed}`, cut: false, ...more }],
   });
 
 test("a file edited twice counts each line once, and keeps both edits", () => {
@@ -501,6 +501,22 @@ test("a file edited twice counts each line once, and keeps both edits", () => {
   assert.deepEqual([s1().lastTurn.added, s1().lastTurn.removed], [1, 1]);
   for (let i = 0; i < 20; i++) edited(1, 0);
   assert.deepEqual([s1().changes[0].earlier.length, s1().changes[0].dropped], [11, 11]);
+});
+
+test("a patch of Codex's counts every file it changes, and says what it took away", () => {
+  const codex = { session_id: "cx", cwd: "/w/shop", agent_name: "Codex" };
+  send("UserPromptSubmit", { ...codex, prompt: "go" });
+  const part = (file, added, removed, more = {}) => ({ file, added, removed, created: false, diff: "+x", cut: false, ...more });
+  send("PostToolUse", {
+    ...codex, tool_name: "apply_patch", tool_input: { command: "*** Begin Patch" },
+    nobi_changes: [part("src/cart.js", 2, 1), part("notes/new.md", 1, 0, { created: true }), part("old.txt", 0, 0, { diff: "", gone: true })],
+  });
+  const s = State.session("cx");
+  assert.deepEqual(s.changes.map((c) => [c.file, c.added, c.removed]), [["old.txt", 0, 0], ["notes/new.md", 1, 0], ["src/cart.js", 2, 1]]);
+  assert.ok(s.changes.every((c) => c.key), "another agent's change to one of them is noticed");
+  assert.deepEqual(s.steps.slice(-3).map((step) => step.text), ["✎ cart.js +2 −1", "✎ created new.md +1 −0", "Deleted: old.txt (1 file)"]);
+  send("Stop", codex);
+  assert.deepEqual([s.lastTurn.files, s.lastTurn.added, s.lastTurn.removed], [3, 3, 1]);
 });
 
 test("the list begins with whoever needs the user, and keeps still", () => {

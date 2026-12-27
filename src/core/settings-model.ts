@@ -105,6 +105,9 @@ export interface AppRule {
   how: (typeof APP_HOW)[number];
 }
 
+export const TALK_LEVELS = ["silent", "little", "normal", "chatty"] as const;
+export type TalkLevel = (typeof TALK_LEVELS)[number];
+
 export interface Settings {
   // General
   /** "auto" follows the system's language, as far as Nobi speaks it. */
@@ -131,6 +134,8 @@ export interface Settings {
   islandWeatherPlace: import("./island-widgets").WeatherPlace | null;
   /** The first-run welcome has been completed or skipped. */
   onboarded: boolean;
+  /** What Nobi is used for (core/purpose.ts); "" until it is chosen. */
+  purpose: import("./purpose").Purpose | "";
   /** Reminders stay until they are answered; false only until Rust has caught up on an older agenda. */
   agendaStays: boolean;
   autostart: boolean;
@@ -175,6 +180,8 @@ export interface Settings {
   saysBack: boolean;
   saysWaits: boolean;
   saysRain: boolean;
+  /** How much the mascot says of its own accord (chat.rs `LEVELS`). It answers whatever stands here. */
+  talkLevel: TalkLevel;
   /** The pages of the island's dashboard that are not shown (ISLAND_PAGES). */
   islandHidden: string[];
   /** The card that is open under the sessions, or "" (the island keeps it). */
@@ -230,6 +237,8 @@ export interface Settings {
   brakeBypass: Brake;
   /** Days to keep what an agent's command deletes, so that it can be put back (undo.rs); 0 keeps nothing. */
   undoDays: number;
+  /** What the user wants remembered of a project may be kept (project_notes.rs). */
+  projectNotes: boolean;
   /**
    * Approvals must come from a physical mouse click: clicks synthesised by another
    * program (SendInput, UI Automation) are refused. Off only for accessibility tools.
@@ -243,6 +252,8 @@ export interface Settings {
   phoneApprovals: boolean;
   /** How long a request waits here alone before it goes there, seconds (5–60). */
   phoneAfterSecs: number;
+  /** How an agent's turn has ended goes there as well. */
+  phoneDone: boolean;
   autoAllowMax: "none" | "low" | "medium";
   disabledCategories: string[];
   rules: UserRule[];
@@ -348,6 +359,7 @@ export const DEFAULT_SETTINGS: Settings = {
   islandWeatherCity: "",
   islandWeatherPlace: null,
   onboarded: false,
+  purpose: "",
   agendaStays: true,
   autostart: false,
   screen: "primary",
@@ -373,6 +385,7 @@ export const DEFAULT_SETTINGS: Settings = {
   saysBack: true,
   saysWaits: true,
   saysRain: true,
+  talkLevel: "normal",
   islandHidden: [],
   islandPage: "",
   weatherUnits: "auto",
@@ -400,11 +413,13 @@ export const DEFAULT_SETTINGS: Settings = {
   brake: "high",
   brakeBypass: "critical",
   undoDays: 7,
+  projectNotes: true,
   inputGuard: true,
   updateNotify: false,
   packageCheck: false,
   phoneApprovals: false,
   phoneAfterSecs: 20,
+  phoneDone: false,
   autoAllowMax: "low",
   disabledCategories: [],
   rules: [],
