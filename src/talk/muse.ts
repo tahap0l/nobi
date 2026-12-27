@@ -6,8 +6,8 @@
 import { aims } from "../baykus/aim-link";
 import { mascot } from "../baykus/temper-link";
 import { Bridge, onEvent, type Answerer, type MuseBook } from "../core/bridge";
-import { hear, isForTheHead } from "../core/chat";
-import type { Intent } from "../core/chat-words";
+import { hear, howIs, isForTheHead } from "../core/chat";
+import { wordsIn, type Intent } from "../core/chat-words";
 import { Me } from "../core/me";
 import { makerOf } from "../core/mind";
 import { quoted, readSpoken, remembered, type Kept, type Leanings, type Minded, type Spoken, type Thinker } from "../core/muse";
@@ -25,6 +25,8 @@ const ITS_OWN: ReadonlySet<Intent> = new Set<Intent>([
   "how", "doing", "who", "real", "knowme", "love", "loveme", "miss", "friend", "marry", "praise", "enjoy", "bored", "tired", "late", "hungry", "drink", "glad", "busy", "rest",
   "monday", "friday", "joke", "tell", "sing", "secret", "age", "home", "eat", "fav", "afraid", "sleeps", "boredq",
 ]);
+/** How somebody is, without being unhappy. */
+const IS_WELL: ReadonlySet<Intent> = new Set<Intent>(["tired", "bored", "late", "busy", "hungry"]);
 /** What goes on with whatever was said last. */
 const GOES_ON: ReadonlySet<Intent> = new Set<Intent>(["yes", "no", "ok", "again", "laugh"]);
 /** As much of it as goes along with one line. */
@@ -44,9 +46,13 @@ export const pretendBook = (kept: Kept[]) => { book = { ...book, kept }; };
 
 /** Whether it answers `line` for itself. `goesOn`: the last thing said was out of its own mind. `names`: what it is called. */
 export function isItsOwn(line: string, goesOn: boolean, names: readonly string[]): boolean {
-  if (line.length > SHORT || line.includes("\n")) return false;
+  // While nobody can tell what is said in this language, nothing goes to anybody: it could be somebody in need.
+  if (line.length > SHORT || line.includes("\n") || !wordsIn(getLang())) return false;
   const heard = hear(line, getLang(), names);
-  if (heard) return heard.what !== "crisis" && (ITS_OWN.has(heard.what) || (goesOn && GOES_ON.has(heard.what)));
+  if (heard?.what === "crisis") return false;
+  // "Nicht gut" may be a no, and may be how somebody is: then it stays here. "Tired" is no bad news.
+  if (howIs(line, getLang())?.how === "bad" && !(heard && IS_WELL.has(heard.what))) return false;
+  if (heard) return ITS_OWN.has(heard.what) || (goesOn && GOES_ON.has(heard.what));
   return !isForTheHead(line, getLang());
 }
 

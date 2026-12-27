@@ -282,8 +282,8 @@ answers your questions. Then Nobi asks that same one, without being asked by you
   what. Never which song plays, what is open on your screen, or your name.
 - **Once a day, a page of its diary,** from what happened to it the day before, and up to three things you told it that day.
 - **What you say to it in small talk** (*how are you*, *tell me a joke*), which otherwise is answered on your computer. Along
-  go what it is about, how it feels, and up to six things that it remembers of you. A line in which somebody is
-  ill, sad or in danger is answered on your computer as before.
+  go what it is about, how it feels, and up to six things that it remembers of you. A line by which Nobi can tell that
+  somebody is ill, sad, angry or in danger is answered on your computer as before, and so is what comes after it for a while.
 
 **What you told one service it doesn't tell another.** What the mascot remembers goes only to the one you had told it, and to a
 model on your computer, until you press **Share with …** in Settings. It keeps nothing that Nobi recognizes as a password, a key or
@@ -791,8 +791,8 @@ bellekte durur, bir yere yazılmaz.
   olduğu hiçbir zaman. Hangi şarkının çaldığı, ekranında ne açık olduğu ve adın da hiçbir zaman gitmez.
 - **Günde bir kez günlüğünün bir sayfasını,** önceki gün başından geçenlerden ve o gün ona anlattıklarından en çok üçünden.
 - **Sohbet ederken ona yazdıklarını** (*nasılsın*, *bana bir şaka yap*); bunlar yoksa bilgisayarında cevaplanır. Yanında neyle
-  meşgul olduğu, nasıl hissettiği ve senden hatırladığı en çok altı şey gider. Birinin hasta, üzgün ya da tehlikede
-  olduğunu söyleyen bir satır eskisi gibi bilgisayarında cevaplanır.
+  meşgul olduğu, nasıl hissettiği ve senden hatırladığı en çok altı şey gider. Nobi'nin, birinin hasta, üzgün, kızgın ya da
+  tehlikede olduğunu anladığı bir satır, bir süre de ardından gelenler, eskisi gibi bilgisayarında cevaplanır.
 
 **Bir servise anlattığını ötekine söylemez.** Maskotun hatırladığı yalnızca onu söylediğin servise ve bilgisayarındaki bir modele
 gider; Ayarlar'da **… ile paylaş**'a basana kadar. Nobi'nin parola, anahtar ya da kart numarası olarak tanıdığı hiçbir şeyi
