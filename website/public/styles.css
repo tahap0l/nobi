@@ -137,7 +137,16 @@ code { font-family: var(--mono); font-variant-ligatures: none; }
 .bar > * { pointer-events: auto; }
 /* Further down only the island stays, as it does on a screen. */
 .site-header.is-away .bar { visibility: hidden; opacity: 0; }
-.brand { font: 640 1.42rem/1 var(--display); letter-spacing: -0.045em; text-decoration: none; }
+/* The name, in letters of its own (website/data/logo.svg). The two round ones are eyes, lit by Nobi's own lantern: they
+   look where the pointer is (site.js), and blink at a hand. */
+.brand { display: block; border-radius: 6px; color: var(--strong); text-decoration: none; }
+.brand:focus-visible { outline-offset: 8px; }
+/* On a phone it is smaller: the island hangs close by. */
+.logo { display: block; width: auto; height: clamp(20px, 5.4vw, 28px); overflow: visible; }
+.logo-eyes { color: rgb(var(--medium-rgb)); translate: calc(var(--look-x, 0.5) * 10px) calc(var(--look-y, 0.55) * 10px); transition: translate 0.16s ease-out; }
+.logo-eyes > * { transform-box: fill-box; transform-origin: center; }
+.brand:hover .logo-eyes > * { animation: blink 0.34s ease-in-out; }
+@keyframes blink { 45%, 55% { transform: scaleY(0.08); } }
 .tools { display: flex; align-items: center; gap: 2px; margin-right: -10px; }
 .tool { display: grid; place-items: center; min-width: 42px; height: 42px; padding: 0 8px; border: 0; border-radius: 13px; background: transparent; color: var(--muted); font-size: 0.92rem; font-weight: 600; text-decoration: none; transition: background-color 0.14s, color 0.14s; }
 .tool:hover { background: var(--raised); color: var(--text); }
@@ -448,7 +457,6 @@ html[lang="tr"] .flight { --big: clamp(3.9rem, 13.6vw, 12.2rem); }
 
 .site-footer { padding: 30px 0 44px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.97rem; }
 .site-footer .container { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 30px; }
-.site-footer .brand { color: var(--text); }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .site-footer nav a { text-decoration: none; }
 .site-footer nav a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }

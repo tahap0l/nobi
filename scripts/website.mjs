@@ -5,6 +5,7 @@
 //   {{mascots}} {{agents}} {{answered}} {{braked}} {{told}} {{toldLater}} {{languages}} {{tests}}
 //   {{tests:en}}   the same as it is written in English: 2,512 and not 2.512
 //   {{table:agents}} {{table:compare}}
+//   {{logo}}       the name as it is drawn, from website/data/logo.svg
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -106,7 +107,7 @@ const breakable = (source) => source.replace(/<code>([a-z]+(?:_[a-z]+)+)<\/code>
 export function fill(source) {
   if (!source.includes("{{")) return source;
   const known = numbers();
-  return breakable(source).replace(/\{\{table:(\w+)\}\}/g, (_, name) => TABLES[name]()).replace(/\{\{(\w+)(?::(\w+))?\}\}/g, (all, name, lang = "tr") => {
+  return breakable(source).replaceAll("{{logo}}", () => read("website/data/logo.svg").trim()).replace(/\{\{table:(\w+)\}\}/g, (_, name) => TABLES[name]()).replace(/\{\{(\w+)(?::(\w+))?\}\}/g, (all, name, lang = "tr") => {
     if (!Object.hasOwn(known, name)) throw new Error(`Nothing is counted under the name of ${all}`);
     return known[name].toLocaleString(LOCALE[lang]);
   });

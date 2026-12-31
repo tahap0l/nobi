@@ -91,6 +91,30 @@
   let waits = null;
   let part = null;
 
+  // ── The name ──────────────────────────────────────────────────────────────
+  /** The two eyes in it look where the pointer is, and the further off that is, the further to the side. */
+  const names = document.querySelectorAll(".brand");
+  let seen = null;
+  const look = () => {
+    const { x, y } = seen;
+    seen = null;
+    for (const el of names) {
+      const box = el.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > innerHeight) continue;
+      const dx = x - (box.left + box.width * 0.58);
+      const dy = y - (box.top + box.height * 0.62);
+      const far = Math.hypot(dx, dy);
+      const much = far / (far + 60);
+      el.style.setProperty("--look-x", ((dx / (far || 1)) * much).toFixed(2));
+      el.style.setProperty("--look-y", ((dy / (far || 1)) * much).toFixed(2));
+    }
+  };
+  addEventListener("pointermove", (event) => {
+    if (still.matches || event.pointerType === "touch") return;
+    if (!seen) requestAnimationFrame(look);
+    seen = { x: event.clientX, y: event.clientY };
+  }, { passive: true });
+
   /** Another word on the pill: it grows or shrinks to it, as the app's island does. */
   function say() {
     if (!isle) return;
