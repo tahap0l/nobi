@@ -104,6 +104,32 @@ test("a stroke and a kind word bring it closer, and it is fond for a while", () 
   }
 });
 
+test("put on a window by its user it is closer for it, somebody was there, and what hurt is made up for", () => {
+  assert.ok(FEELINGS.includes("seat"));
+  const { read, feel } = at();
+  const before = read().closeness;
+  feel("seat", 20 * MIN);
+  const r = read(20 * MIN + 2 * S);
+  assert.ok(r.closeness > before + 0.03 && r.curiosity > 0.5, `closeness ${r.closeness}, curiosity ${r.curiosity}`);
+  assert.equal(r.lately[0].what, "seat");
+  assert.ok(r.alone < 5, "its user's hand put it there: somebody was there");
+  // It is remembered for some minutes, and no longer.
+  assert.ok(read(22 * MIN).lately.some(({ what }) => what === "seat"));
+  assert.ok(!read(45 * MIN).lately.some(({ what }) => what === "seat"));
+  // Thrown, and then put on a window: it sulks no more.
+  const thrown = at();
+  thrown.feel("throw", 0, 1.2);
+  assert.equal(thrown.read(60 * S).mood, "sulky");
+  thrown.feel("seat", 61 * S);
+  thrown.feel("stroke", 62 * S);
+  assert.notEqual(thrown.read(63 * S).mood, "sulky");
+  // And it wakes one that sleeps, like any hand.
+  const asleep = at();
+  asleep.feel("sleep", 5 * MIN);
+  asleep.feel("seat", 9 * MIN);
+  assert.equal(asleep.read(9 * MIN + S).asleep, false);
+});
+
 test("thrown, it is shaken, then it sulks, and then that is over: by itself in minutes, at once with a stroke or a kind word", () => {
   const { read, feel } = at();
   feel("throw", 0, 1.5);

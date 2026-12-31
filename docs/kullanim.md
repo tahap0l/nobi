@@ -1000,9 +1000,35 @@ Van kedisi biraz nazlı.
   altında yardım hattı arayan bir düğmeyle.
 - Biri bağlıysa sorun her zamanki gibi ona gider ve o, seçtiğin maskot gibi cevap verir. Sohbet olduğu belli olmayan satır
   da ona gider; sohbet olduğu kesin olan ve üzgünlükten söz eden satır maskotta kalır.
-- İkinizin arasında söylenenler bu bilgisayarda kalır: yazılmaz, sonradan bir yapay zekâya sorduğun soruyla da gitmez.
+- İkinizin arasında söylenenler bu bilgisayarda kalır: yazılmaz, sonradan bir yapay zekâya sorduğun soruyla da gitmez;
+  açarsan [kendi aklı](#kendi-aklı) bunu değiştirir.
 
 **Ayarlar → Maskot**'ta, seçmeden önce her birine bir şey söyleyebilirsin.
+
+### Kendi aklı
+
+Maskotun hep bir meşguliyeti vardır: yanında durur, ajanların işini izler, etrafa bakınır, oynar, dinlenir ya da kendi hâlinde
+takılır. Hiç yapay zekâ bağlamamış olanda da böyledir; bunu saate, ruh hâline ve ona yaptıklarına bakan basit kurallar
+seçer. Neyle meşgul olduğu gittiği yerden, baktığı taraftan ve başını tutuşundan anlaşılır; uyurken de gününü rüyasında görür:
+okşadıysan bir kalp, bir pencereye oturduysa bir pencere. **Ayarlar → Maskot → Kendi aklı** açıkken ise sorularını kim yanıtlıyorsa arada bir onun yerine düşünür ve maskot kararını
+kendi verir:
+
+- **Neyle meşgul olacağına karar verir.** İki kez fırlatılınca bir süre yalnız kalmak isteyebilir, okşanınca yanına sokulabilir.
+  Karar verince başının üstünde küçük bir işaret belirir.
+- **Kendiliğinden bir şey söyler,** seyrek: günde en çok iki kez, *Konuşkan* seçiliyse dört; *Sessiz* ve *Az* iken hiç.
+- **Sana bu hâliyle cevap verir.** `nasılsın`, `ne yapıyorsun`, `bana bir şaka yap` önceden yazılmış bir cümleyi değil, o an ne
+  düşünüyorsa onu alır. Bağlantı yoksa ya da kimse yanıt veremiyorsa kendi cümlelerine döner.
+- **Anlattığını hatırlar,** senin sözlerinle: `cuma günü sınavım var` de, cevabının altında *Aklımda* yazar; yanındaki çarpı unutturur. Bir daha hiç
+  konusu açılmayanı kendisi unutur.
+- **Her gün bir dileği olur:** bir pencereye oturmak, bir şarkı duymak gibi. Gerçekleştirirsen belli eder.
+- **Zamanla biri olur.** Sık sık beğendiğin hareketi en sevdiği olur, genelde vakit ayırdığın saatte yanına gelir; biraz daha konuşkan, oyuncu ya da
+  yakın hâle gelir, bir gecede en çok bir küçük adım, haftada iki.
+- **Günlük tutar.** Sabah, önceki gün hakkında bir sayfa yazar; gerçekten olanlardan.
+
+**Ne sıklıkta düşünür**, planından ya da anahtarından ne kadar kullanacağını belirler: günde en çok 6, 12 ya da 24 kısa soru; kendi bilgisayarındaki
+bir modele bunun yarısı kadar sorulur, dizüstü pildeyken hiç. Kart neyle meşgul olduğunu, dileğini, nasıl biri olduğunu, bütün hatırladıklarını ve
+her sayfayı gösterir, hangisini istersen siler. Neyin gittiği ve neyin hiçbir zaman gitmediği
+[gizlilik politikasında](../PRIVACY.md#maskotun-kendi-aklı).
 
 ### Maskota sorma
 

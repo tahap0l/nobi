@@ -457,6 +457,26 @@ textarea.input { height: auto; padding: 11px 14px; line-height: 1.5; resize: ver
 .input.me-name { width: 230px; }
 .me-birthday, .me-word { display: flex; align-items: center; gap: var(--s-2); }
 .me-word { color: var(--muted); }
+
+/* The mascot's own mind: what it is about just now and what it has become, what it was told, and its diary. */
+.portrait { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 16px 20px; margin: 4px 0 14px; padding: 16px 18px; border-radius: var(--r-control); background: var(--sunk); }
+.portrait > div { min-width: 0; }
+.portrait dt { color: var(--muted); font-size: var(--t-small); }
+.portrait dd { display: flex; align-items: center; gap: 6px; min-height: 28px; margin: 0; font-weight: var(--w-medium); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.portrait .btn:first-child { margin-left: -13px; }
+.portrait + .row { border-top: 0; }
+.its-mind .fold + .fold { padding-top: 6px; border-top: 1px solid var(--line); }
+.its-mind > .btn-row { margin-top: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.its-mind .fold[open] > .fold-body { padding-bottom: 16px; }
+.came-true { display: inline-flex; color: var(--green-ink); }
+.said-row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.diary-page { padding: 14px 0 16px; }
+.diary-page + .diary-page { border-top: 1px solid var(--line); }
+.diary-page > header { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.diary-page h3 { margin: 0; color: var(--muted); font-size: var(--t-small); font-weight: var(--w-medium); }
+.diary-page > p { max-width: 62ch; margin: 2px 0 0; font-size: var(--t-body); line-height: 1.6; text-wrap: pretty; }
+.fold-body > .diary-page:last-of-type { padding-bottom: 4px; }
+.diary-page > ul { display: grid; gap: 4px; margin: 4px 0 0; padding: 0; color: var(--muted); list-style: none; }
 .select-weather { min-width: 230px; max-width: 320px; }
 
 /* What a search for a place found (Island, weather). */

@@ -183,6 +183,11 @@ fn look() -> Machine {
     }
 }
 
+/// Whether it runs on its battery. One without, or whose system doesn't say, doesn't.
+pub fn on_battery() -> bool {
+    here::battery().is_some_and(|battery| !battery.plugged)
+}
+
 /// What the computer has left; None when that couldn't be found out.
 #[tauri::command]
 pub async fn machine() -> Option<Machine> {

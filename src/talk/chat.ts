@@ -16,13 +16,13 @@ import { MASCOT_THEMES } from "../core/mascot-theme";
 import { Me } from "../core/me";
 import { natureOf } from "../core/character";
 import type { Persona } from "../core/mind";
+import { MOODS } from "../core/muse";
 import { prefersReducedMotion } from "../core/motion";
 import { hatsBy } from "../core/pastime";
 import { Weather } from "../core/readings";
 import { State } from "../core/state";
 import { countdown, Timers } from "../core/timers";
 import { capital, spanName } from "../core/when-said";
-import type { Mood } from "../baykus/temper";
 import { mascot } from "../baykus/temper-link";
 import { dense } from "../core/when";
 import { dateFormat, getLang, ofPair, type Lang } from "../i18n/core";
@@ -122,8 +122,11 @@ function around(asks: boolean, now = new Date()): Around | null {
   };
 }
 
+/** Somebody is having a bad time: what they write goes to nobody. */
+export const isLow = (): boolean => chat.isLow(Date.now());
+
 /** What it may be called in any line: its own name, and what it is. */
-const names = (): string[] => {
+export const names = (): string[] => {
   const { tr, en } = MASCOT_THEMES[State.settings.mascotTheme] ?? MASCOT_THEMES.owl;
   return ["Nobi", ofPair([tr, en]), en];
 };
@@ -193,11 +196,6 @@ export function says(line: string, asks: boolean, hands: Hands): Said | null {
   return { reply, el };
 }
 
-/** As they say it in English, to whoever answers for the mascot. */
-const MOODS: Record<Mood, string> = {
-  shaken: "a little shaken", sulky: "short of words", sleepy: "sleepy", tired: "a little tired", fond: "fond of the user", lonely: "glad of the company", bored: "a little bored",
-  playful: "playful", curious: "curious", content: "content", calm: "calm",
-};
 /** Who answers `line`, for somebody who is asked in the mascot's place. `goes`: it goes on with small talk. */
 export function persona(line: string, goesOn: boolean): Persona {
   const heard = lines ? hear(line, getLang(), names()) : null;

@@ -181,6 +181,9 @@ const settingsCommands = {
       separator,
     }),
   /** What agents' commands deleted and Nobi keeps, newest first. */
+  /** What the mascot remembers and has written (muse.rs); `what`: "kept" or "page", and which; null: all of them. */
+  museForget: (what: "kept" | "page", id: number | null) => invokeOrThrow<void>("muse_forget", { what, id }),
+  museShare: () => invokeOrThrow<void>("muse_share"),
   misreadCount: () => invokeOrNull<number>("misread_count"),
   misreadExport: () => invoke<string | null>("misread_export"),
   misreadForget: () => invoke<void>("misread_forget"),
@@ -261,6 +264,7 @@ type BridgeUsed = Pick<
   | "liveForget"
   | "liveBegin"
   | "mindWho"
+  | "museRead"
   | "mindReady"
   | "mindChoose"
   | "mindModels"

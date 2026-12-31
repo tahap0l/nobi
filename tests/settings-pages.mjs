@@ -6,7 +6,7 @@ import { t } from "../src/settings/i18n.ts";
 /** The files of each page, in src/settings/, with the cards that have one of their own. */
 export const FILES = {
   genel: ["tabs/genel.ts", "lang.ts"],
-  maskot: ["tabs/maskot.ts", "mascot-picker.ts", "outfit-picker.ts"],
+  maskot: ["tabs/maskot.ts", "mascot-picker.ts", "outfit-picker.ts", "muse.ts"],
   yapayzeka: ["tabs/yapayzeka.ts", "chatgpt.ts", "mind.ts", "../ui/who.ts"],
   ada: ["tabs/ada.ts"],
   kartlar: ["tabs/kartlar.ts", "calendars.ts"],

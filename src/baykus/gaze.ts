@@ -20,6 +20,9 @@ export interface Sees {
   wanders: boolean;
   /** Its eyes are needed elsewhere: at what it does, at where it goes. It still notices what happens. */
   taken: boolean;
+  /** Where its eyes rest between two looks, −1 to 1 (right and up are +); without: ahead. */
+  rx?: number;
+  ry?: number;
 }
 
 export type Focus = "front" | "pointer" | "thing" | "away";
@@ -35,6 +38,9 @@ const TURNS_FROM = 0.2;
 const HEAD_FAR = 0.34;
 const HEAD_NEAR = 0.16;
 const LASTS_S = 0.55;
+/** Its eyes go to where they rest once that is this far from where they are, and they have rested for so long (s). */
+const RESTS_OFF = 0.12;
+const SETTLES_S = 0.45;
 
 export class Gaze {
   /** Where its eyes are sent, −1 to 1, and where its head is. */
@@ -70,6 +76,9 @@ export class Gaze {
   /** Seconds until it next looks about by itself, and looks at the same again. */
   private wander: number;
   private again = 0;
+  /** Where its eyes rest when nothing has them. */
+  private restX = 0;
+  private restY = 0;
 
   /** `rnd`: numbers from 0 to 1. */
   constructor(rnd: () => number) {
@@ -109,6 +118,7 @@ export class Gaze {
     this.jumped = 0;
     const { rnd } = this;
     const tired = 1 - sees.energy;
+    [this.restX, this.restY] = [clamp(sees.rx ?? 0), clamp(sees.ry ?? 0)];
 
     // The pointer: has it moved, is that news, and is it still worth a look?
     const went = Math.hypot(sees.px - this.wasX, sees.py - this.wasY);
@@ -165,7 +175,7 @@ export class Gaze {
         this.again = rnd();
         // Away from it rather than back to the front, when it has had enough.
         if (this.bored >= 1 && sees.wanders && rnd() < 0.6) this.glance(-Math.sign(sees.px || 1), tired);
-        else this.look("front", 0, 0, 0, true);
+        else this.look("front", this.restX, this.restY, 0, true);
         this.wander = this.pause(sees, tired);
       }
     } else if (interest > TURNS_TO && this.focus !== "thing") {
@@ -183,10 +193,12 @@ export class Gaze {
       if (this.focus === "away" && sees.wanders && this.again < 0.28) {
         this.again = 1;
         this.look("away", clamp(this.x + (rnd() - 0.5) * 0.7), clamp(this.y + (rnd() - 0.3) * 0.5), 0.3 + 0.5 * rnd(), false);
-      } else this.look("front", 0, 0, 0, true);
+      } else this.look("front", this.restX, this.restY, 0, true);
     } else if (this.focus === "front" && sees.wanders) {
-      this.wander -= dt;
-      if (this.wander <= 0) {
+      // What its eyes rest on is somewhere else now: they go there as they would to anything, once they have rested.
+      if (this.held > SETTLES_S && Math.hypot(this.restX - this.x, this.restY - this.y) > RESTS_OFF) {
+        this.look("front", this.restX, this.restY, 0, true);
+      } else if ((this.wander -= dt) <= 0) {
         this.again = rnd();
         this.glance(rnd() < 0.5 ? -1 : 1, tired);
         this.wander = this.pause(sees, tired);

@@ -46,6 +46,7 @@ import type { Island } from "./island";
 import { look } from "./left";
 import { boundsBegin, whenLate } from "./bounds";
 import { turnOver } from "./chat-facts";
+import { happens } from "./muse";
 import { callBegins, callOver, turnBegins, turnEnds, turnGone } from "./results";
 
 interface HookPayload {
@@ -692,7 +693,10 @@ function handle(island: Island, p: HookPayload) {
   if (p.nobi_practice && event !== "PermissionRequest") return;
   applyQuiet(p);
   if (event === "PreToolUse" || event === "UserPromptSubmit") workday.works(Date.now());
-  if (event === "Stop" && workday.rests(Date.now())) window.setTimeout(() => State.mood === "idle" && island.yawn(), AFTER_JOY_MS);
+  if (event === "Stop" && workday.rests(Date.now())) {
+    happens("hours");
+    window.setTimeout(() => State.mood === "idle" && island.yawn(), AFTER_JOY_MS);
+  }
 
   // A Monday's recap waits for the first moment of work (island.ts showRecap).
   if (event === "SessionStart" || event === "UserPromptSubmit") island.showNews() || void island.showRecap(false);
@@ -1159,6 +1163,7 @@ function fail(island: Island, s: Session, why: string | null, limit: PlanStop | 
   s.failure = why;
   s.limit = limit;
   State.setState(s, limit ? "ratelimit" : "error");
+  happens("failed");
   State.step(s, why ? `✗ ${why}` : t("step.error"));
   const line = overLine(s);
   if (!State.isQuiet) island.flash(line, limit?.goesOn ? "warn" : "error", undefined, false, s.id);

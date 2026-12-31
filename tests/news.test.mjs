@@ -2,6 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 await import("./fake-dom.mjs");
 const { markNewsSeen, newcomersOf, NEWCOMERS, NEWS, NEWS_OF, newsDue, newsFor, seenNews } = await import("../src/core/news.ts");
@@ -21,7 +22,10 @@ test("each island hears of what is new to it, once", () => {
   assert.equal(newsDue("4.6.4", "4.6.4"), false);
   assert.deepEqual(titles("4.7.0", "4.6.5"), ["news.chat", "news.proof", "news.race"]);
   assert.deepEqual(titles("4.7.0", "4.6.4"), ["news.start", "news.chat", "news.proof"], "and one of what came before");
-  assert.equal(newsDue("4.7.0", NEWS_OF), false);
+  assert.deepEqual(titles("4.8.0", "4.7.0"), ["news.mind", "news.about"]);
+  assert.deepEqual(titles("4.8.0", "4.6.5"), ["news.chat", "news.mind", "news.about"], "and one of what came before");
+  assert.deepEqual(titles("4.7.0", "4.6.8"), ["news.chat", "news.proof", "news.race"], "nothing of a version that isn't there yet");
+  assert.equal(newsDue("4.8.0", NEWS_OF), false);
 });
 
 test("whoever spoke to Nobi hears that the commands are gone, and nobody else", () => {
@@ -45,8 +49,8 @@ test("nobody hears of what is not there yet, or of what another version brings",
   assert.deepEqual(titles("4.6.2", null), ["news.talk", "news.day", "news.cards"]);
   assert.equal(newsDue("4.6.2", "4.6"), false);
   assert.equal(newsDue("4.5.0", null), false);
-  assert.equal(newsDue("4.8.0", null), false, "that one brings its own");
-  assert.equal(newsDue("4.8.0", "4.6.5"), false);
+  assert.equal(newsDue("4.9.0", null), false, "that one brings its own");
+  assert.equal(newsDue("4.9.0", "4.7.0"), false);
   assert.equal(newsDue("9.0.0", null), false);
 });
 
@@ -54,6 +58,8 @@ test("the mascots are introduced to whoever hasn't met them", () => {
   assert.equal(newcomersOf(newsFor("4.6.4", null)), NEWCOMERS["4.6.0"]);
   assert.equal(newcomersOf(newsFor("4.6.4", "4.6")), null);
   for (const seen of [null, "4.6", "4.6.5"]) assert.equal(newcomersOf(newsFor("4.7.0", seen)), NEWCOMERS["4.7.0"], "the newest of them");
+  assert.equal(newcomersOf(newsFor("4.8.0", "4.6.8")), NEWCOMERS["4.7.0"], "whoever left 4.7 out meets them now");
+  assert.equal(newcomersOf(newsFor("4.8.0", "4.7.0")), null);
   for (const { who } of Object.values(NEWCOMERS)) for (const theme of who) assert.ok(theme in MASCOT_THEMES, theme);
 });
 
@@ -71,4 +77,14 @@ test("without storage they stay away: they would come at every start", () => {
 test("the newest version with news has a line, and three beside each other are enough", () => {
   assert.equal(NEWS.at(-1).of, NEWS_OF);
   for (const seen of [null, "4.5", "4.6", "4.6.2"]) assert.ok(newsFor(NEWS_OF, seen).length <= 3);
+});
+
+test("every line has something to look at: a sign, and a picture where no new mascots stand above it", () => {
+  const view = readFileSync(new URL("../src/ui/news-view.ts", import.meta.url), "utf8");
+  const part = (name) => view.slice(view.indexOf(`const ${name}`), view.indexOf("};", view.indexOf(`const ${name}`)));
+  for (const { of, title } of NEWS) {
+    assert.ok(part("SIGNS").includes(`"${title}"`), `${title} has no sign`);
+    if (!(of in NEWCOMERS)) assert.ok(part("PICTURES").includes(`"${title}"`) || part("SCENES").includes(`"${title}"`), `${title} has no picture`);
+  }
+  assert.equal(NEWS.find((line) => line.title === "news.mind").asks, "mind", "it is off, and a press leads to where it is switched on");
 });

@@ -42,6 +42,8 @@ export interface Mascot {
   /** For a window that draws a mascot: what to do when another window has it say something, or stop. */
   onSay: ((kind: Saying, seconds: number | undefined) => void) | null;
   onHush: (() => void) | null;
+  /** Calls `then` whenever something has happened to it, in whichever window. What it returns ends that. */
+  onFelt(then: (what: Feeling, much: number, at: number) => void): () => void;
   /** Looks whether another window has changed it. */
   refresh(): void;
 }
@@ -57,6 +59,20 @@ export function link(store: Store | null, hears?: (changed: (key: string | null)
   let looked = -Infinity;
   let timer: ReturnType<typeof setInterval> | null = null;
   const watchers = new Set<(r: Reading) => void>();
+  const hearers = new Set<(what: Feeling, much: number, at: number) => void>();
+  /** The last of what happened that has been told, and whether it slept then. */
+  let toldAt = clock();
+  let slept = false;
+  /** Tells what is new in what is felt, whoever wrote it. What leaves no trace (`work`) is nobody's news; sleep is read off it. */
+  const tells = (): void => {
+    const { felt, asleep, since } = temper.state;
+    const fresh = felt.filter((one) => one.at > toldAt);
+    if (fresh.length) toldAt = fresh[fresh.length - 1].at;
+    for (const one of fresh) for (const then of hearers) then(one.what, one.much, one.at);
+    if (asleep === slept) return;
+    slept = asleep;
+    for (const then of hearers) then(asleep ? "sleep" : "wake", 1, since);
+  };
 
   const get = (key: string): string | null => {
     try {
@@ -85,7 +101,7 @@ export function link(store: Store | null, hears?: (changed: (key: string | null)
     const text = get(KEY);
     if (!text || text === seen) return;
     seen = text;
-    temper.adopt(parse(text));
+    if (temper.adopt(parse(text))) tells();
   };
   const takeSaid = (): void => {
     const said = parse(get(SAYS));
@@ -101,6 +117,7 @@ export function link(store: Store | null, hears?: (changed: (key: string | null)
   temper.onChange = (state) => {
     seen = JSON.stringify(state);
     put(KEY, seen);
+    tells();
   };
   const tell = (kind: Saying | null, seconds: number): void => {
     // A number that is new to every window: after the last one any of them has used.
@@ -152,6 +169,10 @@ export function link(store: Store | null, hears?: (changed: (key: string | null)
         }
       };
     },
+    onFelt(then) {
+      hearers.add(then);
+      return () => void hearers.delete(then);
+    },
     refresh() {
       const now = clock();
       if (now - looked < LOOK_MS) return;
@@ -163,6 +184,7 @@ export function link(store: Store | null, hears?: (changed: (key: string | null)
 
   // What an earlier run left, or another window has: that is how it is.
   takeTemper();
+  slept = temper.state.asleep;
   // What was said before this window was there is over.
   const said = parse(get(SAYS));
   if (Array.isArray(said) && typeof said[3] === "number") saidN = said[3];

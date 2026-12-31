@@ -305,6 +305,10 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .sources { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-top: -2px; }
 .source { max-width: 100%; padding: 1px 8px; border-radius: var(--r-full); background: var(--raised); color: var(--muted); font-size: var(--t-meta); line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .source:hover { background: var(--raised-hover); color: var(--text); }
+/* It will remember that (muse.ts): there, and quieter than anything that can be pressed, but for the way to have it forgotten. */
+.kept { display: inline-flex; align-self: flex-start; align-items: center; gap: 2px; margin-top: -2px; padding: 0 3px 0 9px; border-radius: var(--r-full); background: var(--raised); color: var(--muted); font-size: var(--t-meta); line-height: 20px; }
+.kept > button { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: inherit; }
+.kept > button:hover { background: var(--raised-hover); color: var(--text); }
 .acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .act {
   padding: 7px 14px 8px;

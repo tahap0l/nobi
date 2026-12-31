@@ -100,6 +100,8 @@ pub struct Flight {
     pub turns: i32,
     /// It lands dizzy.
     pub dizzy: bool,
+    /// A hand has sent it onto a window, where it sits from now on.
+    pub seat: bool,
 }
 
 /// Where its feet are at every step, what the page has to know of it, and what it comes to stand on.
@@ -177,6 +179,7 @@ fn course(from: Pair, v: Pair, all: &[Ledge], room: Rect, body: Body, build: Bui
         hits,
         turns: if v.0 < 0.0 { -turns } else { turns },
         dizzy: turns != 0 && speed > 8.0 * tall,
+        seat: false,
     };
     Course { feet, flight, on }
 }
@@ -191,6 +194,7 @@ pub fn fling(app: &AppHandle, v: Pair, lives: bool) {
     let Some(room) = room.filter(|_| !all.is_empty()) else { return };
     presence::in_the_open(app);
     let Course { feet, flight, on } = course(foot, v, &all, room, body, build(&s.mascot_theme));
+    let flight = Flight { seat: lives && on.on.is_some(), ..flight };
     let end = *feet.last().unwrap_or(&foot);
     let handle = app.clone();
     let lands = move |cut: Option<Pair>| match (cut, on.on) {

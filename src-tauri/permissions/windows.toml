@@ -33,6 +33,15 @@ commands.allow = [
   "chat_facts",
   "chat_thought",
   "me_read",
+  # The mascot's own mind (muse.rs): whether it may think now, the question, and what comes of it.
+  "muse_may",
+  "muse_night",
+  "muse_ask",
+  "muse_read",
+  "muse_keep",
+  "muse_used",
+  "muse_page",
+  "muse_say",
   "buddy_menu",
   "quiet_state",
   "notify",
@@ -289,6 +298,10 @@ commands.allow = [
   "me_read",
   "me_tell",
   "me_forget",
+  # What it remembers and has written, each with a way to forget it.
+  "muse_read",
+  "muse_forget",
+  "muse_share",
 ]
 
 [[permission]]
@@ -410,6 +423,12 @@ commands.allow = [
   "me_read",
   "me_tell",
   "nudge_heard",
+  # What it remembers of the user goes along with small talk, and something of that may be kept.
+  "muse_read",
+  "muse_keep",
+  "muse_unkeep",
+  "muse_used",
+  "muse_heard",
   "nudge_set",
   # Small talk: what goes on, asked of the island, and how much of it there is to be.
   "chat_facts_wanted",

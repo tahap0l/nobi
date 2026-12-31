@@ -79,6 +79,7 @@ mod mind;
 mod misread;
 #[cfg(target_os = "linux")]
 mod motion;
+mod muse;
 mod noted;
 mod nudge;
 mod open;
@@ -2543,6 +2544,18 @@ pub fn run() {
             me::me_read,
             me::me_tell,
             me::me_forget,
+            muse::muse_may,
+            muse::muse_night,
+            muse::muse_ask,
+            muse::muse_read,
+            muse::muse_keep,
+            muse::muse_unkeep,
+            muse::muse_used,
+            muse::muse_page,
+            muse::muse_forget,
+            muse::muse_share,
+            muse::muse_say,
+            muse::muse_heard,
             nudge::nudge_say,
             nudge::nudge_waits,
             nudge::nudge_heard,
@@ -3072,6 +3085,12 @@ mod tests {
             "ring_ready" => &["ring"],
             // What became of a word of the mascot's own, and "Not this again".
             "nudge_heard" | "nudge_set" => TALK,
+            // The mascot's own mind: the island gathers and asks, the bubble talks with it, Settings shows and forgets.
+            "muse_may" | "muse_night" | "muse_ask" | "muse_page" | "muse_say" => ISLAND,
+            "muse_read" => &["island", "settings", "talk"],
+            "muse_keep" | "muse_used" => ISLAND_AND_TALK,
+            "muse_heard" | "muse_unkeep" => TALK,
+            "muse_forget" | "muse_share" => SETTINGS,
             // Small talk: what goes on, and how much of it there is to be; and a word without a bubble.
             "chat_facts_wanted" | "chat_level" => TALK,
             "chat_thought" => ISLAND_AND_BUDDY,
@@ -3258,6 +3277,8 @@ mod tests {
     #[test]
     fn what_the_pages_keep_is_the_users_alone() {
         use std::os::unix::fs::PermissionsExt;
+        // Both folders lie in the home folder, which other tests point somewhere else meanwhile.
+        let _lock = hooks::home_lock();
         let folder = pages_folder(&context().config().identifier);
         assert_eq!(folder.file_name().unwrap(), "io.github.tahap0l.nobi");
         assert_eq!(folder.parent(), settings::local_dir().parent(), "beside Nobi's own");

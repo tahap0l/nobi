@@ -10,7 +10,8 @@
 //! yes to it: by pressing its name, by signing in, by saving a key.
 //!
 //! What the mascot is to do for the user comes back as words, too (`src/core/mind.ts`), and is done when
-//! the user presses it. Neither question nor answer is kept anywhere by Nobi.
+//! the user presses it. Neither question nor answer is kept anywhere by Nobi, but for what the mascot's own mind
+//! makes of it once that is switched on (`muse.rs`).
 
 pub mod heard;
 pub mod keys;
@@ -863,6 +864,53 @@ pub async fn whole(app: &AppHandle, what_you_are: &str, question: Question<'_>) 
     })
 }
 
+/// Why the mascot's own thought (`muse.rs`) came to nothing.
+#[derive(Debug, PartialEq)]
+pub enum NoThought {
+    /// The user has asked something meanwhile: that comes first.
+    GaveWay,
+    /// `limit`: a plan is used up, or a key has nothing left.
+    Failed { limit: bool },
+}
+
+/// The mascot's own thought that is on. A question of the user's ends it (`mind_ask`).
+static MUSES: Mutex<Option<Asked>> = Mutex::new(None);
+/// So long it may take: nobody waits for it.
+const MUSES_FOR: Duration = Duration::from_secs(180);
+
+fn stop_musing() {
+    let one = MUSES.lock().unwrap_or_else(PoisonError::into_inner).take();
+    if let Some(one) = one {
+        stop(&one);
+    }
+}
+
+/// Asks whoever answers the user's questions something for the mascot itself: with as little thought as there is, never
+/// with the web, and only somebody the user has said yes to. Nobody sees it on the mascot that it does.
+pub async fn quick(app: &AppHandle, what_you_are: &str, text: &str) -> Result<String, NoThought> {
+    if asked().is_some() {
+        return Err(NoThought::GaveWay);
+    }
+    let (what_you_are, text, _) = without_passwords(what_you_are, text);
+    let this = Asked::default();
+    let mine = this.clone();
+    stop_musing();
+    *MUSES.lock().unwrap_or_else(PoisonError::into_inner) = Some(this.clone());
+    let app = app.clone();
+    let asked = tauri::async_runtime::spawn_blocking(move || {
+        let question = Question { text: &text, attached: None, web: false };
+        answer(&app, &what_you_are, question, Some(THOUGHTS[0]), None, &mine, |_, _| {})
+    });
+    let said = in_time(MUSES_FOR, asked, &this).await;
+    let gave_way = this.stopped.load(Ordering::SeqCst);
+    MUSES.lock().unwrap_or_else(PoisonError::into_inner).take_if(|one| Arc::ptr_eq(&one.stopped, &this.stopped));
+    match said {
+        Ok(said) if !gave_way => Ok(said.text),
+        Err(sorry) if !gave_way => Err(NoThought::Failed { limit: matches!(sorry.help, "usage" | "other") }),
+        _ => Err(NoThought::GaveWay),
+    }
+}
+
 /// What comes of `asked`. After so long whoever was asked is stopped, however much it still has to say.
 async fn in_time(most: Duration, asked: JoinHandle<Result<Said, Sorry>>, this: &Asked) -> Result<Said, Sorry> {
     match tokio::time::timeout(most, asked).await {
@@ -884,6 +932,17 @@ pub struct Answers {
     name: String,
     agreed: bool,
     stays: String,
+}
+
+impl Answers {
+    pub fn agreed(&self) -> bool {
+        self.agreed
+    }
+
+    /// What it is asked doesn't leave this computer.
+    pub fn is_here(&self) -> bool {
+        self.stays == "here"
+    }
 }
 
 /// Nothing when nobody is to be asked.
@@ -993,6 +1052,8 @@ pub struct How {
     thought: Option<String>,
     /// Asked of this one, this once: the user has pressed its name.
     who: Option<String>,
+    /// It is only talked with, and answers for itself: it looks at the user meanwhile, and not as if an agent worked.
+    small: bool,
 }
 
 /// Asks. What is said comes as `mind` events with this `id`; the last one says how it ended.
@@ -1003,7 +1064,7 @@ pub struct How {
 pub fn mind_ask(app: AppHandle, id: String, text: String, how: How) {
     std::thread::spawn(move || {
         let asking = || {
-            let How { web, attached, given, thought, who } = how;
+            let How { web, attached, given, thought, who, small } = how;
             let attached = match given.map(|number| given::attached(&number)) {
                 Some(Err(text)) => return tell(&app, &id, News { text, state: "failed", ..News::default() }),
                 Some(Ok(read)) => Some(read),
@@ -1015,7 +1076,7 @@ pub fn mind_ask(app: AppHandle, id: String, text: String, how: How) {
                 crate::point::soon(&app);
             }
             let question = Question { text: &text, attached: attached.as_ref(), web };
-            ask(&app, &id, question, thought.as_deref(), who.as_deref().and_then(Who::named));
+            ask(&app, &id, question, thought.as_deref(), who.as_deref().and_then(Who::named), small);
         };
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(asking)).is_err() {
             is_over(&app, &id);
@@ -1029,14 +1090,17 @@ fn tell(app: &AppHandle, id: &str, news: News) {
 }
 
 /// `thought` and `this_one`: instead of the user's own choice in Settings.
-fn ask(app: &AppHandle, id: &str, question: Question, thought: Option<&str>, this_one: Option<Who>) {
+fn ask(app: &AppHandle, id: &str, question: Question, thought: Option<&str>, this_one: Option<Who>, small: bool) {
     let mine = Asked { id: id.into(), ..Asked::default() };
     let before = asked().replace(mine.clone());
+    stop_musing();
     if let Some(before) = before {
         stop(&before);
     }
     let tell = |news: News| tell(app, id, news);
-    crate::talk::mascot(app, "thinks");
+    if !small {
+        crate::talk::mascot(app, "thinks");
+    }
     let mut last: Option<Instant> = None;
     let answer = answer(app, WHAT_YOU_ARE, question, thought, this_one, &mine, |text, state| {
         // It comes in many small parts, and a model may go on and on: no more than anybody can follow.
@@ -1073,6 +1137,7 @@ pub fn finish() {
     if let Some(asked) = asked {
         stop(&asked);
     }
+    stop_musing();
     Lent::clear(&Lent::folder(), true);
 }
 
@@ -1292,7 +1357,8 @@ mod tests {
     #[test]
     fn whoever_asks_says_what_the_program_is_in_one_line_of_plain_letters() {
         let editor = crate::prompts::instructions("Claude Code");
-        for text in [WHAT_YOU_ARE, crate::assistant::assistant_instructions(), &editor] {
+        let muse = [crate::muse::INNER_VOICE, crate::muse::DIARIST];
+        for text in [WHAT_YOU_ARE, crate::assistant::assistant_instructions(), &editor, muse[0], muse[1]] {
             assert!(!text.contains(['\n', '\r', '%', '"', '^', '&', '|', '<', '>']) && text.len() < 2_000, "{text}");
         }
     }

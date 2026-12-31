@@ -2990,6 +2990,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .news-list strong { color: var(--strong); font-weight: var(--w-bold); }
 /* The words Settings has for it, the chosen one lit. */
 .news-choices { display: flex; align-self: flex-start; gap: 2px; margin-top: 8px; padding: 3px; border-radius: var(--r-control); background: var(--raised); }
+.news-open { align-self: flex-start; margin-top: 8px; }
+.news-list.rows .news-open { align-self: center; flex: none; margin: 0; }
 .news-choice { padding: 5px 11px; white-space: nowrap; border: 0; border-radius: var(--r-small); background: none; color: var(--text-2); font: var(--w-medium) var(--t-body)/1.3 var(--sans); transition: background-color var(--d-state), color var(--d-state); }
 .news-choice:hover { color: var(--strong); }
 .news-choice[aria-pressed="true"] { background: rgba(var(--ink), 0.13); color: var(--strong); }
@@ -2998,6 +3000,8 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .news-pic { position: relative; height: 104px; margin-bottom: 8px; overflow: hidden; border-radius: var(--r-card); background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.2), rgba(var(--accent-rgb), 0.06)); }
 .news-pic i { position: absolute; top: 0; left: calc(50% - 32px); width: 64px; height: 14px; border-radius: 0 0 var(--r-full) var(--r-full); background: var(--strong); }
 .pic-place i { animation: news-place 7s ease-in-out 3 both; }
+.pic-cast { display: grid; place-items: center; }
+.news-cast { width: 160px; height: 104px; }
 @keyframes news-place {
   0%, 12% { top: 0; left: calc(50% - 32px); border-radius: 0 0 var(--r-mark) var(--r-mark); }
   17% { border-radius: var(--r-mark); }

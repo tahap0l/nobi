@@ -6,6 +6,7 @@ import { Bridge, IslandBridge, onEvent } from "../core/bridge";
 import type { IslandFacts } from "../core/chat-facts";
 import { workday } from "../core/long-day";
 import { State } from "../core/state";
+import { happens } from "./muse";
 import { waiting } from "./nudges";
 
 /** The midnights from six days ago to the next one: the history counts by the week (recap.ts). */
@@ -34,9 +35,14 @@ let calm: number | undefined;
 export function turnOver(ms: number, now = Date.now()): void {
   const goesOn = () => State.sessions.some((s) => s.state === "working" || s.state === "thinking") || waiting().length > 0;
   if (ms >= LONG_TURN_MS) void Bridge.chatThought("done");
+  happens(ms >= LONG_TURN_MS ? "long" : "finished", now);
   window.clearTimeout(calm);
   if (workday.lasts(now) < LONG_RUN_MS || goesOn()) return;
-  calm = window.setTimeout(() => { if (!goesOn() && !State.paused) void Bridge.chatThought("calm"); }, CALM_MS);
+  calm = window.setTimeout(() => {
+    if (goesOn()) return;
+    happens("over");
+    if (!State.paused) void Bridge.chatThought("calm");
+  }, CALM_MS);
 }
 
 export function hearChat(): void {

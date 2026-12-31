@@ -63,7 +63,7 @@ fn seat() -> MutexGuard<'static, Option<Seat>> {
 }
 
 /// The windows there are to sit on, the front one first.
-fn panes() -> Vec<Pane> {
+pub fn panes() -> Vec<Pane> {
     if cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some() {
         return Vec::new();
     }
@@ -84,6 +84,11 @@ pub fn is_seated() -> bool {
 /// It went there by itself.
 pub fn visits() -> bool {
     seat().as_ref().is_some_and(|seat| seat.visits)
+}
+
+/// The window it sits on, by its number.
+pub fn sits_on() -> Option<u64> {
+    seat().as_ref().map(|seat| seat.on)
 }
 
 /// It gets up: a hand takes it, or it goes somewhere. Answers whether a hand had put it there.

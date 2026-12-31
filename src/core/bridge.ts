@@ -9,6 +9,8 @@ import type { GivenBack, LaunchAgent, LaunchFile, LaunchPlace, LaunchWish, Workt
 import type { Hotkeys, MINDS, Settings, TalkLevel, UserRule } from "./settings-model";
 import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
+import type { Kept } from "./muse";
+import type { Row } from "./muse-self";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
 import type { Checks, Clashes, Given, Now, Ran, Turned } from "./result";
@@ -586,6 +588,21 @@ export interface AskHow {
   thought?: "quick";
   /** Asked of this one, this once: the user has pressed its name. */
   who?: Mind;
+  /** It is only talked with, and answers for itself. */
+  small?: boolean;
+}
+
+/** A page of the mascot's diary: the day (20261227), its words, and what they rest on. */
+export interface DiaryPage {
+  day: number;
+  text: string;
+  rows: readonly Row[];
+}
+/** All that its own mind has kept (muse.rs `Shown`), its times in ms, the pages with the latest first. */
+export interface MuseBook {
+  kept: Kept[];
+  pages: DiaryPage[];
+  lines: { at: number; text: string }[];
 }
 
 /** A place on the map, with what tells it from another of the same name (widgets.rs `Found`). */
@@ -923,6 +940,24 @@ export const Bridge = {
   /** The bubble asks what goes on; the island's page hears "chat-facts-wanted" and answers with `chatFacts`. */
   chatFactsWanted: () => call<void>("chat_facts_wanted"),
   chatFacts: (facts: string) => call<void>("chat_facts", { facts }),
+  // ── The mascot's own mind (muse.rs, src/core/muse.ts) ──
+  /** Whether it may think now, and with whom; null: this is no moment for it. */
+  museMay: () => call<Answerer & { speaks: boolean }>("muse_may"),
+  /** Whether it has a day to look back on, and may do so now. */
+  museNight: () => call<boolean>("muse_night"),
+  /** Asks whoever thinks for it, for a page of its diary at `night`. Null: nobody could say anything, or something else came first. */
+  museAsk: (night: boolean, text: string) => call<string>("muse_ask", { night, text }),
+  museRead: () => call<MuseBook>("muse_read"),
+  /** Something to remember: the user's own words, which `by` has heard, or something that happened. */
+  museKeep: (kind: "said" | "was", text: string, by: string) => call<boolean>("muse_keep", { kind, text, by }),
+  /** What was kept just now is taken back. */
+  museUnkeep: (text: string) => call<void>("muse_unkeep", { text }),
+  museUsed: (ids: number[], told: boolean) => call<void>("muse_used", { ids, told }),
+  /** A day is over, and this is its page. */
+  musePage: (page: DiaryPage | null) => call<void>("muse_page", { page }),
+  /** It has something of its own to say; whether it says it is Rust's to decide. */
+  museSay: (text: string) => call<boolean>("muse_say", { text }),
+  museHeard: (read: boolean) => call<void>("muse_heard", { read }),
   /** How much the mascot says of its own accord. */
   chatLevel: (level: TalkLevel) => call<void>("chat_level", { level }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
@@ -943,9 +978,10 @@ export const Bridge = {
   /**
    * The desktop mascot feels like moving, and `how` (at a walk without it). Rust picks where to, moves its window, and
    * says what to draw meanwhile: `pace` times as fast as at a walk. "peek" and "wake" go nowhere: it only asks whether
-   * this is a moment to duck under its window's edge, or to wake from a nap by itself. Null: it stays.
+   * this is a moment to duck under its window's edge, or to wake from a nap by itself. Null: it stays. `to`: where it
+   * heads, for one that is about something (`Heads` in src/baykus/aim.ts); no further than it may go anyway.
    */
-  buddyStroll: (how?: string) => call<{ side: number; ms: number; flies: boolean; pace: number }>("buddy_stroll", { how }),
+  buddyStroll: (how?: string, to?: string) => call<{ side: number; ms: number; flies: boolean; pace: number }>("buddy_stroll", { how, to }),
   /** A hand is on it, or something happened: the stroll is over. */
   buddyHalt: () => call<void>("buddy_halt"),
   /** Where the mouse is from its face, in its own widths (right and up are +), whether somebody types, and whether its user wants quiet. */
@@ -965,7 +1001,7 @@ export const Bridge = {
   /** Caught in the air, it was let go of without being carried anywhere: it falls on. */
   buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
-  buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number }>("buddy_dropped"),
+  buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number; seat: boolean }>("buddy_dropped"),
   /** On its own to behind the nearer edge, home, here beside the pointer, out of the island's way, to what it is to show, or back from there; at once if it keeps still (`less` as for its menu). Says what to draw on the way. */
   buddyTravel: (place: "edge" | "home" | "here" | "aside" | "show" | "back", less: boolean) =>
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, less }),

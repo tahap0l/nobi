@@ -12,6 +12,7 @@ import { Weather } from "../core/readings";
 import { State, type Session } from "../core/state";
 import { capital } from "../core/when-said";
 import { t } from "../i18n/island";
+import { happens } from "./muse";
 import { colorOf } from "../ui/cards/day-event";
 import { weatherSentence } from "../ui/cards/weather-parts";
 import { hasOutcome, outcomeOf } from "./phone-line";
@@ -108,6 +109,8 @@ export function hearNudges(): void {
   void Bridge.nudgeWaits(null);
   window.setInterval(() => lookWhoWaits(), 30_000);
   void onEvent<{ reason: Nudge; since: number }>("nudge", ({ reason, since }) => {
+    if (reason === "morning" || reason === "birthday") happens("newday");
+    else if (reason === "back") happens("back");
     const said = factsFor(reason, since);
     if (said) return void Bridge.nudgeSay(reason, JSON.stringify(said));
     // Nothing to tell is no reason to say nothing to somebody who comes in: a hello, or a word beside it (chat.rs has the
