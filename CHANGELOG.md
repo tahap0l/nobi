@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.8.0] - 2027-01-01
+
+The mascot gets a mind of its own: it decides by itself what it is about, remembers what you tell it and becomes somebody over
+the weeks. It is off until you switch it on.
+
 ### Added
 
 - **A mind of its own for the mascot,** off until you switch it on in Settings → Mascot. Whoever answers your questions, a
@@ -837,7 +842,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.7.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.8.0...HEAD
+[4.8.0]: https://github.com/tahap0l/nobi/compare/v4.7.0...v4.8.0
 [4.7.0]: https://github.com/tahap0l/nobi/compare/v4.6.8...v4.7.0
 [4.6.8]: https://github.com/tahap0l/nobi/compare/v4.6.7...v4.6.8
 [4.6.7]: https://github.com/tahap0l/nobi/compare/v4.6.6...v4.6.7

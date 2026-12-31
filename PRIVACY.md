@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](#nobi-gizlilik-politikası)
 
-**Last updated: December 27, 2026**
+**Last updated: January 1, 2027**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and prepare messages
 for AI agents, with a mascot that lends a hand with the rest of the day. It runs on your computer and does
@@ -519,7 +519,7 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 [English](#nobi-privacy-policy) · **Türkçe**
 
-**Son güncelleme: 27 Aralık 2026**
+**Son güncelleme: 1 Ocak 2027**
 
 Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin mesajları
 hazırlamana yardımcı olan bir masaüstü uygulamasıdır; maskotu da günün geri kalanında el uzatır.

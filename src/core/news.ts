@@ -6,7 +6,7 @@ import type { MascotTheme } from "./mascot-theme";
 import type { MsgKey } from "../i18n/island";
 
 /** The newest version with something to say. */
-export const NEWS_OF = "4.7.0";
+export const NEWS_OF = "4.8.0";
 
 /** Drawn above the lines of the version that brought them, and what is said of them. */
 export const NEWCOMERS: Readonly<Record<string, { who: readonly MascotTheme[]; text: MsgKey }>> = {
@@ -41,6 +41,8 @@ export const NEWS: readonly NewsLine[] = [
   { of: "4.7.0", title: "news.chat", text: "news.chatText" },
   { of: "4.7.0", title: "news.proof", text: "news.proofText" },
   { of: "4.7.0", title: "news.race", text: "news.raceText" },
+  { of: "4.8.0", title: "news.mind", text: "news.mindText" },
+  { of: "4.8.0", title: "news.about", text: "news.aboutText" },
 ];
 /** So many beside each other can be read. */
 const MOST = 3;
