@@ -1,7 +1,13 @@
 // After an update, once: who is new, and what is worth knowing (core/news.ts).
 
+import type { Sign } from "../baykus/aim";
+import { CAST } from "../baykus/cast";
+import { signColors, standsOn } from "../baykus/ground";
+import { drawMascot } from "../baykus/mascot";
 import { drawOwlMini } from "../baykus/mini";
+import type { OwlMood } from "../baykus/owl";
 import { safely } from "../baykus/safely";
+import { drawBubble, drawCloud, drawSign, ownTint } from "../baykus/signs";
 import { Bridge } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
 import { newcomersOf, NEWS_OF, type NewsLine } from "../core/news";
@@ -17,21 +23,54 @@ const AROUND = 44 + 6;
 /** A head's size, in the page's pixels: the eight of them are as wide as the view. */
 const HEAD = 56;
 
-function head(theme: MascotTheme): HTMLCanvasElement {
-  const canvas = h("canvas", { class: "news-head", "aria-hidden": "true" });
+function drawn(cls: string, wide: number, high: number, draw: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+  const canvas = h("canvas", { class: cls, "aria-hidden": "true" });
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const paint = () => {
-    canvas.width = canvas.height = Math.round(HEAD * dpr);
+    canvas.width = Math.round(wide * dpr);
+    canvas.height = Math.round(high * dpr);
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     safely(canvas, () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawOwlMini(ctx, HEAD / 2, HEAD / 2, HEAD, "idle", null, 0, theme);
+      draw(ctx);
     });
   };
   canvas.addEventListener("contextrestored", paint);
   paint();
   return canvas;
+}
+
+const head = (theme: MascotTheme) => drawn("news-head", HEAD, HEAD, (ctx) => drawOwlMini(ctx, HEAD / 2, HEAD / 2, HEAD, "idle", null, 0, theme));
+
+/** A picture with mascots in it, as large as style.css has it (`.news-cast`): it stands in the middle of its frame, however wide that is. */
+const CAST_W = 160;
+const CAST_H = 104;
+
+/** A sign in the colour of the mascot it belongs to. */
+const sign = (ctx: CanvasRenderingContext2D, what: Sign, whose: MascotTheme, x: number, y: number, size: number) =>
+  drawSign(ctx, what, x, y, size, { tint: ownTint(CAST[whose].colors, standsOn()), ground: signColors().edge }, 0);
+
+/** The user's own mascot, with you in mind. */
+function mindScene(ctx: CanvasRenderingContext2D): void {
+  const own = State.settings.mascotTheme;
+  const { edge, z } = signColors();
+  drawMascot(ctx, own, 52, 66, 66, "idle", 0);
+  drawBubble(ctx, 88, 50, 2.6, edge, z, 1.2);
+  drawBubble(ctx, 97, 43, 4, edge, z, 1.2);
+  drawCloud(ctx, 122, 33, 50, 34, edge, z, 1.6);
+  sign(ctx, "heart", own, 123, 33.5, 17);
+}
+
+/** Three that are each about something else. */
+const ABOUT: readonly (readonly [MascotTheme, OwlMood, Sign])[] = [["fox", "idle", "eye"], ["tea", "idle", "note"], ["cloud", "sleeping", "moon"]];
+
+function aboutScene(ctx: CanvasRenderingContext2D): void {
+  for (const [i, [who, mood, what]] of ABOUT.entries()) {
+    const x = CAST_W / 2 + (i - 1) * 52;
+    drawMascot(ctx, who, x, 70, 42, mood, 0);
+    sign(ctx, what, who, x, 29, 17);
+  }
 }
 
 /** What stands before a line that has no picture. */
@@ -47,6 +86,8 @@ const SIGNS: Partial<Record<NewsLine["title"], string>> = {
   "news.scripts": "M4.5 5h15v11h-8.5L6.5 20v-4h-2zM10 9.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9M12 13.9h.01",
   "news.chat": "M4.5 5h15v11h-8.5L6.5 20v-4h-2zM9.2 9.2v.6M14.8 9.2v.6M9.5 12.2c1.5 1.3 3.5 1.3 5 0",
   "news.proof": "M20 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8.3 12.2l2.6 2.6 4.8-5.2",
+  "news.mind": "M9 17.5h6M10 20.5h4M8.6 14.6a5.8 5.8 0 1 1 6.8 0c-.4.3-.4.7-.4 1.1H9c0-.4 0-.8-.4-1.1zM12 7.2v2.6M10.7 8.5h2.6",
+  "news.about": "M3 12s3.3-5.5 9-5.5S21 12 21 12s-3.3 5.5-9 5.5S3 12 3 12zM12 14.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z",
   "news.race": "M5 12h3.5c2.5 0 2.5-5.5 5-5.5H19M8.5 12H19M8.5 12c2.5 0 2.5 5.5 5 5.5H19",
 };
 
@@ -56,7 +97,12 @@ const PICTURES: Partial<Record<NewsLine["title"], [string, number]>> = {
   "news.scripts": ["ask", 2],
 };
 
+/** The pictures that mascots are in: they are drawn, not styled. */
+const SCENES: Partial<Record<NewsLine["title"], (ctx: CanvasRenderingContext2D) => void>> = { "news.mind": mindScene, "news.about": aboutScene };
+
 function picture(line: NewsLine): HTMLElement {
+  const cast = SCENES[line.title];
+  if (cast) return h("div", { class: "news-pic pic-cast", "aria-hidden": "true" }, drawn("news-cast", CAST_W, CAST_H, cast));
   const [scene, parts] = PICTURES[line.title] ?? ["place", 0];
   return h("div", { class: `news-pic pic-${scene}`, "aria-hidden": "true" }, ...Array.from({ length: parts }, () => h("b")), h("i"));
 }
@@ -100,6 +146,7 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
   const heads = h("button", { class: "news-heads", type: "button", onclick: () => actions.openSettings("maskot") });
   const list = h("ul", { class: "news-list" });
   const over = overChoice();
+  const mind = h("button", { class: "btn btn-small btn-key news-open", type: "button", text: t("as.cmd.settings"), onclick: () => actions.openSettings("maskot/muse") });
   const el = h(
     "div",
     { class: "view view-news" },
@@ -123,13 +170,16 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
   });
   let told: readonly NewsLine[] | null = null;
   let named = "";
+  let drawnAs = "";
   const sync = () => {
     // The renewing takes the place of the last row, so the card stays as tall as the island can be.
     el.classList.toggle("asks", State.hooksOld);
     over.sync();
     const key = State.shortcut("launch");
-    if (told === State.news && named === key) return;
-    [told, named] = [State.news, key];
+    // The pictures are of the user's own mascot, on the ground it stands before.
+    const as = `${State.settings.mascotTheme} ${standsOn()}`;
+    if (told === State.news && named === key && drawnAs === as) return;
+    [told, named, drawnAs] = [State.news, key, as];
     // The newcomers above, or a picture over each line: never both.
     const met = newcomersOf(told);
     const meets = !!met;
@@ -148,7 +198,7 @@ export function buildNews(actions: Pick<ViewActions, "openSettings" | "back">): 
           {},
           meets ? h("i", { class: "news-sign", "aria-hidden": "true" }, icon(SIGNS[line.title] ?? SIGNS["news.cards"]!, 17)) : picture(line),
           h("div", { class: "news-line" }, h("strong", { text: t(line.title) }), h("span", { text: words(line) })),
-          line.asks === "over" ? over.el : null,
+          line.asks === "over" ? over.el : line.asks === "mind" ? mind : null,
         ),
       ),
     );

@@ -20,8 +20,8 @@ export interface NewsLine {
   /** What it is, and a sentence about it. */
   title: MsgKey;
   text: MsgKey;
-  /** What it does is the user's to choose, there and then. */
-  asks?: "over";
+  /** What it does is the user's to choose, there and then, or a press away. */
+  asks?: "over" | "mind";
   /** In a Wayland session it is something else, or nothing at all. */
   wayland?: MsgKey | null;
   /** Only for whoever could give Nobi spoken commands until now. */
@@ -41,7 +41,7 @@ export const NEWS: readonly NewsLine[] = [
   { of: "4.7.0", title: "news.chat", text: "news.chatText" },
   { of: "4.7.0", title: "news.proof", text: "news.proofText" },
   { of: "4.7.0", title: "news.race", text: "news.raceText" },
-  { of: "4.8.0", title: "news.mind", text: "news.mindText" },
+  { of: "4.8.0", title: "news.mind", text: "news.mindText", asks: "mind" },
   { of: "4.8.0", title: "news.about", text: "news.aboutText" },
 ];
 /** So many beside each other can be read. */

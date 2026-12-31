@@ -2,6 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 await import("./fake-dom.mjs");
 const { markNewsSeen, newcomersOf, NEWCOMERS, NEWS, NEWS_OF, newsDue, newsFor, seenNews } = await import("../src/core/news.ts");
@@ -76,4 +77,14 @@ test("without storage they stay away: they would come at every start", () => {
 test("the newest version with news has a line, and three beside each other are enough", () => {
   assert.equal(NEWS.at(-1).of, NEWS_OF);
   for (const seen of [null, "4.5", "4.6", "4.6.2"]) assert.ok(newsFor(NEWS_OF, seen).length <= 3);
+});
+
+test("every line has something to look at: a sign, and a picture where no new mascots stand above it", () => {
+  const view = readFileSync(new URL("../src/ui/news-view.ts", import.meta.url), "utf8");
+  const part = (name) => view.slice(view.indexOf(`const ${name}`), view.indexOf("};", view.indexOf(`const ${name}`)));
+  for (const { of, title } of NEWS) {
+    assert.ok(part("SIGNS").includes(`"${title}"`), `${title} has no sign`);
+    if (!(of in NEWCOMERS)) assert.ok(part("PICTURES").includes(`"${title}"`) || part("SCENES").includes(`"${title}"`), `${title} has no picture`);
+  }
+  assert.equal(NEWS.find((line) => line.title === "news.mind").asks, "mind", "it is off, and a press leads to where it is switched on");
 });
