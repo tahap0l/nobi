@@ -28,6 +28,12 @@ the weeks. It is off until you switch it on.
 - **The same touch or request isn't answered twice the same way.** Lifted again it enjoys the ride, called again it waves.
 - **It feels that you put it on a window.**
 
+### Security
+
+- **On Linux,** the libraries Nobi speaks to the desktop with (notifications, one Nobi at a time) are the ones without the flaws
+  that were published at the end of December (RUSTSEC-2026-0724, -0740 and -0741): another program of yours could have cut Nobi
+  off from D-Bus or made it use up memory. Windows and macOS never had them.
+
 ## [4.7.0] - 2026-12-27
 
 What an agent says it has done, and what has come of it: a card that tells the two apart. One task can go to several agents,
