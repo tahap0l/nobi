@@ -137,6 +137,20 @@ test("every page has the same head and foot", () => {
   }
 });
 
+test("the name stands on every page as it is drawn, and is read out as a way home", () => {
+  for (const name of PAGES) {
+    const brands = [...read(name).matchAll(/<a class="brand"([^>]*)>(.*?)<\/a>/g)];
+    assert.equal(brands.length, 2, `${name}: at the top and at the foot`);
+    for (const [, about, inside] of brands) {
+      assert.equal(inside, "{{logo}}", name);
+      assert.match(about, /aria-label="[^"]+" data-i18n-aria="homeLabel"/, name);
+    }
+    assert.equal(fill(read(name)).match(/<svg class="logo"/g).length, 2, name);
+  }
+  // Without the stylesheet it has a size all the same.
+  assert.match(read("data/logo.svg"), /^<svg [^>]*width="\d+" height="\d+"/);
+});
+
 test("no number is written by hand", () => {
   for (const name of [...PAGES, "public/i18n.js"]) assert.doesNotMatch(fill(read(name)), /\{\{/, name);
   for (const lang of ["tr", "en"]) {
