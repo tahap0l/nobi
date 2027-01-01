@@ -1,7 +1,7 @@
 // The mascot on the desktop, as somebody sees it who sits between its page and Rust: whether it moves when its user has
 // said so and keeps still when nobody has, when it falls asleep, what keeps it from strolling, and what a hand on it does.
 //
-//   npm run check:mascot          # all of it, in a good minute
+//   npm run check:mascot          # all of it, in some minutes
 //   npm run check:mascot -- mouse # only what has that word in its name
 //   NOBI_MASCOT=tea npm run check:mascot   # with another mascot than the owl
 //
@@ -558,7 +558,8 @@ const TRIALS = [
     await sleep(2000);
     await p.rust("emit('buddy-knock', true)");
     await sleep(1200);
-    wants((await p.rust("frames(600)")) > 12, "it stands there and doesn't knock");
+    // Without a graphics card it draws 24 of them a second when it moves, and half as many when it only stands.
+    wants((await p.rust("frames(1200)")) > 20, "it stands there and doesn't knock");
     await p.rust("ahead(60000)");
     await sleep(2500);
     wants((await p.rust("ways()")).length === 0, "it strolls off from there", JSON.stringify(await p.rust("ways()")));

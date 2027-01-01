@@ -113,7 +113,7 @@ an agent waits in, carries your day in a satchel, holds the door open to a meeti
 you luck on the Friday you mentioned. Set it down on an error, and it asks what you want to know about that.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/mascots-day.webp"><img src="docs/media/en/mascots.webp" width="760" alt="Thirty mascots in five rows, each caught in a mood of its own: among them the hawk, the Kangal dog and the evil eye bead alarmed, the octopus juggling three little helpers, the fox behind a magnifier, the Van cat in headphones, the robot with a laptop, a glass of tea on its saucer, a paper boat in its puddle, a goldfish in a bowl and a phoenix"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/mascots-day.webp"><img src="docs/media/en/mascots.webp" width="760" alt="Thirty-six mascots in the round, in six rows, each caught in a mood of its own: among them the hawk, the Kangal dog and the evil eye bead alarmed, the octopus juggling three little helpers, the fox behind a magnifier, the Van cat in headphones, the robot with a laptop, a glass of tea on its saucer, a paper boat in its puddle, a goldfish in a bowl and a phoenix"></picture>
 </p>
 
 ## Privacy and security

@@ -8,6 +8,8 @@
 // Each size is drawn on its own. From 64 px up the owl stands before the moon;
 // below that it comes closer, until at 16 px there is hardly more than its eyes.
 
+import { make } from "../clay/figure";
+import { figureOf, inTheRound } from "../clay/index";
 import { linear, moon, moonlit, radial, stars } from "./night";
 import { OwlEngine } from "./owl";
 
@@ -180,6 +182,8 @@ function keeper(): string {
   engine.setSkin("owl");
   [engine.lookX, engine.lookY] = [0.86, -0.08];
   for (let i = 0; i < 240; i++) engine.update(1 / 60);
+  // Cast here and now: nobody waits for this page.
+  make(figureOf("owl")!, 1);
   const size = Math.min(w / 1.2, h / 1.36);
   ctx.scale(fine, fine);
   ctx.translate((w - size) / 2, h - 1.36 * size);
@@ -203,6 +207,8 @@ function pixels(ctx: CanvasRenderingContext2D): string {
  * are the website's.
  */
 export function renderAppIcons(): void {
+  // The icon is the drawing, as it has been from the first: at 16 px it is hardly more than two eyes.
+  inTheRound(false);
   const art: Record<string, string> = {};
   const draw = (name: string, size: number, paint: (ctx: CanvasRenderingContext2D) => void) => {
     const ctx = blank(size);
@@ -214,6 +220,12 @@ export function renderAppIcons(): void {
   for (const size of [16, 32, 64, 128, 256, 512, 1024]) draw("mac", size, (ctx) => drawAppIcon(ctx, size, true));
   draw("glyph", 36, (ctx) => drawGlyph(ctx, 36));
   draw("whole", 180, (ctx) => drawAppIcon(ctx, 180, false, true));
+  inTheRound(true);
+  // As on a computer with a graphics card, which the one that runs this may not have.
+  const real = WebGLRenderingContext.prototype.getParameter;
+  WebGLRenderingContext.prototype.getParameter = function (what: number) {
+    return what === 0x9246 ? "a card" : what === this.ALIASED_LINE_WIDTH_RANGE ? new Float32Array([1, 1]) : real.call(this, what);
+  };
   art.keeper = keeper();
   const pre = document.createElement("pre");
   pre.id = "art";
