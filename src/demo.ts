@@ -17,6 +17,7 @@ import { Lows } from "./core/low";
 import { NEWS_OF, newsFor } from "./core/news";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
+import { pretendFinish } from "./demo-finish";
 import { pretendLaunch, sideBySide } from "./demo-launch";
 import { pretendMachine } from "./demo-machine";
 import { Music } from "./core/readings";
@@ -1232,6 +1233,8 @@ export async function runDemo(island: Island, name: string) {
       }
       // `&result=<verdict>` says what came of the turn; `&open` with its details, `&choose` with the checks to choose from.
       if (params.has("result")) resultOf(params.get("result") ?? "", params);
+      // `&finish=<commit|held|pull|new|checks|failed|merged|tree>`: how far its work has come from there (demo-finish.ts).
+      if (params.has("finish")) pretendFinish(params.get("finish") ?? "", params, P.app);
       handsOn();
       island.showSession("a");
       if (params.has("diff")) {

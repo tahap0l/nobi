@@ -1147,6 +1147,41 @@ fn the_pages_know_every_error_code_rust_answers_with() {
     }
 }
 
+/// What finish.rs says to the card that finishes the work: each of its shapes, its limits, and every word for a refusal,
+/// for which the card has a sentence.
+#[test]
+fn the_card_knows_what_rust_says_when_the_work_is_finished() {
+    let (page, turn) = (read("src/core/finish.ts"), read("src/core/result.ts"));
+    for (name, value) in crate::finish::shapes() {
+        let mut fields = ts_fields(&page, &format!("export interface {name}"));
+        if name == "WorkFile" {
+            fields.extend(ts_fields(&turn, "export interface TurnFile"));
+        }
+        assert_eq!(fields, object_keys(&value), "src/core/finish.ts {name}");
+    }
+    for (name, rust) in crate::finish::LIMITS {
+        assert_eq!(number(&ts_value(&page, name, &BTreeMap::new())), rust as f64, "src/core/finish.ts {name}");
+    }
+    assert!(
+        read("src/island/island.ts").contains(&format!("\"{}\"", crate::finish::EVENT)),
+        "nobody hears how the checks came out"
+    );
+
+    let desk = read("src/ui/finish-desk.ts");
+    let known: BTreeSet<&str> = crate::finish::WHY.into();
+    let sentences = object_keys(&ts_value(&desk, "WHY", &BTreeMap::new()));
+    assert_eq!(sentences.iter().map(String::as_str).collect::<BTreeSet<_>>(), known, "src/ui/finish-desk.ts WHY");
+    // And none is made up on the way.
+    let word = Regex::new(r#"(?m)word\("([a-z]+)"\)|=> "([a-z]+)"|^\s+"([a-z]+)"$|Err\("([a-z]+)"\)"#).unwrap();
+    for file in ["finish.rs", "finish/commit.rs", "finish/push.rs", "snap.rs"] {
+        let src = read(&format!("src-tauri/src/{file}"));
+        for found in word.captures_iter(src.split("mod tests").next().unwrap_or_default()) {
+            let word = found.iter().skip(1).flatten().next().expect("one of them").as_str();
+            assert!(known.contains(word), "{file} says {word:?}, which isn't in `WHY`");
+        }
+    }
+}
+
 /// The bubble has a sentence for each of them (`endOf`, `k.live.why.*`); one it doesn't know would only say that
 /// it didn't work.
 #[test]

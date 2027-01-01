@@ -12,6 +12,7 @@ import "./ui/weather.css";
 import "./ui/day.css";
 import "./ui/shelf.css";
 import "./ui/session.css";
+import "./ui/finish.css";
 import "./ui/said.css";
 import { Bridge, follow, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { LiveNews } from "./core/live";

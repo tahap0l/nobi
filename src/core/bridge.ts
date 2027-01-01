@@ -5,6 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
+import type { Aim, Pull, PullDraft, Stand, Ticked, Work } from "./finish";
 import type { GivenBack, LaunchAgent, LaunchFile, LaunchPlace, LaunchWish, Worktree } from "./launcher";
 import type { Hotkeys, MINDS, Settings, TalkLevel, UserRule } from "./settings-model";
 import { prefersReducedMotion } from "./motion";
@@ -1574,8 +1575,8 @@ export const IslandBridge = {
   /** A text without what looks like a key or a password in it; null when there is none (given.rs). */
   givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
   // ── What came of a turn (snap.rs, checks.rs, clash.rs) ──
-  /** The folder is taken as it is, for a turn that begins. False: there is nothing to take. */
-  turnBegins: (session: string, cwd: string) => call<boolean>("turn_begins", { session, cwd }),
+  /** The folder is taken as it is, for a turn that begins. False: there is nothing to take. `late`: with a call that is on its way already. */
+  turnBegins: (session: string, cwd: string, late: boolean) => call<boolean>("turn_begins", { session, cwd, late }),
   turnEnds: (session: string) => call<Turned>("turn_ends", { session }),
   /** Stands for the folder's content at this moment of the turn; null: nobody can tell. */
   turnMark: (session: string) => call<string | null>("turn_mark", { session }),
@@ -1597,6 +1598,40 @@ export const IslandBridge = {
   checksWait: (on: boolean) => call<void>("checks_wait", { on }),
   checkRun: (session: string, ids: string[], anchor: Anchor) => callOrThrow<Ran[]>("check_run", { session, ids, anchor }),
   checkStop: (session: string) => call<void>("check_stop", { session }),
+
+  // ── From a finished turn to a tidy desk (finish.rs). What rejects does so with a `Sorry` of core/finish.ts. ──
+  /** Where the work stands; `task` and `agent`: what a new branch is called after. Null: there is no repository. */
+  finishLook: (session: string, cwd: string, task: string, agent: string) => call<Stand>("finish_look", { session, cwd, task, agent }),
+  /** What a commit could have, as it lies there now: a press commits that, and nothing that came since. */
+  finishFiles: (session: string, cwd: string) => callOrThrow<Work>("finish_files", { session, cwd }),
+  /** Nobody will press for what was shown. */
+  finishClose: (session: string) => call<void>("finish_close", { session }),
+  /** A button of these is there, or gone: a press on it has to be a person's. */
+  finishWaits: (on: boolean) => call<void>("finish_waits", { on }),
+  /** `branch`: one that is made for it. */
+  finishCommit: (session: string, ticked: Ticked, branch: string | null, message: string, anchor: Anchor) =>
+    callOrThrow<{ commit: string; files: number }>("finish_commit", { session, ticked, branch, message, anchor }),
+  /** The message, by whoever answers (`mindWho`). `diff`: the changes go along, not only their names and lines. Rejects with a `Sorry` of this file. */
+  finishWords: (session: string, ticked: Ticked, diff: boolean) => callOrThrow<string>("finish_words", { session, ticked, diff }),
+  /** The same step as a line for the user's terminal: a commit of these files, or with null the push. Null: a name in it doesn't go into one. */
+  finishLine: (cwd: string, ticked: string[] | null, branch: string | null, message: string) => call<string>("finish_line", { cwd, ticked, branch, message }),
+  /** Where a pull request of this branch would go: asks the server, through gh. */
+  finishTarget: (cwd: string) => callOrThrow<Aim>("finish_target", { cwd }),
+  /** `head`: the commit whose history was shown. `branch`: one that is made for it. */
+  finishPush: (session: string, cwd: string, head: string, branch: string | null, anchor: Anchor) =>
+    callOrThrow<void>("finish_push", { session, cwd, head, branch, anchor }),
+  finishOpen: (cwd: string, head: string, draft: PullDraft, anchor: Anchor) => callOrThrow<Pull>("finish_open", { cwd, head, draft, anchor }),
+  /** How the pull request of this branch stands now; `atOnce`: not only what was heard a moment ago. */
+  finishPull: (cwd: string, atOnce: boolean) => call<Pull>("finish_pull", { cwd, atOnce }),
+  /** Opens a page in the browser. False: there is none. */
+  finishPage: (cwd: string, what: "pull" | "compare" | "check", check?: string) => call<boolean>("finish_page", { cwd, what, check }),
+  /** The address of a check's page, or the pull request's, for a message to the agent. */
+  finishAddress: (cwd: string, check?: string) => call<string>("finish_address", { cwd, check }),
+  /** Nobody need look after this pull request any more. */
+  finishForget: (cwd: string) => call<void>("finish_forget", { cwd }),
+  /** Back to the branch everybody works on, and the merged one goes. Says which that is. */
+  finishTidy: (session: string, cwd: string, anchor: Anchor) => callOrThrow<string>("finish_tidy", { session, cwd, anchor }),
+  finishStop: (cwd: string) => call<void>("finish_stop", { cwd }),
 
   /** The worktree of Nobi's that a session's folder is in. */
   worktreeOf: (folder: string) => call<Worktree>("worktree_of", { folder }),

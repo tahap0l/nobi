@@ -13,6 +13,7 @@ import { Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Left, type Seat } from "../core/bridge";
 import { atHome } from "../core/launcher";
 import { Events } from "../core/events";
+import type { ChecksOver } from "../core/finish";
 import type { LiveNews } from "../core/live";
 import { sameLeft } from "../core/left";
 import { prefersReducedMotion } from "../core/motion";
@@ -64,8 +65,9 @@ import { buildViews, canStop, type ViewActions, type ViewHost } from "../ui/view
 import { Hand, type IslandAt } from "./carry";
 import { EdgeClock, edgeOf } from "./edge";
 import { IslandStateMachine } from "./fsm";
-import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
+import { checksOver, expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import { look } from "./left";
+import { finishWaits } from "./finish";
 import { checksWait } from "./results";
 import { Light } from "./light";
 import {
@@ -384,6 +386,7 @@ export class Island {
       this.dirty = true;
       this.ensureRunning();
       checksWait();
+      finishWaits();
     });
     // An agenda item's time has come: a nudge from the owl (Rust shows the
     // notification and has the mascot say it). Quiet hours may have begun since
@@ -432,6 +435,8 @@ export class Island {
         if (!State.isQuiet) this.flash(t("upd.found", { v }), "info");
       });
     });
+    // The checks of a pull request that was opened from here are over (finish/ours.rs).
+    void onEvent<ChecksOver>("finish-checks", (over) => void this.refreshQuiet().then(() => checksOver(this, over)));
     void onEvent<number>("mascot-size", (percent) => this.trySize(percent));
     // The desktop mascot asks where things stand when it (re)loads.
     void onEvent<null>("buddy-ready", () => {
@@ -622,6 +627,7 @@ export class Island {
       finished: (head, colour) => this.takesBack(head, colour),
       holds: (done, what) => this.holds(done, what),
       refreshQuiet: () => this.refreshQuiet(),
+      says: (text, tone) => this.says(text, tone),
       saveRecap: (model, week) => void this.saveRecap(model, week),
     };
     const { header, views } = buildViews(this.viewActions);

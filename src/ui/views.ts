@@ -44,6 +44,7 @@ import { SPARK_ICON, buildAssistant } from "./assistant";
 import { buildDock } from "./dock";
 import { h, icon, refocus } from "./dom";
 import { FAREWELL_MS, type Farewell } from "./farewell";
+import { buildFinish } from "./finish";
 import { buildFirst } from "./first-view";
 import { gauges } from "./gauges";
 import { heardRow } from "./heard-row";
@@ -143,6 +144,8 @@ export interface ViewActions extends LeftActions, AskedActions {
   holds(done: number | null, what: HTMLElement): void;
   /** Asks Rust whether it is quiet now (quiet hours, do-not-disturb, a full-screen app). */
   refreshQuiet(): Promise<void>;
+  /** A word to the user about what they have done, read wherever the island is. */
+  says(text: string, tone: FlashTone): void;
   /** Saves the weekly recap as a picture; the card holds what `model` says and nothing else. */
   saveRecap(model: CardModel, week: string): void;
 }
@@ -872,8 +875,8 @@ function buildSession(actions: ViewActions): ViewHost {
   const paintTree = (s: Session) => {
     paintBranch(tree, s.tree?.name ?? "", s.cwd);
     paintBranch(branch, ownBranch(s));
-    // Asked anew as each turn ends: something may have come of it.
-    const now = s.tree && s.over && !needsUser(s) ? `${s.cwd}|${s.lastEventAt}` : "";
+    // Asked anew as each turn ends: something may have come of it. Once its work is merged it goes where the rest is tidied up.
+    const now = s.tree && s.over && !needsUser(s) && !finish.tidies ? `${s.cwd}|${s.lastEventAt}` : "";
     if (now === treeOf) return;
     treeOf = now;
     if (!now) return treeLine.show(null);
@@ -883,6 +886,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const answerSlot = h("div", { class: "detail-answer", hidden: true });
   const gaugeSlot = h("div", { class: "detail-gauges" });
   const result = buildResultCard(duration, (s) => actions.handOver(s.id), (id) => actions.showSession(id));
+  const finish = buildFinish(actions, () => intoSight(() => finish.el));
   const reviewSlot = h("div", { class: "detail-review" });
   const changesSlot = h("div", { class: "detail-changes" });
   const deletesSlot = h("div", { class: "detail-deletes" });
@@ -951,6 +955,7 @@ function buildSession(actions: ViewActions): ViewHost {
     answerSlot,
     reviewSlot,
     result.el,
+    finish.el,
     treeLine.el,
     tell.el,
     left.el,
@@ -1134,6 +1139,7 @@ function buildSession(actions: ViewActions): ViewHost {
       if (asks && !asked) goBtn.style.display = "none";
       alerts.sync(s);
       const card = result.sync(s) ? s.result!.turned! : null;
+      finish.sync(s);
       tell.sync(s);
       left.sync(s.id, leftOf(s));
       paintTree(s);
@@ -1202,6 +1208,7 @@ function buildSession(actions: ViewActions): ViewHost {
       left.tick(Date.now());
       result.tick();
       if (!result.el.hidden) lookAtResult(session);
+      finish.tick();
       lookAtPage(session);
       // The time it speaks of may have come.
       const what = session.limit && !State.paused ? stopText(session.limit, Date.now()) : null;
