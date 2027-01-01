@@ -67,6 +67,14 @@ test("the hours most of this is planned for have names of their own", () => {
   assert.equal(planned("cada día a las 3 de la madrugada", "es"), "again 03:00 day since 2027-01-02");
 });
 
+test("a moment that is over is none, but for what comes again", () => {
+  const over = { date: "2027-01-01", time: "15:00", from: null, repeat: null };
+  assert.equal(startsAt(over, null, NOW), null);
+  assert.equal(startsAt(over, "once", NOW), null);
+  assert.equal(startsAt(over, "day", NOW).on, "again");
+  assert.deepEqual(startsAt({ ...over, from: 90_000 }, null, NOW), { on: "time", at: NOW.getTime() + 90_000 });
+});
+
 test("in a whole line the rest stays what it is about", () => {
   assert.equal(planned("fix the login test at 3 am", "en", { asked: false }), "2027-01-02 03:00 | fix the login test");
   assert.equal(planned("gece 3'te login testini düzelt", "tr", { asked: false }), "2027-01-02 03:00 | login testini düzelt");

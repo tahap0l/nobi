@@ -201,6 +201,22 @@ test("one that is changed stands there as it will go out, and only what is touch
   Plans.heard([]);
 });
 
+test("a time nobody touches stays as it is, to the second; one that is over is asked for anew", async () => {
+  const launcher = await make();
+  const soon = { ...DAILY, id: 5, name: "", when: { on: "time", at: Date.now() + HOUR + 12_345 } };
+  launcher.change(soon);
+  await launcher.start("look at the CI, and at the docs");
+  assert.deepEqual([planned()[0].id, planned()[0].when], [5, soon.when]);
+  const missed = { ...soon, id: 6, when: { on: "time", at: Date.now() - HOUR }, asks: { is: "missed", at: Date.now() - HOUR }, next: null };
+  launcher.change(missed);
+  assert.equal(field(launcher).value, "");
+  assert.equal(launcher.button().ready, false);
+  types(launcher, "in 2 hours");
+  await launcher.start("look at the CI");
+  assert.equal(planned()[1].id, 6);
+  assert.ok(Math.abs(planned()[1].when.at - Date.now() - 2 * HOUR) < 60_000);
+});
+
 test("one for once that is started now after all isn't started again at its time", async () => {
   const launcher = await make();
   const once = { ...DAILY, id: 5, when: { on: "time", at: Date.now() + HOUR } };
