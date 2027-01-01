@@ -100,7 +100,8 @@ const footer = [
   "  ```",
   "",
   "`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb` and `Nobi-linux-amd64.AppImage` " +
-    "are the same files without the version in their names, for links that always fetch the newest release.",
+    "are the same files without the version in their names, for links that always fetch the newest release. " +
+    `\`Nobi-${version}-relay-linux-…\` is in each of them already: what Nobi puts on another machine, by itself, to compare it with.`,
   "",
   "Where a file was built, by which workflow and from which commit, is in a public record: " +
     `\`gh attestation verify ${deb} --repo tahap0l/nobi\` checks it, with GitHub's own command-line tool.`,

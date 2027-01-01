@@ -9,3 +9,4 @@
 "NSDocumentsFolderUsageDescription" = "Nobi 会保留代理在这里删除的文件，方便你恢复。";
 "NSDownloadsFolderUsageDescription" = "Nobi 会保留代理在这里删除的文件，方便你恢复。你要求时，它也会在下载完成后告诉你。";
 "NSMicrophoneUsageDescription" = "只有在你与 Nobi 交谈、听写或测试麦克风时，Nobi 才会在这里收听。";
+"NSLocalNetworkUsageDescription" = "Nobi 通过你自己的 ssh 连接你在设置中添加的机器。";

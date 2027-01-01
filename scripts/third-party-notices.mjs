@@ -268,6 +268,12 @@ export function sourceEntries(root) {
   }];
 }
 
+/** What the relays for other machines have in them that a program for one system finds there: a C library (scripts/far-relays.mjs). */
+export function relayEntries() {
+  const text = `Copyright © 2005-2020 Rich Felker, et al.\n\n${MIT}`;
+  return [{ name: "musl", version: "1.2 (in the relays for other machines)", license: "MIT", source: "https://musl.libc.org", texts: [text] }];
+}
+
 export const INTRO = `Third-party software in Nobi
 ============================
 
@@ -311,7 +317,7 @@ function main() {
       const text = standardText(entry, shipped);
       if (text) entry.texts = [text];
     }
-    const { text, missing } = render([...cargo, ...npmEntries(root), ...dataEntries(cargo), ...sourceEntries(root), ...markEntries()], INTRO);
+    const { text, missing } = render([...cargo, ...npmEntries(root), ...dataEntries(cargo), ...sourceEntries(root), ...relayEntries(), ...markEntries()], INTRO);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, text);
     console.log(`third-party-notices: ${cargo.length} crates, ${(text.length / 1024).toFixed(0)} KiB → public/THIRD-PARTY-NOTICES.txt`);

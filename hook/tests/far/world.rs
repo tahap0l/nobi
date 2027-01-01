@@ -1,6 +1,7 @@
 //! A machine for a test, and a day of work on it.
 
 use std::io::Write;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -55,8 +56,18 @@ impl World {
         Self { home: home.canonicalize().unwrap() }
     }
 
-    pub fn door(&self) -> PathBuf {
+    /// Its own, which a debug build takes (`NOBI_FAR_DOOR`).
+    fn own_door(&self) -> PathBuf {
         self.home.join("door/far.sock")
+    }
+
+    /// Where the door is now. What is released has it in one place for the whole account: with such a relay
+    /// (`NOBI_TEST_RELAY`) the tests take turns, by `--test-threads=1`.
+    pub fn door(&self) -> PathBuf {
+        let me = std::fs::metadata(&self.home).unwrap().uid();
+        let all =
+            [self.own_door(), format!("/run/user/{me}/nobi.sock").into(), format!("/tmp/nobi-{me}/far.sock").into()];
+        all.into_iter().find(|door| door.exists()).unwrap_or_else(|| self.own_door())
     }
 
     /// What this account's shell finds in its environment.
@@ -65,7 +76,7 @@ impl World {
             ("HOME", self.home.to_string_lossy().into_owned()),
             ("PATH", "/usr/bin:/bin".into()),
             // Known to a debug build alone.
-            ("NOBI_FAR_DOOR", self.door().to_string_lossy().into_owned()),
+            ("NOBI_FAR_DOOR", self.own_door().to_string_lossy().into_owned()),
         ]
     }
 

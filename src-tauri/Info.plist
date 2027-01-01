@@ -22,6 +22,10 @@
        wanted, and shows this. The hardened runtime needs the audio-input entitlement for it. -->
   <key>NSMicrophoneUsageDescription</key>
   <string>Nobi listens here only while you talk with it, dictate to it or try the microphone. · Nobi buradan yalnızca sen onunla konuşurken, sesle yazarken ya da mikrofonu denerken dinler.</string>
+  <!-- Agents on the user's other machines (far.rs): where one stands in the same network, macOS asks before the ssh that
+       Nobi starts gets there, and shows this. -->
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Nobi reaches the machines you add in its settings, through your own ssh. · Nobi, ayarlarında eklediğin makinelere senin kendi ssh'ınla ulaşır.</string>
   <!-- The bundle is Nobi.app (ASCII, like every path the app uses), but Finder,
        the Dock and the disk image show "Nobi" from macos/*.lproj/InfoPlist.strings,
        which also carry the text above in each language. -->

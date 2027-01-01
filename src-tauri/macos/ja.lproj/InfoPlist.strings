@@ -9,3 +9,4 @@
 "NSDocumentsFolderUsageDescription" = "エージェントがここで削除したファイルを、あとで元に戻せるように Nobi が保管します。";
 "NSDownloadsFolderUsageDescription" = "エージェントがここで削除したファイルを、あとで元に戻せるように Nobi が保管します。また、頼まれたときはダウンロードの完了をお知らせします。";
 "NSMicrophoneUsageDescription" = "Nobiがここで聞くのは、Nobiと会話している間、音声入力している間、マイクをテストしている間だけです。";
+"NSLocalNetworkUsageDescription" = "Nobi は、設定で追加したマシンに、あなた自身の ssh で接続します。";

@@ -2628,6 +2628,7 @@ name = "nobi-hook"
 version = "4.9.0"
 dependencies = [
  "libc",
+ "serde",
  "serde_json",
  "static_vcruntime",
  "tauri-winres",
