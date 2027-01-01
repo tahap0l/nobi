@@ -123,5 +123,5 @@ export const simit: Figure = {
     const [low, round] = spinOf(g);
     return { at: [0, R * (1 - Math.cos(low)), 0], turn: [-low, round, faceOf(g)], about: MID };
   },
-  wears: { hat: { at: [0, Y - R - T - 1, 0] }, flower: { at: [27, -7, 5] }, bow: { at: [-26, -8, 5] }, shades: { at: [0, flat.eye.y, T + 3] } },
+  wears: { hat: { at: [0, Y - R - T - 1, 0] }, flower: { at: [31, 2, 6] }, bow: { at: [-31, 2, 6] }, shades: { at: [0, flat.eye.y, T + 3] } },
 };
