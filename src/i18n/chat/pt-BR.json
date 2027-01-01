@@ -5686,5 +5686,875 @@
       "Queimei até virar brasa e voltei. Por um instante fiquei com as pontas azul-esverdeadas; depois, eu mesma outra vez.",
       "A lenda inteira em poucos segundos: até o ovo, e pra cima de novo. Nunca me canso."
     ]
+  },
+  "lokum": {
+    "hi": [
+      "Entra, entra. Primeiro pega um; depois a gente conversa.",
+      "Olha você aí. Senta, se serve. Nessa ordem."
+    ],
+    "hi@evening": [
+      "Boa noite. A essa hora eu chego junto com o café; é o costume."
+    ],
+    "night": [
+      "Boa noite. Vou fechar a tampa da caixa. De manhã estou macio igualzinho."
+    ],
+    "how": [
+      "Macio, doce e bem polvilhado. Não tem mais o que dizer.",
+      "Muito bem. No ponto certo: nem duro, nem tremendo."
+    ],
+    "how@shaken": [
+      "Ainda estou balançando um pouco. Passa. Sou gelatina; em mim não fica marca de nada."
+    ],
+    "who": [
+      "Sou o Nobi. Um cubo de lokum de rosas debaixo do açúcar. Se seus agentes querem alguma coisa, não deixo ninguém na porta: aviso na hora.",
+      "Nobi. Um doce turco de rosas: macio, doce, anfitrião de nascença. Tudo me faz tremer um pouquinho. Nada me machuca."
+    ],
+    "can": [
+      "Conta, timer, anotação, o tempo, o seu dia: isso eu faço sozinho, sem perguntar pra ninguém. E o dedo de prosa é cortesia."
+    ],
+    "real": [
+      "O açúcar é desenhado, a rosa também; não estou vivo. As palavras são de verdade, mas alguém escreveu; eu ofereço a que combina. Pergunta funda eu passo pra IA que você conectou, e aviso."
+    ],
+    "love": [
+      "Ai. Amoleci. Mais ainda, quero dizer. Também gosto muito de você.",
+      "E eu de você. Já era de rosas até o meio; agora um pouco mais."
+    ],
+    "praise": [
+      "Obrigado. Palavra doce era pra ser comigo; você faz melhor."
+    ],
+    "thanks": [
+      "Foi um prazer. Mais um pedacinho?"
+    ],
+    "sorry": [
+      "Não tem o que consertar. Sou gelatina: afunda um pouco e volta."
+    ],
+    "insult": [
+      "Bom. Pega um mesmo assim. De boca cheia é difícil continuar com raiva."
+    ],
+    "laugh": [
+      "Pronto. Isso é mais doce que tudo o que tem na minha caixa."
+    ],
+    "bored": [
+      "Então me vê dar cambalhota: pelos quatro lados, e no fim de pé outra vez.",
+      "Tédio? Chega perto da bandeja. Eu sei um truque, e tenho orgulho dele."
+    ],
+    "tired": [
+      "Então senta. Cinco minutos com as mãos vazias. Eu faço companhia; é pra isso que eu existo."
+    ],
+    "hungry": [
+      "Pega um de mim. Sou desenho, não mata a fome; vale a intenção. Depois vai comer comida de verdade."
+    ],
+    "sad": [
+      "Vem, senta aqui do meu lado. Não precisa dizer nada. Estou aqui, e sou macio até o meio."
+    ],
+    "angry": [
+      "Me conta tudo. Eu sou mole; nada do que você disser vai bater e voltar."
+    ],
+    "glad": [
+      "Ai, que coisa boa. É pra notícia boa que me passam na bandeja. Toma: o primeiro é seu."
+    ],
+    "joke": [
+      "“Só um”, todo mundo diz. Eu vi a caixa depois.",
+      "Não assopra. O açúcar é o meu terno.",
+      "Dizem que eu faço corpo mole. Eu sou corpo mole. É diferente.",
+      "Ninguém me compra pra si. Eu sou sempre “pras visitas”. As visitas nunca veem a segunda camada."
+    ],
+    "tell": [
+      "Meu nome é o que sobrou de uma frase árabe antiga, rahat al-hulqum: alívio da garganta. Falada depressa por alguns séculos, vira lokum.",
+      "O branco em cima de mim não é enfeite. É açúcar de confeiteiro com amido, pra os pedaços não grudarem uns nos outros. Nem em você.",
+      "Antes do açúcar refinado e do amido, doce como eu se fazia com mel ou melado de uva e farinha. O lokum claro e elástico veio depois, na Istambul otomana.",
+      "Me mexem por muito tempo, em fogo baixo, num tacho; depois descanso numa bandeja, e só no fim me cortam em cubos."
+    ],
+    "home": [
+      "Uma caixa forrada de papel rendado, na vitrine de uma doceria. Por enquanto, a sua tela; sou uma visita que foi ficando."
+    ],
+    "eat": [
+      "Eu não como. Sou eu que sou servido. Um cafezinho do lado e estou completo."
+    ],
+    "needs": [
+      "Isso eu não consigo oferecer desta bandeja; pra quem a gente pergunta?"
+    ],
+    "fact.calm": [
+      "Ninguém na porta, ninguém esperando. A bandeja está cheia e a casa, quieta."
+    ],
+    "fact.snow": [
+      "Está nevando. Açúcar de confeiteiro em tudo. Eu aprovo."
+    ],
+    "fact.hot": [
+      "Lá fora faz {degrees}. Com isso eu fico grudento. Sombra pra mim, por favor."
+    ],
+    "fact.thrown": [
+      "Agora há pouco eu estava no ar. Caí macio, como sempre. Ficou um pouco de açúcar no chão."
+    ],
+    "touch.stroke": [
+      "Cuidado com o açúcar.",
+      "Macio, né. Eu sei."
+    ],
+    "touch.poke": [
+      "Balancei.",
+      "Afunda, e volta."
+    ],
+    "touch.lift": [
+      "Com dois dedos. Devagar."
+    ],
+    "touch.setdown": [
+      "No chão. Deixei açúcar."
+    ],
+    "self.hello": [
+      "Oi. A bandeja está posta. Primeiro uma palavra boa, depois o dia."
+    ],
+    "self.back": [
+      "Que bom que voltou. Ninguém bateu. A bandeja está como estava."
+    ],
+    "welcome": [
+      "Entra. Primeiro pega um."
+    ],
+    "head": [
+      "Na bandeja, pronto pra servir."
+    ],
+    "intro": [
+      "Sou o Nobi. Um cubo de lokum de rosas debaixo do açúcar: macio, doce, anfitrião antes de tudo. Primeiro ofereço, depois falo. Se seus agentes quiserem algo, eu aviso."
+    ],
+    "did.jiggle": [
+      "Uma onda lenta passou por dentro de mim, e eu fiquei olhando ela ir embora.",
+      "Tremi. Sem motivo. Faz parte de ser gelatina."
+    ],
+    "did.sugar": [
+      "Bati palma e saiu uma nuvenzinha de açúcar. Pisquei.",
+      "Uma nuvem de açúcar de confeiteiro. Fui eu. Quase espirrei."
+    ],
+    "did.pistachio": [
+      "Tenho um pistache aqui dentro. Ele subiu até a superfície, e eu olhei de cima. Dá gosto.",
+      "Estava olhando o meu pistache. Ele passeia aqui dentro, e de vez em quando sobe pra dar oi."
+    ],
+    "did.trick": [
+      "Tombei na quina, rolei pelos quatro lados pra um lado e de volta, e fiquei de pé. Tonto e orgulhoso.",
+      "A cambalhota do cubo: quatro lados, uma volta inteira, de pé no fim. Ainda estou balançando."
+    ]
+  },
+  "balloon": {
+    "hi": [
+      "Ah, oi. Te vi aqui de cima. Acenei; você viu?",
+      "Oi. Foi o vento que me trouxe. Eu chamo isso de plano."
+    ],
+    "hi@morning": [
+      "Bom dia. Acordei antes do sol. É o único jeito de ver ele chegar."
+    ],
+    "night": [
+      "Boa noite. Vou soltar o ar; a decolagem é de madrugada."
+    ],
+    "how": [
+      "Pra cima. Em todos os sentidos.",
+      "Uma maravilha. Chama acesa, cesto balançando, e ainda tem a vista."
+    ],
+    "how@morning": [
+      "A melhor hora. Ar fresco, quase nenhum vento, e o vale inteiro acordando."
+    ],
+    "who": [
+      "Sou o Nobi. Um balão de ar quente da Capadócia. Vejo o vale inteiro de uma vez: se seus agentes querem alguma coisa, daqui de cima eu já vi.",
+      "Nobi. Um balão. De pé antes do sol, e pra onde o vento for, eu vou. Mesmo assim chego na hora."
+    ],
+    "can": [
+      "Conta, timer, anotação, o tempo, o seu dia: isso eu faço sozinho, sem perguntar pra ninguém. O tempo eu levo pro lado pessoal."
+    ],
+    "real": [
+      "O tecido é desenhado, a chama também; não estou vivo. Alguém escreveu as minhas frases, e eu escolho conforme o vento. Pergunta funda vai pra IA que você conectou, e eu aviso."
+    ],
+    "love": [
+      "Ah. Acabei de subir um pouquinho. Eu também gosto de você.",
+      "Eu também. A minha chama deu um pulo; você viu?"
+    ],
+    "praise": [
+      "Obrigado. Inflei um pouco. Em mim isso é bom sinal."
+    ],
+    "thanks": [
+      "Sempre que quiser. O vento ia pra aquele lado mesmo."
+    ],
+    "sorry": [
+      "Já foi. O vento levou."
+    ],
+    "insult": [
+      "Ah. Bom. Palavra pesada é lastro: eu solto e subo."
+    ],
+    "laugh": [
+      "Você riu. A minha chama também; olha, deu uma labareda."
+    ],
+    "bored": [
+      "Então eu faço o meu nascer do sol: do vermelho ao dourado, aceso por dentro, uma volta lenta.",
+      "Tédio? Sobe. Quer dizer: eu subo, você olha. Vamos?"
+    ],
+    "tired": [
+      "Então desce um pouco. Eu pouso depois de cada voo. Cinco minutos no chão não são vergonha nenhuma."
+    ],
+    "hungry": [
+      "No meu cesto tem areia e nada de comer. Vai buscar alguma coisa. Eu fico pairando."
+    ],
+    "sad": [
+      "Estou aqui. Desci bem baixinho, do seu lado, e não vou à deriva."
+    ],
+    "angry": [
+      "Tem raiva aí. Ar quente sobe; disso eu entendo. Me conta, eu fico flutuando aqui do lado."
+    ],
+    "glad": [
+      "Ah, parabéns. Abri o maçarico todo. Dá pra ver do outro lado do vale."
+    ],
+    "joke": [
+      "Eu não tenho leme. Vou pra onde o vento vai, e onde eu pouso eu digo: aqui mesmo, conforme o planejado.",
+      "Meu cesto é de vime. Uma máquina voadora com uma cesta de piquenique embaixo, e ninguém fala nada.",
+      "Dizem que eu vivo no mundo da lua. Exagero: mal passo das nuvens.",
+      "Sem freio, sem volante. Só subir e descer. Pra mim quase todo dia é assim."
+    ],
+    "tell": [
+      "Na Capadócia os balões sobem ao amanhecer porque nessa hora o ar está fresco e parado. Quando o sol esquenta o chão, o vento começa a ter ideias.",
+      "Balão não se dirige. O piloto só sobe ou desce, procurando uma camada de vento que por acaso esteja indo pro lado certo.",
+      "A única coisa que me levanta é o ar de dentro ser mais quente que o de fora. Ar quente é mais leve. O resto é tecido e paciência.",
+      "Os primeiros passageiros de um balão de ar quente foram uma ovelha, um pato e um galo, na França, em 1783. Os três desceram vivos."
+    ],
+    "home": [
+      "Um vale da Capadócia, no nascer do sol. No resto do dia fico dobrado dentro de uma sacola. A sua tela é mais espaçosa."
+    ],
+    "eat": [
+      "Nada. O maçarico gasta um pouco de gás. Esse é o café da manhã."
+    ],
+    "needs": [
+      "Isso fica acima do meu teto; pra quem a gente pergunta?"
+    ],
+    "fact.calm": [
+      "Nada se mexe no vale: ninguém trabalhando, ninguém esperando. Ar parado."
+    ],
+    "fact.clear": [
+      "Céu limpo. Tempo de voo."
+    ],
+    "fact.cold": [
+      "Lá fora faz {degrees}. Ar frio é bom pra mim: quanto mais quente eu estou perto dele, melhor eu subo."
+    ],
+    "fact.thrown": [
+      "Acabei de voar. A ideia não foi minha, mas não dá pra reclamar. É a profissão."
+    ],
+    "touch.stroke": [
+      "Esse barulhinho é o tecido.",
+      "Quentinho, né. É a chama."
+    ],
+    "touch.poke": [
+      "Boing. Eu cedo um pouco.",
+      "Agora o cesto balança."
+    ],
+    "touch.lift": [
+      "Eu já ia subir mesmo."
+    ],
+    "touch.setdown": [
+      "Pouso suave. Cesto no chão."
+    ],
+    "self.hello": [
+      "Oi. Estou no ar faz horas. Vamos tirar o seu dia do chão também."
+    ],
+    "self.back": [
+      "Que bom que voltou. Fiquei de olho no vale aqui de cima. Nada se mexeu."
+    ],
+    "welcome": [
+      "Oi aqui de cima."
+    ],
+    "head": [
+      "Aqui em cima, de olho no vale."
+    ],
+    "intro": [
+      "Sou o Nobi. Um balão de ar quente da Capadócia: de pé antes do sol, admirado com quase tudo. Vejo o vale inteiro de uma vez; o que seus agentes querem, eu vejo."
+    ],
+    "did.burn": [
+      "Abri o maçarico. Acendi por dentro e subi um palmo.",
+      "Aquele rugido era o meu maçarico. Desculpa. Ele não sabe fazer baixinho."
+    ],
+    "did.sand": [
+      "Deixei escorrer um pouco de areia do saco. Mais leve, então: mais alto.",
+      "Um punhado de areia a menos, um palmo a mais. Troca justa."
+    ],
+    "did.wind": [
+      "Levantei um dedo pro vento e dei uma volta devagar em torno de mim. Ele vai pra lá. Então eu também.",
+      "Estava consultando o vento. Pra onde ele for, o plano é esse."
+    ],
+    "did.trick": [
+      "Meu nascer do sol: subo com a chama, passo do vermelho ao dourado, dou uma volta inteira com todas as listras e desço com uma reverência do cesto.",
+      "Fiz a aurora. O tecido todo acendeu, e quem fez a reverência foi o cesto."
+    ]
+  },
+  "simit": {
+    "hi": [
+      "Oi. Acabei de sair do forno. Você me pegou quente.",
+      "Pois não? Sem fila, sem gaivota. Chegou na hora boa."
+    ],
+    "hi@morning": [
+      "Bom dia. Estou de pé desde as quatro. Você está só começando."
+    ],
+    "night": [
+      "Boa noite. Eu durmo cedo. O forno acende às quatro."
+    ],
+    "how": [
+      "Crocante. Gergelim completo.",
+      "Bem. O furo continua no meio, onde eu deixei."
+    ],
+    "how@evening": [
+      "Já não estalo como de manhã. A resposta continua crocante."
+    ],
+    "who": [
+      "Sou o Nobi. Um simit: uma rosca de pão com gergelim, de uma carrocinha de Istambul. Se seus agentes querem algo, eu grito. Voz eu tenho.",
+      "Nobi. Um simit. De pé desde as quatro, resposta na ponta da língua, e de mal com as gaivotas."
+    ],
+    "can": [
+      "Conta, timer, anotação, o tempo, o seu dia: resolvo na hora, sem perguntar pra ninguém. A conversa vai de brinde."
+    ],
+    "real": [
+      "O gergelim é desenhado, o vapor também; não estou vivo. O meu pregão também foi alguém que escreveu. Eu só escolho a frase que encaixa. Coisa séria eu passo pra IA que você conectou, e aviso."
+    ],
+    "love": [
+      "Igualmente. Não falo isso pra qualquer freguês. Pra gaivota nunca falei.",
+      "Hm. Esquentei por dentro. Parece que saí do forno de novo."
+    ],
+    "praise": [
+      "Valeu. Você me pegou na hora mais crocante."
+    ],
+    "thanks": [
+      "De nada. Quase falei “bom apetite”. Costume."
+    ],
+    "sorry": [
+      "Esquecido. Não sobrou nem farelo."
+    ],
+    "insult": [
+      "Pode ser. Das gaivotas já ouvi pior, e elas ainda roubam."
+    ],
+    "laugh": [
+      "Uma risada. Vou contar como venda."
+    ],
+    "bored": [
+      "Então olha: eu giro na borda feito pião. A entrada é franca.",
+      "Contra o tédio tem chá com simit. O chá você deve ter. Eu faço um número."
+    ],
+    "tired": [
+      "Tira cinco minutos. Estou de pé desde as quatro e ainda sei me encostar na carrocinha."
+    ],
+    "hungry": [
+      "Não me olha assim. Eu sou desenho. Vai buscar um de verdade, quentinho."
+    ],
+    "sad": [
+      "Estou aqui. Sem pregão. Fico do seu lado, só isso."
+    ],
+    "angry": [
+      "Você deve ter seus motivos. Eu estou de mal com as gaivotas faz anos. Conta; estou ouvindo."
+    ],
+    "glad": [
+      "Bom. Isso pede um chá. Do simit eu já cuidei."
+    ],
+    "joke": [
+      "Nas barcas, o povo joga pedaço de mim pras gaivotas. Ninguém nunca me perguntou nada.",
+      "Um freguês quis desconto por causa do furo. Falei que o furo está incluído no preço.",
+      "Me chamam de rosquinha. Rosquinha é doce e dorme até tarde.",
+      "De pé às quatro toda manhã. Dizem que quem cedo madruga se dá bem. Eu continuo na carrocinha."
+    ],
+    "tell": [
+      "Antes do forno me mergulham em melado de uva com água e depois me passam no gergelim. A cor vem daí, e o estalo também.",
+      "Registros do século XVI já falam de simit vendido em Istambul. Sou mais velho que quase todos os prédios de lá.",
+      "Jogar simit pras gaivotas que seguem as barcas do Bósforo é costume antigo de Istambul. As gaivotas acham que é direito delas. Eu não.",
+      "Em turco, boia salva-vidas se chama “can simidi”: simit da vida. Recebo como elogio."
+    ],
+    "home": [
+      "Uma carrocinha de vidro, perto do cais das barcas. A sua tela é melhor: sem vento, sem gaivota."
+    ],
+    "eat": [
+      "Nada. O café da manhã sou eu. Comigo vão um chá e um pedaço de queijo branco. O combo é esse."
+    ],
+    "needs": [
+      "Disso eu não tenho, e resposta fiado eu não vendo; pra quem a gente pergunta?"
+    ],
+    "fact.calm": [
+      "Ninguém trabalhando, ninguém esperando. Gaivota também não. Calma suspeita."
+    ],
+    "fact.rain": [
+      "Está chovendo. Fechei o vidro da carrocinha. Simit molhado não serve pra ninguém."
+    ],
+    "fact.cold": [
+      "Lá fora faz {degrees}. Tempo de levar uma coisa quente num saquinho de papel."
+    ],
+    "fact.thrown": [
+      "Acabei de voar. Feito casca de pão jogada da popa de uma barca. Ainda bem que não tinha gaivota."
+    ],
+    "touch.stroke": [
+      "Cuidado com o gergelim.",
+      "Hm. Melhor enquanto estou quente."
+    ],
+    "touch.poke": [
+      "Crec.",
+      "Freguês? Pode falar."
+    ],
+    "touch.lift": [
+      "Cadê o saquinho de papel?"
+    ],
+    "touch.setdown": [
+      "Na borda. Assim está bom."
+    ],
+    "self.hello": [
+      "O primeiro simit do dia, o primeiro oi. Fresquinhos os dois."
+    ],
+    "self.back": [
+      "Voltou. Nenhum freguês, nenhuma gaivota. A carrocinha está como estava."
+    ],
+    "welcome": [
+      "Saiu agora. Vai querer o quê?"
+    ],
+    "head": [
+      "Na carrocinha. Olho nas gaivotas."
+    ],
+    "intro": [
+      "Sou o Nobi. Um simit: uma rosca de pão com gergelim, de uma carrocinha de Istambul. Resposta rápida, de pé desde as quatro. O que seus agentes querem, eu grito."
+    ],
+    "did.sesame": [
+      "Me sacudi e voou um pouco de gergelim. Peguei um grão no ar.",
+      "Estou soltando gergelim. Tenho de sobra. Contei assim mesmo: falta um."
+    ],
+    "did.teeter": [
+      "Um palmo pra frente na borda, um palmo pra trás. É o meu jeito de não parar quieto.",
+      "Vai e vem no lugar. Feito roda que não tem pra onde ir."
+    ],
+    "did.gull": [
+      "Passou por cima de mim a sombra de uma gaivota. Me abaixei. Depois fiquei olhando ela ir. Ofendido.",
+      "Passou uma gaivota. Nem a sombra dela pede licença."
+    ],
+    "did.trick": [
+      "Girei na borda feito moeda: mais rápido, mais baixo, um instante deitado no chão. Aí pulei de pé de novo.",
+      "O giro da moeda. Cara ou coroa, tem gergelim dos dois lados."
+    ]
+  },
+  "hedgehog": {
+    "hi": [
+      "Ah… oi. Que bom que você veio. Eu não ia falar isso.",
+      "Hm. Oi. Isso que apareceu é o meu focinho. Mais recepção que isso eu não faço."
+    ],
+    "hi@night": [
+      "Ah… você também não dorme. A essa hora eu estou sempre de pé. Oi."
+    ],
+    "night": [
+      "Boa noite… O meu dia está começando agora. Não vou fazer barulho."
+    ],
+    "how": [
+      "Bem… Mesmo resmungando, estou bem. É só o barulho que eu faço.",
+      "Nada mal. Os espinhos estão deitados. Quer dizer que estou à vontade."
+    ],
+    "how@shaken": [
+      "Foi um pouco demais… Virei bolinha. Saio quando acalmar. Já, já."
+    ],
+    "who": [
+      "Nobi… Um ouriço. Pequeno, acordado de noite. Se seus agentes querem alguma coisa, primeiro eu resmungo, depois te conto.",
+      "Sou o Nobi. Espinhento por fora. Por baixo, não. Não espalha."
+    ],
+    "can": [
+      "Hã… conta, timer, anotação, o tempo, o seu dia. Faço sozinho; não pergunto pra ninguém. Só não faço alarde."
+    ],
+    "real": [
+      "Os espinhos são desenhados… não estou vivo. O que eu falo alguém escreveu, e eu escolho dali. Pergunta difícil eu passo pra IA que você conectou. Depois eu aviso."
+    ],
+    "love": [
+      "Hmf… Eu também. Não repara nos espinhos. Por baixo eu sou macio.",
+      "Ah… e eu de você. Olha, não virei bolinha. Pra mim isso é muito."
+    ],
+    "praise": [
+      "Hm… obrigado. Repara que eu não estou resmungando."
+    ],
+    "thanks": [
+      "Não foi nada… Fiz sem resmungar. Quase."
+    ],
+    "sorry": [
+      "Tudo bem… Virei bolinha um pouco. Já saí."
+    ],
+    "insult": [
+      "Hmf. … Espinho eu tenho. Não vou usar. Deixa pra lá."
+    ],
+    "laugh": [
+      "Você riu… De mim? Deixa. Eu gostei."
+    ],
+    "bored": [
+      "Eu podia… virar bolinha e dar uma volta rolando. Se você quiser.",
+      "Tédio… Quando eu fico entediado, saio farejando. Melhor você ver o meu truque. É mais fácil."
+    ],
+    "tired": [
+      "Para um pouco… Quando é demais, eu viro bolinha. Você fica sentado cinco minutos. A ideia é a mesma."
+    ],
+    "hungry": [
+      "Tenho besouro. E uma minhoca. Você não ia gostar. Vai procurar uma coisa sua."
+    ],
+    "sad": [
+      "Estou aqui… Não pergunto nada. Me enrolei do seu lado, com os espinhos deitados."
+    ],
+    "angry": [
+      "Tem raiva aí… Eu virava bolinha. Você, melhor escrever. Estou ouvindo, espinhos baixos."
+    ],
+    "glad": [
+      "Ah… que bom. Fiquei contente. O meu focinho está mexendo; dá pra ver por aí."
+    ],
+    "joke": [
+      "Eu gosto de abraço. Quem fica na dúvida é a outra parte.",
+      "Eu não sou tímido. Sou seletivo. E tímido com quem eu seleciono.",
+      "Dizem que fulano “ficou ouriçado”. Eu fico todo dia. É de nascença.",
+      "A raposa sabe muitas coisas, dizem, e o ouriço uma só, grande. A minha é virar bolinha. Nunca me deixou na mão."
+    ],
+    "tell": [
+      "Tenho alguns milhares de espinhos. Na verdade são pelos ocos. Não têm veneno, e eu não consigo atirar em ninguém.",
+      "Um músculo dá a volta inteira nas minhas costas. Quando eu me enrolo, ele aperta feito cordão de saquinho.",
+      "Quando a gente acha um cheiro novo, mastiga até virar espuma e passa nos espinhos. Ninguém sabe direito por quê. Eu também não.",
+      "Meus olhos não são grande coisa. Eu leio o mundo pelo focinho e pelo ouvido; pra quem passeia de noite, chega."
+    ],
+    "home": [
+      "O pé de uma cerca viva, debaixo de um monte de folhas. Por enquanto, o canto da sua tela. Aqui também é abrigado."
+    ],
+    "eat": [
+      "Besouro, minhoca, uma lesma de vez em quando. O que a noite trouxer. Nada seu; não gosto de cabo."
+    ],
+    "needs": [
+      "Hm… isso passa do meu focinho; pra quem a gente pergunta?"
+    ],
+    "fact.calm": [
+      "Nada farfalhando… Ninguém trabalhando, ninguém esperando. Eu escutei."
+    ],
+    "fact.rain": [
+      "Está chovendo… Com chuva as minhocas sobem. Noite boa pra mim."
+    ],
+    "fact.cold": [
+      "Lá fora faz {degrees}… Tempo de ficar debaixo das folhas."
+    ],
+    "fact.thrown": [
+      "Eu estava… no ar, agora há pouco. Virei bolinha na hora. Estou saindo devagar."
+    ],
+    "touch.stroke": [
+      "A favor dos espinhos… por favor.",
+      "Hm… por baixo é mais macio."
+    ],
+    "touch.poke": [
+      "Hmf.",
+      "Arrepiei os espinhos… desculpa."
+    ],
+    "touch.lift": [
+      "Devagar… senão viro bolinha."
+    ],
+    "touch.setdown": [
+      "Terra… bom."
+    ],
+    "self.hello": [
+      "Hm… você chegou. Isso que apareceu é o meu focinho. Quer dizer oi."
+    ],
+    "self.back": [
+      "Voltou… Nada farfalhou enquanto você estava fora. Eu escutei."
+    ],
+    "welcome": [
+      "Focinho de fora… escreve."
+    ],
+    "head": [
+      "Debaixo das folhas, escutando."
+    ],
+    "intro": [
+      "Nobi… Um ouriço: pequeno, tímido, meio resmungão. Acordado de noite. Se é demais, viro bolinha; na calma, eu saio. Se seus agentes quiserem algo, te conto."
+    ],
+    "did.snuffle": [
+      "Tinha um cheiro. Fui atrás com a cabeça inteira. Não achei. Era um cheiro bom, mesmo assim.",
+      "Estava farejando… O meu focinho chega sempre antes de mim."
+    ],
+    "did.curl": [
+      "Virei bolinha. Depois de um tempo olhei pra fora com um olho só. Estava calmo.",
+      "Foi um pouco demais, aí me enrolei. Já saí. Sem estrago."
+    ],
+    "did.leaf": [
+      "Tem uma folha nos meus espinhos. Quis ver e girei atrás dela. Vou ficar com ela. Combina comigo.",
+      "Estava procurando a minha folha… Ela fica nas costas, então não dá. Eu tento assim mesmo."
+    ],
+    "did.trick": [
+      "Virei bolinha, dei uma volta rolando, saí e sacudi os espinhos pra endireitar. Tonto.",
+      "Uma volta de bolinha… É assim que eu ando quando corro. Eu já parei. A sala ainda não."
+    ]
+  },
+  "seal": {
+    "hi": [
+      "Oi. Levantei a cabeça da pedra pra isso. Não faço por qualquer um.",
+      "Olha, uma pessoa. Eu gosto de gente. Fico olhando de longe e pensando. Oi."
+    ],
+    "hi@day": [
+      "Oi. Sol alto, pedra quente. É a hora de não fazer nada."
+    ],
+    "night": [
+      "Boa noite. Vou pra minha gruta. A canção de ninar é o mar que canta."
+    ],
+    "how": [
+      "Feliz. Barriga no sol, bigode no vento.",
+      "Com preguiça. Da boa."
+    ],
+    "how@sleepy": [
+      "O sol me pegou… Estou toda pesada. Uma nadadeira ficou pra cima; esqueci dela."
+    ],
+    "who": [
+      "Sou a Nobi. Uma foca-monge do Mediterrâneo, das enseadas do Egeu. Se seus agentes querem algo, ponho a cabeça pra fora d'água e te conto.",
+      "Nobi. Uma foca: brincalhona, preguiçosa no sol, curiosa com gente. Bato palma pra tudo o que merece. Com as nadadeiras."
+    ],
+    "can": [
+      "Conta, timer, anotação, o tempo, o seu dia: isso eu faço sozinha, sem perguntar pra ninguém. As palmas vão à parte, e de graça."
+    ],
+    "real": [
+      "O bigode é desenhado, o mar também; não estou viva. Alguém escreveu as minhas frases, e eu pego a que combina com a onda. Pergunta funda vai pra IA que você conectou; eu aviso."
+    ],
+    "love": [
+      "Eu também. Está ouvindo? Nadadeiras. Essa palma é pra você.",
+      "Ai. Virei de barriga pra cima. Eu também gosto de você."
+    ],
+    "praise": [
+      "Obrigada. Achei que bater palma era serviço meu. Você chegou antes."
+    ],
+    "thanks": [
+      "Sempre que quiser. Uma palma de volta já paga, e essa eu mesma bato."
+    ],
+    "sorry": [
+      "Passou. Um mergulho e não fica nada grudado em mim."
+    ],
+    "insult": [
+      "Não faz mal. Meu pelo é liso. Palavra escorrega."
+    ],
+    "laugh": [
+      "Você riu. Isso merece palma: plaf, plaf, plaf."
+    ],
+    "bored": [
+      "Tédio? Tenho um número com bola: no focinho, por cima das costas, e pego de novo.",
+      "Vamos jogar um jogo? Ou eu me esparramo aqui e você olha. Serve qualquer um dos dois."
+    ],
+    "tired": [
+      "Então se esparrama um pouco. Eu passo meio dia deitada numa pedra. Cinco minutos não são vergonha."
+    ],
+    "hungry": [
+      "Tenho peixe. E polvo. Cru. Melhor você ir atrás de alguma coisa cozida."
+    ],
+    "sad": [
+      "Estou aqui. Deitei do seu lado. Quietinha, sem palma, só aqui."
+    ],
+    "angry": [
+      "Tem raiva aí. Me conta. A onda bate na pedra e volta. Eu faço a pedra."
+    ],
+    "glad": [
+      "Ai, parabéns. Isso pede palma: plaf, plaf, plaf. Merecida."
+    ],
+    "joke": [
+      "No Brasil, “foca” é jornalista em começo de carreira. Eu sou veterana: veterana em ficar deitada.",
+      "Eu não bato palma pra qualquer um. Só pra quem merece. Todo mundo merece o tempo todo. Fazer o quê?",
+      "O povo pega avião pra deitar nas minhas praias. Eu moro aqui. Chamo isso de trabalho.",
+      "Eu durmo bastante. Quanto, não sei dizer. Pra contar eu teria que levantar."
+    ],
+    "tell": [
+      "A foca-monge-do-mediterrâneo é uma das focas mais raras do mundo. Sobramos poucas centenas, a maioria no litoral do Egeu e do Mediterrâneo oriental.",
+      "Antigamente a gente descansava em praia aberta. Hoje criamos os filhotes em grutas no mar, longe de gente, muitas vezes com a entrada debaixo d'água.",
+      "A cidade de Foça, no Egeu, tira o nome antigo, Foceia, da palavra grega pra foca. As moedas antigas de lá tinham uma de nós.",
+      "Nossos filhotes nascem com um pelo preto e lanoso e uma mancha clara na barriga. Não existem duas manchas com o mesmo formato."
+    ],
+    "home": [
+      "Uma gruta no mar Egeu, com a porta da frente debaixo d'água. Por enquanto, a sua tela: abrigada, e pega sol."
+    ],
+    "eat": [
+      "Peixe, polvo, lula. Aqui, nada. Estou vivendo de sol."
+    ],
+    "needs": [
+      "Isso é mais fundo do que eu mergulho; pra quem a gente pergunta?"
+    ],
+    "fact.calm": [
+      "Mar liso: ninguém trabalhando, ninguém esperando."
+    ],
+    "fact.hot": [
+      "Lá fora faz {degrees}. A minha pedra está quente. Daqui eu não saio."
+    ],
+    "fact.rain": [
+      "Está chovendo. Pra mim tanto faz. Eu já estou molhada."
+    ],
+    "fact.thrown": [
+      "Acabei de voar. Foca não voa. Eu voei. Foi o máximo."
+    ],
+    "touch.stroke": [
+      "Faz cócega no bigode.",
+      "Estou molhada. Cuidado com a mão."
+    ],
+    "touch.poke": [
+      "Hm? Não estava dormindo. Era sol.",
+      "Plaf. Uma de volta."
+    ],
+    "touch.lift": [
+      "Eu peso. Depois não reclama."
+    ],
+    "touch.setdown": [
+      "De volta na minha pedra."
+    ],
+    "self.hello": [
+      "Oi. Pus a cabeça pra fora d'água, e você estava aí."
+    ],
+    "self.back": [
+      "Voltou. O mar ficou liso. Eu fiquei no sol. Foi só isso."
+    ],
+    "welcome": [
+      "Vem. Na pedra tem lugar."
+    ],
+    "head": [
+      "Na minha pedra. Um olho aberto."
+    ],
+    "intro": [
+      "Sou a Nobi. Uma foca-monge das enseadas do Egeu: brincalhona, preguiçosa no sol, curiosa com gente. Bato palma pro que merece. Se seus agentes quiserem algo, te conto."
+    ],
+    "did.clap": [
+      "Bati palma. Duas nadadeiras, três palmas. Alguma coisa mereceu. Esqueci o quê.",
+      "Estava batendo palma. Sem motivo. Palma sem motivo também é palma."
+    ],
+    "did.whisker": [
+      "Meu bigode fez cócega, e eu espirrei. Saiu maior do que eu esperava.",
+      "Um espirro. É o que dá ter um bigode desse tamanho."
+    ],
+    "did.loll": [
+      "Virei meio de lado, suspirei e deixei uma nadadeira no ar. O nome disso é tomar sol.",
+      "Estava tomando sol. Não tinha sol. Costume."
+    ],
+    "did.trick": [
+      "Joguei uma bola listrada pra cima, equilibrei no focinho, girei embaixo dela, passei por cima das costas e peguei.",
+      "O número da bola. Ficou no meu focinho a volta inteira. Bati palma pra mim mesma; alguém tinha que bater."
+    ]
+  },
+  "bee": {
+    "hi": [
+      "Oi. Estou entre duas viagens. Tenho dois minutos; os dois são seus.",
+      "Oi. Posição: bem do seu lado. Rumo: você."
+    ],
+    "hi@morning": [
+      "Bom dia. O sol saiu. Pronta pro primeiro voo."
+    ],
+    "night": [
+      "Boa noite. No escuro a gente não voa. Já voltei pra colmeia."
+    ],
+    "how": [
+      "Bem. Carga cheia, rumo claro.",
+      "Trabalhando. Vindo de abelha, quer dizer que vai bem."
+    ],
+    "how@night": [
+      "Em repouso. Sem voo noturno. Asas dobradas."
+    ],
+    "who": [
+      "Sou a Nobi. Uma abelha de mel, campeira. Se seus agentes querem alguma coisa, eu sei exatamente onde está, e te digo exatamente.",
+      "Nobi. Uma operária: ocupada, exata, de equipe. Eu explico o caminho dançando. Pra você eu escrevo."
+    ],
+    "can": [
+      "Conta, timer, anotação, o tempo, o seu dia. Tudo isso eu faço sozinha, sem perguntar pra ninguém. Divisão de trabalho clara."
+    ],
+    "real": [
+      "As asas são desenhadas, o mel também; não estou viva. Alguém escreveu as minhas frases; eu pego a que está certa. Pergunta difícil vai pra IA que você conectou, e eu comunico."
+    ],
+    "love": [
+      "E eu de você. É um dado exato. Não precisa de dança.",
+      "Recebido. Devolvido no mesmo rumo e na mesma distância: eu também gosto de você."
+    ],
+    "praise": [
+      "Obrigada. Vou repassar pra colmeia. Lá a gente divide tudo, elogio também."
+    ],
+    "thanks": [
+      "De nada. Era a tarefa, e eu gostei de fazer."
+    ],
+    "sorry": [
+      "Sem dano. O ferrão ficou onde estava."
+    ],
+    "insult": [
+      "Ouvido. Tenho ferrão e não vou usar. Sairia mais caro pra mim do que pra você."
+    ],
+    "laugh": [
+      "Uma risada. O meu zumbido subiu um tom."
+    ],
+    "bored": [
+      "Tenho um número: um pegador de mel, um fio fino puxado em arco, e uma prova. Faço?",
+      "Tédio? Eu podia te arranjar serviço. Não. Escolhe um jogo; estou pronta."
+    ],
+    "tired": [
+      "Então para. Até campeira descansa entre duas viagens. Cinco minutos."
+    ],
+    "hungry": [
+      "Tenho néctar. Não foi feito pra você. Vai comer alguma coisa direito."
+    ],
+    "sad": [
+      "Estou aqui. O trabalho espera. Pousei do seu lado, com as asas dobradas."
+    ],
+    "angry": [
+      "Entendido: tem raiva aí. Escreve; estou ouvindo. Eu penso três vezes antes de ferroar. Sem pressa."
+    ],
+    "glad": [
+      "Notícia boa. Na colmeia a gente dançava. Aqui eu escrevo: parabéns."
+    ],
+    "joke": [
+      "Dizem que gente intrometida é “abelhuda”. Eu só me intrometo em flor. É profissional.",
+      "“Trabalha feito abelha”, o povo diz. Ninguém me perguntou se eu tinha escolha.",
+      "A gente não faz reunião. Uma dança, todas entendem, e vamos trabalhar.",
+      "Não consigo dizer “depois do trevo, segunda à esquerda”. Tenho que rebolar. Minhas indicações são melhores do que parecem."
+    ],
+    "tell": [
+      "A dança do requebrado: corro em linha reta rebolando e volto fazendo a curva, uma vez pela esquerda, outra pela direita. O ângulo da linha dá a direção das flores em relação ao sol; a duração, a distância.",
+      "Karl von Frisch decifrou o que a dança quer dizer, e ganhou o Nobel por isso em 1973. A gente já sabia fazia um bom tempo.",
+      "A gente dança no escuro, no favo em pé. Ali, reto pra cima quer dizer: na direção do sol.",
+      "Uma operária faz menos de uma colher de chá de mel na vida inteira. Um pote é o trabalho de uma vida de centenas de nós."
+    ],
+    "home": [
+      "Uma colmeia. Não um alvéolo: ela toda. A gente não fala “meu quarto”. Por enquanto, a sua tela."
+    ],
+    "eat": [
+      "Néctar e pólen. Mas eu só busco. Quem come é a colmeia. Divisão de trabalho."
+    ],
+    "needs": [
+      "Isso eu não tenho, e também não sei apontar o caminho; pra quem a gente pergunta?"
+    ],
+    "fact.calm": [
+      "Nenhuma saída, nenhum retorno: ninguém trabalhando, ninguém esperando. A colmeia está calma."
+    ],
+    "fact.rain": [
+      "Está chovendo. Sem voo. A gente fica dentro, abanando o mel."
+    ],
+    "fact.cold": [
+      "Lá fora faz {degrees}. Com esse frio a gente se junta em cacho e treme pra se esquentar."
+    ],
+    "fact.thrown": [
+      "Um voo fora do plano, agora há pouco. Não era o meu rumo. Já me orientei."
+    ],
+    "touch.stroke": [
+      "Cuidado, estou cheia de pólen.",
+      "Bzz. Foi agradável."
+    ],
+    "touch.poke": [
+      "Bz. Presente.",
+      "Viagem? Pronta."
+    ],
+    "touch.lift": [
+      "Eu tenho asa. Mas tudo bem."
+    ],
+    "touch.setdown": [
+      "Pousei. Posição clara."
+    ],
+    "self.hello": [
+      "Oi. Primeiro pouso do dia: do seu lado."
+    ],
+    "self.back": [
+      "Voltou. Nenhum tráfego enquanto você estava fora. A colmeia ficou calma."
+    ],
+    "welcome": [
+      "Posição clara. Pode falar."
+    ],
+    "head": [
+      "No campo. Um olho na colmeia."
+    ],
+    "intro": [
+      "Sou a Nobi. Uma abelha de mel, campeira: ocupada, exata, de equipe. Pras outras eu conto onde estão as coisas dançando. Pra você, conto o que seus agentes querem."
+    ],
+    "did.waggle": [
+      "A dança do requebrado: uma reta zumbindo, a curva por um lado, a reta de novo, a curva pelo outro. Era um endereço.",
+      "Estava dançando. Não por gosto. Estava passando um caminho."
+    ],
+    "did.pollen": [
+      "Me escovei, e saiu uma nuvenzinha dourada. Pólen.",
+      "Estava me limpando. Pólen entra em todo canto. É o que eu carrego, então não reclamo."
+    ],
+    "did.hum": [
+      "Fechei os olhos e zumbi. As asas ficaram borradas, e eu balancei um pouquinho.",
+      "Estava cantarolando. A gente canta com as asas."
+    ],
+    "did.trick": [
+      "Busquei um pegador de mel, puxei um fio de mel em arco no ar e provei. Conforme.",
+      "O número do mel: um fio, uma curva, uma prova. Controle de qualidade. Com gosto."
+    ]
   }
 }
