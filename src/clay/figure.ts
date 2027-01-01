@@ -133,6 +133,12 @@ export interface Figure {
   bodyBall: readonly [number, number, number, number];
   /** Where clothes suit it, where the places worked out from its head don't (things/seat.ts). */
   wears?: Wears;
+  /**
+   * What of it is drawn flat, in its own units, behind it and over it: the light that a lamp gives, the steam that
+   * rises from a glass. `at`: where the whole of it is this frame, and how its head is held.
+   */
+  behind?: (s: Stage, at: Flat) => void;
+  over?: (s: Stage, at: Flat) => void;
   /** How high its head turns, where that is not at its neck: a glass tilts on its foot. */
   neck?: number;
   /** Where its hand is on its limb, where that is not the limb's lower end (things/hands.ts). */
@@ -148,6 +154,13 @@ export interface Figure {
   turns?: number;
   /** What it makes of a frame itself before its bones are laid out: one that rolls up draws its head in, one that bounds gives as it lands. */
   bears?: (p: Pose) => Pose;
+}
+
+/** Where a figure is in a frame, for what is drawn flat with it (`Figure.behind`, `over`). */
+export interface Flat {
+  aside: number; lift: number; roll: number; headDy: number;
+  /** How far it is the right way up, 1, or on its head, −1, in a somersault or a cartwheel. */
+  upright: number;
 }
 
 /** Where a piece sits on a head in the round, as far as the head itself does not say it: the middle of its lower edge, how far it is turned (rad about x, y, z) and how large it is. */

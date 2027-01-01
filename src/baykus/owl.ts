@@ -3188,6 +3188,8 @@ export class OwlEngine {
       this.who.under?.(g, this.who.colors);
       this.who.floor?.(g, this.who.colors);
     }
+    const flat = { aside: shakeX, lift, roll, headDy, upright: Math.cos(g.spin) * Math.cos(moves.flip * trickW) };
+    figure.behind?.(g, flat);
     g.hat = this.clothes.over(g);
     const mirrored = (draw: NonNullable<Trick["back"]>) => {
       ctx.save();
@@ -3236,6 +3238,7 @@ export class OwlEngine {
     studio.shadows(() => pose(studio, figure, how, cast, false, also));
     pose(studio, figure, how, cast, false, also);
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);
+    figure.over?.(g, flat);
 
     if (d1 > 0.01 && trick?.front && (!brings || brings.front)) mirrored(trick.front);
     air.done();
