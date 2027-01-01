@@ -114,7 +114,7 @@ const fan: Part = {
   },
   stuff: BLUR,
   moves: ({ g }) => (aloft(g) < 0.03 ? null : { about: WING_AT, turn: [0, -0.16, -0.06], size: [1, 1 + 0.16 * (buzzes(g) - 1), 1] }),
-  shows: ({ g }, side) => Math.min(1, buzzes(g)) * (0.2 + 0.1 * buzzes(g) + 0.1 * flutter(g, side + 11)),
+  shows: ({ g }, side) => Math.min(1, buzzes(g)) * (0.28 + 0.12 * buzzes(g) + 0.1 * flutter(g, side + 11)),
 };
 
 // ── What it holds ────────────────────────────────────────────────────────────

@@ -326,10 +326,10 @@ test("the bee's dance is a run up the middle with its tail going, and a turn rig
     high = Math.max(high, s.lift);
     turnsR = Math.max(turnsR, s.spin);
     turnsL = Math.min(turnsL, s.spin);
-    if (Math.sign(s.wag) !== Math.sign(was) && Math.abs(s.wag) > 0.1) wags++;
+    if (Math.sign(s.wag) !== Math.sign(was) && Math.abs(s.wag) > 0.02) wags++;
     was = s.wag;
   });
-  assert.ok(right > 4 && left < -4, `round to ${left} and ${right}`);
+  assert.ok(right > 3 && left < -3, `round to ${left} and ${right}`);
   assert.ok(turnsR > 5.5 && turnsL < -5.5, `it turns by ${turnsL} and ${turnsR}`);
   assert.ok(wags >= 12, `its tail goes ${wags} times`);
   assert.ok(high > 14, `it runs up to ${high}`);

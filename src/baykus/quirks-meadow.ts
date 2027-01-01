@@ -137,10 +137,10 @@ const whisker: Trick = {
   dur: 3.1,
   small: true,
   look(to, sec) {
-    const up = hump(sec, 0.2, 1.4, 1.58, 1.64);
+    const up = hump(sec, 0.2, 1.4, 1.54, 1.7);
     to("open", 1 - 0.7 * up);
     to("slant", -0.3 * up);
-    to("nod", -4.6 * up + 6.5 * hump(sec, 1.6, 1.68, 1.76, 2.1));
+    to("nod", -3.4 * up + 4 * hump(sec, 1.6, 1.78, 1.84, 2.2));
     if (sec > 1.6 && sec < 1.86) to("open", 0);
     // Where did that come from?
     to("gazeX", 0.7 * (hump(sec, 2.1, 2.25, 2.45, 2.6) - hump(sec, 2.5, 2.65, 2.85, 3)));
@@ -152,7 +152,7 @@ const whisker: Trick = {
     m.mouth = 0.4 * hump(sec, 0.6, 1.5, 1.56, 1.62) + 0.5 * hump(sec, 1.6, 1.66, 1.72, 1.82);
     m.tall = 0.04 * hump(sec, 0.3, 1.5, 1.58, 1.64);
   },
-  beats: [[1.62, (k) => (k.squash(8), k.ruffle(8), k.jolt(2.2))], [2.05, (k) => k.blink()], [2.9, (k) => k.blink()]],
+  beats: [[1.62, (k) => (k.squash(4.4), k.ruffle(8), k.jolt(1.5))], [2.05, (k) => k.blink()], [2.9, (k) => k.blink()]],
   front: (s, sec) => puffs(s, s.aside, 12 - s.lift, sec - 1.62, 0.5, "#E8ECF4", Math.PI / 2, 2.1),
 };
 
@@ -172,10 +172,10 @@ const loll: Trick = {
     to("tilt", -0.08 * lies);
   },
   move(m, sec) {
-    const lies = there(sec, 0.3, 1, 2.9, 3.5, 0.08, 0.1);
-    m.lean = 0.46 * lies;
+    const lies = there(sec, 0.3, 1, 2.8, 3.7, 0.08, 0.1);
+    m.lean = 0.44 * lies;
     // Its middle stays where it sat.
-    m.x = -21 * lies;
+    m.x = -18 * lies;
     m.tall = -0.05 * hump(sec, 1, 1.5, 2.7, 3.1);
     // The sigh.
     m.mouth = 0.5 * hump(sec, 1.05, 1.3, 1.7, 2);
@@ -189,7 +189,7 @@ const loll: Trick = {
 /** The way of the dance at `sec`: to the side, up, and how far round it has turned (rad). Straight up the middle, round to one side and down, up again, round to the other. */
 function waggleAt(sec: number): readonly [x: number, up: number, round: number, runs: number] {
   const ease = (u: number) => u * u * (3 - 2 * u);
-  const [RUN, LOOP, HIGH, WIDE] = [0.75, 0.7, 9, 5.4];
+  const [RUN, LOOP, HIGH, WIDE] = [0.65, 0.7, 9, 3.4];
   let t = sec - 0.3;
   for (const side of [1, -1]) {
     if (t < 0) break;
@@ -197,7 +197,8 @@ function waggleAt(sec: number): readonly [x: number, up: number, round: number, 
     t -= RUN;
     if (t < LOOP) {
       const v = t / LOOP;
-      return [side * WIDE * Math.sin(Math.PI * v), HIGH * (0.5 + 0.5 * Math.cos(Math.PI * v)), side * TAU * ease(v), 0];
+      // Its head leads the way round, so the rest of it keeps to the other side: there is little room beside it.
+      return [side * (WIDE * Math.sin(Math.PI * v) - 4.6 * Math.sin(TAU * ease(v))), HIGH * (0.5 + 0.5 * Math.cos(Math.PI * v)), side * TAU * ease(v), 0];
     }
     t -= LOOP;
   }
@@ -222,8 +223,8 @@ const waggle: Trick = {
     m.x = x;
     m.lift = up;
     m.spin = round;
-    // Thirteen times a second, as long as it runs.
-    m.wag = 0.55 * runs * Math.sin(sec * TAU * 13);
+    // Nine times a second, as long as it runs: quicker than that is a blur at sixty pictures a second, not a wag.
+    m.wag = 0.4 * runs * Math.sin(sec * TAU * 9);
     m.own = runs;
   },
   beats: [[0.3, (k) => k.squash(-1)], [3.22, (k) => (k.squash(1.2), k.blink())]],
