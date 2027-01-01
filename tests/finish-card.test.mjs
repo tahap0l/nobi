@@ -27,7 +27,7 @@ const later = (ms) => void (ahead += ms);
 
 const row = (file, over = {}) => ({ file, created: false, gone: false, added: 3, removed: 1, binary: false, diff: "@@ -1 +1 @@\n-a\n+b", cut: false, back: true, mine: true, before: false, secret: false, repo: false, ...over });
 const standing = (over = {}) => ({
-  root: "/w", branch: "main", main: "main", propose: "nobi/fix-cart", head: "a1", changes: 3, mine: 2, ahead: 0, commits: [], remote: "github.com/ada/shop",
+  root: "/w", branch: "main", main: "main", propose: "nobi/fix-cart", head: "a1", changes: 3, mine: 2, secrets: 0, ahead: 0, commits: [], remote: "github.com/ada/shop",
   pushed: false, underway: false, merged: false, tree: "", running: false, pull: null, ...over,
 });
 const made = { title: "Fix the cart", text: "why" };
@@ -325,6 +325,7 @@ test("two presses: one sends the branch, the other opens the pull request as it 
   await draw();
   assert.equal(track(), "commit is-done, pull is-done, checks is-later, tidy is-later");
   assert.ok(card.el.textContent.includes("#12 Count once"));
+  assert.ok(card.el.byClass("fin-foot").every((foot) => !shown(foot)), "no row without a button");
   await press(button("Open its page"));
   assert.deepEqual(calls("finishPage"), [["/w/src", "pull"]]);
   // Its server is asked now and then, not with every look.

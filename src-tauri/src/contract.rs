@@ -953,6 +953,14 @@ fn the_lists_both_sides_keep_are_the_same() {
     );
     let longest = ts_value(&read("src/core/called.ts"), "LONGEST_NAME", &none);
     assert_eq!(number(&longest) as usize, settings::LONGEST_NAME, "called.ts LONGEST_NAME");
+    // What a mascot wears: the first eight, what came after them for its head, and what is for its body.
+    let wardrobe = read("src/core/outfit.ts");
+    let pieces = |name: &str| strings(&ts_value(&wardrobe, name, &none));
+    let first: Vec<&str> = settings::OUTFITS.iter().copied().filter(|p| !["none", "season"].contains(p)).collect();
+    assert_eq!(pieces("OUTFITS"), first, "outfit.ts OUTFITS");
+    assert_eq!(pieces("HATS"), settings::HATS, "outfit.ts HATS");
+    assert_eq!(pieces("GARMENTS"), settings::GARMENTS[1..], "outfit.ts GARMENTS");
+    assert_eq!(settings::GARMENTS[0], "none", "and nothing, which comes first as in GARMENT_PREFS");
     // The mascots.
     let mascots = object_keys(&ts_value(&read("src/core/mascot-theme.ts"), "MASCOT_THEMES", &none));
     let rust_mascots: BTreeSet<String> = settings::MASCOT_THEMES.iter().map(|m| m.to_string()).collect();

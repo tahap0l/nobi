@@ -152,7 +152,7 @@ and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
 - `/?demo=critical` shows the island with fake sessions and requests (`&heard`: its agent has read things,
   which the card names). The other demos are `low`, `medium` (a MEDIUM card that a rule wanted to allow),
   `package` (what the package check says), `mcp` (a server that is not the one it was), `phone` (answered from
-  the phone after a moment), `delete` (a delete whose files are kept; `&much` one too large for that, `&part`
+  the phone after a moment; `&told` has its user write from there, `=off` too much that was wrong), `delete` (a delete whose files are kept; `&much` one too large for that, `&part`
   one of which only a part is), `reset` (changes git throws away), `click` (a step on the screen;
   `&hands=computer` or `browser` with `overview`, `compact` or `session` has an agent at work there), `write`,
   `edit` (`&tray` with small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`,
@@ -182,7 +182,7 @@ and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
   for an answer), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and
   `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
   `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
-  `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
+  `&outfit=beanie` (or another piece) what it wears on its head and `&garment=scarf` on its body, `&media=art` fills the media card with a song (`1` without
   a cover, `film`, `two` players, `watch` a video in Nobi's own window, `refused` one that doesn't play there,
   `none`, `denied`), `&weather=61` (a WMO code; from 80 on it is summer) the weather card, with `&times` your
   times to go out, `&places` two other places, `&air` the air and `&old` numbers of this morning,
@@ -197,7 +197,7 @@ and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
   `ada`, `kartlar`, `bildirimler`, `kisayollar`, `ajanlar`, `guvenlik`, `kurallar`, `gecmis`, `prompts`,
   `hakkinda`, plus `hosgeldin` for the welcome wizard; `?tab=kartlar/weatherUnits` goes to one row by its key.
   The mock in `src/settings/mock.ts` takes extra switches to show error and edge states (`?relay=missing`,
-  `?loadError=1`, `?phone=on|pairing|blocked`, `?deletes=none|there`, `?suggest=0`, `?calendars=1`, `?modOff=1`,
+  `?loadError=1`, `?phone=on|work|flood|pairing|blocked`, `?deletes=none|there`, `?suggest=0`, `?calendars=1`, `?modOff=1`,
   `?call`…); look for `devParam()` calls and the list at the top of that file.
 - `/talk.html?do=tea 4 min` opens the mascot's bubble with that line said; `&text=` leaves it in the box,
   `&full` has a full day, `&give=` a file on the line, `&look=whole` (`part`, `mouse`, `two`, `permission`…) a
@@ -348,7 +348,9 @@ src-tauri/src/
   worktree.rs          git's files read without git: the index, ignore rules, changes no commit has
   packages.rs          the package check: npm, PyPI, crates.io and OSV, once the user switched it on
   mcp.rs               whether an MCP server is still the one the user allowed
-  phone.rs             approvals from the phone, through the user's own Telegram bot
+  phone.rs             approvals from the phone, through the user's own Telegram bot; its one reader
+  phone/               work from the phone: who counts (gate.rs), what is done with it (work.rs), by which ways (bench.rs),
+                       commands and texts (words.rs), questions and a new session (form.rs), how much a plan asks for (plan.rs)
   pipe.rs              the relay server: decisions, the hold rule, the batch, the hotkey and the phone
   pipe/named_pipe.rs   Windows: the pipe and its DACL
   pipe/unix_socket.rs  macOS and Linux: the socket, its folder's permissions, the peer check
@@ -566,6 +568,10 @@ anything is left. The risk engine scores any command that runs it as CRITICAL. T
   computer. It allows LOW and MEDIUM only, by the engine's own level as well as the current one,
   only the paired person's press counts, and only on a message that shows the whole request. Don't
   widen any of that.
+- Working from the phone (`phone/`) adds words, never a yes to HIGH or CRITICAL: what is written while such a
+  request waits is held back, and a session that was ever told anything from there asks at the computer before
+  every call of that risk. Keep `bench::marked` before every way to an agent, and give a new way in its hostile
+  update in `phone/work/tests.rs`.
 
 ### 4. No `innerHTML`
 

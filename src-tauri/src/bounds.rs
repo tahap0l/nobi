@@ -5,6 +5,11 @@
 //! (`rules::judge`); one that crosses a bound is asked about as well, whoever would have let it through. They are no
 //! wall: a script can write anywhere, and nobody sees it coming. So what the turn really changed is held to them
 //! afterwards, too, by the files themselves (`bounds_crossed`, for the card of its result).
+//!
+//! One bound nobody sets: a session that was started from the phone, or told something from there (`phone/work.rs`), is
+//! asked about whatever is HIGH or CRITICAL at the computer, in any mode and for as long as it lives: its agent goes on
+//! knowing what it was told. So no word from the phone is ever a yes to such a thing (`is_from_phone`), and no event and
+//! no later word takes that away.
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -23,9 +28,17 @@ const FILE: &str = "bounds.json";
 /// So many tasks at once, and each for so long: somebody comes back to a session after a weekend.
 const MOST: usize = 40;
 const DAYS: u64 = 14;
+/// So many sessions the phone has spoken to, and for so long: as good as no session lives longer. They never cost a task
+/// its bounds.
+const MOST_PHONED: usize = 200;
+const DAYS_PHONED: u64 = 90;
 /// A task whose agent isn't heard from for so long isn't waited for any more: its question whether to trust the folder may
 /// have been answered with no.
 const WAITS: u64 = 30 * 60_000;
+/// An agent that was set going is heard from within this, as a rule.
+pub const SOON: u64 = 90_000;
+/// One that the phone has started is waited for all day: nobody is there to answer that question.
+const WAITS_ALL_DAY: u64 = 24 * 3_600_000;
 /// So many folders and files each way, of so many characters.
 const NAMES: usize = 20;
 const LONG: usize = 300;
@@ -89,6 +102,24 @@ struct Task {
     #[serde(default)]
     agent: Option<u32>,
     bounds: Bounds,
+    /// It was started from the phone, or its session has been told something from there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    phone: bool,
+}
+
+impl Task {
+    /// Nobody has set it any bounds, and nothing is known of it but where it is.
+    fn is_bare(&self) -> bool {
+        self.bounds == Bounds::default() && !self.phone
+    }
+
+    fn waits(&self) -> u64 {
+        if self.phone {
+            WAITS_ALL_DAY
+        } else {
+            WAITS
+        }
+    }
 }
 
 #[derive(Default)]
@@ -126,11 +157,24 @@ pub struct Heard<'a> {
 
 impl Book {
     fn keep(&mut self) {
-        let since = now_ms().saturating_sub(DAYS * 24 * 3_600_000);
-        let waits = now_ms().saturating_sub(WAITS);
-        self.tasks.retain(|task| task.at >= if task.bounds == Bounds::default() { waits } else { since });
-        let from = self.tasks.len().saturating_sub(MOST);
-        self.tasks.drain(..from);
+        let now = now_ms();
+        let lasts = |task: &Task| match (task.is_bare(), task.phone) {
+            (true, _) => WAITS,
+            (_, true) => DAYS_PHONED * 24 * 3_600_000,
+            _ => DAYS * 24 * 3_600_000,
+        };
+        self.tasks.retain(|task| now.saturating_sub(task.at) <= lasts(task));
+        let phoned = |task: &Task| task.phone && task.bounds == Bounds::default();
+        for (of_these, most) in [(true, MOST_PHONED), (false, MOST)] {
+            let count = self.tasks.iter().filter(|task| phoned(task) == of_these).count();
+            // The first ones go.
+            let mut extra = count.saturating_sub(most);
+            self.tasks.retain(|task| {
+                let goes = extra > 0 && phoned(task) == of_these;
+                extra -= usize::from(goes);
+                !goes
+            });
+        }
         if cfg!(test) {
             return;
         }
@@ -155,26 +199,35 @@ impl Book {
             return false;
         }
         // The same program with a conversation begun anew (`/clear`): the task is still the one it was given.
-        let same = |task: &&mut Task| {
+        let same = |task: &&Task| {
             it.agent.is_some() && task.agent == it.agent && task.session.is_some() && inside(it.cwd, &task.folder, home)
         };
-        if let Some(task) = self.tasks.iter_mut().rev().find(same) {
-            task.session = Some(it.session.into());
+        if let Some(at) = self.tasks.iter().rposition(|task| same(&task)) {
+            let was = self.tasks[at].session.replace(it.session.into());
+            // An agent can say of itself that it began anew: what the phone has told the other one stays told.
+            if let (Some(was), true) = (was, self.tasks[at].phone) {
+                let mark = Task { session: Some(was), bounds: Bounds::default(), ..self.tasks[at].clone() };
+                self.tasks.insert(at, mark);
+            }
             return true;
         }
         // Nobody's yet, and not long ago. Of a run of Nobi's before this one only by the first word of a session: any
         // other may have been there all along.
         let may = |task: &Task| {
             task.session.is_none()
-                && now.saturating_sub(task.at) < WAITS
+                && now.saturating_sub(task.at) < task.waits()
                 && (it.starts || task.at >= self.since)
                 && inside(it.cwd, &task.folder, home)
         };
-        // The nearest folder, and of two in the same one the first that was started.
+        // The nearest folder, and of two in the same one the first that was started; one that nobody has heard of for a while
+        // comes after what has just begun.
         let its = (0..self.tasks.len()).filter(|n| may(&self.tasks[*n]));
-        let near = |n: &usize| (self.tasks[*n].folder.len(), std::cmp::Reverse(*n));
+        let near = |n: &usize| {
+            let task = &self.tasks[*n];
+            (task.folder.len(), now.saturating_sub(task.at) < SOON, std::cmp::Reverse(*n))
+        };
         let Some(n) = its.max_by_key(near) else { return false };
-        if self.tasks[n].bounds == Bounds::default() {
+        if self.tasks[n].is_bare() {
             self.tasks.remove(n);
             return true;
         }
@@ -190,14 +243,17 @@ fn inside(path: &str, folder: &str, home: &str) -> bool {
     !folder.is_empty() && (path == folder || path.starts_with(&format!("{folder}/")))
 }
 
-/// A task begins in `folder`. One without bounds is written down as well, until its session is heard from: that one is
-/// not to be taken for another's.
-pub fn begins(folder: &str, bounds: Bounds) {
+/// A task begins in `folder`, set going here or from the `phone`. One without bounds is written down as well, until its
+/// session is heard from: that one is not to be taken for another's. Says when that was.
+pub fn begins(folder: &str, bounds: Bounds, phone: bool) -> u64 {
     let bounds = bounds.cleaned();
     let mut book = book();
-    let task = Task { at: now_ms(), folder: folder.into(), session: None, root: String::new(), agent: None, bounds };
-    book.tasks.push(task);
+    // Two in one moment are two all the same.
+    let now = now_ms();
+    let at = book.tasks.iter().map(|task| task.at + 1).filter(|at| *at > now).max().unwrap_or(now);
+    book.tasks.push(Task { at, folder: folder.into(), session: None, root: String::new(), agent: None, bounds, phone });
     book.keep();
+    at
 }
 
 /// It came to nothing.
@@ -215,6 +271,82 @@ pub fn heard(it: &Heard) {
     if book.heard(it, &risk::user_folders().0, now_ms()) {
         book.keep();
     }
+}
+
+// ── From the phone ───────────────────────────────────────────────────────────
+
+impl Book {
+    fn of(&self, session: &str) -> Option<&Task> {
+        self.tasks.iter().rev().find(|task| task.session.as_deref() == Some(session))
+    }
+
+    /// Whose the task that began `at` that moment is now.
+    fn whose(&self, at: u64) -> Option<String> {
+        self.tasks.iter().rev().find(|task| task.at == at).and_then(|task| task.session.clone())
+    }
+
+    fn phoned(&mut self, session: &str, cwd: &str, now: u64) {
+        if let Some(task) = self.tasks.iter_mut().rev().find(|task| task.session.as_deref() == Some(session)) {
+            task.phone = true;
+            return;
+        }
+        let (folder, root) = (cwd.to_string(), cwd.to_string());
+        let (session, bounds) = (Some(session.to_string()), Bounds::default());
+        self.tasks.push(Task { at: now, folder, session, root, agent: None, bounds, phone: true });
+    }
+
+    /// True when that is news.
+    fn forgets(&mut self, session: &str) -> bool {
+        let is_its = |task: &Task| task.session.as_deref() == Some(session) && task.phone;
+        let Some(at) = self.tasks.iter().rposition(is_its) else { return false };
+        self.tasks[at].phone = false;
+        if self.tasks[at].is_bare() {
+            self.tasks.remove(at);
+        }
+        true
+    }
+}
+
+/// The phone says something to this session, or answers what it asks, in a moment: from now on whatever it does that is
+/// HIGH or CRITICAL is asked about here.
+pub fn from_phone(session: &str, cwd: &str) {
+    let mut book = book();
+    book.phoned(session, cwd, now_ms());
+    book.keep();
+}
+
+/// It never got there after all, and nothing before it had either.
+pub fn never_told(session: &str) {
+    let mut book = book();
+    if book.forgets(session) {
+        book.keep();
+    }
+}
+
+/// Whether this session was started from the phone, or has ever been told something from there.
+pub fn is_from_phone(session: &str) -> bool {
+    book().of(session).is_some_and(|task| task.phone)
+}
+
+/// The session of the task that began `at` that moment (`begins`), once it was heard from.
+pub fn session_of(at: u64) -> Option<String> {
+    book().whose(at)
+}
+
+/// What the card says of such a call.
+pub fn why_here() -> &'static str {
+    pick(
+        "This session has been worked with from the phone, so this is asked here.",
+        "Bu oturumda telefondan çalışıldı, o yüzden bu burada soruluyor.",
+    )
+}
+
+/// What the agent is told where nobody can be asked.
+pub fn why_not() -> &'static str {
+    pick(
+        "The user works with this session from their phone, and a call of this risk is allowed only at the computer, where nobody can be asked about it now. It wasn't run. Don't try it again another way: say what is needed and wait for them.",
+        "Kullanıcı bu oturumda telefonundan çalışıyor; bu riskte bir çağrıya yalnızca bilgisayarda izin verilir ve şu an orada sorulacak kimse yok. Çalıştırılmadı. Başka yoldan deneme: ne gerektiğini söyle ve onu bekle.",
+    )
 }
 
 /// Whether `name`, one the user gave, is about the file of this path. "src/login" and "/x/y": that folder or file;
@@ -341,10 +473,7 @@ fn names_kept<'b>(bounds: &'b Bounds, command: &str, root: &str, cwd: &str, home
 
 /// What a call of `session` crosses, as a sentence for the card. None for whoever has no bounds.
 pub fn crossed(session: &str, tool: &str, input: &Value, a: &Assessment, cwd: &str) -> Option<String> {
-    let task = {
-        let book = book();
-        book.tasks.iter().rev().find(|task| task.session.as_deref() == Some(session)).cloned()?
-    };
+    let task = book().of(session).filter(|task| task.bounds != Bounds::default()).cloned()?;
     let home = risk::user_folders().0;
     let Task { bounds, root, .. } = &task;
     let (paths, unknown) = writes(tool, input, a, cwd, &home);
@@ -399,7 +528,7 @@ pub struct Shown {
 #[tauri::command(async)]
 pub fn bounds_of(session: String) -> Option<Shown> {
     let book = book();
-    let task = book.tasks.iter().rev().find(|task| task.session.as_deref() == Some(&*session))?;
+    let task = book.of(&session).filter(|task| task.bounds != Bounds::default())?;
     Some(Shown { at: task.at, bounds: task.bounds.clone() })
 }
 
@@ -407,11 +536,7 @@ pub fn bounds_of(session: String) -> Option<Shown> {
 /// tree, which may lie above the folder the session began in.
 #[tauri::command(async)]
 pub fn bounds_crossed(session: String, at: String, files: Vec<String>) -> Vec<String> {
-    let task = {
-        let book = book();
-        book.tasks.iter().rev().find(|task| task.session.as_deref() == Some(&*session)).cloned()
-    };
-    let Some(Task { bounds, root, .. }) = task else { return Vec::new() };
+    let Some(Task { bounds, root, .. }) = book().of(&session).cloned() else { return Vec::new() };
     let home = risk::user_folders().0;
     files.into_iter().filter(|file| crossed_by(&bounds, &risk::resolve(&at, file), &root, &home).is_some()).collect()
 }
@@ -432,7 +557,7 @@ mod tests {
 
     /// A task of its own for every test: the book is one for all.
     fn begun(session: &str, folder: &str, its: Bounds) {
-        begins(folder, its);
+        begins(folder, its, false);
         hear(session, folder);
     }
 
@@ -563,7 +688,7 @@ mod tests {
     fn a_task_is_the_first_new_session_s_in_its_folder() {
         let folder = "/w/bounds-whose";
         hear("bounds-old", folder);
-        begins(folder, bounds(&[], &["ci.yml"]));
+        begins(folder, bounds(&[], &["ci.yml"]), false);
         hear("bounds-old", folder);
         assert!(bounds_of("bounds-old".into()).is_none(), "it was there before");
         hear("bounds-elsewhere", "/w/bounds-whose2");
@@ -584,6 +709,7 @@ mod tests {
             root: String::new(),
             agent: None,
             bounds: if keep.is_empty() { Bounds::default() } else { bounds(&[], &[keep]) },
+            phone: false,
         };
         Book { tasks: tasks.iter().map(task).collect(), heard: VecDeque::new(), since }
     }
@@ -692,8 +818,102 @@ mod tests {
     }
 
     #[test]
+    fn what_the_phone_has_told_a_session_stays_told() {
+        let s = "bounds-phone";
+        assert!(!is_from_phone(s));
+        from_phone(s, "/w/bounds-phone");
+        assert!(is_from_phone(s) && bounds_of(s.into()).is_none(), "its page has no card for that");
+        // Whatever is heard of it afterwards, from its agent or from anybody: no event takes it away.
+        hear(s, "/w/bounds-phone");
+        heard(&Heard { session: s, cwd: "/w/elsewhere", starts: true, agent: Some(7) });
+        from_phone(s, "/w/bounds-phone");
+        assert!(is_from_phone(s) && !is_from_phone("bounds-phone-other"));
+        // What never got there leaves nothing behind, and a task its bounds.
+        never_told(s);
+        assert!(!is_from_phone(s) && book().of(s).is_none());
+        begun("bounds-phone-task", "/w/bounds-phone-task", bounds(&["src"], &[]));
+        from_phone("bounds-phone-task", "/w/bounds-phone-task");
+        never_told("bounds-phone-task");
+        assert!(bounds_of("bounds-phone-task".into()).is_some() && !is_from_phone("bounds-phone-task"));
+    }
+
+    #[test]
+    fn what_the_phone_has_started_is_known_by_its_folder() {
+        let folder = "/w/bounds-phone-new";
+        let at = begins(folder, Bounds::default(), true);
+        assert_eq!(session_of(at), None);
+        hear("bounds-phone-new", folder);
+        assert_eq!(session_of(at).as_deref(), Some("bounds-phone-new"));
+        assert!(is_from_phone("bounds-phone-new"), "from its first word on");
+        // Hours later, once somebody has told it to trust the folder.
+        let mut book = book_with(&[("/p", "", 1_000)], 0);
+        book.tasks[0].phone = true;
+        let late = Heard { session: "late", cwd: "/p", starts: true, agent: None };
+        assert!(book.heard(&late, "/home/u", 1_000 + 20 * WAITS));
+        assert!(book.of("late").is_some_and(|task| task.phone));
+        // A new conversation in the same program goes on with the task, and the one before keeps its mark: whether it is
+        // over only its agent says.
+        let (first, second) = ("first", "cleared");
+        let event = |session: &'static str| Heard { session, cwd: "/p", starts: true, agent: Some(7) };
+        let mut book = book_with(&[("/p", "", 1_000)], 0);
+        book.tasks[0].phone = true;
+        assert!(book.heard(&event(first), "/home/u", 2_000) && book.heard(&event(second), "/home/u", 3_000));
+        assert!([first, second].iter().all(|session| book.of(session).is_some_and(|task| task.phone)));
+        assert_eq!(book.whose(1_000).as_deref(), Some(second), "what is written to it goes on to the new one");
+    }
+
+    /// One that was started and never heard from doesn't take the place of the next.
+    #[test]
+    fn what_has_just_begun_is_what_is_heard_from() {
+        let heard = |book: &mut Book, session: &str, now: u64| {
+            book.heard(&Heard { session, cwd: "/p", starts: true, agent: None }, "/home/u", now)
+        };
+        let (silent, next) = (1_000, 1_000 + SOON + 20_000);
+        let mut book = book_with(&[("/p", "silent.ts", silent), ("/p", "next.ts", next)], 0);
+        assert!(heard(&mut book, "a", next + 2_000));
+        assert_eq!((book.whose(next).as_deref(), book.whose(silent)), (Some("a"), None));
+        // Somebody has told that one to trust the folder after all.
+        assert!(heard(&mut book, "b", next + 60_000));
+        assert_eq!(book.whose(silent).as_deref(), Some("b"));
+        // Two at once are heard from in the order they were started.
+        let mut book = book_with(&[("/p", "one.ts", 1_000), ("/p", "two.ts", 2_000)], 0);
+        assert!(heard(&mut book, "a", 5_000) && heard(&mut book, "b", 5_100));
+        assert_eq!((book.whose(1_000).as_deref(), book.whose(2_000).as_deref()), (Some("a"), Some("b")));
+    }
+
+    #[test]
+    fn what_the_phone_does_costs_no_task_its_bounds_and_lasts_over_a_restart() {
+        let now = now_ms();
+        let many: Vec<(String, u64)> = (0..MOST as u64).map(|n| (format!("/many/{n}"), now + n)).collect();
+        let tasks: Vec<(&str, &str, u64)> = many.iter().map(|(folder, at)| (folder.as_str(), "ci.yml", *at)).collect();
+        let mut book = book_with(&tasks, 0);
+        for n in 0..MOST_PHONED + 30 {
+            book.phoned(&format!("s{n}"), "/p", now + n as u64);
+        }
+        book.keep();
+        let bound = book.tasks.iter().filter(|task| !task.phone).count();
+        assert_eq!((bound, book.tasks.len()), (MOST, MOST + MOST_PHONED));
+        assert!(book.of("s0").is_none() && book.of(&format!("s{}", MOST_PHONED + 29)).is_some(), "the first ones go");
+        let text = serde_json::to_string(&book.tasks).unwrap();
+        let again: Vec<Task> = serde_json::from_str(&text).unwrap();
+        assert!(again.iter().filter(|task| task.phone).count() == MOST_PHONED);
+        // Weeks later its session may still be open.
+        let weeks = |days: u64| now.saturating_sub(days * 24 * 3_600_000);
+        let mut book = book_with(&[("/old", "ci.yml", weeks(DAYS + 1))], 0);
+        book.phoned("open-for-weeks", "/p", weeks(DAYS_PHONED - 1));
+        book.phoned("long-gone", "/p", weeks(DAYS_PHONED + 1));
+        book.keep();
+        assert_eq!(book.tasks.len(), 1);
+        assert!(book.of("open-for-weeks").is_some_and(|task| task.phone));
+        // One from before this was known.
+        let old: Task =
+            serde_json::from_value(json!({ "at": 1, "folder": "/p", "session": "a", "bounds": {} })).unwrap();
+        assert!(!old.phone);
+    }
+
+    #[test]
     fn nothing_said_is_no_bound() {
-        begins("/w/bounds-none", bounds(&[" ", "/", "**", "."], &[]));
+        begins("/w/bounds-none", bounds(&[" ", "/", "**", "."], &[]), false);
         hear("bounds-none", "/w/bounds-none");
         assert!(bounds_of("bounds-none".into()).is_none());
     }

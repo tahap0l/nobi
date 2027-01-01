@@ -293,11 +293,13 @@ pub const ROWS: &[Row] = &[
         name: "Cline",
         spells: spelling::CLINE,
         read: spelling::cline,
-        // It gives its plugin three seconds, asks in its own window or not at all, and lets nobody in on that.
-        // As its turn ends the plugin hears nothing: it couldn't have Cline go on.
+        // It gives its plugin three seconds, asks in its own window or not at all, and lets nobody in on that. As its
+        // turn ends nothing would have it go on. Its plugin hears Claude Code's words: it can't do all that Nobi's others do.
         answer: Answer::Word,
-        ask: Ask::No,
-        ..PLUGIN
+        deny: Deny::Claude,
+        tell: Tell::Hook(None),
+        halt: Halt::Claude,
+        ..SHOWN
     },
     Row {
         tag: "hermes",

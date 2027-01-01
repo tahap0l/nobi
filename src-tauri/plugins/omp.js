@@ -149,11 +149,13 @@ export default function (pi) {
       if (word.stop) ctx.abort()
     })
   })
-  // Answered in Oh My Pi: the island has nothing left to ask.
+  // Answered in Oh My Pi: the island has nothing left to ask. What only the program around Oh My Pi could answer, an
+  // editor for one, may have had its yes from nobody: Nobi's word on that call is still to come.
   pi.on("tool_approval_resolved", ({ approvalId, toolCallId, approved }) => {
-    asked.get(approvalId)?.abort()
+    const here = asked.get(approvalId)
+    here?.abort()
     asked.delete(approvalId)
-    if (approved) allowed.add(toolCallId)
+    if (approved && here) allowed.add(toolCallId)
   })
 
   // A call is over. What came of it is read by Nobi's relay on this computer, which keeps only whether it

@@ -4,7 +4,7 @@
 // goes on as if this file weren't here. Nobi rewrites it when it updates the connection; remove it
 // from Nobi's settings.
 //
-// What Nobi is told is told in the words of OpenCode's plugin.
+// What Nobi is told is told in the words of OpenCode's plugin, and what it says comes in those of Claude Code's hooks.
 import { spawn } from "node:child_process"
 
 const RELAY = __RELAY__
@@ -14,8 +14,8 @@ const RELAY = __RELAY__
 const PATIENCE = 2500
 
 // Tells Nobi, and resolves to its word: {} when it has none, or isn't there.
-function tell(type, properties, directory, more) {
-  return new Promise((resolve) => {
+async function tell(type, properties, directory, more) {
+  const said = await new Promise((resolve) => {
     setTimeout(resolve, PATIENCE, {}).unref?.()
     try {
       const child = spawn(RELAY, ["cline", type], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true })
@@ -35,6 +35,8 @@ function tell(type, properties, directory, more) {
       resolve({})
     }
   })
+  const { permissionDecision, permissionDecisionReason: why, additionalContext: context } = said.hookSpecificOutput ?? {}
+  return { denied: permissionDecision === "deny", why: why ?? said.stopReason, stop: said.continue === false, context }
 }
 
 const textOf = (content) =>
@@ -76,7 +78,7 @@ export default {
     if (!sessionID) return
     const info = { id: sessionID, directory }
     void tell("session.created", { info }, directory)
-    ctx.onDispose?.(() => tell("session.deleted", { info }, directory))
+    ctx.onDispose?.(() => void tell("session.deleted", { info }, directory))
   },
 
   hooks: {
@@ -88,13 +90,13 @@ export default {
       void tell("session.status", { ...whose, status: { type: "busy" } }, directory, typed(last))
     },
 
-    // The turn is over. Nothing said now would have Cline go on.
+    // The turn is over.
     async afterRun({ snapshot, result }) {
       if (!sessionID) return
       const whose = about(snapshot)
       if (whose.agentID) return void (await tell("subagent.ended", whose, directory))
       const status = { type: result?.status === "aborted" ? "interrupted" : "idle" }
-      await tell("session.status", { ...whose, status }, directory, { hears: false, last_assistant_message: result?.outputText })
+      await tell("session.status", { ...whose, status }, directory, { last_assistant_message: result?.outputText })
     },
 
     // Nobi's word on a call that is about to run. Where Cline asks about it, it asks after this.
@@ -102,9 +104,9 @@ export default {
       if (!sessionID || isEnd(tool)) return
       const call = { ...about(snapshot), callID: toolCall?.toolCallId, tool: tool?.name, args: input }
       const word = await tell("tool.execute.before", call, directory)
-      if (word.behavior !== "deny") return
+      if (!word.denied) return
       refused.add(call.callID)
-      const reason = word.message ?? "The user said no."
+      const reason = word.why ?? "The user said no."
       return word.stop ? { stop: true, skip: true, reason } : { skip: true, reason }
     },
 
@@ -117,9 +119,8 @@ export default {
       const { agentID } = about(snapshot)
       const part = { type: "tool", sessionID, callID, tool: tool?.name, state: { input, ...outcome(result) } }
       const word = await tell("message.part.updated", { ...(agentID && { agentID }), part }, directory)
-      const appendContext = [word.note, word.context].filter(Boolean).join("\n\n")
-      if (word.stop) return { stop: true, reason: "Stopped by the user in Nobi." }
-      if (appendContext) return { appendContext }
+      if (word.stop) return { stop: true, reason: word.why }
+      if (word.context) return { appendContext: word.context }
     },
   },
 }

@@ -57,8 +57,8 @@ export function buildPull(desk: Desk): Panel {
   const page = button(t("fin.page"));
   const forget = h("button", { class: "change-open", type: "button", title: t("fin.forget"), "aria-label": t("fin.forget") }, icon(CLOSE, 12));
   const there = h("div", { class: "fin-there" }, name, state, h("span", { class: "grow" }), page, forget);
-  const el = h("div", { class: "fin-panel", hidden: true }, there, h("div", { class: "fin-way" }, branch.el, to), commits, title, text,
-    h("div", { class: "fin-foot" }, draft.el, gh, h("span", { class: "grow" }), terminal, agent, sends, opens, byHand));
+  const foot = h("div", { class: "fin-foot" }, draft.el, gh, h("span", { class: "grow" }), terminal, agent, sends, opens, byHand);
+  const el = h("div", { class: "fin-panel", hidden: true }, there, h("div", { class: "fin-way" }, branch.el, to), commits, title, text, foot);
 
   let session: Session | null = null;
   let stand: Stand | null = null;
@@ -143,6 +143,7 @@ export function buildPull(desk: Desk): Panel {
     sends.disabled = desk.busy || newBranch(wish) === "";
     opens.disabled = desk.busy || !gone || wish.asks || !wish.title.trim();
     byHand.disabled = desk.busy || !gone;
+    foot.hidden = [draft.el, gh, terminal, agent, sends, opens, byHand].every((one) => one.hidden);
   }
 
   return {

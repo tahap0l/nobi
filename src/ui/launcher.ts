@@ -132,7 +132,7 @@ const agent = () => agents.find((a) => a.id === agentId) ?? agents[0] ?? CLAUDE;
 const place = () => (folder ? places.get(folder) ?? null : null);
 
 /** Asks which agents are here. `closely`: the user's own shell as well, which may know another place. */
-async function refreshAgents(closely = false): Promise<void> {
+export async function refreshAgents(closely = false): Promise<void> {
   const here = await (closely ? IslandBridge.launchLook() : IslandBridge.launchAgents());
   if (!here) return;
   agents = here;

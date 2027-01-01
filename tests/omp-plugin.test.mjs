@@ -148,8 +148,13 @@ test("what Oh My Pi asks by itself can be answered on the island, and is asked o
   assert.equal(relay.ended, 2);
   // What only the window itself may answer isn't Nobi's to ask.
   const before = relay.told.length;
-  on.tool_approval_requested({ ...request, answerable: false }, ctx);
+  const theirs = { ...request, approvalId: "a5", answerable: false };
+  on.tool_approval_requested(theirs, ctx);
   assert.equal(relay.told.length, before);
+  // An editor around it may say yes by itself: Nobi's word on that call is still asked for.
+  on.tool_approval_resolved({ ...theirs, approved: true }, ctx);
+  relay.words["tool.execute.before"] = { behavior: "deny", message: "No." };
+  assert.equal((await on.tool_call_final(call, ctx)).block, true);
 });
 
 test("a helper's work is that of the session that sent it", async () => {

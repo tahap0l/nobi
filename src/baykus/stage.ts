@@ -319,6 +319,23 @@ export class Stage {
 
   private readonly grads = new Map<string, CanvasGradient>();
 
+  /**
+   * Draws on `paper` for a moment instead of on its canvas, to see how far something reaches (headroom.ts). The
+   * gradients made meanwhile are that paper's, and are forgotten with it.
+   */
+  onPaper(paper: CanvasRenderingContext2D, draw: () => void): void {
+    const [ctx, kept] = [this.ctx, new Map(this.grads)];
+    this.ctx = paper;
+    this.grads.clear();
+    try {
+      draw();
+    } finally {
+      this.ctx = ctx;
+      this.grads.clear();
+      for (const [id, grad] of kept) this.grads.set(id, grad);
+    }
+  }
+
   /** Forgets the gradients: another canvas, or another character. */
   reset(): void {
     this.grads.clear();

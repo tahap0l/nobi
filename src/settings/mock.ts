@@ -1459,6 +1459,10 @@ function makeHistory(s: Settings, lang: Lang): MockEntry[] {
       categories: ["git_destructive"],
     }),
     push({ ts: ago(28, 5), id: "req-0130", decision: "ran", by: "bypass" }),
+    push({
+      ts: ago(5, 20), id: "req-0131", decision: "phone", by: "phone", level: "low", labels: [], categories: undefined, kind: "", agent: "Claude Code",
+      tool: ofRust("Mesaj", "Message", lang), target: ofRust("Önce testleri çalıştır, sonra devam et.", "Run the tests first, then go on.", lang),
+    }),
   );
   out.sort((x, y) => x.ts - y.ts);
   return out;
@@ -1581,6 +1585,7 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
       s.ran++;
       continue;
     }
+    if (e.decision === "phone") continue;
     s.total++;
     if (e.stoppedIn) s.stopped++;
     if (e.decision === "allow") {
@@ -1847,13 +1852,13 @@ export async function createMockApi(): Promise<Api> {
         { id: "c", name: "deniz@example.com", color: 1, host: "outlook.live.com", early: 15, read: Date.now() - 9 * 60_000, trouble: null, ahead: 1 },
       ]
     : [];
-  /** ?phone=on: a phone is connected; ?phone=pairing: it waits for the code; ?phone=blocked…: something is wrong. */
+  /** ?phone=on: a phone is connected; ?phone=work: and worked from; ?phone=pairing: it waits for the code; ?phone=blocked…: something is wrong. */
   const phoneParam = q.get("phone");
   const mockPhone: PhoneStatus = {
     bot: phoneParam && phoneParam !== "pairing" ? "my_nobi_bot" : null,
     name: phoneParam && phoneParam !== "pairing" ? "Deniz" : null,
     pairing: phoneParam === "pairing" ? { bot: "my_nobi_bot", code: "482913", seconds: 300 } : null,
-    trouble: phoneParam && !["on", "pairing"].includes(phoneParam) ? phoneParam : null,
+    trouble: phoneParam && !["on", "work", "pairing"].includes(phoneParam) ? phoneParam : null,
   };
   /** ?gpt=on: signed in to ChatGPT; ?gpt=signing: the user is in the browser; ?gpt=out: signed out again. */
   const gptParam = q.get("gpt");
@@ -2051,6 +2056,7 @@ export async function createMockApi(): Promise<Api> {
     onboarded: q.get("fresh") !== "1",
     limitsFrom: PLAN_SOURCES.filter((who) => (q.get("plans") ?? "").split(",").includes(who)),
     phoneApprovals: phoneParam !== null && phoneParam !== "pairing",
+    phoneWork: phoneParam === "work",
     hooksInstalled: true,
     denyReasons: DENY_REASONS[lang0 === "tr" ? "tr" : "en"],
     rules: [

@@ -155,6 +155,36 @@ const ROWS: &[Row] = &[
         .tells(Tells::Notice),
 ];
 
+/// Those of whom it is known that no HIGH or CRITICAL call runs on a word from the phone alone (`can_be_held`). Out are, beside
+/// those with no way to be asked:
+/// - Amp, whose plugin from before 4.9.1 tells of a call once it is over;
+/// - Hermes, which set to "smart" has a model answer what it is told to ask its user;
+/// - MiniMax Code, whose hook has ten seconds: it is told to ask, and nobody has seen it do so in each of its modes;
+/// - Deep Agents Code, of which the same goes for the modes between asking and never asking;
+/// - Antigravity, Crush, Junie and Trae, known from their makers' documents alone.
+const HELD: [&str; 20] = [
+    "",
+    "Codex",
+    "Gemini",
+    "Qwen",
+    "Copilot",
+    "OpenCode",
+    "Kilo",
+    "MiMo",
+    "Pi",
+    "Oh My Pi",
+    "DeepSeek Harness",
+    "Grok",
+    "CodeBuddy",
+    "ZCode",
+    "Kimi",
+    "Vibe",
+    "Command Code",
+    "Goose",
+    "Qoder",
+    "Droid",
+];
+
 /// The names the agents' sessions carry.
 #[cfg(test)]
 pub fn names() -> impl Iterator<Item = &'static str> {
@@ -228,6 +258,13 @@ pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level, can_ask: bo
 /// allow everything, too, and allows it.
 pub fn is_no_question(agent: &str, mode: Mode) -> bool {
     mode == Mode::Never && known(agent).is_some_and(|row| row.way == Way::ItselfUnlessNever)
+}
+
+/// Whether every HIGH or CRITICAL call of this agent's is asked about at the computer or refused, whatever its mode: by the
+/// name its sessions have, or the one the user knows. Of any other nothing that was set going from the phone could be held
+/// (`phone/work.rs`). Who is new is out until somebody has looked (`HELD`).
+pub fn can_be_held(agent: &str) -> bool {
+    known(if agent == "Claude Code" { "" } else { agent }).is_some_and(|row| HELD.contains(&row.name))
 }
 
 /// Whether nobody hears of such a call of `agent` before it is made, so that it can only be told of. Cursor asks about each
@@ -412,6 +449,44 @@ mod tests {
         // An older plugin of Amp's tells of it afterwards, and nobody else's.
         assert!(is_told_afterwards("Amp", "Bash") && is_told_afterwards("Kiro", "Bash"));
         assert!(!is_told_afterwards("Oh My Pi", "Bash") && !is_told_afterwards("Cursor", "Bash"));
+    }
+
+    /// Whoever can be told something from the phone has a hook that can refuse a call.
+    #[test]
+    fn who_can_t_be_held_is_only_shown_on_the_phone() {
+        for agent in ["", "Claude Code", "Codex", "Gemini", "OpenCode", "Goose", "Grok"] {
+            assert!(can_be_held(agent), "{agent}");
+        }
+        for agent in ["Cursor", "Amp", "Antigravity", "Kiro", "Devin", "Auggie", "aider", "Claude"] {
+            assert!(!can_be_held(agent), "{agent}");
+        }
+    }
+
+    /// A word from the phone goes only to an agent whose every HIGH and CRITICAL call waits for somebody here, or is refused.
+    #[test]
+    fn only_who_is_held_for_sure_hears_from_the_phone() {
+        for agent in ["Oh My Pi", "DeepSeek Harness"] {
+            assert!(can_be_held(agent), "{agent}");
+        }
+        for agent in ["Hermes", "Cline", "MiniMax", "Deep Agents", "Crush", "Junie", "Trae", "Amp", "Antigravity"] {
+            assert!(!can_be_held(agent), "{agent}");
+        }
+        let vouched = inputguard::vouches_for_holds();
+        for row in ROWS.iter().filter(|row| HELD.contains(&row.name)) {
+            // With a bound crossed, as such a call does, there is somebody to ask in every mode. Where nobody vouches for a
+            // hold here it is refused (`refused_for_the_phone` in pipe.rs), or the agent asks in its own window.
+            for mode in [Mode::Asks, Mode::Auto, Mode::Never] {
+                let asked = asks(row.name, "cli", mode, Level::Critical, false, true);
+                let needs_time = matches!(row.provider, Some(Provider::Qwen | Provider::Codex));
+                assert!(asked != Asks::No || !vouched || needs_time, "{} {mode:?}", row.name);
+            }
+            assert!(row.way != Way::No && !is_never_asked(row.name, "Bash"), "{}", row.name);
+            assert!(!is_told_afterwards(row.name, "Bash"), "{}", row.name);
+        }
+        assert!(HELD.iter().all(|name| known(name).is_some()), "by the names their sessions carry");
+        // Who is new is out until somebody has looked.
+        let (held, all) = (ROWS.iter().filter(|row| can_be_held(row.name)).count(), ROWS.len());
+        assert_eq!((held, all), (HELD.len(), 33), "a new agent: can every HIGH call of it be asked about or refused?");
     }
 
     #[test]

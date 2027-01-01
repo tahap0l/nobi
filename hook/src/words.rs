@@ -444,6 +444,17 @@ mod tests {
             assert_eq!(heard(tag, "PostToolUse", &[stop]), None, "{tag}: it goes on all the same");
         }
         assert!(!wanted("crush", "Stop", false), "nothing keeps its turn from ending");
+        // Cline's plugin is told in Claude Code's words, and can't be had to ask.
+        assert_eq!(
+            (heard("cline", "PreToolUse", &[&ask]), heard("cline", "PreToolUse", &[&no])),
+            (None, Some(claude("deny")))
+        );
+        assert_eq!(
+            heard("cline", "PostToolUse", &[note]).unwrap()["hookSpecificOutput"]["additionalContext"],
+            "Use pnpm."
+        );
+        assert_eq!(heard("cline", "PostToolUse", &[stop]).unwrap()["continue"], false);
+        assert!(!wanted("cline", "Stop", false), "nor its");
 
         // Antigravity is told before the next question to its model, not after the call.
         for event in ["PostToolUse", "PostToolUseFailure"] {
@@ -458,12 +469,12 @@ mod tests {
         assert_eq!(heard("antigravity", "Stop", &[note]), Some(on));
 
         // Those with a plugin of Nobi's hear the word as it is.
-        for tag in ["omp", "dsh", "hermes", "cline", "amp"] {
+        for tag in ["omp", "dsh", "hermes", "amp"] {
             assert_eq!(said(tag, &no)["behavior"], "deny", "{tag}");
             assert_eq!(heard(tag, "PostToolUse", &[note]).unwrap()["context"], "Use pnpm.", "{tag}");
             assert_eq!(heard(tag, "Stop", &[note]).unwrap()["context"], "Use pnpm.", "{tag}");
             let asks = heard(tag, "PreToolUse", &[&ask]);
-            assert_eq!(asks.is_some(), !["cline", "amp"].contains(&tag), "{tag}");
+            assert_eq!(asks.is_some(), tag != "amp", "{tag}");
         }
     }
 

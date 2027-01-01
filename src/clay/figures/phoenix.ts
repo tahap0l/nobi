@@ -209,6 +209,10 @@ export const phoenix: Figure = {
   head: skull,
   eye: { ...eyeOf(C, { ...EYE, tall: 1.05, tilt: 0.12, sunk: 0.2, ahead: 0.45 }, C.headBottom), lid: rgb(C.lid), face: rgb(C.lid), rides: drawnIn },
   collar: { y: 8 },
+  // A hat stays on top of whatever it is just now, its egg too; what it wears before its eyes goes in with its head.
+  crown: (p) => ({ at: [0, 19 * burnt(p), 0] }),
+  face: drawnIn,
+  tucked: burnt,
   shoulder: [18.5, 6, -1],
   foot: [7, 0, 8],
   floor: true,

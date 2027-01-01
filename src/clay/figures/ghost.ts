@@ -79,7 +79,8 @@ const curl: Part = {
   },
   stuff: LINEN, loose: [2.6, 0.18],
   bend: ({ g }) => [0.4 * g.lag, 0, 0.1 * g.live * Math.sin(g.t * 1.9) + 0.5 * g.down - 0.5 * g.up + 0.6 * g.flick + 1.2 * g.quiver - 0.9 * g.pace],
-  moves: ({ g }) => ({ size: [1, 1 + 0.25 * g.up - 0.2 * g.down, 1] }),
+  // Under a hat that is pulled over it, it lies down.
+  moves: ({ g }) => ({ size: [1 - 0.45 * g.hat, (1 + 0.25 * g.up - 0.2 * g.down) * (1 - 0.74 * g.hat), 1 - 0.45 * g.hat] }),
 };
 
 // Two corners of the cloth, without a bone in them. They hang on the head's bone as all of it does, and go as limbs go.

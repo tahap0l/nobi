@@ -42,7 +42,7 @@ Report privately anything that breaks one of the promises below, for example:
 - something other than you approving a request: synthetic input getting past the click guard, the
   hold being bypassed, a request or a plan approved in a talk with the mascot, a HIGH or CRITICAL
   request approved automatically, through the allow hotkey, a batch, a plan's edits or the phone, or on
-  Linux on the island at all, or a press by anyone but the person who paired the phone (a program
+  Linux on the island at all, or a press or a message by anyone but the person who paired the phone (a program
   clicking LOW or MEDIUM through the real mouse on Linux is the known limit
   [described below](#what-it-does-not-protect-against));
 - the card showing something different from what will run (rendering tricks, truncation,
@@ -401,6 +401,32 @@ survives four wrong tries. Each button carries 128 random bits, works once and f
 bot's token stays in the credential store and is never written to the log: with it a program could write
 to you as the bot, or take the bot's messages so that your presses never arrive, but not press a button
 for you.
+
+**Working from the phone adds words, and never a yes to HIGH or CRITICAL** (`src-tauri/src/phone/`). It is off until
+you switch it on, and off again with every phone you connect. The same bot has one reader for both. A message counts only
+from the paired account, in its own chat with the bot, written there and no more than two minutes ago by Telegram's own
+clock: nothing from a group, a channel or another bot, nothing forwarded and nothing edited (`gate.rs`). Ten wrong
+things within a minute, whoever they come from, switch it off, and only Settings on this computer switches it on again.
+What can be done from there, and how far it goes:
+
+- *A message to a session* takes the way of one from the island, and is words. What an agent's own program would run or
+  take for an order (`/`, `!`, `&`, `#` at the beginning) isn't sent, an `@` is kept from naming a file, and characters
+  that nobody sees are taken out. A picture is looked at before it is written anywhere. What was spoken is written down
+  only by whoever you chose for your dictation, and sent once you have read it and pressed.
+- *A new session* gets its project and its agent from the launcher's own list, by number; nothing typed is a folder. It
+  starts on a button with 128 random bits in it, for exactly what stands above it, once and for two minutes. From there on it is
+  the launcher's, with its checks, and it opens no terminal into somebody's typing.
+- *An agent's question* can be answered. *A plan* can be approved only if the message showed all of it and every command
+  and file in it, wherever it stands, is MEDIUM at most to the risk engine; what can't be read for sure counts as more.
+- *What goes there* has its secrets taken out first. A diff or a picture goes on a press on its name in the list the bot
+  has just shown, and no other file goes at all.
+
+None of it is an answer to a HIGH or CRITICAL call. While such a request of a session waits on the island, whatever the
+phone writes to that session is held back, what its agent hasn't read yet too. And a session the phone has ever told
+anything, or started, is marked for as long as it lives (`bounds.rs`; no event and no later word takes that away): its HIGH
+and CRITICAL calls are asked about at the computer in every mode, also with the brake off and where a rule would let them
+pass, and aren't run where its agent can't be made to ask. Agents that can't be held before a call at all (Cursor, Amp,
+Antigravity, Kiro, Devin, Auggie) are told nothing from there.
 
 **The allow hotkey is LOW-only.** Global hotkeys can be triggered by any program that fakes
 keystrokes. The allow hotkey is therefore not set by default, and even when it is, Rust refuses it
@@ -1086,7 +1112,9 @@ brings or claude.ai adds are in no file Nobi reads, so it says nothing about the
 
 **Your Telegram account.** Whoever can open the paired account can allow LOW and MEDIUM requests,
 Telegram on this very computer included: a program that may click there, or that reads its session, can
-press as you. Give Telegram a passcode of its own, and don't connect a phone if that is too much.
+press as you. With *Work from your phone* on they can also read what your agents said last and the diffs they ask for,
+write to your sessions and start an agent in one of your projects, which then does whatever its mode lets it do up to
+MEDIUM. Give Telegram a passcode of its own, and don't connect a phone if that is too much.
 Telegram can read the messages; what looks like a secret is taken out, best effort like all redaction.
 
 **What the registries don't know.** The package check says what npm, PyPI, crates.io and OSV say. A

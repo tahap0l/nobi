@@ -88,7 +88,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
 - **Your notes on a project** (`projects`), a page for each, as you wrote it, with what looks like a key masked. It goes
   to an agent only with a message you send it along with. **Settings → Rules** deletes them all.
 - **The bounds you gave a task** (`bounds.json`): its folder, its session's id, the number of its agent's process and
-  what you set, for two weeks; of a task without any only the folder, until its session is heard from.
+  what you set, for two weeks; of a task without any only the folder, until its session is heard from. Of a session you
+  worked with from your phone its folder and id, for three months, so that it goes on asking at the computer.
 - **Lines the mascot read wrongly** (`misread.json`), because you pressed **That's not what I meant**: the line, the
   language, what came of it and what you wanted; the last 200. Mail and web addresses, phone numbers and keys are taken
   out of the line first, and names as far as a capital letter tells one: not in German, nor where there are no capital
@@ -407,6 +408,19 @@ for some ten minutes, and after a crash the message stays until you delete it. T
 your chat's number and your first name are kept in your operating system's credential store; **Disconnect**
 deletes them there. The bot and the chat stay in Telegram until you delete them.
 
+With **Work from your phone** switched on there as well (off at first), Nobi asks api.telegram.org all the while
+whether you have written to the bot, over one connection that is held open for up to 50 seconds at a time. What you ask
+for there goes to the chat: the names of the projects and agents of your open sessions, how each stands and what its
+agent said last; the names of the files a session has changed with their lines counted, and the diff or the picture whose
+name you press; what is left of your limits; and when what you planned starts, with which agent and in which project. By
+themselves come an agent's questions and plans, with their text, and what it asks as its turn ends. Titles of sessions,
+your own messages and whole files aren't sent. What looks like a secret is taken out of all of it first. What you write
+there, or a picture you send, goes to the agent you wrote to as a message from the island does, and the picture lies here
+as one of those does (`enclosed`, above). A voice message is written down only if you chose OpenAI for
+[speaking instead of typing](#speaking-instead-of-typing): Nobi then fetches it from Telegram and sends it to OpenAI in
+the same way. The history has what you did from there, and `bounds.json` the sessions you wrote to or started (above);
+Nobi keeps nothing else of it.
+
 ## Talking with the mascot
 
 On Windows and macOS you can talk with the mascot. The microphone opens when you press the wave in its
@@ -703,7 +717,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
 - **Bir proje hakkındaki notların** (`projects`), her biri için bir sayfa, senin yazdığın gibi; anahtara benzeyen yerler
   maskelenmiş olarak. Bir ajana ancak sen onu bir mesajla gönderirsen gider. **Ayarlar → Kurallar** hepsini siler.
 - **Bir işe koyduğun sınırlar** (`bounds.json`): klasörü, oturumunun kimliği, ajanının işlem numarası ve ayarladıkların,
-  iki hafta; sınırsız bir işin yalnızca klasörü, oturumundan ses gelene kadar.
+  iki hafta; sınırsız bir işin yalnızca klasörü, oturumundan ses gelene kadar. Telefonundan çalıştığın bir oturumun
+  klasörü ve kimliği üç ay durur ki bilgisayarda sormayı sürdürsün.
 - **Maskotun yanlış anladığı satırlar** (`misread.json`), **Bunu kastetmedim**'e bastığın için: satır, dili, ne yapıldığı
   ve ne istediğin; son 200'ü. E-posta ve web adresleri, telefon numaraları ve anahtarlar önce satırdan çıkarılır; isimler
   de büyük harften anlaşıldığı kadar: Almancada, büyük harfi olmayan yazılarda ve küçük yazdığın bir adda değil. Nobi
@@ -1014,6 +1029,18 @@ gizlilik politikasına göre okuyabilir. İstek bitince ya da sen Nobi'yi kapat�
 içermeyen tek bir satırla değiştirir; bağlantı yoksa on dakika kadar yeniden dener, Nobi çökerse mesaj sen
 silene kadar kalır. Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parola kasasında
 tutulur; **Bağlantıyı kaldır** onları oradan siler. Bot ve sohbet, sen silene kadar Telegram'da kalır.
+
+Orada **Telefondan çalış** da açıksa (başta kapalıdır) Nobi, bota bir şey yazıp yazmadığını api.telegram.org'a sürekli
+sorar; bunun için her seferinde en çok 50 saniye açık tutulan tek bir bağlantı kullanır. Orada istediklerin sohbete
+gider: açık oturumlarının proje ve ajan adları, ne durumda oldukları ve ajanlarının son sözü; bir oturumun değiştirdiği
+dosyaların adları ve satır sayıları, adına bastığın fark ya da resim; limitlerinden ne kaldığı; planladıklarının ne
+zaman, hangi ajanla ve hangi projede başlayacağı. Kendiliğinden gelenler, ajanların metinleriyle birlikte soruları ve
+planları, bir de turlarını bitirirken sorduklarıdır. Oturumların başlıkları, kendi mesajların ve dosyaların bütünü
+gönderilmez. Gizli görünen değerler bunların hepsinden önce çıkarılır. Orada yazdığın bir mesaj ya da gönderdiğin bir
+resim, adadan gönderilen gibi yazdığın ajana gider; resim burada da onlar gibi durur (yukarıdaki `enclosed`). Sesli bir
+mesaj ancak [yazmak yerine konuşmak](#yazmak-yerine-konuşmak) için OpenAI'ı seçtiysen yazıya dökülür: Nobi onu
+Telegram'dan alır ve aynı şekilde OpenAI'a gönderir. Oradan yaptıkların geçmişte, yazdığın ya da başlattığın oturumlar
+da `bounds.json`'da durur (yukarıda); Nobi bundan başka bir şey saklamaz.
 
 ## Maskotla konuşmak
 

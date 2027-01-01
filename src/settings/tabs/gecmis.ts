@@ -73,7 +73,7 @@ const st = {
   filter: {
     text: "",
     level: "" as "" | RiskLevel,
-    decision: "" as "" | "allow" | "deny" | "none" | "ran",
+    decision: "" as "" | "allow" | "deny" | "none" | "ran" | "phone",
     by: "",
     project: "",
     agent: "",
@@ -237,7 +237,7 @@ function fullWhen(ts: number): string {
 }
 
 function decisionChip(d: string): HTMLElement {
-  const s = SERIES.find((x) => x.key === d) ?? (d === "ran" ? { color: "#d9a14c" } : null);
+  const s = SERIES.find((x) => x.key === d) ?? (d === "ran" ? { color: "#d9a14c" } : d === "phone" ? { color: "#2dd4bf" } : null);
   return h(
     "span",
     { class: `dec dec-${d}` },
@@ -391,7 +391,7 @@ function openDetail(index: number) {
       h(
         "div",
         { class: "eval-head" },
-        levelChip(asLevel(e.level)),
+        e.decision === "phone" ? null : levelChip(asLevel(e.level)),
         // A rule changed the level: what the risk engine itself found.
         engine
           ? h(
@@ -402,7 +402,7 @@ function openDetail(index: number) {
             )
           : null,
         decisionChip(e.decision),
-        h("span", { class: "muted", text: byLabel(e.by) }),
+        e.decision === "phone" ? null : h("span", { class: "muted", text: byLabel(e.by) }),
       ),
       h("div", { class: "target-head" }, h("span", { class: "field-label", text: t("hist.targetFull") }), copyButton(e.target)),
       // The drawer body scrolls; the full target, the point of the drawer, is
@@ -631,6 +631,7 @@ function filterBar(): HTMLElement {
           ["deny", decisionLabel("deny")],
           ["none", decisionLabel("none")],
           ["ran", decisionLabel("ran")],
+          ["phone", decisionLabel("phone")],
         ] as const,
         f.decision,
         (v) => ((f.decision = v), refilter()),
@@ -742,7 +743,8 @@ function table(): HTMLElement {
       h(
         "td",
         { class: "t-risk", title: engine ? engineTitle(e, engine) : undefined },
-        levelChip(level, true),
+        // What was done from the phone was no request, and nobody has weighed it.
+        e.decision === "phone" ? null : levelChip(level, true),
         engine
           ? h("span", {
               class: "t-moved",
@@ -754,9 +756,9 @@ function table(): HTMLElement {
       ),
       h(
         "td",
-        { class: "t-dec", title: `${decisionLabel(e.decision)} · ${by}` },
+        { class: "t-dec", title: e.decision === "phone" ? by : `${decisionLabel(e.decision)} · ${by}` },
         h("span", { class: "t-line" }, decisionChip(e.decision)),
-        h("span", { class: "t-line t-under t-by", text: by }),
+        e.decision === "phone" ? null : h("span", { class: "t-line t-under t-by", text: by }),
       ),
       h("td", { class: "t-when", title: fullWhen(e.ts), text: fmtClock(e.ts) }),
     );

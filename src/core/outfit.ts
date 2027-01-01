@@ -1,5 +1,6 @@
-// What a mascot may wear, one thing at a time, and what it puts on by itself
-// when it is left to the season. How a piece looks is in src/baykus/clothes.ts.
+// What a mascot may wear, one thing on its head and one on its body, and what it
+// puts on by itself when it is left to the season. How a piece looks is in
+// src/baykus/clothes.ts, hats.ts and garb.ts.
 //
 // The season is read off the calendar and the name of the time zone. That name
 // says which half of the world the summer is in, and nothing else is asked for:
@@ -8,12 +9,22 @@
 import { isBirthday, Me } from "./me";
 import { hatOn, type Knitted } from "./pastime";
 
+/** The eight there were first: the settings of an older install name one of these. */
 export const OUTFITS = ["beanie", "party", "crown", "cap", "beret", "flower", "bow", "shades"] as const;
-export type Outfit = (typeof OUTFITS)[number];
+/** What came after them for the head, a pair of glasses among the hats: one of all these at a time. */
+export const HATS = ["fes", "kalpak", "yazma", "toque", "mortar", "wreath", "nightcap", "helmet", "rainhat", "specs"] as const;
+/** What is worn on the body, round the neck or on the feet: one of these beside whatever is on the head. */
+export const GARMENTS = ["scarf", "bowtie", "cape", "backpack", "watch", "phones", "patik"] as const;
+export type Outfit = (typeof OUTFITS)[number] | (typeof HATS)[number];
+export type Garment = (typeof GARMENTS)[number];
 
-/** What the user chose: a piece, nothing, or what the season asks for. */
+/** What the user chose for the head: a piece, nothing, or what the season asks for. */
 export type OutfitPref = Outfit | "none" | "season";
 export const OUTFIT_PREFS: readonly OutfitPref[] = ["none", "season", ...OUTFITS];
+/** All there is to choose from for the head (settings.rs `OUTFITS` and `HATS`), and for the body (`GARMENTS`). */
+export const HEAD_PREFS: readonly OutfitPref[] = [...OUTFIT_PREFS, ...HATS];
+export type GarmentPref = Garment | "none";
+export const GARMENT_PREFS: readonly GarmentPref[] = ["none", ...GARMENTS];
 
 /** Which half of the year is summer somewhere; near the equator neither is. */
 type Half = "north" | "south" | "between";
@@ -40,6 +51,9 @@ const SEASONS: Record<Half, readonly (readonly [Outfit, from: Day, to: Day])[]> 
 
 /** The turn of the year is the same two days everywhere. */
 const PARTY: readonly [from: Day, to: Day] = [[12, 31], [1, 1]];
+
+/** What the season puts on the body along with a hat of its own: a scarf in the cold, a bow tie for a party. */
+const ALONG: Partial<Record<Outfit, Garment>> = { beanie: "scarf", beret: "scarf", party: "bowtie" };
 
 /**
  * Where the zones of a region lie: most of them (`rest`), and those that don't, by
@@ -116,9 +130,25 @@ export function untilTomorrow(now: Date): number {
 /** Left to the season, the mascot dresses for the user's birthday, too. */
 const isParty = (pref: OutfitPref, now: Date): boolean => pref === "season" && isBirthday(Me.known().birthday, now);
 
-/** What is worn here and now. */
+/** What is worn on the head here and now. */
 export const wornNow = (pref: OutfitPref, now = new Date()): Outfit | null =>
   isParty(pref, now) ? "party" : outfitOf(pref, now, Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+/**
+ * And what is on the body: the piece the user chose. Who left the head to the season and chose none has what the
+ * season puts on along with its hat.
+ */
+export function alsoNow(pref: OutfitPref, also: GarmentPref, now = new Date()): Garment | null {
+  if (also !== "none") return also;
+  const hat = pref === "season" ? wornNow(pref, now) : null;
+  return (hat && ALONG[hat]) ?? null;
+}
+
+/** Both for somebody who shows a mascot once, as its settings have it: what is on its head, and what on its body. */
+export const dressedNow = (s: { mascotOutfit: OutfitPref; mascotGarment: GarmentPref }, now = new Date()): [Outfit | null, Garment | null] => [
+  wornNow(s.mascotOutfit, now),
+  alsoNow(s.mascotOutfit, s.mascotGarment, now),
+];
 
 /** The same for a mascot that knits: a hat it made today (and of which yarn) comes first, but on a birthday, or where it is to wear nothing. */
 export function wornToday(pref: OutfitPref, knitted: Knitted | undefined, now = new Date()): [Outfit | null, yarn: number | null] {
@@ -134,24 +164,27 @@ export class Wardrobe {
   private worn: string | undefined;
   private chosen: [OutfitPref, Knitted?] | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private readonly put: (outfit: Outfit | null, yarn: number | null) => void;
+  private chosenAlso: GarmentPref = "none";
+  private readonly put: (outfit: Outfit | null, yarn: number | null, also: Garment | null) => void;
 
-  /** `put` is called only when it changes; `yarn`: a hat it knitted itself, of that. */
-  constructor(put: (outfit: Outfit | null, yarn: number | null) => void) {
+  /** `put` is called only when it changes; `yarn`: a hat it knitted itself, of that; `also`: what is on its body. */
+  constructor(put: (outfit: Outfit | null, yarn: number | null, also: Garment | null) => void) {
     this.put = put;
     Me.load();
-    Me.subscribe(() => this.chosen && this.choose(...this.chosen));
+    Me.subscribe(() => this.chosen && this.choose(...this.chosen, this.chosenAlso));
   }
 
-  choose(pref: OutfitPref, knitted?: Knitted): void {
+  choose(pref: OutfitPref, knitted?: Knitted, also: GarmentPref = "none"): void {
     this.chosen = [pref, knitted];
+    this.chosenAlso = also;
     const now = new Date();
     const [next, yarn] = wornToday(pref, knitted, now);
+    const on = alsoNow(pref, also, now);
     if (this.timer !== null) clearTimeout(this.timer);
     const passes = pref === "season" || yarn !== null;
-    this.timer = passes ? setTimeout(() => this.choose(pref, knitted), Math.min(LOOK_MS, untilTomorrow(now) + 1000)) : null;
-    if (`${next}${yarn}` === this.worn) return;
-    this.worn = `${next}${yarn}`;
-    this.put(next, yarn);
+    this.timer = passes ? setTimeout(() => this.choose(pref, knitted, also), Math.min(LOOK_MS, untilTomorrow(now) + 1000)) : null;
+    if (`${next}${yarn}${on}` === this.worn) return;
+    this.worn = `${next}${yarn}${on}`;
+    this.put(next, yarn, on);
   }
 }

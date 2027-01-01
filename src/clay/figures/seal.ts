@@ -137,6 +137,8 @@ export const seal: Figure = {
   mouth: mouthOf(C, { y: 6.4, wide: 4.4, tall: 5.4 }),
   cheeks: { x: 24, y: -1, r: 6.4, color: rgb(C.blush) },
   collar: { y: 15.5, r: 21, deep: 0.92 },
+  // What it wears round its neck lies on its blubber, where it is seen.
+  throat: { y: 21 },
   shoulder: [23.5, 9, 5],
   folds: 0.75,
   foot: [0, 0, 0],

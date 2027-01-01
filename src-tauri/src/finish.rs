@@ -154,9 +154,11 @@ pub struct Stand {
     pub propose: String,
     /// The commit it stands on, "" before the first one.
     pub head: String,
-    /// Files in no commit, and those of them that the session has changed.
+    /// Files in no commit, those of them that the session has changed, and of these the ones whose names say that they
+    /// hold secrets: nobody waits for them to be committed.
     pub changes: usize,
     pub mine: usize,
+    pub secrets: usize,
     /// Commits that are on no server.
     pub ahead: usize,
     /// Those a pull request would have, the oldest first.
@@ -221,6 +223,7 @@ fn stand(session: &str, cwd: &Path, task: &str, agent: &str) -> Option<Stand> {
     let status = git.list(&ask).ok()?;
     let changed: BTreeSet<&str> = status.iter().filter_map(|line| line.get(3..)).collect();
     let mine = snap::changed_in(session, &tree.root);
+    let mine: Vec<&str> = changed.iter().copied().filter(|name| mine.contains(*name)).collect();
     let remote = push::remote_of(&git, &branch);
     let name = remote.as_ref().map(|remote| remote.name.as_str());
     let main = push::main_branch(&git, name);
@@ -239,7 +242,8 @@ fn stand(session: &str, cwd: &Path, task: &str, agent: &str) -> Option<Stand> {
     Some(Stand {
         propose: if needs_one { worktrees::branch_for(cwd, task, agent).unwrap_or_default() } else { String::new() },
         changes: changed.len(),
-        mine: changed.iter().filter(|name| mine.contains(**name)).count(),
+        mine: mine.len(),
+        secrets: mine.iter().filter(|name| commit::is_secret(&tree.root, name)).count(),
         ahead: if remote.is_some() && !head.is_empty() { push::ahead(&git).unwrap_or(0) } else { 0 },
         commits: if base.is_empty() || head.is_empty() { Vec::new() } else { commits_since(&git, base) },
         pushed: !head.is_empty() && on_server(&branch) == head && is_own,
