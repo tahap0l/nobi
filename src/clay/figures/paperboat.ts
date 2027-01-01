@@ -14,7 +14,7 @@ const C = flat.colors;
 const { sin, cos, min, max, abs, hypot, PI } = Math;
 const clamp = (v: number, a: number, b: number) => max(a, min(b, v));
 const PAPER: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.02 };
-const [PLANE, INSIDE, RULE, MARGIN, WET] = ["#F0F3F9", "#A3AFC8", "#6F9AE8", "#EE7F9C", "#A9BEE2"].map(rgb);
+const [PLANE, INSIDE, RULE, MARGIN, WET] = ["#F0F3F9", "#A3AFC8", "#6F9AE8", "#E8405C", "#A9BEE2"].map(rgb);
 /** Paper in the light is brighter than anything else here: its sides lean away from the lamp, and are white all the same. */
 const LIT = [1.3, 1.3, 1.32] as const;
 const SHEET = [1.12, 1.14, 1.2] as const;
@@ -55,7 +55,8 @@ const hullPaint: Paint = (x, y, z, _nx, ny) => {
   let c = mixed(LIT, SHEET, soft(below, 3.4, 5));
   const line = abs(((y - 15.2 + 80) % 8.4) - 4.2);
   c = mixed(c, RULE, 0.85 * soft(line, 3.1, 3.8) * soft(below, 8, 10) * (y < KEEL - 7 ? 1 : 0));
-  c = mixed(c, MARGIN, 0.85 * soft(-abs(x + 23), -1.3, -0.4) * (z > 0 && below > 5 ? 1 : 0));
+  // The red margin of the exercise book, and the fold down its middle, which catches the light.
+  c = mixed(c, [1.75, 1.75, 1.78], 0.55 * soft(-abs(x), -1.3, -0.3) * (z > 0 && y < 24 ? 1 : 0));
   // Its ends are turned away.
   c = mixed(c, TURN, 0.45 * soft(end(x, y, z) - side(y, z), -1.5, 0.5));
   return mixed(c, WET, 0.6 * soft(y, KEEL - 7, KEEL - 5));
@@ -77,7 +78,8 @@ const hullPart: Part = {
     const down = 0.09 * give - 0.5 * g.stretch + 0.5 * g.lag + 0.1 * g.down - 0.08 * g.up;
     // A dog-ear (`Stage.other`): its right point folds right over.
     const ear = at > 0 ? 2.7 * clamp(g.other, 0, 1) : 0;
-    return [0, 0.5 * crumpled(p) + 0.3 * g.twitch(at) - ear, down + g.quiver];
+    // At rest they are a little bent, as paper is that has been folded by hand: one forward, one back.
+    return [0, 0.07 * at + 0.5 * crumpled(p) + 0.3 * g.twitch(at) - ear, -0.04 + down + g.quiver];
   },
   moves: (p, at) => {
     const [shape, open] = folded(p);
@@ -186,13 +188,42 @@ const hem: Part = {
 };
 
 const PENCIL = rgb(C.line);
+/** Its face is drawn on its near side, and stays there whatever the boat does: a mouth in pencil, and a blush in crayon. */
+const onSide = (z: number, y: number) => z - LEAN * (KEEL - y);
+const drawn = (p: Pose): Move => hullPart.moves!(p, 1)!;
+const smile: Part = {
+  on: "head", loose: 0, form: { solid: (x, y, z) => max(hypot(hypot(x, y - 24.6) - 6.2, onSide(z, y) - 0.25) - 0.72, 28.6 - y), from: [-8, 27, 3], to: [8, 33.5, 10], fine: 0.6, paint: () => PENCIL },
+  stuff: PAPER,
+  moves: (p) => (p.g.mouth > 0.12 ? null : drawn(p)),
+};
+const gape: Part = {
+  on: "head", loose: 0, form: { solid: (x, y, z) => ball([0, 30.6, 0], 2.9, 3.1, 0.75)(x, y, onSide(z, y) - 0.1), from: [-5, 26, 3], to: [5, 35, 9], fine: 0.7, paint: plain(C.mouth) },
+  stuff: PAPER,
+  moves: (p) => {
+    if (p.g.mouth <= 0.12) return null;
+    const to = drawn(p);
+    const size = to.size as V3;
+    // Wider and higher as it opens; its foot stays on the paper.
+    return { ...to, size: [size[0] * (0.75 + 0.35 * p.g.mouth), size[1], size[2]] };
+  },
+};
+/** The red margin of the exercise book: one line, down its near side on your left. */
+const margin: Part = {
+  on: "head", loose: 0, moves: drawn,
+  form: { solid: (x, y, z) => max(abs(x + 24) - 0.55, abs(onSide(z, y)) - 0.45, rim(x, y) + 0.4, y - KEEL + 6), from: [-27, 6, 0], to: [-21, 44, 16], fine: 0.75, paint: () => MARGIN },
+  stuff: PAPER,
+};
+const blush: Part = {
+  on: "head", both: true, loose: 0, form: { solid: (x, y, z) => ball([21, 26.4, 0], 4.4, 2.9, 0.6)(x, y, onSide(z, y) - 0.05), from: [15, 22, 4], to: [27, 31, 10], fine: 0.8, paint: plain(C.blush) },
+  stuff: { ...PAPER, glows: 0.4 },
+  moves: (p, at) => hullPart.moves!(p, at)!,
+  shows: ({ g }) => 0.75 * min(1, g.blush),
+};
 export const paperboat: Figure = {
-  parts: [hullPart, sailPart, mast, pennant, hem, oar, water],
+  parts: [hullPart, sailPart, margin, smile, gape, blush, mast, pennant, hem, oar, water],
   head: hull,
   // Drawn in pencil: a dot pressed hard, taller than wide, with a small light in it.
   eye: { ...eyeOf(C, { x: 12.8, y: 17, r: 5, tall: 1.3, sunk: 0.16, ahead: 0, reach: 0.55, rides: (p, at) => hullPart.moves!(p, at)!, face: PLANE, lid: PLANE }), iris: PENCIL, rim: PENCIL, pupil: PENCIL },
-  mouth: { y: 29.6, wide: 4.4, tall: 5, thick: 0.8, two: 0, curl: 1.3, line: PENCIL, inside: rgb(C.mouth), tongue: rgb(C.mouth) },
-  cheeks: { x: 20.5, y: 26.4, r: 4.8, color: rgb(C.blush) },
   shoulder: [25, -3, 16.5],
   hand: [0.9, 35, 1.2],
   foot: [0, 0, 0],
