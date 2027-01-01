@@ -14,6 +14,10 @@
 // setting nothing travels, shakes or spins: moods and reactions still show, as
 // changes of expression and badges that fade in place.
 
+import { pose, type Figure, type Pose } from "../clay/figure";
+import { figureOf, lit } from "../clay/index";
+import type { Studio } from "../clay/studio";
+import { rgb as linear } from "../clay/cast";
 import { Ease, Spring, clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
 import { prefersReducedMotion } from "../core/motion";
@@ -212,6 +216,15 @@ const MIDDLE = 3;
 const WAVE_DUR = 1.1;
 /** A limb hangs so far outwards (rad), and turns up by so much more when it is raised by 1. */
 const LIMB_REST = 0.12;
+/** So many units its picture in the round is wide: wings, hats and a leap to the side have room in it. */
+const ROUND_W = 160;
+const glows = new Map<string, readonly [number, number, number]>();
+/** The island's light as the studio reckons with it. */
+function glowOf(hex: string): readonly [number, number, number] {
+  let c = glows.get(hex);
+  if (!c) glows.set(hex, (c = linear(hex)));
+  return c;
+}
 const LIMB_TURN = 2.05;
 const APPROVE_DUR = 1.8;
 const DENY_DUR = 1.7;
@@ -917,6 +930,8 @@ export class OwlEngine {
   };
   /** How wide it was last drawn (px), and into how high a canvas. */
   private drawn = 0;
+  /** What it is in the round, where there is one of it (src/clay). */
+  private figure: Figure | null = figureOf("owl");
   private drawnTall = 0;
 
   // Per-frame derived values shared by the draw helpers.
@@ -990,6 +1005,7 @@ export class OwlEngine {
     this.signs = { ...SIGN_AT, ...who.signs };
     this.inks = {};
     this.theme = who === CAST[theme] ? theme : "owl";
+    this.figure = figureOf(this.theme);
     this.trick = this.pending = null;
     this.learn();
     this.cacheCtx = null; // gradients are per palette
@@ -2951,7 +2967,10 @@ export class OwlEngine {
     const g = this.stage;
     const who = this.who;
     const C = who.colors;
-    const { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean, heel } = this.frame(ctx, w);
+    const framed = this.frame(ctx, w);
+    const round = this.figure ? lit() : null;
+    if (round) return this.drawRound(round, this.figure!, framed, ctx, w, h);
+    const { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean, heel } = framed;
     const s = w / 100;
     const { still, t, d1 } = g;
     const sp = this.springs;
@@ -3071,6 +3090,81 @@ export class OwlEngine {
     who.over?.(g, C);
     if (d1 > 0.01 && trick?.front) mirrored(trick.front);
 
+    this.drawParticles(ctx, s, h / s, d1);
+    ctx.restore();
+  }
+
+  /**
+   * The same frame in the round (src/clay): the figure is photographed in the page's studio, and what is still drawn
+   * lies behind and before it.
+   */
+  private drawRound(studio: Studio, figure: Figure, { headDy, roll, shakeX, sx, sy, lag, lift, lean, heel }: Frame, ctx: CanvasRenderingContext2D, w: number, h: number): void {
+    const g = this.stage;
+    const s = w / 100;
+    const { still, t, d1 } = g;
+    const sp = this.springs;
+    const W = this.moodW;
+    const { moves, trick, trickT, trickW } = this;
+    this.drawn = w;
+    this.drawnTall = h;
+    const fl = clamp(Math.max(this.flight, moves.flight * trickW), 0, 1);
+    const flap = fl * (still ? 0.95 : 0.95 + 0.42 * Math.sin(t * TAU * 3.3));
+    const wave = Math.max(0, this.waveAmp.value);
+    const waveWiggle = still ? 0 : Math.sin(this.wavePh) * 0.28 * wave;
+    const wiggleR = still ? 0 : Math.sin(t * 3.4) * 0.07 * W[M_APPROVAL];
+    const lagWing = Math.max(0, -lag) * 0.35;
+    const hopping = g.together ? 0.028 * g.bob : 0;
+    const wingL = Math.max(sp[P.wingL].value, 0) + flap + lagWing + hopping;
+    const wingR = Math.max(sp[P.wingR].value, 0) + flap + wave + lagWing + hopping;
+    const prop = this.prop;
+    const pw = clamp(this.propW.value, 0, 1.1);
+    const typing = prop === "write" || prop === "run";
+    const hold = (typing || prop === "knit" ? 0.5 * pw : prop === "read" || prop === "web" ? 0.4 * pw : 0) + moves.hold * trickW + this.told.hold;
+    const tap = typing && !still ? 0.1 * pw : 0;
+    const tug = prop === "knit" && !still ? 0.08 * pw * dip(t) : 0;
+    g.holding = clamp(hold * 2, 0, 1);
+    const swing = (g.together ? 0 : 0.17 * WAYS[this.goes].up) * Math.abs(g.pace) * Math.sin(this.walkPh);
+    const free = prop === "umbrella" ? 1 - Math.min(pw, 1) : 1;
+
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(s, s);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (this.shadow > 0.01) this.drawShadow(g, lift);
+    const mirrored = (draw: NonNullable<Trick["back"]>) => {
+      ctx.save();
+      if (this.side < 0) ctx.scale(-1, 1);
+      draw(g, trickT, trickW);
+      ctx.restore();
+    };
+    if (d1 > 0.01 && trick?.back) mirrored(trick.back);
+
+    // On its way it goes where it looks: three quarters round, as far as one that walks past you shows itself.
+    const heads = wrapAngle(g.yaw);
+    const faces = clamp(1.05 * g.pace, -1.05, 1.05) + 0.3 * clamp(heads, -1.2, 1.2);
+    const lids = (side: number) => (side < 0 ? 1 - clamp(sp[P.squint].value, 0, 1) : 1) * (1 - this.blinkClose(side));
+    const spiral = Math.max(clamp(sp[P.spiral].value, 0, 1), this.fDizzy);
+    const how: Pose = {
+      g, aside: shakeX, lift, spin: g.spin, flip: 0, lean, heel, sx, sy,
+      faces, yaw: g.yaw + 0.55 * clamp(g.pace, -1, 1), pitch: -0.16 * this.pitch.value - 0.02 * headDy, roll, headDy,
+      arms: [
+        { raise: wingL, wave: -swing * 0.4 + tap * Math.sin(t * 21), fore: hold * 1.7 + tug + swing },
+        { raise: wingR + 1.15 * g.touch, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 1.7 - swing) * free + tug + 1.1 * g.touch },
+      ],
+      eyes: { size: clamp(sp[P.eye].value, 0.6, 1.5), shut: [lids(-1), lids(1)], wide: clamp(sp[P.pupil].value, 0.4, 1.5), spiral },
+    };
+    // As many pixels as the canvas has for it, whatever it is scaled by.
+    const scale = Math.hypot(ctx.getTransform().a, ctx.getTransform().b);
+    const wide = ROUND_W;
+    const high = Math.max(ROUND_W, (h / s) * 1.1);
+    const [pw2, ph2] = [Math.max(1, Math.round(wide * scale)), Math.max(1, Math.round(high * scale))];
+    const lamp = { glow: glowOf(g.glow.color), strong: 1.6 * g.glow.a, day: standsOn() === "light" ? 1 : 0 };
+    studio.begin(pw2, ph2, wide, high, lamp);
+    pose(studio, figure, how, lamp);
+    ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);
+
+    if (d1 > 0.01 && trick?.front) mirrored(trick.front);
     this.drawParticles(ctx, s, h / s, d1);
     ctx.restore();
   }

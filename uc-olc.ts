@@ -1,0 +1,25 @@
+import { Stage } from "./src/baykus/stage";
+import { Studio } from "./src/clay/studio";
+import { make, pose, type Pose } from "./src/clay/figure";
+import { owl } from "./src/clay/figures/owl";
+const q = new URLSearchParams(location.search);
+const aa = !q.has("noaa");
+const get = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
+(HTMLCanvasElement.prototype as unknown as { getContext: unknown }).getContext = function (this: HTMLCanvasElement, k: string, o?: Record<string, unknown>) { return get.call(this, k, k === "webgl" ? { ...o, antialias: aa } : o); };
+const studio = Studio.open()!; const tm = performance.now(); make(owl, studio.bare ? Number(q.get("k") ?? 1.9) : 1); const cast = Math.round(performance.now() - tm);
+const c = document.getElementById("c") as HTMLCanvasElement; const n = Number(q.get("n") ?? 173); c.width = c.height = n; const ctx = c.getContext("2d", { willReadFrequently: q.has("cpu") })!;
+const g = new Stage(); g.ctx = ctx;
+const P: Pose = { g, aside: 0, lift: 0, spin: 0, flip: 0, lean: 0, heel: 0, sx: 1, sy: 1, faces: 0, yaw: 0, pitch: 0, roll: 0, headDy: 0, arms: [{ raise: 0, wave: 0, fore: 0 }, { raise: 0, wave: 0, fore: 0 }], eyes: { size: 1, shut: [1, 1], wide: 1, spiral: 0 } };
+const lamp = { glow: [1, 1, 1] as const, strong: 0.5, day: 0 };
+const fig = q.has("plain") ? { ...owl, parts: owl.parts.map((p) => ({ ...p, stuff: { ...p.stuff, skin: 0 as const } })) } : owl;
+const gl = studio.canvas.getContext("webgl")!;
+const run = (k: number, f: () => void) => { const t = performance.now(); for (let i = 0; i < k; i++) f(); return Math.round(((performance.now() - t) / k) * 10) / 10; };
+const px = new Uint8Array(4);
+const shot = (i: number) => { studio.begin(n, n, 160, 160, lamp); pose(studio, fig, { ...P, yaw: 0.3 * Math.sin(i) }, lamp); };
+let i = 0; for (let k = 0; k < 5; k++) { shot(k); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+const only = run(40, () => { shot(i++); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); });
+const blit = run(40, () => { shot(i++); ctx.clearRect(0, 0, n, n); ctx.drawImage(studio.canvas, 0, 0, n, n, 0, 0, n, n); ctx.getImageData(0, 0, 1, 1); });
+const empty = run(40, () => { studio.begin(n, n, 160, 160, lamp); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); });
+const js = run(40, () => shot(i++));
+const d = gl.getExtension("WEBGL_debug_renderer_info");
+(window as unknown as { done: unknown }).done = { cast, only, blit, empty, js, who: d && gl.getParameter(d.UNMASKED_RENDERER_WEBGL) };
