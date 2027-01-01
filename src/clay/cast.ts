@@ -34,7 +34,8 @@ export interface Mesh {
 
 /** `coarse` makes the grid wider, for a computer that draws without a graphics card. */
 export function castForm({ solid, from, to, fine: wish = 2.4, paint, gives, beside, under }: Form, coarse = 1): Mesh {
-  const fine = wish * coarse;
+  // What is made on a fine grid is thin: made much coarser it would have holes.
+  const fine = wish * (1 + (coarse - 1) * Math.max(0.25, Math.min(1, (wish - 0.8) / 1.6)));
   const [nx, ny, nz] = [0, 1, 2].map((i) => Math.max(2, Math.ceil((to[i] - from[i]) / fine) + 1));
   const d = new Float32Array(nx * ny * nz);
   // Block by block: one that lies far from the surface is not looked into.

@@ -5,7 +5,7 @@ import { make } from "./src/clay/figure";
 import { figureOf } from "./src/clay/index";
 import type { MascotTheme } from "./src/core/mascot-theme";
 const q = new URLSearchParams(location.search);
-{ const was = WebGLRenderingContext.prototype.getParameter; WebGLRenderingContext.prototype.getParameter = function (k: number) { return k === 0x9246 ? "a card" : was.call(this, k); }; }
+if (!q.has("bare")) { const was = WebGLRenderingContext.prototype.getParameter; WebGLRenderingContext.prototype.getParameter = function (k: number) { return k === 0x9246 ? "a card" : was.call(this, k); }; }
 const day = q.has("day"); standOn(day ? "light" : "dark");
 const who = (q.get("who") ?? "owl,fox").split(",").map((w) => w.split(":")) as [MascotTheme, string | undefined][];
 const cols = Number(q.get("cols") ?? 4), S = Number(q.get("s") ?? 260), D = 2, rows = Math.ceil(who.length / cols), CW = S * 1.42, CH = S * 1.5;
@@ -13,7 +13,7 @@ const c = document.getElementById("c") as HTMLCanvasElement; c.width = cols * CW
 const g = ctx.createLinearGradient(0, 0, cols * CW, rows * CH); g.addColorStop(0, day ? "#e6ecf8" : "#232b48"); g.addColorStop(1, day ? "#f7ecdf" : "#101219"); ctx.fillStyle = g; ctx.fillRect(0, 0, cols * CW, rows * CH);
 const off = document.createElement("canvas").getContext("2d")!;
 who.forEach(([w, does], i) => {
-  if (!q.has("rough")) make(figureOf(w)!, 1);
+  make(figureOf(w)!, q.has("bare") ? 1.9 : 1);
   const e = new OwlEngine(11 + i); e.setSkin(w); e.shadow = 1; e.reducedMotion = false; e.ambientIdle = false;
   const run = (s: number) => { for (let k = 0; k < s * 60; k++) { e.update(1 / 60); if (k % 3 === 0 && s < 6) e.draw(off, 60, 90); } };
   const [what, at] = (does ?? "").split("@");
