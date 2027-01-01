@@ -11,6 +11,17 @@ build = "build.rs"
 name = "nobi-hook"
 path = "src/main.rs"
 
+# Its tests need what the feature brings (see below).
+[[test]]
+name = "far"
+required-features = ["far"]
+
+[features]
+# The relay for another machine (src/far.rs): `serve`, the way from there to the Nobi that called, and `there`, which
+# writes an agent's settings. Only the static relays for Linux are built with it; the one on the user's own computer
+# has neither.
+far = []
+
 [dependencies]
 serde_json = "1"
 
