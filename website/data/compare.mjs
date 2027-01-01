@@ -18,10 +18,10 @@ const unsaid = (from) => ({ has: "unsaid", says: null, from });
 export const products = [
   // Its own column stands for the version the site is released with (compareTable in scripts/website.mjs).
   { id: "nobi", name: "Nobi", read: "{{version}}" },
-  { id: "openbar", name: "Openbar", read: { tr: "25 Aralık 2026'da okundu", en: "Read on 25 December 2026" } },
+  { id: "openbar", name: "Openbar", read: { tr: "25 Aralık 2026'da okundu, değişiklik listesi 1 Ocak 2027'de", en: "Read on 25 December 2026, its changelog on 1 January 2027" } },
   { id: "codeisland", name: "CodeIsland", read: { tr: "25 Aralık 2026'da okundu", en: "Read on 25 December 2026" } },
   { id: "coucou", name: "coucou", read: { tr: "25 Aralık 2026'da okundu", en: "Read on 25 December 2026" } },
-  { id: "vibe", name: "Vibe Island", read: { tr: "24 ve 25 Aralık 2026'da okundu", en: "Read on 24 and 25 December 2026" } },
+  { id: "vibe", name: "Vibe Island", read: { tr: "24 ve 25 Aralık 2026'da okundu, değişiklik listesi 1 Ocak 2027'de", en: "Read on 24 and 25 December 2026, its changelog on 1 January 2027" } },
 ];
 
 const openbar = (file) => `https://github.com/wrr-studio/OpenBar/blob/main/${file}`;
@@ -33,7 +33,6 @@ export const sources = {
   obDocs: { name: "docs/README", url: openbar("docs/README.md") },
   obLog: { name: "CHANGELOG", url: openbar("CHANGELOG.md") },
   obPrivacy: { name: "PRIVACY", url: openbar("docs/PRIVACY.md") },
-  obTrees: { name: "session-worktrees", url: openbar("docs/session-worktrees.md") },
   obHandoff: { name: "session-handoff", url: openbar("docs/session-handoff.md") },
   obScripts: { name: "island-protocol", url: openbar("docs/island-protocol.md") },
   obAway: { name: "away-notifications", url: openbar("docs/away-notifications.md") },
@@ -166,6 +165,12 @@ export const rows = [
     vibe: yes("20'den fazla terminal ve uygulama", "20 and more terminals and apps", "viHome"),
   },
   {
+    what: { tr: "Soruyla biten tur", en: "A turn that ends with a question" },
+    nobi: yes("Bitti değil, soruyor diye gösterilir; cevabı altına yazılır", "Shown as asking, not as done, with a box for the answer"),
+    openbar: yes("Bitti değil, sorusu var diye gösterilir", "Shown as having a question, not as done", "obLog"),
+    codeisland: unsaid("ciLog"), coucou: unsaid("ccLog"), vibe: unsaid("viLog"),
+  },
+  {
     what: { tr: "Bağlamın doluluğu", en: "How full its context is" },
     nobi: yes("Claude Code, Codex; Claude Code adadan sıkıştırılır da", "Claude Code, Codex; Claude Code is compacted from the island, too"),
     openbar: yes("Claude Code, her satırda; adadan sıkıştırılır da", "Claude Code, on every row; compacted from the island, too", "obLog"),
@@ -203,7 +208,7 @@ export const rows = [
   {
     what: { tr: "Her birine kendi git worktree'si", en: "A git worktree for each" },
     nobi: yes(),
-    openbar: yes(null, null, "obTrees"),
+    openbar: yes("Gerekince kendisi açar", "Made by itself when one is needed", "obLog"),
     codeisland: partly("Hangisinde çalıştığını gösterir", "Shows which one it works in", "ciReadme"),
     coucou: partly("Kendi yardımcıları için", "For its own helpers", "ccLog"),
     vibe: partly("Hangisinde çalıştığını gösterir", "Shows which one it works in", "viLog"),
@@ -251,11 +256,11 @@ export const rows = [
   { group: { tr: "Bunların dışında", en: "Besides" } },
   {
     what: { tr: "Maskot", en: "A mascot" },
-    nobi: yes("{{mascots}} maskot; masaüstünde de", "{{mascots:en}} of them; on the desktop, too"),
+    nobi: yes("{{mascots}} maskot, 3B; masaüstünde de", "{{mascots:en}} of them, in 3D; on the desktop, too"),
     openbar: yes("Her oturuma bir piksel figür, giydirilir", "A pixel figure for each session, to dress up", "obDocs"),
     codeisland: yes("Her araca bir piksel figür", "A pixel figure for each tool", "ciReadme"),
     coucou: yes("Mochi, 26 görünüş; masaüstünde de", "Mochi, in 26 looks; on the desktop, too", "ccReadme"),
-    vibe: unsaid("viHome"),
+    vibe: yes("Hareketli bir figür", "An animated pet", "viLog"),
   },
   {
     what: { tr: "Yazılan, konuşulan asistan", en: "An assistant to type and talk to" },
