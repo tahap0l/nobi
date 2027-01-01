@@ -524,12 +524,12 @@ fn merged_in(provider: Provider, existing: &Value, key: &str, install: bool) -> 
             touched.push((*event).to_string());
         }
     }
+    let had_ours = !touched.is_empty();
     for name in touched {
         if hooks.get(&name).and_then(Value::as_array).is_some_and(Vec::is_empty) {
             hooks.shift_remove(&name);
         }
     }
-    let had_ours = !touched.is_empty();
     match original {
         Some(before) if hooks.is_empty() && !before.is_empty() => {
             root.shift_remove(key);
@@ -551,6 +551,9 @@ fn merged_in(provider: Provider, existing: &Value, key: &str, install: bool) -> 
         // Nothing is left for it to switch.
         Provider::Minimax if had_ours && !root.contains_key(key) => {
             root.shift_remove("enabled");
+        }
+        Provider::Trae if had_ours && !root.contains_key(key) => {
+            root.shift_remove("version");
         }
         _ => {}
     }

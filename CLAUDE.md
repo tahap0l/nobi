@@ -81,7 +81,9 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   - Off until the user sets it up: the weather card (`widgets/weather.rs`: Open-Meteo, the forecast of the chosen places, their air once it was
     asked for on the large card, places of a name on **Find**), calendars kept elsewhere (`agenda/calendars/fetch.rs`: the addresses the user
     gave, https only), the package check (`packages.rs`: npm, PyPI or crates.io, and OSV, about the packages a request installs, by name and
-    version and nothing else), the phone (`phone.rs`: `api.telegram.org`, only while a request waits, a phone is being connected or, where that is switched on, once as a task has ended), and looking
+    version and nothing else), the phone (`phone.rs`: `api.telegram.org`, only while a request waits, a phone is being connected or, where that is switched on, once as a task has ended), what is left of a plan or on an account (`plans.rs`: Kimi Code and Grok Build CLI through their own programs, whose
+    sign-in is never looked at; OpenRouter, DeepSeek and Kimi's API at the addresses their makers document; as it is switched on and as a turn ends,
+    every ten minutes at most; a share only where its maker names the whole), and looking
     for a new version once a day (`update.rs`, `update_notify`; without it only on the button in Settings → About), which sends nothing about
     the install.
   - On a press alone: the day's exchange rates (`rates.rs`: Frankfurter, all of them at once), a video in Nobi's own window (`cinema.rs`:

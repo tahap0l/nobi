@@ -171,6 +171,13 @@ it says so, with **Stop** beside it.
   to paste it in. (An older Claude Code needs [its status line](install.md#5-connect-claude-code) for these
   figures.) The island's header names whichever limit is nearer its cap, the folded island shows it from 80 % on,
   and a word comes at 80 % and at 95 %. The last numbers outlive a restart of Nobi until they reset.
+- **Limits and balances of the others.** Codex says its own like Claude Code. Kimi Code, Grok Build CLI, OpenRouter,
+  DeepSeek and Kimi's API are asked what is left once you switch them on in **Settings → Agents → Limits and
+  balances**: as you do, and as a turn ends, every ten minutes at most. Kimi Code and Grok Build CLI answer through
+  their own programs; OpenRouter is asked with the key you have in **Settings → AI**, DeepSeek and Kimi's API with
+  one you give there for that alone. A plan stands on the page of its sessions and in the header like Claude
+  Code's, with a day or a month where that is how it runs; an amount (*DeepSeek · $4.20 left*) stands in the
+  header when no limit does. What one of them doesn't say isn't shown.
 - **A plan's limit.** When it stops a session, the page says until when. On a claude.ai plan Claude Code waits
   and goes on by itself, and Nobi says when: *Goes on by itself at 14:05*. If the computer slept through that,
   it waits for Enter in its window. Nobi sends nothing for you.

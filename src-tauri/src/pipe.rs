@@ -680,6 +680,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     }
     if matches!(event.as_str(), "Stop" | "StopFailure" | "SessionEnd") {
         turn_over(&app, &settings, &payload);
+        if event != "SessionEnd" {
+            crate::plans::turn_over(&app, &settings, str_of(&payload, "agent_name"));
+        }
         if tell::gave_in(str_of(&payload, "session_id")) {
             payload["nobi_stopped"] = json!(true);
         }

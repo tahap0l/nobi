@@ -101,6 +101,7 @@ mod picture_head;
 mod pipe;
 mod place;
 mod planned;
+mod plans;
 mod point;
 mod post;
 mod practice;
@@ -2759,6 +2760,10 @@ pub fn run() {
             mind::keys::key_save,
             mind::keys::key_forget,
             mind::keys::key_there,
+            plans::plans,
+            plans::plan_look,
+            plans::plan_key_save,
+            plans::plan_forget,
             live::live_open,
             live::live_call,
             live::live_stands,
@@ -3295,6 +3300,7 @@ mod tests {
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_account" | "chatgpt_usage" | "mind_choose"
             | "mind_ready" | "app_pictures" => SETTINGS_AND_TALK,
             "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget" | "key_there" => SETTINGS,
+            "plans" | "plan_look" | "plan_key_save" | "plan_forget" => SETTINGS,
             // Only the bubble can begin a talk; the island and the page Voice, which say that one is on, can end it.
             "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
             "live_end" => &["island", "settings", "talk"],

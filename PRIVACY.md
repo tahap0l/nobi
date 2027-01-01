@@ -109,7 +109,7 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   (`self-starts.json`).
 - **What the island shows again when it starts:** the folder, name, branch, terminal and process numbers
   of up to 24 sessions on its list, of the agents that don't keep that themselves, as Claude Code does;
-  the last plan limits Claude Code and Codex reported; the last eight folders you started an agent in, and
+  the last plan limits of Claude Code, Codex and the others you switched on; the last eight folders you started an agent in, and
   what you chose for each project there; the folders and agents of the last twelve tasks you gave to several at once
   (not the task); whom you asked last from the island (the place, not the question);
   and which week's recap and which version's news you have seen.
@@ -362,6 +362,24 @@ own use that `gh` would send is switched off for what Nobi has it do (`GH_TELEME
 **Write it for me** has whoever answers your questions write a commit's message, once you press it: the names of the
 ticked files go along and how many lines came and went in each, and the changes themselves only where you tick that,
 without what Nobi recognizes as a key.
+
+## Limits and balances
+
+Each of these is off until you switch it on under **Limits and balances** in **Settings → Agents**. Nobi then asks it
+what is left of your plan or on your account: as you switch it on, and as an agent's turn ends, every ten
+minutes at most.
+
+- **Kimi Code and Grok Build CLI** are asked through their own programs on your computer, with the sign-in
+  they have, which Nobi doesn't see; the program asks its own maker. Kimi Code answers on a server it opens
+  on this computer for that moment (`kimi web`), Grok Build CLI by a command (`grok usage`).
+- **OpenRouter** is asked about the key you saved for it in **Settings → AI** (openrouter.ai): how much it may
+  spend and how much of that is spent.
+- **DeepSeek and Kimi's API** are asked for your balance (api.deepseek.com, api.moonshot.ai), each with a key
+  you give for that. It lies in your operating system's credential store, is used for nothing else, and is
+  deleted when you switch the line off.
+
+Nothing of yours goes along but the key. As with any request, these services see your connection's IP address.
+Of the answers, the island remembers how full a plan is for its next start; the amounts are kept in memory only.
 
 ## Optional package check
 
@@ -705,8 +723,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   (`wary-sessions.json`); bir projenin kendiliğinden çalıştırdıklarınınki, son 400 proje klasörü için
   (`self-starts.json`).
 - **Adanın açılınca yeniden gösterdikleri:** listesindeki en çok 24 oturumun klasörü, adı, dalı,
-  terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un ve
-  Codex'in bildirdiği son plan limitleri; ajan başlattığın son sekiz klasör ve orada her proje için
+  terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un,
+  Codex'in ve açtığın diğerlerinin son plan limitleri; ajan başlattığın son sekiz klasör ve orada her proje için
   seçtiklerin; birkaç ajana birden verdiğin son on iki işin klasörleri ve ajanları (işin kendisi değil); adadan son
   kimlere sorduğun (soruların değil); hangi haftanın özetini ve hangi sürümün
   yeniliklerini gördüğün.
@@ -955,6 +973,23 @@ yaptırdıkları için kapalıdır (`GH_TELEMETRY`).
 **Yazdır**'a basınca commit mesajını sorularına cevap veren yapay zekâ yazar: işaretli dosyaların adları ve her birinde
 kaç satırın eklenip silindiği gider; değişikliklerin kendisi ancak sen işaretlersen, içlerinde Nobi'nin anahtar olarak
 tanıdıkları olmadan gider.
+
+## Limitler ve bakiyeler
+
+Bunların hepsi, **Ayarlar → Ajanlar**'da **Limitler ve bakiyeler** altında sen açana kadar kapalıdır. Açtığına Nobi,
+planında ya da hesabında ne kaldığını sorar: açtığın anda ve bir ajanın turu bitince, en çok on dakikada bir.
+
+- **Kimi Code ve Grok Build CLI** bilgisayarındaki kendi programlarıyla, içlerindeki oturumla sorulur; Nobi o
+  oturumu görmez. Program kendi üreticisine sorar. Kimi Code'un cevabı o an için bu bilgisayarda açtığı
+  bir sunucudan (`kimi web`), Grok Build CLI'ınki bir komuttan (`grok usage`) gelir.
+- **OpenRouter**'a **Ayarlar → Yapay zekâ**'da kaydettiğin anahtar sorulur (openrouter.ai): ne kadar
+  harcayabildiği ve bunun ne kadarının harcandığı.
+- **DeepSeek'e ve Kimi'nin API'sine** bakiyen sorulur (api.deepseek.com, api.moonshot.ai), her birine bunun
+  için verdiğin bir anahtarla. Anahtar işletim sisteminin parola kasasında durur, başka hiçbir şey için
+  kullanılmaz ve satırı kapatınca silinir.
+
+Anahtardan başka sana ait hiçbir şey gitmez. Her istekte olduğu gibi bu servisler bağlantının IP adresini görür.
+Cevaplardan yalnızca bir planın ne kadar dolduğunu ada sonraki açılışı için hatırlar; tutarlar yalnızca bellekte kalır.
 
 ## İsteğe bağlı paket denetimi
 

@@ -304,6 +304,11 @@ struct Plugins {
 }
 
 fn plugins(all: &[Line]) -> Result<Option<Plugins>, Odd> {
+    // What comes from elsewhere in the file (`<<: *base`) isn't seen here, and a list of our own would hide it.
+    let borrows = |range: Range<usize>, indent| under(all, range, indent, "<<").map(|found| found.is_some());
+    if borrows(0..all.len(), 0)? {
+        return Err(Odd);
+    }
     let Some(at) = under(all, 0..all.len(), 0, "plugins")? else { return Ok(None) };
     let value = value_of(&all[at.start])?;
     let within = at.start + 1..at.end;
@@ -312,6 +317,9 @@ fn plugins(all: &[Line]) -> Result<Option<Plugins>, Odd> {
         return Err(Odd);
     }
     let indent = indent.unwrap_or(2);
+    if borrows(within.clone(), indent)? {
+        return Err(Odd);
+    }
     let of = |key: &str| under(all, within.clone(), indent, key);
     Ok(Some(Plugins { indent, on: of("enabled")?, off: of("disabled")?, all: at }))
 }
@@ -600,6 +608,7 @@ mod tests {
             "plugins: &p\n  enabled:\n    - a\n",
             "plugins:\n  enabled: *mine\n",
             "plugins:\n  <<: *base\n  enabled:\n    - a\n",
+            "base: &base\n  plugins: {enabled: [a]}\n<<: *base\n",
             "plugins:\n\tenabled:\n\t- a\n",
             "plugins:\n  enabled:\n    - a\n\t- b\n",
         ];

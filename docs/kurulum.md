@@ -448,7 +448,8 @@ klasörlerini de silmek için kaldırıcıda **Uygulama verilerini sil** kutusun
 sürümden kalan veri de gider. Kaydettiğin API anahtarları, ChatGPT oturumun, telefonunun botuna ait anahtar ve
 takvimlerinin adresleri her durumda Windows Kimlik Bilgisi Yöneticisi'nde (`Nobi`) kalır: kaldırmadan önce
 onları **Ayarlar → Yapay zekâ**'daki **Kaldır** ve **Çıkış yap**, **Ayarlar → Güvenlik**'teki **Bağlantıyı
-kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile sil.
+kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile sil,
+**Ayarlar → Ajanlar**'daki bakiyeleri de kapat.
 
 Her değişikliği incelemek istersen önce bağlantıları **Ayarlar → Ajanlar**'da, her ajanın kartındaki
 **Ayrıntılar → Bağlantıyı kaldır…** ile kaldır.
@@ -931,7 +932,8 @@ kabuk ve MCP komutunu engeller.
    (300 MB kadar) tutar ve Nobi gidince onları temizleyen olmaz. Kaydettiğin API anahtarları, ChatGPT
    oturumun, telefonunun botuna ait anahtar ve takvimlerinin adresleri, önce **Ayarlar → Yapay zekâ**'daki
    **Kaldır** ve **Çıkış yap**, **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ve **Ayarlar → Kartlar →
-   Gün**'deki **Kaldır** ile silmedikçe anahtar zincirinde (`Nobi`) kalır.
+   Gün**'deki **Kaldır** ile silmedikçe,
+   bakiyelerin anahtarları da **Ayarlar → Ajanlar**'dan kapatmadıkça anahtar zincirinde (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 
@@ -1166,8 +1168,8 @@ silinince ise Claude Code her adımda hook hatası bildirir, Cursor her kabuk ve
    Nobi'nin hâlâ sakladığı silinmiş dosyalar `~/.local/share/nobi/undo` içindedir (en çok 1 GB) ve Nobi
    gidince onları temizleyen olmaz. Kaydettiğin API anahtarları, ChatGPT oturumun, telefonunun botuna ait
    anahtar ve takvimlerinin adresleri, önce **Ayarlar → Yapay zekâ**'daki **Kaldır** ve **Çıkış yap**,
-   **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile
-   silmedikçe Secret Service'te (`Nobi`) kalır.
+   **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile silmedikçe,
+   bakiyelerin anahtarları da **Ayarlar → Ajanlar**'dan kapatmadıkça Secret Service'te (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 

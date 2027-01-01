@@ -2,6 +2,7 @@
 // whatever it is sent and hands back what it kept.
 
 import type { LangPref } from "../i18n/core";
+import type { PlanSource } from "./plans";
 
 export type RuleMode = "contains" | "prefix" | "exact" | "glob" | "regex";
 export type RuleAction = "allow" | "deny" | "ask" | "low" | "medium" | "high" | "critical";
@@ -258,6 +259,8 @@ export interface Settings {
   hookEvents: string[];
   /** Tools with Claude Code's hooks that Nobi has no name for (agent_hooks.rs `Tool`). */
   otherAgents: OtherAgent[];
+  /** Who is asked what is left of a plan or on an account (plans.rs). */
+  limitsFrom: PlanSource[];
   /** Answer Claude's questions and approve its plans on the island. */
   islandQuestions: boolean;
   // Safety
@@ -471,6 +474,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hooksInstalled: false,
   hookEvents: [...DEFAULT_EVENTS],
   otherAgents: [],
+  limitsFrom: [],
   islandQuestions: true,
   holdMs: 1200,
   holdCriticalMs: 2400,

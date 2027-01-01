@@ -440,7 +440,7 @@ up to 1 GB), and nothing clears them once Nobi is gone: take back what you need 
 left. The API keys you saved, the sign-in to ChatGPT, the token of your phone's bot and the addresses of your
 calendars stay in Windows Credential Manager (`Nobi`) either way: before you uninstall, remove them with
 **Remove** and **Sign out** in **Settings → AI**, **Disconnect** in **Settings → Safety** and **Remove** in
-**Settings → Cards → Day**.
+**Settings → Cards → Day**, and switch the balances off in **Settings → Agents**.
 
 To review each change instead, remove the connections first: **Settings → Agents**, and **Details → Remove
 connection…** on each agent's card.
@@ -922,7 +922,8 @@ fail-closed — blocks every shell and MCP command.
    through, some 300 MB, and nothing clears them once Nobi is gone. The API keys you saved, the sign-in to
    ChatGPT, the token of your phone's bot and the addresses of your calendars stay in the keychain (`Nobi`)
    unless you remove them first, with **Remove** and **Sign out** in **Settings → AI**, **Disconnect** in
-   **Settings → Safety** and **Remove** in **Settings → Cards → Day**.
+   **Settings → Safety** and **Remove** in **Settings → Cards → Day**, and switch
+   the balances off in **Settings → Agents**.
 
 ### Where things live
 
@@ -1158,7 +1159,8 @@ and MCP command.
    keeps are in `~/.local/share/nobi/undo`, up to 1 GB, and nothing clears them once Nobi is gone. The API
    keys you saved, the sign-in to ChatGPT, the token of your phone's bot and the addresses of your calendars
    stay in the Secret Service (`Nobi`) unless you remove them first, with **Remove** and **Sign out** in
-   **Settings → AI**, **Disconnect** in **Settings → Safety** and **Remove** in **Settings → Cards → Day**.
+   **Settings → AI**, **Disconnect** in **Settings → Safety** and **Remove** in **Settings → Cards → Day**, and switch
+   the balances off in **Settings → Agents**.
 
 ### Where things live
 

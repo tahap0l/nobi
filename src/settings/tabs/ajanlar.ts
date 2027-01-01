@@ -17,6 +17,7 @@ import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { plannedCard, plannedShown } from "../planned";
+import { forgetPlans, plansFold, plansShown } from "../plans";
 import { reviewDialog } from "../review";
 import { scriptsFold, scriptsShown } from "../scripts";
 import { flush, settings, update } from "../store";
@@ -435,6 +436,7 @@ function render(): HTMLElement {
       rest.length
         ? fold("elsewhere", t("agents.pill.nowhere"), rest.map((s) => providerTitle(s.provider)).join(", "), h("div", { class: "agent-list two" }, ...rest.map(line)))
         : null,
+      plansFold(),
       otherTool(),
       scriptsFold(),
       abilities(),
@@ -453,12 +455,14 @@ export const ajanlarTab: Tab = {
     void reread(agents());
     void scriptsShown();
     plannedShown();
+    void plansShown();
   },
   // What a button came to, an hour ago or yesterday, is no news.
   onAway: () => {
     const had = agents().filter((s) => s.message || s.health || s.healthFailed);
     for (const s of had) [s.message, s.health, s.healthFailed] = [null, null, false];
-    return forgetClaude() || had.length > 0;
+    const typed = forgetPlans();
+    return forgetClaude() || typed || had.length > 0;
   },
   // The checklists are drawn from the reports in the current language; only Rust's own
   // words (a report's error line, an error message) stay in the old one.

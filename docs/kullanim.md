@@ -171,6 +171,13 @@ oradadır. Bir de:
   bir Claude Code bu değerler için [durum satırını](kurulum.md#5-claude-codea-bağlama) ister.) Adanın üst satırı
   sınırına daha yakın olan limiti söyler, kapalı ada onu %80'den itibaren gösterir, %80'de ve %95'te de haber
   verir. Son değerler, sıfırlanana kadar Nobi yeniden başlasa da kalır.
+- **Diğerlerinin limitleri ve bakiyeleri.** Codex kendi limitini Claude Code gibi kendisi bildirir. Kimi Code, Grok
+  Build CLI, OpenRouter, DeepSeek ve Kimi'nin API'sine ne kaldığını Nobi sorar; bunun için **Ayarlar → Ajanlar →
+  Limitler ve bakiyeler**'de açman gerekir. Açtığın anda ve bir tur bitince, en çok on dakikada bir sorulur. Kimi Code
+  ile Grok Build CLI kendi programlarıyla cevap verir; OpenRouter **Ayarlar → Yapay zekâ**'daki anahtarınla, DeepSeek
+  ve Kimi'nin API'si yalnızca bunun için verdiğin bir anahtarla sorulur. Plan, oturumlarının sayfasında ve üst
+  satırda Claude Code'unki gibi görünür; günlük ya da aylık işliyorsa öyle yazar. Bir tutar (*DeepSeek · $4,20
+  kaldı*) üst satırda ancak ortada limit yokken durur. Söylemedikleri şey gösterilmez.
 - **Plan limiti.** Bir oturumu durdurduğunda sayfası ne zamana kadar olduğunu söyler. claude.ai planında Claude
   Code bekler ve kendiliğinden devam eder, Nobi de saatini yazar: *14:05 gibi kendiliğinden devam edecek*.
   Bilgisayar o sırada uyuduysa penceresinde Enter'ı bekler. Nobi senin yerine hiçbir şey göndermez.

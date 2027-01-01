@@ -117,6 +117,9 @@ Network access is limited to what you ask for or switch on:
 - **a video** you open in Nobi's window comes from its site: `www.youtube.com` and
   `www.youtube-nocookie.com`, `player.vimeo.com` or `player.twitch.tv`;
 - **what money is worth** is asked of `api.frankfurter.dev`, when you ask the mascot;
+- **what is left of a plan or on an account** is asked of each one you switch on in Settings → Agents, and of nobody else:
+  Kimi Code and Grok Build CLI through their own programs, `openrouter.ai` with the key you saved for it,
+  `api.deepseek.com` and `api.moonshot.ai` with one you gave for that alone;
 - **the package check** asks the npm, PyPI and crates.io registries and `api.osv.dev` about packages by
   name;
 - **approvals on your phone** go through `api.telegram.org`;
@@ -890,7 +893,7 @@ administrative shares (`\\localhost\C$\…`), 8.3 short names such as `C:\PROGRA
 
 **No telemetry; the network only for what you switch on.** Nobi has no analytics or crash reporting, and
 looks for a new version by itself only if you switch that on. The weather card, other calendars, the package
-check, the phone and the mascot's own mind are off until you turn them on. Prompt drafts are not saved, nor what you ask the mascot
+check, the phone, limits and balances and the mascot's own mind are off until you turn them on. Prompt drafts are not saved, nor what you ask the mascot
 and what it says. Nobody is asked before you have chosen who answers, by signing in to ChatGPT, saving a key
 or pressing a name (`src-tauri/src/mind.rs`, `agreed`). What renews the ChatGPT access is in the operating
 system's credential store and the access itself in memory only; neither is written to a file or the log, nor
@@ -899,7 +902,11 @@ never in settings, logs, history or an error message; the settings window can ha
 but not read one. It travels in the head of a request to its own maker, over HTTPS, and is never sent on
 after a redirect. The key for a server of your own is stored together with that server's address and goes to
 no other, even if the settings file names one. Such an address may be plain `http://` on this computer;
-anywhere else only if you typed it so, and then key and question cross your network unencrypted. Review the
+anywhere else only if you typed it so, and then key and question cross your network unencrypted. The keys for a
+balance (`src-tauri/src/plans.rs`) have entries of their own there: the settings window can hand one in, one its maker
+refuses isn't kept, and switching the line off deletes it. Kimi Code's own server is asked at the loopback address it
+prints as it starts, with the word it made up for that start, and is ended again at once; its sign-in and Grok Build
+CLI's are never read. Review the
 data policies of the one you choose.
 
 **An update is Nobi's own or it is not installed.** Nothing is downloaded until you click **Update

@@ -1,7 +1,7 @@
 // Plan limits as the agents report them (Claude Code by its status line, Codex by
-// what it writes down of each answer): which window has reset, which one a single
-// line names, when one is worth a word, and what is kept for the next start. Pure:
-// no DOM, no storage of its own.
+// what it writes down of each answer), and those that are asked for (plans.ts): which
+// window has reset, which one a single line names, when one is worth a word, and what
+// is kept for the next start. Pure: no DOM, no storage of its own.
 
 /** A plan's window: percent used, when it resets and when it was read (ms). */
 export interface LimitWindow {
@@ -15,23 +15,33 @@ export interface LimitWindow {
 export interface PlanLimits {
   fiveHour: LimitWindow | null;
   sevenDay: LimitWindow | null;
+  day?: LimitWindow | null;
+  month?: LimitWindow | null;
+  /** What a key may spend in all: it never begins anew. */
+  budget?: LimitWindow | null;
   /** When any of them was last reported (ms). */
   at: number;
 }
 
-export type WindowKey = "fiveHour" | "sevenDay";
+/** The shortest first: of two that are as full, it stops work first. */
+export const WINDOWS = ["fiveHour", "day", "sevenDay", "month", "budget"] as const;
+export type WindowKey = (typeof WINDOWS)[number];
 
-/** Whose plan: a claude.ai one, or the one Codex runs on. */
-export type PlanName = "claude" | "codex";
+/** Whose plan: a claude.ai one, the one Codex runs on, and those that are asked what is left (plans.ts). */
+export const PLAN_NAMES = ["claude", "codex", "kimi", "grok", "openrouter"] as const;
+export type PlanName = (typeof PLAN_NAMES)[number];
 export type Plans = Partial<Record<PlanName, PlanLimits | null>>;
 
 /** The plan an agent's session uses up, by its name on the island ("" is Claude Code). */
 export function planOf(agent: string): PlanName | null {
-  return agent === "" ? "claude" : agent === "Codex" ? "codex" : null;
+  const of: Partial<Record<string, PlanName>> = { "": "claude", Codex: "codex", Kimi: "kimi", Grok: "grok" };
+  return of[agent] ?? null;
 }
 
 /** How long each window runs: a reading without a reset time is trusted this long. */
-const SPAN: Record<WindowKey, number> = { fiveHour: 5 * 3_600_000, sevenDay: 7 * 86_400_000 };
+const SPAN: Record<WindowKey, number> = {
+  fiveHour: 5 * 3_600_000, day: 86_400_000, sevenDay: 7 * 86_400_000, month: 30 * 86_400_000, budget: 30 * 86_400_000,
+};
 
 /** Two reports of one window name its end a few seconds apart. */
 const SAME_RESET = 90_000;
@@ -52,19 +62,21 @@ export function current(limits: PlanLimits | null, key: WindowKey, now: number):
 
 /**
  * The running window nearest its cap: the one a single line names. A tie goes
- * to the 5-hour window, the one that stops work first.
+ * to the shorter window, the one that stops work first.
  */
 export function nearest(limits: PlanLimits | null, now: number): { key: WindowKey; window: LimitWindow } | null {
-  const five = current(limits, "fiveHour", now);
-  const week = current(limits, "sevenDay", now);
-  if (week && (!five || week.used > five.used)) return { key: "sevenDay", window: week };
-  return five ? { key: "fiveHour", window: five } : null;
+  let first: { key: WindowKey; window: LimitWindow } | null = null;
+  for (const key of WINDOWS) {
+    const window = current(limits, key, now);
+    if (window && (!first || window.used > first.window.used)) first = { key, window };
+  }
+  return first;
 }
 
 /** The same over every plan: the window that runs out first, and whose it is. */
 export function nearestOf(plans: Plans, now: number): { plan: PlanName; key: WindowKey; window: LimitWindow } | null {
   let first: { plan: PlanName; key: WindowKey; window: LimitWindow } | null = null;
-  for (const plan of ["claude", "codex"] as const) {
+  for (const plan of PLAN_NAMES) {
     const near = nearest(plans[plan] ?? null, now);
     if (near && (!first || near.window.used > first.window.used)) first = { plan, ...near };
   }
@@ -76,7 +88,7 @@ export const WORTH_A_WORD = [80, 95] as const;
 
 /** The windows that `next` takes over one of those lines, `prev` being what was known before. */
 export function crossed(prev: PlanLimits | null, next: PlanLimits | null, now: number): { key: WindowKey; window: LimitWindow }[] {
-  return (["fiveHour", "sevenDay"] as const).flatMap((key) => {
+  return WINDOWS.flatMap((key) => {
     const window = current(next, key, now);
     if (!window) return [];
     const was = current(prev, key, now);
@@ -152,9 +164,8 @@ export function restore(text: string | null, now: number): Plans {
   if (!raw || typeof raw !== "object") return {};
   // Before 4.6 there was Claude's plan alone.
   const kept = raw as Record<string, unknown>;
-  return "claude" in kept || "codex" in kept
-    ? { claude: restorePlan(kept.claude, now), codex: restorePlan(kept.codex, now) }
-    : { claude: restorePlan(kept, now) };
+  if ("fiveHour" in kept || "sevenDay" in kept) return { claude: restorePlan(kept, now) };
+  return Object.fromEntries(PLAN_NAMES.filter((plan) => plan in kept).map((plan) => [plan, restorePlan(kept[plan], now)]));
 }
 
 function restorePlan(raw: unknown, now: number): PlanLimits | null {
@@ -167,11 +178,12 @@ function restorePlan(raw: unknown, now: number): PlanLimits | null {
     // A reading from the future (a clock set back) counts from now.
     return { used, resetsAt: finite(resetsAt) && resetsAt < now + MAX_RESET_AHEAD ? resetsAt : null, at: Math.min(at, now) };
   };
-  const read: PlanLimits = { fiveHour: window(r.fiveHour), sevenDay: window(r.sevenDay), at: 0 };
-  const fiveHour = current(read, "fiveHour", now);
-  const sevenDay = current(read, "sevenDay", now);
-  if (!fiveHour && !sevenDay) return null;
-  return { fiveHour, sevenDay, at: Math.max(fiveHour?.at ?? 0, sevenDay?.at ?? 0) };
+  const read = Object.fromEntries(WINDOWS.map((key) => [key, window(r[key])])) as unknown as PlanLimits;
+  const runs = WINDOWS.flatMap((key) => {
+    const one = current(read, key, now);
+    return one ? [[key, one] as const] : [];
+  });
+  return runs.length ? { fiveHour: null, sevenDay: null, ...Object.fromEntries(runs), at: Math.max(...runs.map(([, one]) => one.at)) } : null;
 }
 
 function finite(v: unknown): v is number {
