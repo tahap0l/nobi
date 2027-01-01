@@ -289,6 +289,17 @@ pub const ROWS: &[Row] = &[
     Row { tag: "omp", name: "Oh My Pi", spells: spelling::OMP, read: spelling::omp, ..PLUGIN },
     Row { tag: "dsh", name: "DeepSeek Harness", spells: spelling::DSH, read: spelling::dsh, ..PLUGIN },
     Row {
+        tag: "cline",
+        name: "Cline",
+        spells: spelling::CLINE,
+        read: spelling::cline,
+        // It gives its plugin three seconds, asks in its own window or not at all, and lets nobody in on that.
+        // As its turn ends the plugin hears nothing: it couldn't have Cline go on.
+        answer: Answer::Word,
+        ask: Ask::No,
+        ..PLUGIN
+    },
+    Row {
         tag: "hermes",
         name: "Hermes",
         spells: spelling::HERMES,

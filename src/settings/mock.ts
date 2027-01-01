@@ -1893,6 +1893,7 @@ export async function createMockApi(): Promise<Api> {
     omp: ".omp\\agent\\extensions\\nobi.js",
     dsh: ".dsh\\cordis.patch.yml",
     hermes: ".hermes\\config.yaml",
+    cline: ".cline\\plugins\\nobi.js",
     minimax: ".minimax\\hooks.json",
     deepagents: ".deepagents\\hooks.json",
     crush: ".config\\crush\\crush.json",
@@ -2004,7 +2005,7 @@ export async function createMockApi(): Promise<Api> {
     ],
   };
   /** Connected through a file that is Nobi's alone. */
-  const OWNED: AgentProvider[] = ["copilot", "amp", "opencode", "kilo", "mimo", "pi", "omp", "grok", "goose", "kiro"];
+  const OWNED: AgentProvider[] = ["copilot", "amp", "opencode", "kilo", "mimo", "pi", "omp", "cline", "grok", "goose", "kiro"];
   /** What connecting (or removing) an agent would change in its hooks file. */
   const agentDiff = (provider: AgentProvider, install: boolean): string => {
     const status = agentStatus(provider);

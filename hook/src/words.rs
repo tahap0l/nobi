@@ -458,12 +458,12 @@ mod tests {
         assert_eq!(heard("antigravity", "Stop", &[note]), Some(on));
 
         // Those with a plugin of Nobi's hear the word as it is.
-        for tag in ["omp", "dsh", "hermes", "amp"] {
+        for tag in ["omp", "dsh", "hermes", "cline", "amp"] {
             assert_eq!(said(tag, &no)["behavior"], "deny", "{tag}");
             assert_eq!(heard(tag, "PostToolUse", &[note]).unwrap()["context"], "Use pnpm.", "{tag}");
             assert_eq!(heard(tag, "Stop", &[note]).unwrap()["context"], "Use pnpm.", "{tag}");
             let asks = heard(tag, "PreToolUse", &[&ask]);
-            assert_eq!(asks.is_some(), tag != "amp", "{tag}");
+            assert_eq!(asks.is_some(), !["cline", "amp"].contains(&tag), "{tag}");
         }
     }
 

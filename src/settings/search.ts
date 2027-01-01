@@ -140,6 +140,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "agents.omp": "oh my pi; omp; ohmypi",
   "agents.dsh": "deepseek; harness; dsh",
   "agents.hermes": "hermes; nous",
+  "agents.cline": "cline",
   "agents.minimax": "minimax; mcode",
   "agents.deepagents": "deep agents; langchain; dcode",
   "agents.crush": "crush; charm",

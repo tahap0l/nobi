@@ -361,8 +361,8 @@ src-tauri/src/
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
   agent_hooks.rs       the same for every other agent (agent_hooks/table.rs: a row each; agent_hooks/lines.rs: those
                        with a TOML file; agent_hooks/yaml.rs and led.rs: a line in a YAML file and the program it leads
-                       to; Amp, OpenCode and its relatives, Pi and Oh My Pi, DeepSeek Harness and Hermes through a plugin
-                       of ours, src-tauri/plugins/) and for the user's own tools
+                       to; Amp, OpenCode and its relatives, Pi and Oh My Pi, DeepSeek Harness, Hermes and Cline through a
+                       plugin of ours, src-tauri/plugins/) and for the user's own tools
   jsonc.rs             JSON with comments: read, and changed without touching them
   found.rs             whether an agent is on this computer: its program, or its folder
   launch.rs            an agent started in the user's own terminal, with a first message

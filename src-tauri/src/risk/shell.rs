@@ -5638,6 +5638,7 @@ fn agent_cli<'a>(c: &'a Cmd) -> Option<(&'static str, &'a [String])> {
         "grok" | "@xai-official/grok" => Some("grok"),
         "omp" | "@oh-my-pi/pi-coding-agent" => Some("omp"),
         "hermes" => Some("hermes"),
+        "cline" => Some("cline"),
         "crush" | "@charmland/crush" => Some("crush"),
         "mcode" | "@minimax-ai/code" => Some("minimax"),
         "dcode" | "deepagents-code" => Some("deepagents"),
@@ -5793,6 +5794,17 @@ fn agent_unguarded(agent: &str, args: &[String]) -> bool {
                 || values_of(args, &["--approval-mode"], false).iter().any(|v| lower(v) == "yolo")
         }
         "hermes" | "deepagents" => has("--yolo"),
+        "cline" => {
+            let auto = values_of(args, &["--auto-approve"], false);
+            // Given something to do with its command, it asks nobody unless it is told to.
+            const WORDS: [&str; 15] = [
+                "auth", "config", "plugin", "skill", "connect", "mcp", "doctor", "history", "h", "local", "hook",
+                "schedule", "hub", "help", "update",
+            ];
+            let works = args.iter().find(|a| !a.starts_with('-')).is_some_and(|a| !WORDS.contains(&a.as_str()));
+            let asks = ["--act", "-p", "--plan"].into_iter().any(has) || auto.iter().any(|v| lower(v) == "false");
+            has("--yolo") || has("-y") || auto.iter().any(|v| lower(v) == "true") || works && !asks
+        }
         "crush" => has("--yolo") || has("-y"),
         "junie" => has("--brave"),
         "dsh" => values_of(args, &["--permission-mode"], false).iter().any(|v| lower(v) == "danger-full-access"),

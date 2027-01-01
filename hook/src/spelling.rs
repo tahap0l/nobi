@@ -638,6 +638,136 @@ pub fn hermes(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
     spelled(row, map, &event)
 }
 
+// ── Cline, through a plugin of Nobi's ─────────────────────────────────────────
+
+pub const CLINE: Spells = Spells {
+    tools: &[("Read", "Read"), ("Write", "Write"), ("Edit", "Edit"), ("skills", "Skill"), ("spawn_agent", "Task")],
+    ..AS_CLAUDE
+};
+
+/// Its tools take several things at once, and each of them in any form a model comes up with.
+pub fn cline(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    let event = opencode_event(row, map, source)?;
+    of_a_server(map);
+    let input = map.get("tool_input").cloned().unwrap_or_default();
+    let one = |keys: &[&str]| only_one(&input, keys).cloned();
+    let read = match text_of(map, "tool_name") {
+        "run_commands" => {
+            let command = commands(&input).map(|all| side_by_side(&all)).unwrap_or_else(|| input.to_string());
+            Some(("Bash", json!({ "command": command })))
+        }
+        "editor" => {
+            let writes = input.get("old_text").is_none_or(|old| old.is_null() || old == "");
+            let whole = writes && input.get("insert_line").is_none_or(Value::is_null);
+            let mut input = input;
+            if whole {
+                add_keys(&mut input, &[("new_text", "content")]);
+            }
+            Some((if whole { "Write" } else { "Edit" }, input))
+        }
+        // Several files keep the tool's own name: each of them is looked at then.
+        "read_files" => one(&["files", "file_paths", "paths"]).map(|file| match file {
+            Value::String(path) => ("Read", json!({ "file_path": path })),
+            file => ("Read", file),
+        }),
+        "search_codebase" => {
+            one(&["queries"]).filter(Value::is_string).map(|query| ("Grep", json!({ "pattern": query })))
+        }
+        "fetch_web_content" => one(&["requests"]).filter(Value::is_object).map(|request| ("WebFetch", request)),
+        // The patch is Codex's.
+        "apply_patch" => {
+            let patch = input.get("input").filter(|patch| patch.is_string()).unwrap_or(&input);
+            Some(("apply_patch", json!({ "command": patch })))
+        }
+        _ => None,
+    };
+    if let Some((name, input)) = read {
+        map.insert("tool_name".into(), name.into());
+        map.insert("tool_input".into(), input);
+    }
+    spelled(row, map, &event)
+}
+
+/// What a list under one of `keys` holds, or the input itself where it is that, if it is a single thing.
+fn only_one<'a>(input: &'a Value, keys: &[&str]) -> Option<&'a Value> {
+    let held = keys.iter().find_map(|key| input.get(*key)).unwrap_or(input);
+    match held {
+        Value::Array(all) if all.len() == 1 => all.first(),
+        Value::Array(_) => None,
+        one => Some(one),
+    }
+}
+
+/// The commands of a call, each as a shell would read it. None: in a form nobody has said it takes.
+fn commands(input: &Value) -> Option<Vec<String>> {
+    match input {
+        Value::String(line) => Some(vec![line.clone()]),
+        Value::Array(all) => {
+            let each: Option<Vec<Vec<String>>> = all.iter().map(commands).collect();
+            each.map(|each| each.concat())
+        }
+        Value::Object(fields) => {
+            if let Some(all) = fields.get("commands") {
+                return commands(all);
+            }
+            let mut line = fields.get("command").or_else(|| fields.get("cmd"))?.as_str()?.to_string();
+            // Started without a shell: each word is what it says.
+            for word in fields.get("args").and_then(Value::as_array).into_iter().flatten() {
+                line.push(' ');
+                line.push_str(&quoted(word.as_str()?));
+            }
+            Some(vec![line])
+        }
+        _ => None,
+    }
+}
+
+fn quoted(word: &str) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "-_./:=,@%+".contains(c);
+    if !word.is_empty() && word.chars().all(plain) {
+        word.into()
+    } else {
+        format!("'{}'", word.replace('\'', r"'\''"))
+    }
+}
+
+/// Commands that run one after the other, each in a shell of its own, as one text. Where one of them could swallow
+/// what comes after it, as an open quote does, each is shown in the shell it runs in.
+fn side_by_side(all: &[String]) -> String {
+    if all.len() < 2 || all.iter().all(|line| stands_alone(line)) {
+        return all.join("\n");
+    }
+    let each: Vec<String> = all.iter().map(|line| format!("bash -c '{}'", line.replace('\'', r"'\''"))).collect();
+    each.join("\n")
+}
+
+/// Whether a command is over where its text is. What isn't plain to see isn't.
+fn stands_alone(line: &str) -> bool {
+    const OPENS: [&str; 10] = ["if", "for", "while", "until", "case", "select", "function", "do", "then", "else"];
+    let mut quote = None;
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        match (quote, c) {
+            (Some('\''), '\'') | (Some('"'), '"') => quote = None,
+            (Some('\''), _) => {}
+            (_, '\\') => {
+                if chars.next().is_none() {
+                    return false;
+                }
+            }
+            (_, '`') => return false,
+            (_, '$') if matches!(chars.peek(), Some('(' | '{' | '\'' | '"')) => return false,
+            (Some(_), _) => {}
+            (None, '\'' | '"') => quote = Some(c),
+            (None, '(' | ')' | '{' | '}' | '#' | '\n') => return false,
+            (None, _) => {}
+        }
+    }
+    let ends = line.trim_end();
+    let goes_on = ends.ends_with(['|', '&', ';']) || line.contains("<<");
+    quote.is_none() && !goes_on && !line.split_whitespace().any(|word| OPENS.contains(&word))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -925,5 +1055,88 @@ mod tests {
         let part = json!({ "type": "tool", "callID": "c", "tool": "terminal", "state": state });
         let (_, map) = told("hermes", "message.part.updated", json!({ "sessionID": "s", "part": part }));
         assert!(map["failed"] == true && map["tool_response"]["exit_code"] == 2);
+    }
+
+    /// Cline 3.0.77 with a stand-in for its model, through Nobi's plugin; the other forms by what its tools take.
+    #[test]
+    fn clines_tools_say_what_they_do_in_every_form_they_take() {
+        let call = |tool: &str, args: Value| {
+            let event = json!({
+                "type": "tool.execute.before", "directory": "/w",
+                "properties": { "sessionID": "s", "callID": "c", "tool": tool, "args": args }
+            });
+            call("cline", event)
+        };
+        let runs = |args: Value| {
+            let (tool, input) = call("run_commands", args);
+            assert_eq!(tool, "Bash");
+            input["command"].as_str().unwrap().to_string()
+        };
+        for args in [
+            json!({ "commands": ["rm -rf out"] }),
+            json!({ "commands": "rm -rf out" }),
+            json!({ "commands": { "command": "rm", "args": ["-rf", "out"] } }),
+            json!([{ "command": "rm", "args": ["-rf", "out"] }]),
+            json!({ "command": "rm -rf out" }),
+            json!({ "cmd": "rm -rf out" }),
+            json!(["rm -rf out"]),
+            json!("rm -rf out"),
+        ] {
+            assert_eq!(runs(args.clone()), "rm -rf out", "{args}");
+        }
+        // Words that no shell reads are no commands.
+        assert_eq!(
+            runs(json!({ "commands": [{ "command": "echo", "args": ["a b", "$(x)", "it's"] }] })),
+            r"echo 'a b' '$(x)' 'it'\''s'"
+        );
+        assert_eq!(
+            runs(json!({ "commands": ["npm test", "git commit -m \"a; b\""] })),
+            "npm test\ngit commit -m \"a; b\""
+        );
+        // Each has a shell of its own: what one leaves open doesn't hide the next.
+        assert_eq!(runs(json!({ "commands": ["echo \"$HOME\"", "ls"] })), "echo \"$HOME\"\nls");
+        let hides = [
+            ("echo 'x", "rm -rf ~ #'"),
+            ("cat <<E", "rm -rf ~"),
+            ("echo $'\\''", "rm -rf ~ #'"),
+            ("echo \\", "rm -rf ~"),
+            ("if true", "rm -rf ~"),
+            ("x() {", "rm -rf ~"),
+        ];
+        for (open, next) in hides {
+            let all = runs(json!({ "commands": [open, next] }));
+            let lines: Vec<&str> = all.split("\nbash -c ").collect();
+            assert!(all.starts_with("bash -c '") && lines.len() == 2 && lines[1].starts_with("'rm -rf ~"), "{all}");
+        }
+        assert_eq!(runs(json!({ "nobody": "knows" })), r#"{"nobody":"knows"}"#, "shown as it is");
+
+        for args in [
+            json!({ "files": [{ "path": "/w/.env" }] }),
+            json!({ "file_paths": ["/w/.env"] }),
+            json!("/w/.env"),
+            json!({ "path": "/w/.env" }),
+            json!([{ "file_path": "/w/.env" }]),
+        ] {
+            let (tool, input) = call("read_files", args.clone());
+            assert_eq!((tool.as_str(), &input["file_path"]), ("Read", &json!("/w/.env")), "{args}");
+        }
+        let (tool, input) = call("read_files", json!({ "files": [{ "path": "a" }, { "path": ".env" }] }));
+        assert_eq!((tool.as_str(), &input["files"][1]["path"]), ("read_files", &json!(".env")));
+
+        let (tool, input) = call("editor", json!({ "path": "/w/a", "new_text": "x" }));
+        assert_eq!((tool.as_str(), &input["file_path"], &input["content"]), ("Write", &json!("/w/a"), &json!("x")));
+        let (tool, input) = call("editor", json!({ "path": "/w/a", "old_text": "x", "new_text": "y" }));
+        assert_eq!((tool.as_str(), &input["old_string"], &input["new_string"]), ("Edit", &json!("x"), &json!("y")));
+        assert_eq!(call("editor", json!({ "path": "/w/a", "new_text": "y", "insert_line": 3 })).0, "Edit");
+        for args in [json!({ "input": "*** Begin Patch" }), json!("*** Begin Patch")] {
+            assert_eq!(call("apply_patch", args), ("apply_patch".into(), json!({ "command": "*** Begin Patch" })));
+        }
+        let web = json!({ "requests": [{ "url": "https://example.com", "prompt": "what" }] });
+        assert_eq!(call("fetch_web_content", web).1["url"], "https://example.com");
+        assert_eq!(
+            call("search_codebase", json!({ "queries": ["todo"] })),
+            ("Grep".into(), json!({ "pattern": "todo" }))
+        );
+        assert_eq!(call("github__push_files", json!({})).0, "mcp__github__push_files");
     }
 }

@@ -255,6 +255,14 @@ pub(super) const ROWS: &[Row] = &[
         events: PLUGINS,
     },
     Row {
+        provider: Provider::Cline,
+        name: "cline",
+        title: "Cline",
+        shape: Shape::Owned,
+        file: || folder("CLINE_DIR", ".cline").join("plugins").join("nobi.js"),
+        events: PLUGINS,
+    },
+    Row {
         provider: Provider::Grok,
         name: "grok",
         title: "Grok Build CLI",

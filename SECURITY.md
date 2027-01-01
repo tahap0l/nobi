@@ -857,7 +857,7 @@ is left), in which case the Windows uninstaller keeps the relay in place and tel
 when Nobi sees that variable, and whenever a command spells `$CLAUDE_CONFIG_DIR` out), or the files the
 other agents have their hooks in (`hooks.json` of Codex, Cursor and Antigravity, Codex's `config.toml`,
 Cursor's CLI settings, the settings and hooks folders of all the others, your own plugins of OpenCode, its
-relatives, Pi, Oh My Pi, Hermes, Goose and Amp), is scored CRITICAL; one that writes hooks, agents, commands, skills,
+relatives, Pi, Oh My Pi, Hermes, Cline, Goose and Amp), is scored CRITICAL; one that writes hooks, agents, commands, skills,
 plugins or `.mcp.json`, in a project or beside those settings, is HIGH, and so are git's hooks and
 settings. What runs as a folder is opened or a commit is made by way of another tool (`.envrc`, a VS
 Code task, the settings of pre-commit and lefthook) is MEDIUM. The same goes for Nobi itself, on all

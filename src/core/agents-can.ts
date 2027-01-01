@@ -19,7 +19,7 @@ export interface Can {
 const can = (tried: Can["tried"], asks: Can["asks"], takes: Can["takes"], stops: Can["stops"], starts: boolean): Can => ({ tried, asks, takes, stops, starts });
 
 /** Agents whose commands nobody hears of before they run, so that a task's bound can only tell of them (agents.rs `is_never_asked`). */
-export const NEVER_HELD: ReadonlySet<string> = new Set(["kiro", "devin", "auggie"]);
+export const NEVER_HELD: ReadonlySet<string> = new Set(["kiro", "devin", "auggie", "cline"]);
 
 export const AGENTS_CAN: Readonly<Record<KnownAgent | "claude", Can>> = {
   claude: can("2.1.357", "island", "yes", "yes", true),
@@ -47,6 +47,7 @@ export const AGENTS_CAN: Readonly<Record<KnownAgent | "claude", Can>> = {
   omp: can("19.9.1", "island", "yes", "yes", false),
   dsh: can("0.4.0", "island", "yes", "yes", false),
   hermes: can("0.19.0", "window", "yes", "told", false),
+  cline: can("3.0.77", "window", "end", "yes", false),
   minimax: can("0.9.4", "window", "yes", "yes", false),
   deepagents: can("0.1.88", "island", "yes", "told", false),
   crush: can("docs", "window", "end", "yes", false),

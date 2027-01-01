@@ -190,6 +190,7 @@ fn known(agent: &str) -> (&'static [&'static str], &'static str, &'static [&'sta
         // Debian's keeps its groups in the folder above.
         "dsh" => (&["dsh"], ".dsh/profiles", &[]),
         "hermes" => (&["hermes"], ".hermes", &[]),
+        "cline" => (&["cline"], ".cline", &[]),
         "grok" => (&["grok"], ".grok", &[]),
         "codebuddy" => (&["codebuddy"], ".codebuddy", &[]),
         "zcode" => (&["zcode"], ".zcode", &["ZCode.app"]),

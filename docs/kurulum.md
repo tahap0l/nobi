@@ -186,6 +186,7 @@ yapabileceği, ajanın bir hook'a neye izin verdiğine bağlıdır:
 | Oh My Pi | Adada ve kendi penceresinde | Oh My Pi iki yerde birden sorar | Var | 19.9.1 |
 | DeepSeek Harness | Adada ve kendi penceresinde | DeepSeek Harness iki yerde birden sorar | Var | 0.4.0-rc.2 |
 | Hermes | Kendi penceresinde | Hermes kendi karar veriyorsa ada 20 saniye sorar | Var; turunu kendisi bitirir | 0.19.0 |
+| Cline | Kendi penceresinde | — | Mesaj bir çağrıdan sonra; Durdur turunu bitirir | 3.0.77 |
 | MiniMax Code | Kendi penceresinde | MiniMax Code kendi penceresinde sorar | Var | 0.9.4 |
 | Deep Agents Code | Adada ve kendi penceresinde | Deep Agents Code sorar; hiç sorma dendiyse ada | Var; turunu kendisi bitirir | 0.1.88 |
 | Qoder | Adada | Ada sorar | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
@@ -253,6 +254,10 @@ verir. Reddeden bir kural hepsinde geçerlidir, Kiro'da yalnız sorduğu şeyler
   Hermes'inki `~/.hermes/plugins/nobi` içinde, ötekininki Nobi'nin veri klasöründedir. Bağladıktan sonra yeniden
   başlat. Hermes bir eklentiyi yarım dakika bekler, sonra çağrıyı reddeder; bu yüzden ada 20 saniye sorar,
   gerisini Hermes'in kendi penceresine bırakır.
+- **Cline:** küçük bir eklenti, `~/.cline/plugins/nobi.js` (ya da `$CLINE_DIR` içinde). Bağladıktan sonra yeniden
+  başlat. Cline bir eklentiye üç saniye verir, bu da senin cevabına yetmez: kurallarının reddettiği reddedilir,
+  Cline'ın sorduğunu kendi penceresi sorar. İşi komut satırından verilmişse ya da *Auto-approve all* açıksa hiçbir
+  şey sormaz.
 - **MiniMax Code ve Deep Agents Code:** `~/.minimax/hooks.json` (ya da `$MINIMAX_DATA_DIR` içinde) ve
   `~/.deepagents/hooks.json`. MiniMax Code'un hook'ları dosyada açılana kadar kapalıdır; bu yüzden farkta o satır
   da vardır. Bir hook'a on saniye verir, bu da senin cevabına yetmez.

@@ -19,6 +19,7 @@ export const AGENT_PROVIDERS: readonly KnownAgent[] = [
   "omp",
   "dsh",
   "hermes",
+  "cline",
   "grok",
   "codebuddy",
   "zcode",

@@ -45,7 +45,8 @@ async function switched(who: PlanSource, on: boolean): Promise<void> {
   typing = null;
   if (on && IS_A_PURSE.has(who)) {
     typing = { who, key: "", problem: "" };
-    return draw();
+    draw();
+    return document.querySelector<HTMLElement>('[data-fk="plan-key"]')?.focus();
   }
   update((s) => (s.limitsFrom = on ? [...s.limitsFrom, who] : s.limitsFrom.filter((one) => one !== who)));
   draw();

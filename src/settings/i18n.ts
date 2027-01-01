@@ -676,6 +676,7 @@ const M = {
   "agents.omp": ["Oh My Pi", "Oh My Pi"],
   "agents.dsh": ["DeepSeek Harness", "DeepSeek Harness"],
   "agents.hermes": ["Hermes", "Hermes"],
+  "agents.cline": ["Cline", "Cline"],
   "agents.minimax": ["MiniMax Code", "MiniMax Code"],
   "agents.deepagents": ["Deep Agents Code", "Deep Agents Code"],
   "agents.crush": ["Crush", "Crush"],

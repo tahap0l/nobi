@@ -16,7 +16,7 @@ export const PROGRAMS = {
     antigravity: ["Antigravity"], amp: ["Amp"], opencode: ["OpenCode"], "chatgpt-web": ["ChatGPT"],
     grok: ["Grok"], codebuddy: ["CodeBuddy"], zcode: ["ZCode"], kimi: ["Kimi"], goose: ["Goose"], qoder: ["Qoder"], kiro: ["Kiro"],
     devin: ["Devin"], droid: ["Factory"], minimax: ["MiniMax Code"], trae: ["Trae", "Trae CN"], kilo: [], mimo: [], pi: [], omp: [],
-    dsh: [], hermes: [], deepagents: [], vibe: [], commandcode: [], auggie: [], crush: [], junie: [],
+    dsh: [], hermes: [], cline: [], deepagents: [], vibe: [], commandcode: [], auggie: [], crush: [], junie: [],
   },
 } as const;
 

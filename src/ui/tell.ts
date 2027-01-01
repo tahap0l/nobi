@@ -34,7 +34,7 @@ const CLOCK = "M12 7v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z";
 const CLIP = "M20 11.5l-8.4 8.4a5 5 0 0 1-7.1-7.1l8.8-8.8a3.3 3.3 0 0 1 4.7 4.7l-8.8 8.8a1.7 1.7 0 0 1-2.4-2.4l8-8";
 
 /** Their hooks take a word only after a step or only as a turn ends, not at both (hook/src/table.rs): nothing to choose there. */
-export const ONE_MOMENT: ReadonlySet<string> = new Set(["Auggie", "Crush", "Cursor", "Goose", "Kiro"]);
+export const ONE_MOMENT: ReadonlySet<string> = new Set(["Auggie", "Cline", "Crush", "Cursor", "Goose", "Kiro"]);
 
 /** An agent's name as it is written to: Claude Code sends none. */
 export function agentName(s: Session): string {

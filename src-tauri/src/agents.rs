@@ -127,6 +127,8 @@ const ROWS: &[Row] = &[
     row("DeepSeek Harness", Provider::Dsh, Way::ItselfElseHere, false, EVERYWHERE),
     // Its own questions are told, and left to it.
     row("Hermes", Provider::Hermes, Way::HereWhereItDoesnt, false, NOWHERE),
+    // It gives its plugin three seconds, and doesn't say whether it asks.
+    row("Cline", Provider::Cline, Way::No, false, Stops { answered: false, ..EVERYWHERE }).tells(Tells::Nothing),
     row("Grok", Provider::Grok, Way::InItsWindow, true, EVERYWHERE).tells(Tells::Notice),
     // Its own dialog runs no hook, but it can be had to show it.
     row("CodeBuddy", Provider::Codebuddy, Way::HereElseItself, true, Stops { before: true, ..NOWHERE })
@@ -507,6 +509,9 @@ mod tests {
         }
         assert!(stops("MiniMax").before && stops("Crush").after && stops("Junie").before && !stops("Junie").after);
         assert!(stops("Antigravity").after && !stops("Antigravity").before && stops("Amp").before);
+        // Cline's plugin has three seconds: nobody can be asked in them, and its turn ends all the same.
+        assert!(of("Cline", Mode::Asks) == Asks::No && is_never_asked("Cline", "Bash") && !can_stop("Cline"));
+        assert!(stops("Cline").before && stops("Cline").after);
     }
 
     #[test]

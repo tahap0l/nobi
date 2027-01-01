@@ -53,6 +53,7 @@ tint, an edge or a movement of its own.
 | omp | Oh My Pi | nobody has looked for its owner's page yet |
 | dsh | DeepSeek Harness | nobody has looked for its owner's page yet |
 | hermes | Hermes | nobody has looked for its owner's page yet |
+| cline | Cline | nobody has looked for its owner's page yet |
 | minimax | MiniMax Code | nobody has looked for its owner's page yet |
 | deepagents | Deep Agents Code | nobody has looked for its owner's page yet |
 | crush | Crush | nobody has looked for its owner's page yet |

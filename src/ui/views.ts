@@ -1454,7 +1454,7 @@ const REFUSALS = ["fl.holdRequired", "fl.hotkeyLowOnly", "fl.noHotkey", "fl.answ
 
 /** Agents that go on after a deny, whatever it says (agents.rs `can_stop`). */
 export const GO_ON = [
-  "Codex", "Cursor", "Qwen", "Hermes", "CodeBuddy", "ZCode", "Kimi", "Vibe", "Command Code", "Goose", "MiniMax", "Deep Agents", "Qoder",
+  "Codex", "Cursor", "Qwen", "Hermes", "Cline", "CodeBuddy", "ZCode", "Kimi", "Vibe", "Command Code", "Goose", "MiniMax", "Deep Agents", "Qoder",
   "Kiro", "Devin", "Droid", "Auggie", "Crush", "Junie", "Trae",
 ];
 

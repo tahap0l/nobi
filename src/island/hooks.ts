@@ -1246,7 +1246,7 @@ const SHELLS = /^(sh|bash|zsh|dash|fish|cmd|powershell|pwsh|env|nice|sudo|conhos
 /** The tool some agents ask their user with, choices and all; a hook there can refuse it, never answer. */
 const ASKS_THERE: Partial<Record<string, string>> = {
   Codex: "request_user_input", Grok: "ask_user_question", "Oh My Pi": "ask", "DeepSeek Harness": "ask_user_question", Hermes: "clarify",
-  MiniMax: "ask_user", Antigravity: "ask_question",
+  Cline: "ask_question", MiniMax: "ask_user", Antigravity: "ask_question",
 };
 
 function turnIsOver(s: Session) {

@@ -185,6 +185,7 @@ what the agent lets a hook do:
 | Oh My Pi | On the island and in its own window | Oh My Pi asks, in both places | Yes | 19.9.1 |
 | DeepSeek Harness | On the island and in its own window | DeepSeek Harness asks, in both places | Yes | 0.4.0-rc.2 |
 | Hermes | In its own window | The island asks for 20 seconds, where Hermes decides by itself | Yes; it ends its turn itself | 0.19.0 |
+| Cline | In its own window | — | A message after a call; Stop ends its turn | 3.0.77 |
 | MiniMax Code | In its own window | MiniMax Code asks, in its own window | Yes | 0.9.4 |
 | Deep Agents Code | On the island and in its own window | Deep Agents Code asks; told never to, the island | Yes; it ends its turn itself | 0.1.88 |
 | Qoder | On the island | The island asks | Yes; it ends its turn itself | By its documents; not tried |
@@ -250,6 +251,10 @@ itself. A rule that denies holds with all of them, and with Kiro in what it asks
   `$HERMES_HOME`). The plugin comes and goes with the line; Hermes' lies in `~/.hermes/plugins/nobi`, the other in
   Nobi's data folder. Restart them after connecting. Hermes gives a plugin half a minute and refuses the call
   then, so the island asks for 20 seconds and leaves the rest to Hermes' own window.
+- **Cline:** a small plugin, `~/.cline/plugins/nobi.js` (or in `$CLINE_DIR`). Restart it after connecting. Cline gives
+  a plugin three seconds, which is no time for an answer of yours: what your rules refuse is refused, and what Cline
+  asks about it asks in its own window. Given its task on the command line, or with *Auto-approve all* on, it asks
+  about nothing.
 - **MiniMax Code and Deep Agents Code:** `~/.minimax/hooks.json` (or in `$MINIMAX_DATA_DIR`) and
   `~/.deepagents/hooks.json`. MiniMax Code's hooks are off until the file says otherwise, so the diff has that
   line as well. It gives a hook ten seconds, which is no time for an answer of yours.

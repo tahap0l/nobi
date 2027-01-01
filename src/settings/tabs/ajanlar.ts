@@ -76,8 +76,8 @@ const NOTE: Partial<Record<AgentProvider, MsgKey>> = { codex: "agents.codexTrust
 /** Where each one's own questions are answered (hook/src/table.rs `answer`), where that isn't the island. */
 const ELSEWHERE: Partial<Record<AgentProvider, Answered>> = {
   gemini: "ownWindow", grok: "ownWindow", kimi: "ownWindow", vibe: "ownWindow", commandcode: "ownWindow", goose: "ownWindow",
-  droid: "ownWindow", auggie: "ownWindow", antigravity: "ownWindow", amp: "ownWindow", hermes: "ownWindow", minimax: "ownWindow",
-  crush: "ownWindow", junie: "ownWindow", trae: "ownWindow",
+  droid: "ownWindow", auggie: "ownWindow", antigravity: "ownWindow", amp: "ownWindow", hermes: "ownWindow", cline: "ownWindow",
+  minimax: "ownWindow", crush: "ownWindow", junie: "ownWindow", trae: "ownWindow",
 };
 const answered = (provider: AgentProvider): Answered => (toolName(provider) ? "showOnly" : ELSEWHERE[provider] ?? "island");
 

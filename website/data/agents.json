@@ -24,6 +24,7 @@
   { "id": "omp", "name": "Oh My Pi", "answers": true, "brake": true, "tell": true },
   { "id": "dsh", "name": "DeepSeek Harness", "answers": true, "brake": true, "tell": true },
   { "id": "hermes", "name": "Hermes", "answers": false, "brake": true, "tell": true },
+  { "id": "cline", "name": "Cline", "answers": false, "brake": false, "tell": false },
   { "id": "minimax", "name": "MiniMax Code", "answers": false, "brake": true, "tell": true },
   { "id": "deepagents", "name": "Deep Agents Code", "answers": true, "brake": true, "tell": true },
   { "id": "crush", "name": "Crush", "answers": false, "brake": true, "tell": false },

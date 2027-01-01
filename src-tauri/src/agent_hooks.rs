@@ -48,8 +48,9 @@ pub enum Provider {
     /// Oh My Pi, made from Pi, and DeepSeek Harness: answered, through a plugin of Nobi's own.
     Omp,
     Dsh,
-    /// Hermes: asks in its own window; its calls can be refused, through a plugin of Nobi's own.
+    /// Hermes and Cline: ask in their own window; their calls can be refused, through a plugin of Nobi's own.
     Hermes,
+    Cline,
     /// Grok Build in the terminal: asks in its own window; its calls can be refused.
     Grok,
     /// CodeBuddy Code: answered.
@@ -611,6 +612,7 @@ fn owned_file(provider: Provider) -> Vec<u8> {
         Provider::Kilo | Provider::Mimo => opencodes_plugin_for(provider).replace("__RELAY__", &relay_js).into_bytes(),
         Provider::Pi => PI_PLUGIN.replace("__RELAY__", &relay_js).into_bytes(),
         Provider::Omp => OMP_PLUGIN.replace("__RELAY__", &relay_js).into_bytes(),
+        Provider::Cline => CLINE_PLUGIN.replace("__RELAY__", &relay_js).into_bytes(),
         Provider::Kiro => {
             let hook = |(event, timeout): &(&str, u64)| {
                 json!({
@@ -903,6 +905,7 @@ const AMP_PLUGIN: &str = include_str!("../plugins/amp.ts");
 const OPENCODE_PLUGIN: &str = include_str!("../plugins/opencode.js");
 const PI_PLUGIN: &str = include_str!("../plugins/pi.js");
 const OMP_PLUGIN: &str = include_str!("../plugins/omp.js");
+const CLINE_PLUGIN: &str = include_str!("../plugins/cline.js");
 
 /// How long `provider` waits for Nobi's hook on `event`, as its file says right now:
 /// a connection made by an older Nobi has none to spare for a person. Read when a
