@@ -145,7 +145,7 @@ export const rows = [
   },
   {
     what: { tr: "Oturuma yazma", en: "Writing to a session" },
-    nobi: yes("Claude Code'a hangi terminalde olursa olsun; {{toldLater}} ajana daha, sonraki adımında", "To Claude Code in any terminal; to {{toldLater:en}} more agents at their next step"),
+    nobi: yes("Claude Code'a hangi terminalde olursa olsun; {{toldLater}} ajana daha, sonraki adımında. Resim de", "To Claude Code in any terminal; to {{toldLater:en}} more agents at their next step. Pictures, too"),
     openbar: yes("Yazarak ya da sesle, terminaline; resim de", "Typed or spoken, into its terminal; pictures too", "obDocs"),
     codeisland: unsaid("ciReadme"),
     coucou: partly("Telefondan", "From the phone", "ccReadme"),
@@ -178,14 +178,14 @@ export const rows = [
   },
   {
     what: { tr: "Plan limitleri", en: "Plan limits" },
-    nobi: is("Claude, Codex"),
+    nobi: is("Claude, Codex; açarsan Kimi, Grok, OpenRouter, DeepSeek bakiyesi", "Claude, Codex; if you switch them on Kimi, Grok, OpenRouter, DeepSeek's balance"),
     openbar: is("Claude, Codex, Grok", undefined, "obPrivacy"), codeisland: is("Claude, Codex", undefined, "ciLog"),
     coucou: is("Claude, Codex; macOS'ta", "Claude, Codex; on macOS", "ccReadme"),
     vibe: is("Claude, Codex, Kimi, GLM, DeepSeek ve başkaları", "Claude, Codex, Kimi, GLM, DeepSeek and others", "viHome"),
   },
   {
     what: { tr: "Limit yenilenince", en: "When a limit resets" },
-    nobi: partly("Claude Code kendi sürer, ada saatini söyler", "Claude Code goes on by itself; the island says when"),
+    nobi: yes("Claude Code kendi sürer; planladığın ajan o an başlar", "Claude Code goes on by itself; an agent you planned starts then"),
     openbar: yes("Açarsan Claude Code kaldığı yerden sürer", "Claude Code goes on by itself, if you switch it on", "obLog"),
     codeisland: unsaid("ciReadme"), coucou: unsaid("ccReadme"),
     vibe: partly("Haber verir", "Tells you", "viLog"),
@@ -215,7 +215,7 @@ export const rows = [
   },
   {
     what: { tr: "Commit ve pull request", en: "Commit and pull request" },
-    nobi: no(),
+    nobi: yes("Oturumun sayfasından; denetimleri ve temizliğiyle", "From the session's page, with the checks and the tidying up"),
     openbar: yes("Oturumun sayfasından", "From the session's page", "obHandoff"),
     codeisland: unsaid("ciReadme"),
     coucou: partly("Açık olanları ve denetimlerini gösterir", "Shows the open ones and their checks", "ccReadme"),
@@ -249,7 +249,7 @@ export const rows = [
   },
   {
     what: { tr: "Oturuma yazma, başlatma", en: "Writing to a session, starting one" },
-    nobi: no(),
+    nobi: yes("Telegram", "Telegram"),
     openbar: yes(null, null, "obAway"), codeisland: unsaid("ciReadme"), coucou: yes(null, null, "ccReadme"), vibe: no(null, null, "viPhone"),
   },
 
