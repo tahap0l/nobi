@@ -2764,5 +2764,12 @@
   "Today's one thing: {text}": "今日のメイン：{text}",
   "Today's one thing": "今日のメイン",
   "Today's one thing is done": "今日のメインは終わった",
-  "Nothing else": "ほかに予定なし"
+  "Nothing else": "ほかに予定なし",
+  "Six new mascots: {names}": "新しいマスコットが6つ: {names}",
+  "The mascots are in 3D": "マスコットが3Dになりました",
+  "They cast shadows and swing by their own weight. Flat is in Settings.": "影が落ち、しっぽは自分の重みで揺れます。平面の姿は設定で選べます。",
+  "A long run comes back as a letter": "長い作業は手紙で戻ります",
+  "The seal says how it went. It also knocks where an agent waits.": "封の印が結果を伝えます。エージェントが待つウィンドウもノックします。",
+  "It keeps your Friday": "金曜日のことを覚えています",
+  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "「金曜日に試験がある」「ポート3000が開いたら教えて」と言うだけです。"
 }

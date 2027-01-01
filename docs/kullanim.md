@@ -929,13 +929,17 @@ ya da [tavan](#kurallar-proje-güveni-ve-tavan) her durumda önce gelir. Codex b
 
 ## Maskot
 
-**Otuz maskottan birini seçersin,** **Ayarlar → Maskot**'ta: yirmisi hayvan, baykuştan tilkiye,
-Kangal'dan leyleğe ve Zümrüdüanka'ya; onu değil, robot, bulut, çay bardağı ve nazar boncuğu gibi. Seçtiğin, Nobi'nin
+**Otuz altı maskottan birini seçersin,** **Ayarlar → Maskot**'ta: yirmi üçü hayvan, baykuştan tilkiye,
+Kangal'dan kirpiye ve Zümrüdüanka'ya; on üçü değil, robot, bulut, çay bardağı, Kapadokya balonu ve nazar boncuğu gibi. Seçtiğin, Nobi'nin
 pencerelerinin renklerini de belirler. Her birinin, Nobi'nin çalarken kendisi ürettiği bir sesi vardır.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/settings-mascot-day.webp"><img src="media/tr/settings-mascot.webp" width="760" alt="Ayarlar'da Maskot sayfası: bir lambanın ışığında baykuş, seçilebilecek maskotlar, önce hayvanlar, altlarında diğerleri, ve bir sıra kıyafet"></picture>
 </p>
+
+**Hepsi üç boyutludur:** bir lambanın ışığında dururlar, kendi gölgeleri vardır, yürürken yandan görünürler. Kuyruk, kulak ve
+bıyık kendi ağırlığıyla sallanır. Onları ekran kartı çizer; kartı olmayan bilgisayarda köşeleri daha az, gölgeleri yoktur ve
+bir çizimden daha çok yormazlar. Çizimleri daha çok seven **Ayarlar → Maskot → Görünüş**'ten *Düz*'ü seçer.
 
 **Olan biteni gösterir.** İstekte el sallar, risklisinde kabarır, oturum bitince zıplar. Ajan çalışırken kitap
 okur, dizüstünde yazar, büyüteçle bakar; kaç alt ajan çalışıyorsa o kadar küçük yardımcıyı havada çevirir, en çok beş.

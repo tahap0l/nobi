@@ -2802,5 +2802,12 @@
   "Today's one thing: {text}": "Lo más importante de hoy: {text}",
   "Today's one thing": "Lo más importante de hoy",
   "Today's one thing is done": "Lo más importante de hoy, hecho",
-  "Nothing else": "Nada más"
+  "Nothing else": "Nada más",
+  "Six new mascots: {names}": "Seis mascotas nuevas: {names}",
+  "The mascots are in 3D": "Las mascotas ahora son en 3D",
+  "They cast shadows and swing by their own weight. Flat is in Settings.": "Dan sombra y se balancean por su propio peso. La versión plana está en Ajustes.",
+  "A long run comes back as a letter": "Un trabajo largo vuelve en una carta",
+  "The seal says how it went. It also knocks where an agent waits.": "El sello dice cómo fue. Y llama a la ventana donde espera un agente.",
+  "It keeps your Friday": "Se acuerda de tu viernes",
+  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "«El viernes tengo un examen», «avísame cuando se abra el puerto 3000»: solo dilo."
 }

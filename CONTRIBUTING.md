@@ -375,7 +375,8 @@ src-tauri/src/
                        ledge.rs what there is to stand on, stoop.rs what it bends down to when it is held still over it
   desk.rs · desk/      whether something fills its screen; hands.rs whether somebody types; beside.rs clicks beside it
   mascot_menu.rs       the right click on a mascot
-  me.rs · nudge.rs     what the mascot knows about the user, and when it says something by itself
+  me.rs · nudge.rs     what the mascot knows about the user, and when it says something by itself; sitting.rs how long
+                       somebody has been sitting there without a pause
   knock.rs · letter.rs  it goes to the window an agent waits in (its_window.rs says which one that is), and it brings a
                        letter when a long run is over; moment.rs finds the pause for both
   talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
@@ -422,7 +423,11 @@ src/
                        clothes.ts what they wear, props.ts what they hold, tricks.ts what each does when
                        left alone, dance.ts how each dances, pastimes.ts the knitting and the umbrella, envelope.ts the letter
                        it brings and the note it is sent off with, carries.ts the satchel, the hourglass, the door and
-                       the watch, stroke.ts tells when one is stroked; lantern.ts draws their light
+                       the watch, stroke.ts tells when one is stroked; lantern.ts draws their light; treats.ts · meadow.ts
+                       the last six to come
+  clay/                the mascots in the round (WebGL): solids.ts · relief.ts shapes, cast.ts makes meshes of them, caster.ts
+                       does it in a worker, studio.ts has the lamp, the shaders and the shadows, figure.ts the bones and what
+                       swings, figures/ one file for each, things/ what they wear, hold and bring along
   buddy/               the desktop mascot; post.ts what it carries for its user
   talk/                its bubble: the line, what is said, who should answer; live*.ts a talk out loud
   core/                app state, the bridge to Rust, synthesised sounds, voice.ts (each mascot's calls),
@@ -448,8 +453,8 @@ scripts/               packaging, icons, screenshots, the license list, the invi
 
 ### Adding a mascot
 
-A mascot is a drawing, not an animation: the engine (`src/baykus/owl.ts`) gives every character the
-same springs, moods, reactions and things to hold.
+A mascot is a drawing and a figure, not an animation: the engine (`src/baykus/owl.ts`) gives every character the
+same springs, moods, reactions and things to hold, and shows it in the round (`src/clay/`) where the page has WebGL.
 
 1. Draw it as a `Character` (`src/baykus/cast.ts` explains the parts) in `birds.ts`, `beasts.ts` or
    `others.ts`, or in `figures.ts` or `things.ts` when it is no animal, and add it to `CAST`. Your own
@@ -463,7 +468,10 @@ same springs, moods, reactions and things to hold.
    settings and the website follow from its accent, by day and by night.
 4. Dress it: every piece of `src/core/outfit.ts` has to sit on its head without hiding what is its own.
    Where one doesn't, say where it would rather have it (`wears`; `src/baykus/clothes.ts` explains).
-5. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick clicks
+5. Model it: a `Figure` in `src/clay/figures/` and its name in `src/clay/figures/index.ts`. Its parts are solids of our own
+   (`solids.ts`: balls, blocks, ropes, turned profiles), cast into meshes when it is first seen; no model files. Keep it under
+   16,000 corners, let what hangs hang (`loose`), and compare it with its drawing from the front.
+6. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick clicks
    make it dizzy), asleep, and at a high risk. `npx vite --config dev/vite.preview.config.mjs` serves a
    page with every mood at three sizes, slow motion and a timer for the drawing at
    `http://127.0.0.1:1430/dev/baykus.html?skin=<id>` (`&bench`). `npm run test:ts` draws it in every pose,

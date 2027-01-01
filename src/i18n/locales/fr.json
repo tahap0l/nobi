@@ -2808,5 +2808,12 @@
   "Today's one thing: {text}": "La priorité du jour : {text}",
   "Today's one thing": "La priorité du jour",
   "Today's one thing is done": "La priorité du jour est faite",
-  "Nothing else": "Rien d'autre"
+  "Nothing else": "Rien d'autre",
+  "Six new mascots: {names}": "Six nouvelles mascottes : {names}",
+  "The mascots are in 3D": "Les mascottes sont en 3D",
+  "They cast shadows and swing by their own weight. Flat is in Settings.": "Elles ont une ombre et se balancent sous leur propre poids. La version plate est dans les Réglages.",
+  "A long run comes back as a letter": "Une longue tâche revient en lettre",
+  "The seal says how it went. It also knocks where an agent waits.": "Le sceau dit comment ça s'est passé. Elle frappe aussi à la fenêtre où un agent attend.",
+  "It keeps your Friday": "Elle retient votre vendredi",
+  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "« J'ai un examen vendredi », « préviens-moi quand le port 3000 s'ouvre » : dites-le, c'est tout."
 }

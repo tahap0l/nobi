@@ -24,6 +24,8 @@ test("each island hears of what is new to it, once", () => {
   assert.deepEqual(titles("4.7.0", "4.6.4"), ["news.start", "news.chat", "news.proof"], "and one of what came before");
   assert.deepEqual(titles("4.8.0", "4.7.0"), ["news.mind", "news.about"]);
   assert.deepEqual(titles("4.8.0", "4.6.5"), ["news.chat", "news.mind", "news.about"], "and one of what came before");
+  assert.deepEqual(titles("4.9.0", "4.7.0"), ["news.mind", "news.round", "news.letter"], "and one of what came before");
+  assert.deepEqual(titles("4.9.0", "4.8.0"), ["news.round", "news.letter", "news.friday"]);
   assert.deepEqual(titles("4.7.0", "4.6.8"), ["news.chat", "news.proof", "news.race"], "nothing of a version that isn't there yet");
   assert.equal(newsDue("4.8.0", NEWS_OF), false);
 });
@@ -49,8 +51,8 @@ test("nobody hears of what is not there yet, or of what another version brings",
   assert.deepEqual(titles("4.6.2", null), ["news.talk", "news.day", "news.cards"]);
   assert.equal(newsDue("4.6.2", "4.6"), false);
   assert.equal(newsDue("4.5.0", null), false);
-  assert.equal(newsDue("4.9.0", null), false, "that one brings its own");
-  assert.equal(newsDue("4.9.0", "4.7.0"), false);
+  assert.equal(newsDue("4.10.0", null), false, "that one brings its own");
+  assert.equal(newsDue("4.10.0", "4.7.0"), false);
   assert.equal(newsDue("9.0.0", null), false);
 });
 
@@ -60,6 +62,7 @@ test("the mascots are introduced to whoever hasn't met them", () => {
   for (const seen of [null, "4.6", "4.6.5"]) assert.equal(newcomersOf(newsFor("4.7.0", seen)), NEWCOMERS["4.7.0"], "the newest of them");
   assert.equal(newcomersOf(newsFor("4.8.0", "4.6.8")), NEWCOMERS["4.7.0"], "whoever left 4.7 out meets them now");
   assert.equal(newcomersOf(newsFor("4.8.0", "4.7.0")), null);
+  for (const seen of [null, "4.6", "4.8.0"]) assert.equal(newcomersOf(newsFor("4.9.0", seen)), NEWCOMERS["4.9.0"]);
   for (const { who } of Object.values(NEWCOMERS)) for (const theme of who) assert.ok(theme in MASCOT_THEMES, theme);
 });
 

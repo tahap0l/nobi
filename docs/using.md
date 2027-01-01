@@ -919,14 +919,18 @@ after five minutes; `tool_timeout_sec = 900` under `[mcp_servers.nobi]` in its `
 
 ## The mascot
 
-**There are thirty to choose from,** in **Settings → Mascot**: twenty animals, from the owl and the fox
-to a Kangal dog, a stork and a phoenix, and ten that are none, among them a robot, a cloud, a glass of tea and a bead
-against the evil eye. The one you pick sets the colors of Nobi's windows, too. Each has a sound of its own,
+**There are thirty-six to choose from,** in **Settings → Mascot**: twenty-three animals, from the owl and the fox
+to a Kangal dog, a hedgehog and a phoenix, and thirteen that are none, among them a robot, a cloud, a glass of tea, a hot-air
+balloon and a bead against the evil eye. The one you pick sets the colors of Nobi's windows, too. Each has a sound of its own,
 which Nobi makes as it plays.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/settings-mascot-day.webp"><img src="media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, the gallery of mascots to choose from, the animals first and the others below them, and a row of clothes"></picture>
 </p>
+
+**They are in the round:** lit by a lamp, with shadows of their own, and seen from the side when they walk. Tails, ears and
+whiskers swing by their own weight. The graphics card draws them; on a computer without one they have fewer corners and no
+shadows, and cost no more than a drawing. Who likes the drawings better has them under **Settings → Mascot → Looks**, as *Flat*.
 
 **It shows what is going on.** It waves at a request, bristles at a risky one and hops when a session
 finishes. While an agent works it reads a book, types on a laptop or looks through a magnifier, and it juggles as many

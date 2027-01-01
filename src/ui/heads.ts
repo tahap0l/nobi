@@ -3,6 +3,7 @@
 
 import { drawOwlMini } from "../baykus/mini";
 import { safely } from "../baykus/safely";
+import { recast } from "../baykus/still";
 import { headFor, projectOf, readHeads, withHead, type Heads } from "../core/heads";
 import { MASCOT_KINDS, type MascotTheme } from "../core/mascot-theme";
 import { State, type Session } from "../core/state";
@@ -65,6 +66,7 @@ function face(theme: MascotTheme): HTMLCanvasElement {
   };
   canvas.addEventListener("contextrestored", paint);
   paint();
+  recast(canvas, paint);
   return canvas;
 }
 

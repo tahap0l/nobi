@@ -7,6 +7,86 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+The mascots are three-dimensional now, all of them, and there are six new ones. They move more, by their own weight, and do
+more for you: they bring you the result of a long run, knock on the window that waits, carry your day, and remember the Friday you
+mentioned.
+
+### Added
+
+- **The mascots are in the round.** All thirty-six are figures now, with fur, feathers, glass and silk, lit by the lamp that stands
+  over them, and they throw real shadows: a hat on a face, an arm on a belly. They turn to where they go and can be seen from every
+  side.
+  - Tails, ears, whiskers, feelers, pompoms and bellies swing after them by their own weight: on a walk, in a hop, in your hand.
+  - Eleven movements that only a figure can make, among them a somersault, a cartwheel, a pirouette and a look over its shoulder.
+  - What they wear, hold and bring along is in the round as well: eight pieces of clothing, the laptop, the book, the headphones,
+    the knitting, the letter.
+  - It is drawn by the graphics card. Without one the figures have fewer corners and no shadows of their own, and cost no more than
+    the drawings did. **Settings → Mascot → Looks** has the drawings, as *Flat*.
+- **Six new mascots,** thirty-six in all: a **hedgehog** that rolls itself up and runs as a ball, a **monk seal** that bounds along and
+  balances a ball, a **honey bee** that dances the way to the flowers, a cube of **lokum** under its sugar, a **hot-air balloon**
+  from Cappadocia with a burner that glows at night, and a **simit** that rolls instead of walking. Each has its own voice, nature, dance, hours,
+  three small things and a number, in all 17 languages.
+- **An agent that ends its turn with a question isn't called done any more.** *Shall I also update the tests?*: its row, its page,
+  the folded island and the notice say that it asks and show the question, with a box for your answer right under it, and the
+  mascot tilts its head until you have read it. The question is found on your computer, in the agent's last message, in any of
+  the 17 languages. *Anything else?*, *Let me know if…* and the like stay what they are: a polite way to be done.
+- **The mascot knocks on the window that waits.** When several terminals are open and the agent in one of them wants an answer,
+  the mascot flies to that window, stands on its edge and knocks, with a sound (*Knock*, in the list with the
+  others) if sounds are on. A click on it brings the window up, with the right tab, and after the answer it goes back to where
+  it was. Once for a question, in a pause, and never over a full screen, into a call or beside your typing. Not in a Wayland session.
+- **A long run comes back as a letter.** An agent has worked for ten minutes or more while you were at something else: in your
+  next pause the mascot comes over with an envelope, and its seal says how sure the result is: verified, partly, not tested,
+  failed, or it asks you something. A click shows the agent's own first sentence and leads to the session. Several runs that end
+  one after the other are one letter. It takes the place of the word the mascot used to say then, and is switched with
+  **Settings → Mascot → What it says by itself → What has ended meanwhile** (until now *What happened while you were away*).
+- **Send the mascot for an agent.** `codex: fix the login test, in shop-web` or `ask claude to fix the login test in shop-web` in
+  its bubble, in any of the seventeen languages: under the line stand the agent, the project and whether it gets a worktree of
+  its own, and each is one press from being another. Enter starts it in your terminal, just as the island's box does; the
+  mascot takes the note and runs off, and what comes of it comes back as a letter. Only agents that are on your computer and
+  connected are offered, and nothing starts before you press.
+- **A mascot for each project,** if you like: switched on in **Settings → Island**, the small heads of the sessions tell your
+  projects apart. Each gets another one of the kind you chose yourself and keeps it, and a press on the head on a session's
+  page gives its project one you pick. Off as Nobi comes.
+- **Set the mascot down on what you mean.** Carry it to a window, a button or an error and hold it still for a second: it puts
+  its glasses on and bends down. Let go, and its bubble shows that piece of the screen, already marked, with *What is this?* and
+  *What do I do?* one press away. Nothing is sent before you press. A hand that goes on, throws it or lets go sooner carries it as
+  ever. Not over the bare desktop or the island, and not in a Wayland session.
+- **Your day on its back.** With something on today, in your notes or your calendars, the mascot on the desktop wears a satchel that
+  is as full as what is still to come, lighter with every appointment that is over, and gone when nothing is left. Ten minutes
+  before an appointment with others it looks at its watch, and in the last minute it holds a small door open: a press joins the
+  meeting, or shows your day where there is no link. No word and no sound, and nothing but the satchel with *Silent*, in quiet
+  hours and in a call. **Settings → Mascot** has the switch.
+- **An hourglass for a timer.** While a timer runs, the mascot on the desktop has an hourglass beside it whose sand is as far as
+  the timer. It turns it over when a timer begins and holds it up when one rings.
+- **The mascot keeps your Friday.** Mention a day of yours in passing, *I have an exam on Friday*: under its answer stands which
+  day it has understood, and a cross takes it back. That morning it wishes you luck in its own voice, and when it is over it
+  asks once how it went. Exams, interviews, talks, matches, trips, moves, birthdays, things to celebrate, appointments and a
+  meeting that matters, in all 17 languages and without an AI; of illness, doctors, funerals, courts and breakups it keeps
+  nothing. The days stand under *What it knows about you* in Settings → Mascot, and *Days you've told it about* ends it.
+- **A name of its own for the mascot.** *Your name is Boncuk*, *I'll call you Pamuk*, in any of the 17 languages: it answers to
+  it, introduces itself with it, and Settings → Mascot shows it. One name, whichever mascot you choose. *Forget your name*
+  makes it Nobi again. No AI hears of it.
+- **Tell me when.** *Tell me when port 3000 opens*, *when port 5173 is free*, *when the battery is full*, *when the download is
+  done*, *when shop-web is done*, *when ffmpeg is done*: the mascot waits for that and says so once, in the bubble and in a
+  notification. What it has understood stands there with a cross. It looks only while it waits, a day at most, and keeps what it
+  has to say until a call, a film or the quiet hours are over. (Downloads on Windows and Linux.)
+- **Good night closes the shop.** Say *good night* to the mascot in the evening and under its own stands what the day leaves, three
+  lines at most: what you didn't get to (*To tomorrow*), the agent that is still at work (*Stay awake*, until it is done, and for
+  that once), and what comes first tomorrow (a reminder an hour before). One press each, another takes it back. Nothing there,
+  then it only says good night.
+- **The one thing.** *Today: finish the offer*, *bugünün işi: teklifi bitirmek*, in any of the 17 languages: it is starred on the
+  Day card and stays in sight, over the tiles of the mascot's bubble with a circle to tick, and as one short line on the folded
+  island while that is out and nothing goes on. *What was I going to do today?* shows it, *my one thing is done* ticks it. A note of today that
+  you star yourself does the same.
+- **It gets tired with you.** Sit at the computer for long without a pause of five minutes, and the mascot yawns, sits down and goes
+  slower; come back from one, and it is as fresh as you are. It says nothing about it, and nothing of it is written down.
+
+### Changed
+
+- **As many helpers as there are.** While subagents work, the mascot juggles one little helper for each of them, up to five; until
+  now there were always three.
+- **Where to search the web** is in **Settings → General** now.
+
 ## [4.8.0] - 2027-01-01
 
 The mascot gets a mind of its own: it decides by itself what it is about, remembers what you tell it and becomes somebody over

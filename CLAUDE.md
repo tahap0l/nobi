@@ -243,6 +243,11 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **The mascot's manners ask for as little as they need**: `desk.rs` where the windows are and whose, never their titles or a picture;
   `hands.rs` how long ago something was touched, never what. Nothing of it is written down, and no system asks the user a permission for it. A
   window of ours that lets the mouse past (`beside.rs`) takes it again by itself: solid is how it rests.
+- **A mascot is a drawing and a figure** (`src/baykus/` and `src/clay/`): the engine is one, and what it says of a frame both show. The figure is
+  drawn into one WebGL canvas a page has, and from there into the mascot's own; without WebGL, or with `mascotShape` "flat", the drawing stands
+  there, so nothing may exist in the round alone that tells the user something. No model files, no library: solids, cast on the computer, in a
+  worker, kept as long as the page. `Studio.bare` is a computer without a graphics card: WebKit keeps the card's name to itself, and there it is
+  told by the widest line (`isBare`). Measure there, in WebKitGTK and not in Chrome alone, before something is added to every frame.
 - **What a mascot does with its own hands** (`src/core/pastime.ts`, `src/baykus/pastimes.ts`: knitting, the umbrella) shows only while it is calm,
   never over a request, and moves as little as breathing: a run lasts for hours.
 - **What a mascot has with it on the desktop** (`src/baykus/carries.ts`, in the round `src/clay/things/day.ts`; `src/buddy/day.ts` says when): the
@@ -251,7 +256,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   user's: Rust itself knows what stands behind it (`buddy_door`).
 - **Thrown, or on a window** (`fling.rs`, `perch.rs`, `ledge.rs`, `hold.rs`): where the windows are and whose comes from `desk.rs` alone; the
   button is looked at only while a hand has the mascot, and what a window does only while the mascot sits on it. The whole way of a throw is
-  worked out as it begins (`fling.rs`), and each of the 22 is built in its own way there (`build`). It moves no window but its own. In a
+  worked out as it begins (`fling.rs`), and each of them is built in its own way there (`build`). It moves no window but its own. In a
   Wayland session it sits on none: on some windows and not on others would look broken. There and on Windows a mouse carries it without the
   system (`hold::carries`): the page keeps the pointer, and Rust moves the window after it.
 - **What a mascot does between two tricks** (`src/baykus/`, `src/buddy/outings.ts`, `src-tauri/src/stroll.rs`): small things of its own, by the hour, never

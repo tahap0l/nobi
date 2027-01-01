@@ -8,6 +8,7 @@ import { drawOwlMini } from "../baykus/mini";
 import type { OwlMood } from "../baykus/owl";
 import { safely } from "../baykus/safely";
 import { drawBubble, drawCloud, drawSign, ownTint } from "../baykus/signs";
+import { recast } from "../baykus/still";
 import { Bridge } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
 import { newcomersOf, NEWS_OF, type NewsLine } from "../core/news";
@@ -38,6 +39,7 @@ function drawn(cls: string, wide: number, high: number, draw: (ctx: CanvasRender
   };
   canvas.addEventListener("contextrestored", paint);
   paint();
+  recast(canvas, paint);
   return canvas;
 }
 
@@ -88,6 +90,9 @@ const SIGNS: Partial<Record<NewsLine["title"], string>> = {
   "news.proof": "M20 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8.3 12.2l2.6 2.6 4.8-5.2",
   "news.mind": "M9 17.5h6M10 20.5h4M8.6 14.6a5.8 5.8 0 1 1 6.8 0c-.4.3-.4.7-.4 1.1H9c0-.4 0-.8-.4-1.1zM12 7.2v2.6M10.7 8.5h2.6",
   "news.about": "M3 12s3.3-5.5 9-5.5S21 12 21 12s-3.3 5.5-9 5.5S3 12 3 12zM12 14.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z",
+  "news.round": "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
+  "news.letter": "M3.5 6.5h17v11.5h-17zM3.5 6.5l8.5 6.5 8.5-6.5",
+  "news.friday": "M4 6h16v14H4zM4 10.5h16M8 3.5v4M16 3.5v4M9 15.3l2.1 2.1 4-4.2",
   "news.race": "M5 12h3.5c2.5 0 2.5-5.5 5-5.5H19M8.5 12H19M8.5 12c2.5 0 2.5 5.5 5 5.5H19",
 };
 

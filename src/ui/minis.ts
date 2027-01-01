@@ -8,6 +8,7 @@
 import { drawOwlMini } from "../baykus/mini";
 import type { OwlMood } from "../baykus/owl";
 import { safely } from "../baykus/safely";
+import { recast } from "../baykus/still";
 import { asksYou } from "../core/attention";
 import { SESSION_QUIET_MS, State, type Session, type SessionState } from "../core/state";
 import { h } from "./dom";
@@ -66,6 +67,10 @@ export function mini(session: Session, size: number): HTMLElement {
     paint(m, Date.now());
   });
   paint(m, Date.now());
+  recast(canvas, () => {
+    m.key = "";
+    paint(m, Date.now());
+  });
   return el;
 }
 
