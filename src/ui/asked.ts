@@ -12,7 +12,7 @@ import { State } from "../core/state";
 import { colon } from "../i18n/core";
 import { t } from "../i18n/island";
 import { CARD_H, HEADER_H, VIEW_GAP } from "../island/layout";
-import { h, icon, rovingKeys } from "./dom";
+import { h, icon, rovingKeys, submits } from "./dom";
 import { FAREWELL_MS } from "./farewell";
 import { plainly, revealed } from "./island-reveal";
 import type { ViewHost } from "./views";
@@ -117,7 +117,7 @@ export function buildAsked(actions: AskedActions): ViewHost {
   box.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
     e.preventDefault();
-    form.requestSubmit();
+    submits(form);
   });
   form.addEventListener("submit", (e) => {
     e.preventDefault();

@@ -145,10 +145,13 @@ fn looks(app: &AppHandle, hand: Pair, rest: u64) {
 
 /// What it is held over: the piece of the screen that is meant.
 fn beneath(app: &AppHandle, hand: Pair) -> Option<Rect> {
-    if live::is_on() || !presence::is_out() {
+    let s = crate::current(app);
+    // Whoever wants no bubble from a click wants none from this, and a hand that only rests is never what makes macOS ask
+    // for the screen: that permission comes with the first look one asks for.
+    if live::is_on() || !presence::is_out() || s.buddy_click != "talk" || !look::may_now() {
         return None;
     }
-    let percent = crate::current(app).buddy_size;
+    let percent = s.buddy_size;
     let fitting = |corner: Pair| {
         let (display, k) = buddy::screen_at(app, corner, percent)?;
         let (w, h) = buddy::size_for(percent);

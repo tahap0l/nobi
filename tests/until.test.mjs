@@ -98,7 +98,7 @@ test("when it is so it says that, and what one does next is a press away", () =>
   const opened = [];
   Bridge.openSite = async (url) => void opened.push(url);
   Bridge.buddyOpenIsland = async () => void opened.push("island");
-  const came = (what, how = "", name = "") => hasCome({ what, how, name }, () => opened.push("closed"));
+  const came = (what, how = "", name = "") => hasCome([{ what, how, name }], () => opened.push("closed"));
   const open = came(OPENS);
   assert.deepEqual([words(open.children[0]), buttons(open)], ["Port 3000 is open", ["localhost:3000", "Thanks"]]);
   fire(open.byTag("button")[0], "click");
@@ -107,6 +107,12 @@ test("when it is so it says that, and what one does next is a press away", () =>
     [came(AT(99)), "The battery is full", ["Thanks"]], [came(AT(20)), "The battery is at 20%", ["Thanks"]], [came(LOADS, "", "film.mkv"), "film.mkv is downloaded", ["Thanks"]], [came(LOADS, "stopped"), "The download has stopped", ["Thanks"]],
     [came(ANY, "asks", "shop-web"), "shop-web asks something", ["Show", "Thanks"]], [came({ of: "program", name: "ffmpeg" }), "ffmpeg has ended", ["Thanks"]],
   ]) assert.deepEqual([words(el.children[0]), buttons(el)], [line, acts]);
+});
+
+test("what came while it was to be quiet is said all at once", () => {
+  const el = hasCome([{ what: OPENS, how: "", name: "" }, { what: LOADS, how: "", name: "film.mkv" }, { what: ANY, how: "", name: "shop-web" }], () => {});
+  assert.deepEqual(el.children.slice(0, 3).map(words), ["Port 3000 is open", "film.mkv is downloaded", "shop-web is done"]);
+  assert.deepEqual(buttons(el), ["localhost:3000", "Show", "Thanks"]);
 });
 
 test("an agent is done when its turn is over, or it asks, or it has failed; what was so before doesn't count", () => {

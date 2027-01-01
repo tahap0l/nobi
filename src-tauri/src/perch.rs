@@ -120,7 +120,8 @@ pub fn place(app: &AppHandle) -> Option<Pair> {
 /// The same for the window `on`, its feet `dx` from that one's left side.
 pub fn place_on(app: &AppHandle, on: u64, dx: f64) -> Option<Pair> {
     let at = panes().into_iter().find(|pane| pane.id == on)?.at;
-    let (foot, (_, body)) = ((at.0 + dx, at.1), stand::body()?);
+    let foot = (at.0 + dx, at.1);
+    let body = stand::body_at(app, foot)?;
     if ledge::is_under(&ledges(app, foot, body), on, foot) {
         stand::over(foot)
     } else {
@@ -142,7 +143,7 @@ pub fn again(app: &AppHandle) -> bool {
 
 /// It sits on the window `on` from now on, its feet at `foot`.
 pub fn sit(app: &AppHandle, on: u64, foot: Pair, visits: bool) {
-    let Some((_, body)) = stand::body() else { return };
+    let Some(body) = stand::body_at(app, foot) else { return };
     let is_there = |pane: &Pane| {
         let (from, to) = (pane.at.0 - 2.0, pane.at.0 + pane.at.2 + 2.0);
         pane.id == on && (pane.at.1 - foot.1).abs() < 0.3 * body.tall && foot.0 > from && foot.0 < to
@@ -156,9 +157,7 @@ pub fn sit(app: &AppHandle, on: u64, foot: Pair, visits: bool) {
     let now = Instant::now();
     let ride = Ride { at: pane.at, moved: now, pace: (0.0, 0.0), told: now, air: None };
     *seat() = Some(Seat { on, dx: foot.0 - pane.at.0, visits, ride: Some(ride) });
-    if let Some(corner) = stand::over((foot.0, pane.at.1)) {
-        stand::put(app, corner, crate::current(app).buddy_size, "");
-    }
+    stand::stands_at(app, (foot.0, pane.at.1), crate::current(app).buddy_size);
     let handle = app.clone();
     let rides = move || desk::ride(on, pane.owner, |at| rode(&handle, turn, at));
     let _ = std::thread::Builder::new().name("mascot-ride".into()).spawn(rides);

@@ -52,7 +52,7 @@ export function sayingOf(how: string, about: string, hands: Hands): HTMLElement 
   }
   switch (how) {
     case "timer": return timerOver(what as Timer, hands);
-    case "until": return hasCome(what as Came, hands.close);
+    case "until": return Array.isArray(what) && what.length ? hasCome(what as Came[], hands.close) : null;
     case "note": return Array.isArray(what) && what.length ? allDue(what as Entry[], hands) : null;
     case "birthday": case "morning": case "back": case "waits": case "rain": case "hello": case "luck": case "went": return nudged(how, what as Facts, hands);
     case "letter": return letterView(what as Letter, hands);

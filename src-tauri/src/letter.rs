@@ -93,7 +93,7 @@ fn book() -> MutexGuard<'static, Book> {
 /// The island: what there is to bring now, or nothing any more.
 #[tauri::command(async)]
 pub fn letter_has(app: AppHandle, letter: Option<Letter>) {
-    let is_one = |it: &Letter| SEALS.contains(&it.seal.as_str()) && it.about.len() <= 8_000 && it.sessions.len() <= 64;
+    let is_one = |it: &Letter| SEALS.contains(&it.seal.as_str()) && it.about.len() <= 16_000 && it.sessions.len() <= 64;
     let hears = book().hears(letter.filter(is_one));
     if let Some(seal) = hears {
         let _ = app.emit_to(LABEL, "buddy-letter", seal);
@@ -116,12 +116,13 @@ pub fn tick(app: &AppHandle) {
         book.letter.is_some() && !book.brought
     };
     if waits {
-        look_soon(app);
+        LOOKOUT.once(app, "mascot-letter", look);
     }
 }
 
+static LOOKOUT: Lookout = Lookout::new();
+
 fn look_soon(app: &AppHandle) {
-    static LOOKOUT: Lookout = Lookout::new();
     LOOKOUT.soon(app, "mascot-letter", look);
 }
 

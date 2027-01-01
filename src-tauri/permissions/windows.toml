@@ -346,7 +346,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, on the page of the session a letter is from too, and what to call the user; and starting an agent the user names there, in their own terminal, once they have pressed for it. It answers no agent's request and changes no setting but five: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, and what the mascot says by itself."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, on the page of the session a letter is from too, and what to call the user; and starting an agent the user names there, in their own terminal, once they have pressed for it. It answers no agent's request and changes no setting but six: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, what the mascot says by itself, and its name."
 commands.allow = [
   "boot",
   "talk_ready",

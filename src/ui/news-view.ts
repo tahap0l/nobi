@@ -38,7 +38,6 @@ function drawn(cls: string, wide: number, high: number, draw: (ctx: CanvasRender
     });
   };
   canvas.addEventListener("contextrestored", paint);
-  paint();
   recast(canvas, paint);
   return canvas;
 }

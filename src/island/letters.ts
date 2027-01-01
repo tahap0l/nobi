@@ -38,6 +38,13 @@ export function runOver(s: Session, ms: number): void {
 /** It is still as it ended, and nobody has looked at it. */
 const isNews = (s: Session | undefined): s is Session => !!s && s.fresh && due.get(s.id) === s.stateSince;
 
+/** So much of what it says fits a letter: what an agent asks may be a page long, and the page is in the island. */
+const MOST = 400;
+const cut = (text: string): string => {
+  const signs = Array.from(text);
+  return signs.length > MOST ? `${signs.slice(0, MOST - 1).join("").trimEnd()}…` : text;
+};
+
 function rowOf(s: Session): LetterRow {
   const asks = asksYou(s);
   const failed = s.state === "error";
@@ -45,7 +52,7 @@ function rowOf(s: Session): LetterRow {
     session: s.id,
     name: s.name,
     seal: sealOf(asks !== null, failed, hasOutcome(s) ? verdictOf(s.result!) : null),
-    says: (failed ? s.failure : asks ?? (s.answer && oneSentence(s.answer.line))) ?? "",
+    says: cut((failed ? s.failure : asks ?? (s.answer && oneSentence(s.answer.line))) ?? ""),
     is: failed ? t("state.error") : asks !== null ? t("state.asks") : hasOutcome(s) ? outcomeOf(s) : "",
   };
 }
@@ -76,7 +83,7 @@ export function tellLetter(): void {
   const news = newsNow();
   const rows = news.map(rowOf);
   const letter = news.length
-    ? { seal: sealOfAll(rows.map(({ seal }) => seal)), sessions: news.map((s) => s.id), since: news[0].stateSince, about: JSON.stringify(letterOf(rows)) }
+    ? { seal: sealOfAll(rows.map(({ seal }) => seal)), sessions: news.slice(0, 64).map((s) => s.id), since: news[0].stateSince, about: JSON.stringify(letterOf(rows)) }
     : null;
   const next = JSON.stringify(letter);
   if (next === told) return;

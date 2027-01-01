@@ -11,7 +11,7 @@ import { chatgptRows, leaveSigningIn, loadChatgpt } from "./chatgpt";
 import { t } from "./i18n";
 import { icon } from "./icons";
 import { rerender, rerenderSoon } from "./nav";
-import { flush, same, settings, update } from "./store";
+import { clone, flush, same, settings, update } from "./store";
 import { button, notice, row, segmented, select, stateNotice, stateRow, textInput } from "./ui";
 
 const WITH_A_KEY: readonly Who[] = ["openai", "anthropic", "gemini", "openrouter", "own"];
@@ -78,7 +78,7 @@ async function loadMind(): Promise<void> {
   const here = known?.who === who ? known : (known = nothing(who));
   if (!same(was, stands)) rerenderSoon("yapayzeka");
   if (!isReady(who)) return;
-  const before = structuredClone(here);
+  const before = clone(here);
   try {
     if (WITH_A_KEY.includes(who)) here.key = await api.keyThere(who as Mind);
     here.models = await api.mindModels(who as Mind);

@@ -147,6 +147,7 @@ pub fn settle(app: &AppHandle) {
         return;
     }
     crate::stroll::end();
+    crate::knock::leaves(app);
     let _ = app.emit_to(LABEL, "buddy-go", ());
     GONE_BY.poke(app);
 }

@@ -32,7 +32,7 @@ mentioned.
   the 17 languages. *Anything else?*, *Let me know if…* and the like stay what they are: a polite way to be done.
 - **The mascot knocks on the window that waits.** When several terminals are open and the agent in one of them wants an answer,
   the mascot flies to that window, stands on its edge and knocks, with a sound (*Knock*, in the list with the
-  others) if sounds are on. A click on it brings the window up, with the right tab, and after the answer it goes back to where
+  others) if sounds are on. A click on it brings the window up (on a Mac the app, and in Terminal.app and iTerm2 the right tab), and after the answer it goes back to where
   it was. Once for a question, in a pause, and never over a full screen, into a call or beside your typing. Not in a Wayland session.
 - **A long run comes back as a letter.** An agent has worked for ten minutes or more while you were at something else: in your
   next pause the mascot comes over with an envelope, and its seal says how sure the result is: verified, partly, not tested,
@@ -50,7 +50,8 @@ mentioned.
 - **Set the mascot down on what you mean.** Carry it to a window, a button or an error and hold it still for a second: it puts
   its glasses on and bends down. Let go, and its bubble shows that piece of the screen, already marked, with *What is this?* and
   *What do I do?* one press away. Nothing is sent before you press. A hand that goes on, throws it or lets go sooner carries it as
-  ever. Not over the bare desktop or the island, and not in a Wayland session.
+  ever. Not over the bare desktop or the island, not in a Wayland session, on a Mac only once Nobi may see the screen, and never
+  for whoever wants no bubble from a click on the mascot.
 - **Your day on its back.** With something on today, in your notes or your calendars, the mascot on the desktop wears a satchel that
   is as full as what is still to come, lighter with every appointment that is over, and gone when nothing is left. Ten minutes
   before an appointment with others it looks at its watch, and in the last minute it holds a small door open: a press joins the

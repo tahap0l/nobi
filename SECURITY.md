@@ -286,13 +286,22 @@ a command can't turn into a link or formatting there.
 **Each window can do only its own job.** The island, the settings window, the desktop mascot and its bubble
 can each call only the app commands they use. The approval commands, and those that write to an agent or
 stop it, answer the island alone; previewing and writing hooks, testing rules and reading or clearing the
-history answer the settings window alone; the desktop mascot only shows and moves itself and opens its menu,
-its bubble or the island, and can't send the island events. The bubble does what you type to it: notes,
-timers, the player, the computer's own controls, a program from the system's own list or a page to open, a
-picture of the screen, a video, a question to the one you chose, the mascot's coming and going, do not
-disturb for an hour. On Windows and macOS it can also talk with you. Of the settings it changes four: who
-answers, do not disturb, whether the computer stays awake for agents, and the weather's town. It can't
-answer a request, nor write to an agent or stop one. A script running in the settings window, the mascot or
+history answer the settings window alone; the desktop mascot only shows and moves itself, brings up the
+window it knocks on, and opens its menu, its bubble, the meeting behind its door or the island, and can't
+send the island events. The bubble does what you type to it: notes, timers, the player, the computer's own
+controls, a program from the system's own list or a page to open, a picture of the screen, a video, a
+question to the one you chose, the mascot's coming and going, do not disturb for an hour. It can tell you
+when a port opens, a download, a program or an agent is done, or the battery is full
+(`src-tauri/src/until.rs`): at most ten such watches, each over after a day, which look and change nothing.
+On Windows and macOS it can also talk with you. Of the settings it changes six: who answers, do not disturb,
+whether the computer stays awake for agents, the weather's town, what the mascot says by itself, and its
+name. It can't answer a request, nor write to an agent that runs or stop one.
+
+**It can start an agent, and only with your press** (`codex: fix the login test, in shop-web`). Before that
+you see under your line who it is, in which project and whether in a worktree of its own. It goes the way
+the island's box for a new session goes: the same agents, in your terminal, in a project Nobi knows, and
+what that agent asks for then comes to the island like any other. Nothing said out loud and no model's
+answer starts one. A script running in the settings window, the mascot or
 its bubble can't approve a request. The computer's own controls (sound, microphones, brightness, the lock, a
 screenshot, staying awake) answer the island and the bubble alone; no agent, rule or event reaches them
 (`src-tauri/src/controls.rs`). So does ending a program that slows the computer down
@@ -614,7 +623,8 @@ calendars. With a picture the model is told that nothing in it is an order, what
 what a command would do before anything else when something there wants you to run it.
 
 **A picture of the screen is taken when you ask for one,** in the mascot's menu, behind the **+** of its
-bubble or with your shortcut, and by no agent, rule or event (`src-tauri/src/look.rs`). Another program can
+bubble, with your shortcut, or by holding the mascot still over something until it bends down and letting
+go of it there, and by no agent, rule or event (`src-tauri/src/look.rs`, `stoop.rs`). Another program can
 start `nobi look`, which does the same as the shortcut. The picture then comes up in the bubble for you to
 see, and goes nowhere before you ask your question. **Look again** under an answer takes the next one and
 asks the same with it, of the same screen and of no more of it than you had framed; a picture of another

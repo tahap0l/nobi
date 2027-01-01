@@ -389,6 +389,14 @@ pub fn look_away(id: u32) {
     kept().take_if(|kept| kept.id == id);
 }
 
+/// Whether the system lets Nobi see the screen without asking its user first.
+pub fn may_now() -> bool {
+    #[cfg(target_os = "macos")]
+    return mac::may();
+    #[cfg(not(target_os = "macos"))]
+    true
+}
+
 /// Opens the system's page of who may see the screen. False where there is none.
 #[tauri::command(async)]
 pub fn look_allow() -> bool {

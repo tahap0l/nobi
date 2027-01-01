@@ -45,6 +45,7 @@ import { h, icon } from "../ui/dom";
 import { plainly } from "../ui/island-reveal";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { inTheRound } from "../clay/index";
+import { forgetHeads } from "../ui/heads";
 import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
 import { startable } from "../ui/launcher";
@@ -3249,6 +3250,7 @@ export class Island {
   /** Applies settings from Rust (boot, or the settings window). */
   applySettings() {
     dress(State.settings);
+    forgetHeads();
     this.wardrobe.choose(State.settings.mascotOutfit, State.settings.knitted);
     this.lookForRain();
     Sound.setEnabled(State.settings.soundEnabled);

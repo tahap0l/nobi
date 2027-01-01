@@ -26,8 +26,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   the programs in front of which you want the island otherwise, and, instead of its name, a number made of the
   screen you put it on; and your **agenda notes** (`agenda.json`); a note you ticked off goes 30 days after
   its date, a tick of one that comes again after 7. **Timers** (`timers.json`) go when they are over, and so does
-  what the mascot is to **tell you of** (`untils.json`: a port, a level of the battery, the name of a program or a session), after a
-  day at most. For that it calls that port on your own computer, looks whether the program still runs, or reads the names of the files
+  what the mascot is to **tell you of** (`untils.json`: a port, a level of the battery, the name of a program with the numbers of its
+  processes, the name of a session, or the names of the files that were being downloaded), after a day at most. For that it calls that port on your own computer, looks whether the program still runs, or reads the names of the files
   in your Downloads folder, not what is in them and not on macOS; only while it waits. Copies
   made of the settings before an import or a reset, and of an agent's settings before Nobi changes them, stay
   until you delete them. With **A mascot for each project** switched on, which one each has, by its folder, lies in the
@@ -553,7 +553,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   türlü istediğin programlar ve adayı koyduğun ekranın adı yerine ondan üretilen bir sayı da içinde; ve
   **ajanda notların** (`agenda.json`); işaretlediğin bir not tarihinden 30 gün, tekrar eden bir notun tiki 7
   gün sonra silinir. **Sayaçlar** (`timers.json`) süreleri dolunca gider; maskotun
-  **haber vereceği** şeyler de (`untils.json`: bir port, pilin bir düzeyi, bir programın ya da oturumun adı) en geç bir gün sonra.
+  **haber vereceği** şeyler de (`untils.json`: bir port, pilin bir düzeyi, bir programın adı ve süreç numaraları, bir oturumun adı ya da o sırada inen
+  dosyaların adları) en geç bir gün sonra.
   Bunun için, yalnızca beklerken, kendi bilgisayarındaki o portu çağırır, programın hâlâ çalışıp çalışmadığına bakar ya da
   İndirilenler klasöründeki dosyaların adlarını okur; içlerini değil, macOS'ta da hiç. İçe aktarmadan ya da sıfırlamadan
   önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen silene kadar kalır.

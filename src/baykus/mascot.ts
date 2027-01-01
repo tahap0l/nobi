@@ -41,4 +41,9 @@ export function drawMascot(
   const alert = mood === "approval" || mood === "danger" || mood === "question";
   const bounce = alert && time > 0 && !prefersReducedMotion() ? Math.sin(time * 6) * size * 0.035 : 0;
   p.engine.drawBust(ctx, cx, cy + bounce, size);
+  if (p.engine.awaits) early++;
 }
+
+let early = 0;
+/** How many heads have been drawn so far that were not cast to the end yet (still.ts). */
+export const drawnEarly = (): number => early;

@@ -3432,7 +3432,9 @@ export class OwlEngine {
     g.small = this.fSmall = clamp((34 - size) / 14, 0, 1);
     g.alone = true;
     const round = this.figure ? lit() : null;
-    const cast = round && soon(this.figure!, grainOf(round, 1 / (s * scaleOf(ctx))));
+    const grain = round && grainOf(round, 1 / (s * scaleOf(ctx)));
+    const cast = grain && soon(this.figure!, grain);
+    this.awaits = round && !isCast(this.figure!, grain || 1) ? this.figure : null;
     if (round && cast) {
       // Twice as many pixels as it takes: so small a head is all edges.
       // With a hat on it the picture is larger about the same middle: the hat is over the head's own square.
@@ -3446,7 +3448,6 @@ export class OwlEngine {
       const work = this.prop === "knit" || this.prop === "umbrella" ? null : this.prop;
       const carried: Carried = { who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: clamp(this.propW.value, 0, 1.1), music: this.musicW.value, frames: who.frames } };
       const posed = this.posed({ roll, pitch: -0.1 * this.pitch.value, faces: 0 });
-      this.awaits = null;
       const also = (bones: Bones) => void (carry(round, bones, this.figure!, posed, carried, size >= 40) || (this.awaits = THINGS));
       pose(round, this.figure!, posed, cast, true, also);
       const far = (wide * s) / 2;

@@ -974,8 +974,8 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   *Hareketli* iken pencerelere kendiliğinden uğrar, sonra yerine döner. Wayland oturumunda bunu yapamaz: Nobi
   orada [öteki pencereleri](kurulum.md#wayland) görmez.
 - **Seni bekleyen pencereyi tıklatır.** Birkaç terminal açık ve birindeki ajan cevap bekliyorsa maskot oraya uçar,
-  pencerenin kenarında durup üç kez tıklatır; sesler açıksa sesi de duyulur. Ona tıkla, o pencere öne gelir; ajan
-  cevabını alınca da maskot eski yerine döner.
+  pencerenin kenarında durup üç kez tıklatır; sesler açıksa sesi de duyulur. Ona tıkla, o pencere öne gelir (Mac'te
+  uygulama; Terminal.app ve iTerm2'de doğru sekme); ajan cevabını alınca da maskot eski yerine döner.
   - Bir soru için bir kez, bir duraklamada; tam ekranın üstünde, görüşmede ya da sen yazarken asla. Onu oradan alıp
     başka yere koyarsan aynı soru için bir daha gitmez.
   - *Sakin* ya da *Sessiz* iken yerinden kıpırdamaz; Nobi'nin pencereyi bilemediği yerde, yani Wayland
@@ -1165,7 +1165,8 @@ yalnızca orası sorulur. En sık sorulanlar tek basış uzakta, istersen kendi 
 
 **Ya da maskotu onun üstüne koy:** bir pencereye, bir düğmeye, bir hataya götür ve bir saniye kıpırdatmadan tut.
 Gözlüğünü takıp eğilir. Bırakınca balonu ekranın o yerini çerçevelenmiş olarak gösterir; bırakmayıp yoluna
-devam edersen yalnızca taşımış olursun. Boş masaüstünün ve adanın üstünde bakmaz, Wayland oturumunda da.
+devam edersen yalnızca taşımış olursun. Boş masaüstünün ve adanın üstünde bakmaz, Wayland oturumunda da;
+Mac'te de ekranı görmesine bir kez izin verene kadar. *Tıklayınca balonu açılsın* kapalıysa bu da kapalıdır.
 
 Sen sormadan hiçbir şey gönderilmez. Bir fotoğrafı göndermeden önce baktığın gibi önce resme bak: arkada açık
 duran bir sohbet de içindedir, bir yeri çerçevelersen yalnızca orası gider. Maskot hiçbir yere tıklamaz;

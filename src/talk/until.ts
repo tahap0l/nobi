@@ -85,8 +85,8 @@ export async function waitsFor(awaited: Awaited): Promise<HTMLElement> {
 export const untilRows = (): HTMLElement[] => Untils.all().map((one) => row(one, () => {}));
 
 /** It is so. */
-export function hasCome({ what, how, name }: Came, close: () => void): HTMLElement {
-  const words = () => {
+export function hasCome(came: readonly Came[], close: () => void): HTMLElement {
+  const words = ({ what, how, name }: Came) => {
     switch (what.of) {
       case "port": return k(what.opens ? "k.came.open" : "k.came.free", { port: what.port });
       case "battery": return what.level >= FULL ? k("k.came.full") : k("k.came.level", { n: what.level });
@@ -95,9 +95,9 @@ export function hasCome({ what, how, name }: Came, close: () => void): HTMLEleme
       case "program": return k("k.came.ended", { name: what.name });
     }
   };
-  const acts = [
-    what.of === "port" && what.opens ? button(`localhost:${what.port}`, () => { close(); void Bridge.openSite(`http://localhost:${what.port}`); }, true) : null,
-    what.of === "agent" ? button(k("k.show"), () => { close(); void Bridge.buddyOpenIsland(); }, true) : null,
-  ].filter((it) => it !== null);
-  return h("div", { class: "turn-body" }, say(words(), "answer big"), h("div", { class: "acts" }, ...acts, button(k("k.thanks"), close, !acts.length)));
+  const ports = came.flatMap(({ what }) => (what.of === "port" && what.opens ? [what.port] : []));
+  // The first of them is what most would press next.
+  const acts = ports.slice(0, 2).map((port, i) => button(`localhost:${port}`, () => { close(); void Bridge.openSite(`http://localhost:${port}`); }, !i));
+  if (came.some(({ what }) => what.of === "agent")) acts.push(button(k("k.show"), () => { close(); void Bridge.buddyOpenIsland(); }, !acts.length));
+  return h("div", { class: "turn-body" }, ...came.map((one) => say(words(one), came.length > 1 ? "answer" : "answer big")), h("div", { class: "acts" }, ...acts, button(k("k.thanks"), close, !acts.length)));
 }

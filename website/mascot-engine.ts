@@ -27,7 +27,6 @@ function head(theme: MascotTheme, size: number): HTMLCanvasElement {
       ctx.clearRect(0, 0, size, size);
       drawMascot(ctx, theme, size / 2, size / 2, size * 0.94, "idle", 0);
     };
-    paint();
     recast(canvas, paint);
   }
   return canvas;

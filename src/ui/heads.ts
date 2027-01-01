@@ -33,12 +33,15 @@ function keep(next: Heads): void {
   }
 }
 
+/** Switched off, nothing of it is kept, whether there is a session to draw or not. */
+export function forgetHeads(): void {
+  if (!State.settings.projectHeads && heads.size) keep(new Map());
+}
+
 export function headOf(s: Session): MascotTheme {
   const own = State.settings.mascotTheme;
-  if (!State.settings.projectHeads) {
-    if (heads.size) keep(new Map());
-    return own;
-  }
+  forgetHeads();
+  if (!State.settings.projectHeads) return own;
   const project = projectOf(s);
   if (!project) return own;
   const its = heads.get(project);
@@ -65,7 +68,6 @@ function face(theme: MascotTheme): HTMLCanvasElement {
     }
   };
   canvas.addEventListener("contextrestored", paint);
-  paint();
   recast(canvas, paint);
   return canvas;
 }

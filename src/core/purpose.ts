@@ -30,5 +30,5 @@ export const foldedPages = (purpose: Settings["purpose"]): readonly string[] => 
 
 export function choosePurpose(s: Settings, purpose: Purpose): void {
   s.purpose = purpose;
-  Object.assign(s, structuredClone(SETS[purpose]));
+  Object.assign(s, JSON.parse(JSON.stringify(SETS[purpose])));
 }

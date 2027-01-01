@@ -67,10 +67,6 @@ export function mini(session: Session, size: number): HTMLElement {
     paint(m, Date.now());
   });
   paint(m, Date.now());
-  recast(canvas, () => {
-    m.key = "";
-    paint(m, Date.now());
-  });
   return el;
 }
 
@@ -85,11 +81,11 @@ function paint(m: Mini, now: number): void {
     canvas.width = canvas.height = Math.round(size * dpr);
     const ctx = canvas.getContext("2d");
     if (ctx) {
-      safely(canvas, () => {
+      recast(canvas, () => safely(canvas, () => {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, size, size);
         drawOwlMini(ctx, size / 2, size / 2, size, mood, s.accent, 0, theme);
-      });
+      }));
     }
   }
   // A question at the end of a turn calls until it has been read.

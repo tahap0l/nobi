@@ -24,7 +24,7 @@ const DEBOUNCE_MS = 300;
 /** Rust keeps it and no tab shows it: when it changes there is nothing to draw anew. */
 const UNSEEN: readonly Key[] = ["buddyPos"];
 
-function clone<T>(v: T): T {
+export function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
 

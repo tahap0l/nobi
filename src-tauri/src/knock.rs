@@ -163,7 +163,8 @@ struct Here<'a> {
 
 impl Asks for Here<'_> {
     fn stays(&self) -> bool {
-        keeps_to_its_place(&self.s, hold::is_still(self.app))
+        // In a Wayland session nobody tells where a window is.
+        crate::way::is_wayland() || keeps_to_its_place(&self.s, hold::is_still(self.app))
     }
 
     fn is_busy(&self) -> bool {
@@ -195,24 +196,21 @@ pub fn knock_waits(app: AppHandle, waits: Vec<Wait>, pressing: bool) {
 /// Twice a minute (`presence::tick`): somebody may still wait for whom there was no moment.
 pub fn tick(app: &AppHandle) {
     if !book().waits.is_empty() {
-        look_soon(app);
+        LOOKOUT.once(app, "mascot-knock", look);
     }
 }
 
+static LOOKOUT: Lookout = Lookout::new();
+
 fn look_soon(app: &AppHandle) {
-    static LOOKOUT: Lookout = Lookout::new();
     LOOKOUT.soon(app, "mascot-knock", look);
 }
 
 /// Whether there is something to look for yet. What takes a moment to find out is asked with the book closed.
 fn look(app: &AppHandle) -> bool {
     let now = book().clone();
-    if now.is_over() && !presence::is_out() {
-        // Out of sight it is back without a way.
-        book().out = None;
-        if perch::visits() {
-            perch::rise();
-        }
+    if now.out.is_some() && !presence::is_out() {
+        leaves(app);
         return true;
     }
     match now.next(audit::now_ms() as i64, &Here { app, s: crate::current(app) }) {
@@ -285,6 +283,14 @@ pub fn goes_back(app: &AppHandle, still: bool) -> Option<Stroll> {
         }
     }
     stroll::fly(app, at, buddy::home(app, &crate::current(app))?, size.0, still)
+}
+
+/// It goes out of sight, sent away or because nobody needs it now: it is back without a way, and knocks nowhere.
+pub fn leaves(app: &AppHandle) {
+    if is_out() && perch::visits() {
+        perch::rise();
+    }
+    taken(app);
 }
 
 /// A hand takes it: where that puts it down it stays.

@@ -79,6 +79,12 @@ extern "C" {
     fn CGContextRelease(context: *mut c_void);
 }
 
+/// Whether it has the permission, which is asked without anything to be seen.
+pub fn may() -> bool {
+    // SAFETY: a question without arguments.
+    unsafe { CGPreflightScreenCaptureAccess() }
+}
+
 pub fn take(_: &[WebviewWindow], of: &Area) -> Result<Image, Trouble> {
     // SAFETY: two questions to macOS. The second shows its own window the first time, and nothing after that.
     if !unsafe { CGPreflightScreenCaptureAccess() } && !unsafe { CGRequestScreenCaptureAccess() } {

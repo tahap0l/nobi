@@ -35,6 +35,7 @@ import { aims } from "../baykus/aim-link";
 import { Answers } from "../baykus/answers";
 import { dreamOf, fresh, isDays, remembers, saw, was, type Days } from "../baykus/dreams";
 import { GROUND, OwlEngine, WAYS, nextFrame, type OwlEmote, type OwlMood, type OwlNews, type Touch } from "../baykus/owl";
+import { safely } from "../baykus/safely";
 import { Stroke } from "../baykus/stroke";
 import { dayOf } from "../baykus/temper";
 import { mascot } from "../baykus/temper-link";
@@ -312,7 +313,7 @@ function fill(now: number, soon = false) {
   if (hidden) return;
   // In a hand, on its way or changing its size it would be told of too late; without a compositor `cut` does it.
   if (cuts || gone || waiting || carried || dragging || down || moving()) solid.whole();
-  else solid.look(now, canvas.getBoundingClientRect(), (small) => paint(small, FINE), soon);
+  else solid.look(now, canvas.getBoundingClientRect(), (small) => safely(small.canvas, () => paint(small, FINE)), soon);
 }
 
 // ── Coming, going, hiding ───────────────────────────────────────────────────
@@ -1161,7 +1162,8 @@ function draw(now: number) {
   body = (BODY * zoom.value) / 100;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  paint(ctx, ratio);
+  // Whatever becomes of one picture, the next one comes.
+  safely(canvas, () => paint(ctx, ratio));
   cut(now);
   fill(now);
 }

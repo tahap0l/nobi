@@ -11,7 +11,7 @@ const { fire } = await import("./fake-dom.mjs");
 const { headFor, projectOf, readHeads, withHead } = await import("../src/core/heads.ts");
 const { MASCOT_KINDS, MASCOT_THEMES } = await import("../src/core/mascot-theme.ts");
 const { State } = await import("../src/core/state.ts");
-const { headOf, headPicker } = await import("../src/ui/heads.ts");
+const { forgetHeads, headOf, headPicker } = await import("../src/ui/heads.ts");
 
 const KEY = "nobi.heads";
 const ALL = Object.keys(MASCOT_THEMES);
@@ -45,8 +45,12 @@ test("switched on, each project has another one of the kind its user likes, and 
   // Whoever has something else than an animal gets more of those.
   const [, others] = MASCOT_KINDS.find(([, kind]) => kind.includes("tea"));
   assert.ok(others.includes(headOf(at("/w/new"))));
-  // Switched off it is as if it had never been, and nothing of it is kept.
+  // Switched off it is as if it had never been, and nothing of it is kept, with no session there to draw either.
+  forgetHeads();
+  assert.ok(localStorage.getItem(KEY));
   State.settings.projectHeads = false;
+  forgetHeads();
+  assert.equal(localStorage.getItem(KEY), null);
   assert.equal(headOf(at("/w/shop")), "tea");
   assert.equal(localStorage.getItem(KEY), null);
 });

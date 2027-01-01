@@ -1,15 +1,24 @@
 // A picture of a mascot that doesn't move: a tile in Settings, a portrait.
 
 import { onCast } from "../clay/figure";
+import { drawnEarly } from "./mascot";
 import type { OwlEngine } from "./owl";
 
-/** Has a canvas of small heads painted again whenever a mascot has been cast, for as long as it is on the page: until then they are flat. */
+/** Canvases with small heads on them that are not as they will be: some of their mascots have yet to be cast. */
+const early = new Map<HTMLCanvasElement, () => void>();
+let stop: (() => void) | null = null;
+
+/** Paints a canvas of small heads (`drawMascot`), and again as their mascots are cast, until they all are. */
 export function recast(canvas: HTMLCanvasElement, paint: () => void): void {
-  let placed = false;
-  const stop = onCast(() => {
-    if (placed && !canvas.isConnected) return stop();
-    placed ||= canvas.isConnected;
-    paint();
+  const was = drawnEarly();
+  paint();
+  if (drawnEarly() === was) return void early.delete(canvas);
+  early.set(canvas, paint);
+  stop ??= onCast(() => {
+    for (const [one, again] of [...early]) recast(one, again);
+    if (early.size) return;
+    stop?.();
+    stop = null;
   });
 }
 

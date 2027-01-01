@@ -30,6 +30,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
@@ -551,8 +552,9 @@ fn open(path: &Path) -> Agenda {
 
 /// The agenda: read from agenda.json the first time it is needed, and again
 /// whenever the file changed since, or could not be read before (a lock let
-/// go, a network home that answers now). The flag says it was read again.
-fn agenda_read() -> (MutexGuard<'static, Agenda>, bool) {
+/// go, a network home that answers now). Whoever reads it may be the first to see that (the mascot's satchel, a
+/// question in the bubble): `CHANGED` keeps it for the one who tells the pages.
+fn agenda() -> MutexGuard<'static, Agenda> {
     static AGENDA: OnceLock<Mutex<Agenda>> = OnceLock::new();
     let mut opened = false;
     let mut agenda = AGENDA
@@ -563,16 +565,15 @@ fn agenda_read() -> (MutexGuard<'static, Agenda>, bool) {
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
     let note = if opened { None } else { agenda.refresh(&path()) };
-    let changed = note.is_some();
     if let Some(note) = note {
+        CHANGED.store(true, Ordering::SeqCst);
         crate::log::line(note);
     }
-    (agenda, changed)
+    agenda
 }
 
-fn agenda() -> MutexGuard<'static, Agenda> {
-    agenda_read().0
-}
+/// It was read again since anybody has told the pages so.
+static CHANGED: AtomicBool = AtomicBool::new(false);
 
 // ── The list ─────────────────────────────────────────────────────────────────
 
@@ -757,7 +758,8 @@ pub fn spawn_reminders(app: AppHandle) {
             crate::presence::tick(&app);
             let now = now();
             let Some(new_day) = reminders.turns(&now) else { continue };
-            let (agenda, changed) = agenda_read();
+            let agenda = agenda();
+            let changed = CHANGED.swap(false, Ordering::SeqCst);
             let items = agenda.at(&now);
             // Changed outside Nobi, or what comes again has a new day: the island shows the list as it is now.
             if (changed || new_day) && agenda.guard != Guard::Unread {

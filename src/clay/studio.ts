@@ -492,8 +492,9 @@ export class Studio {
   private now: Program | null = null;
   private lamp: Lamp | null = null;
   private view = new Float32Array(16);
-  /** The pictures taken so far in this go, and where the next one goes. */
-  lost = false;
+  private gone = false;
+  /** What it is on now, in the sheet: x, y, width and height. */
+  private port: readonly [number, number, number, number] = [0, 0, 0, 0];
   /** No graphics card: fewer corners, and no smoothing of its own. */
   readonly bare: boolean;
   /** So many times as large as it is needed a picture is taken: where nothing smooths its edges, making it smaller does. */
@@ -511,8 +512,8 @@ export class Studio {
     this.bare = bare;
     this.larger = gl.getContextAttributes()?.antialias ? 1 : bare ? 1.2 : 2;
     this.set();
-    canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lost = true; });
-    canvas.addEventListener("webglcontextrestored", () => { this.kept.clear(); this.set(); this.lost = false; });
+    canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.gone = true; });
+    canvas.addEventListener("webglcontextrestored", () => { this.kept.clear(); this.set(); this.gone = false; });
   }
 
   /** Null where the computer can't: the mascots are drawn flat there. */
@@ -536,6 +537,11 @@ export class Studio {
       console.error("[nobi] no studio for the mascots", err);
       return null;
     }
+  }
+
+  /** The graphics have started anew, and nothing is there to draw with: a moment before its event says so, too. */
+  get lost(): boolean {
+    return this.gone || this.gl.isContextLost();
   }
 
   private set(): void {
@@ -607,6 +613,7 @@ export class Studio {
       canvas.width = Math.max(canvas.width, w + 2);
       canvas.height = Math.max(canvas.height, h + 2);
     }
+    this.port = [0, canvas.height - h, w, h];
     gl.viewport(0, canvas.height - h, w, h);
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(0, canvas.height - h - 2, w + 2, h + 2);
@@ -630,7 +637,7 @@ export class Studio {
   shadows(draw: () => void): void {
     const { gl, shade } = this;
     if (!shade) return;
-    const at = gl.getParameter(gl.VIEWPORT) as Int32Array;
+    const at = this.port;
     gl.bindFramebuffer(gl.FRAMEBUFFER, shade.frame);
     gl.viewport(0, 0, SHADE, SHADE);
     gl.disable(gl.SCISSOR_TEST);

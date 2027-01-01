@@ -161,7 +161,7 @@ export const lasts = (text: string): number => Math.min(7, Math.max(1.1, text.le
 export function spoken(text: string, cls = "answer", from = 0): { el: HTMLElement; words: number } {
   if (prefersReducedMotion()) return { el: h("div", { class: cls, text }), words: 0 };
   // Where nothing stands between the words, a few signs at a time.
-  const words = /\s/.test(text) ? text.split(/(?<=\s)/) : text.match(/.{1,3}/gsu) ?? [];
+  const words = /\s/.test(text) ? text.match(/\s*\S+\s?|\s+/g) ?? [] : text.match(/.{1,3}/gsu) ?? [];
   const el = h("div", { class: `${cls} spoken`, "aria-label": text }, ...words.map((word, i) => {
     const span = h("span", { text: word, "aria-hidden": "true" });
     span.style.animationDelay = `${(from + i) * WORD_MS}ms`;

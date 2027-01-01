@@ -9,11 +9,11 @@
 //! to be free is looked up in the system's own list, as a server that is called every two seconds may take that ill.
 //! Downloads are told by the names in the Downloads folder alone; not on macOS, which would ask the user for that folder.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::{Deserialize, Serialize};
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
@@ -69,6 +69,8 @@ const A_DAY: u64 = 24 * 3_600_000;
 const LONGEST: usize = 60;
 /// So long nobody must have typed when it is said.
 const PAUSE: Duration = Duration::from_secs(2);
+/// And so often it is asked whether it is still to be quiet: that may last for hours.
+const QUIET: Duration = Duration::from_secs(20);
 /// A battery is as good as full there: some never say 100.
 const FULL: u8 = 99;
 /// And low from here on down.
@@ -99,7 +101,14 @@ fn save(all: &[Until]) {
 
 fn all() -> MutexGuard<'static, Option<Vec<Until>>> {
     let mut all = ALL.lock().unwrap_or_else(PoisonError::into_inner);
-    all.get_or_insert_with(|| load(&path(), now_ms()));
+    all.get_or_insert_with(|| {
+        let those = load(&path(), now_ms());
+        // What has run out while Nobi was closed is not kept in the file either.
+        if path().exists() {
+            save(&those);
+        }
+        those
+    });
     all
 }
 
@@ -153,7 +162,8 @@ impl World for Here {
     fn downloads(&self) -> Vec<(String, bool)> {
         let now = SystemTime::now();
         let is_new = |file: &std::fs::DirEntry| {
-            let written = file.metadata().ok()?.modified().ok()?;
+            // By its path: what a folder on Windows knows of a file that is still being written is older.
+            let written = std::fs::metadata(file.path()).ok()?.modified().ok()?;
             Some(now.duration_since(written).unwrap_or_default() < Duration::from_secs(60))
         };
         let files = self.downloads.iter().flat_map(std::fs::read_dir).flatten().flatten();
@@ -198,6 +208,8 @@ fn came(one: &Until, world: &impl World) -> Option<(&'static str, String)> {
 /// How often it is worth a look; None: somebody will say so.
 fn pace(what: &What) -> Option<Duration> {
     match what {
+        // macOS has no such list: every process is asked for what it has open.
+        What::Port { opens: false, .. } if cfg!(target_os = "macos") => Some(Duration::from_secs(10)),
         What::Port { .. } => Some(Duration::from_secs(2)),
         What::Program { .. } | What::Download => Some(Duration::from_secs(5)),
         What::Battery { .. } => Some(Duration::from_secs(60)),
@@ -227,8 +239,11 @@ fn begin(
             one.rises = *level > LOW && (stands < *level || *level >= FULL);
         }
         What::Download => {
-            one.its =
-                world.downloads().into_iter().map(|(name, _)| name).filter(|name| whole(name).is_some()).collect();
+            let parts: Vec<_> = world.downloads().into_iter().filter(|(name, _)| whole(name).is_some()).collect();
+            // One that was given up long ago lies there for good. Only where none is being written just now it may be
+            // one of those after all: some stand still for a while.
+            let lives = parts.iter().any(|(_, is_new)| *is_new);
+            one.its = parts.into_iter().filter(|(_, is_new)| *is_new || !lives).map(|(name, _)| name).collect();
             one.its.truncate(MOST);
             if one.its.is_empty() {
                 return Err("until_none");
@@ -338,13 +353,42 @@ pub fn until_over(app: AppHandle, id: u32, how: String, name: String) {
 
 // ── Waiting ──────────────────────────────────────────────────────────────────
 
+/// When each was looked at last: a battery isn't asked every two seconds because a port is.
+#[derive(Default)]
+struct Looked(HashMap<u32, Instant>);
+
+impl Looked {
+    /// So long until it is worth a look; None: somebody will say so.
+    fn left(&self, one: &Until, now: Instant) -> Option<Duration> {
+        let pace = pace(&one.what)?;
+        Some(self.0.get(&one.id).map_or(Duration::ZERO, |at| pace.saturating_sub(now.duration_since(*at))))
+    }
+
+    /// Those that are to be looked at now.
+    fn due(&mut self, all: &[Until], now: Instant) -> Vec<u32> {
+        self.0.retain(|id, _| all.iter().any(|one| one.id == *id));
+        let due: Vec<u32> =
+            all.iter().filter(|one| self.left(one, now) == Some(Duration::ZERO)).map(|one| one.id).collect();
+        self.0.extend(due.iter().map(|id| (*id, now)));
+        due
+    }
+
+    /// When the next one is.
+    fn next<'a>(&self, all: impl Iterator<Item = &'a Until>, now: Instant) -> Option<Duration> {
+        all.filter_map(|one| self.left(one, now)).min()
+    }
+}
+
 /// Waits for as long as Nobi runs.
 pub fn spawn(app: AppHandle) {
+    let mut looked = Looked::default();
     let _ = std::thread::Builder::new().name("untils".into()).spawn(move || loop {
         let ones = untils();
         let world = here(&app);
+        let due = looked.due(&ones, Instant::now());
         let over: Vec<(u32, Came)> = ones
             .iter()
+            .filter(|one| due.contains(&one.id))
             .filter_map(|one| {
                 came(one, &world).map(|(how, name)| (one.id, Came { what: one.what.clone(), how: how.into(), name }))
             })
@@ -365,13 +409,14 @@ pub fn spawn(app: AppHandle) {
             drop(guard);
             CAME.lock().unwrap_or_else(PoisonError::into_inner).extend(still);
         }
-        say(&app);
+        let in_quiet = !say(&app);
         let guard = all();
         let waits = !CAME.lock().unwrap_or_else(PoisonError::into_inner).is_empty();
-        let next = guard.iter().flatten().filter_map(|one| pace(&one.what)).min();
+        let next = looked.next(guard.iter().flatten(), Instant::now());
         // What only the island can say still has its end.
         let end = guard.iter().flatten().map(|one| Duration::from_millis(one.until.saturating_sub(now) + 1_000)).min();
-        let next = [next, end, waits.then_some(PAUSE)].into_iter().flatten().min();
+        let pause = waits.then_some(if in_quiet { QUIET } else { PAUSE });
+        let next = [next, end, pause].into_iter().flatten().min();
         match next {
             Some(next) => drop(CHANGED.wait_timeout(guard, next).unwrap_or_else(PoisonError::into_inner)),
             None => drop(CHANGED.wait(guard).unwrap_or_else(PoisonError::into_inner)),
@@ -379,21 +424,22 @@ pub fn spawn(app: AppHandle) {
     });
 }
 
-/// Says what has come, once nobody types and nothing asks for quiet.
-fn say(app: &AppHandle) {
+/// Says what has come, once nobody types and nothing asks for quiet. False: something does ask for it.
+fn say(app: &AppHandle) -> bool {
     let mut came = CAME.lock().unwrap_or_else(PoisonError::into_inner);
     if came.is_empty() || hands::idle().is_some_and(|idle| idle < PAUSE) {
-        return;
+        return true;
     }
     let s = crate::current(app);
     if quiet::reason(&s).is_some() {
-        return;
+        return false;
     }
     let all = std::mem::take(&mut *came);
     drop(came);
+    log::line(format!("waited for and come: {}", all.len()));
+    // All of them at once: a bubble that is on its way has room for one wish.
+    talk::say(app, "until", &serde_json::to_string(&all).unwrap_or_default());
     for one in all {
-        log::line("something that was waited for has come");
-        talk::say(app, "until", &serde_json::to_string(&one).unwrap_or_default());
         if s.toast_enabled {
             let body = crate::redact::redact(&words(&one, i18n::pick));
             #[cfg(target_os = "linux")]
@@ -401,6 +447,7 @@ fn say(app: &AppHandle) {
             let _ = app.notification().builder().title("Nobi").body(body).show();
         }
     }
+    true
 }
 
 /// The notification's line.
@@ -506,6 +553,31 @@ mod tests {
         let one = set(What::Download, &files(&[("Unconfirmed 12.crdownload", true)])).unwrap();
         assert_eq!(came(&one, &files(&[("old.zip", false), ("tea.pdf", true)])), Some(("", "tea.pdf".into())));
         assert_eq!(set(What::Download, &files(&[("old.zip", true)])), Err("until_none"));
+        // What somebody gave up last year is not waited for, unless it is all there is.
+        let both = files(&[("given-up.iso.part", false), ("film.mkv.part", true)]);
+        let one = set(What::Download, &both).unwrap();
+        assert_eq!(one.its, ["film.mkv.part"]);
+        let there = files(&[("given-up.iso.part", false), ("film.mkv", true)]);
+        assert_eq!(came(&one, &there), Some(("", "film.mkv".into())));
+        assert_eq!(set(What::Download, &files(&[("slow.iso.part", false)])).unwrap().its, ["slow.iso.part"]);
+    }
+
+    #[test]
+    fn each_is_looked_at_at_its_own_pace() {
+        let port = Until { id: 1, ..set(OPENS, &Pretend::default()).unwrap() };
+        let at_60 = Pretend { battery: Some(60), ..Pretend::default() };
+        let battery = Until { id: 2, ..set(What::Battery { level: 100 }, &at_60).unwrap() };
+        let agent = Until { id: 3, ..set(What::Agent { name: String::new() }, &at_60).unwrap() };
+        let all = [port, battery, agent];
+        let (mut looked, began) = (Looked::default(), Instant::now());
+        let at = |seconds| began + Duration::from_secs(seconds);
+        assert_eq!(looked.due(&all, at(0)), [1, 2]);
+        assert_eq!(looked.next(all.iter(), at(0)), Some(Duration::from_secs(2)));
+        assert!(looked.due(&all, at(1)).is_empty());
+        assert_eq!(looked.due(&all, at(2)), [1]);
+        assert_eq!(looked.due(&all, at(60)), [1, 2]);
+        assert_eq!(looked.next(all[1..].iter(), at(70)), Some(Duration::from_secs(50)));
+        assert_eq!(looked.next(all[2..].iter(), at(70)), None, "the island says so");
     }
 
     #[test]

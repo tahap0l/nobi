@@ -8,7 +8,7 @@
 
 import { State, type Session } from "../core/state";
 import { t } from "../i18n/island";
-import { h, icon, refocus } from "./dom";
+import { h, icon, refocus, submits } from "./dom";
 
 export interface TellActions {
   /** Hands a message over. False leaves it in the box: it went nowhere. */
@@ -136,7 +136,7 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
     // Enter picks a word while one is being composed.
     if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
     e.preventDefault();
-    form.requestSubmit();
+    submits(form);
   });
 
   return {

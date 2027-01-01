@@ -471,10 +471,12 @@ pub fn buddy_stroll(app: AppHandle, how: Option<String>, to: Option<String>) -> 
 /// A place for its feet on the window `on`, whichever display that is on: as near to where it is now as the free part of
 /// the upper edge lets it, with both feet there and not in front of Nobi's own windows. None: it has none.
 pub fn seat_on(app: &AppHandle, on: u64) -> Option<Pair> {
-    let ((_, size), (foot, body)) = (stand::mascot()?, stand::body()?);
+    let ((_, size), (foot, _)) = (stand::mascot()?, stand::body()?);
     let pane = perch::panes().into_iter().find(|pane| pane.id == on)?;
-    // The edges of the display that the window is on, whatever display the mascot is on.
-    let edges = perch::ledges(app, (pane.at.0 + pane.at.2 / 2.0, pane.at.1), body);
+    // The edges of the display that the window is on, for one as large as the mascot is there.
+    let middle = (pane.at.0 + pane.at.2 / 2.0, pane.at.1);
+    let body = stand::body_at(app, middle)?;
+    let edges = perch::ledges(app, middle, body);
     let ours = [settings(app), island(app)];
     let is_free = |at: &Pair| !ours.into_iter().flatten().any(|window| meet(window, (at.0, at.1, size.0, size.1)));
     let may = |to: Pair| is_free(&to) && !is_shooed(to, size);
