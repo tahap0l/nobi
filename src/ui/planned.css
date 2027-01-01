@@ -59,6 +59,8 @@
 .plan-place[hidden] { display: none; }
 .plan-place { flex: none; max-width: 46%; overflow: hidden; color: var(--muted); font-size: var(--t-body); text-overflow: ellipsis; white-space: nowrap; }
 .plan-side { flex: none; max-width: 56%; overflow: hidden; color: var(--muted); font-size: var(--t-small); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+/* Why it asks is read whole there. */
+.plan-row.open .plan-side { padding: 5px 0; line-height: 1.35; text-align: right; white-space: normal; }
 .plan-row[data-is="works"] .plan-side { color: var(--blue-ink); }
 .plan-row[data-is="asks"] .plan-mark,
 .plan-row[data-is="asks"] .plan-side { color: var(--amber-ink); }
