@@ -563,11 +563,12 @@ the moment the command runs.
 
 **What goes along comes from your hand, too** (`src-tauri/src/enclosed.rs`). A picture or a file lies in the box on a
 session's page only because you pressed for a picture of the screen, or picked, pasted or dropped it there. The page
-knows each by a number, its name and its kind, never where it lies, and can send only what lies in that box. The mascot's
-bubble may hand over the picture it shows, with the line you typed beside it; the message itself the island's window
-sends. What Nobi kept for it is readable by your account alone and goes with the session. The agent gets the file's path
-and nothing more: it is allowed nothing for that, and one that has to open a file outside of its project asks you as ever.
-A copy that Nobi puts into the project for that lies in a folder that git passes over, and never goes through a link.
+knows each by a number, its name and its kind, and can send only what lies in that box; a path it gets only inside a
+message that goes on the clipboard for you to paste. The mascot's bubble may hand over the picture it shows, with the
+line you typed beside it; the message itself the island's window sends. What Nobi kept for it is readable by your account
+alone and goes with the session. The agent gets the file's path and nothing more: it is allowed nothing for that, and one
+that has to open a file outside of its project asks you as ever. A copy that Nobi puts into the project for that lies in
+a folder that git passes over, and never goes through a link.
 
 **An agent's picture is shown as one, and never beside a request** (`src-tauri/src/made.rs`, `picture_head.rs`,
 `src/ui/made.ts`). Anything may be on it, a window of Nobi's as well. So it lies on squared paper with a rim round it,

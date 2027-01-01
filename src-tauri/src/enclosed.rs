@@ -3,7 +3,8 @@
 //!
 //! What was taken of the screen or pasted lies in Nobi's own folder, for its user alone, until the session is over or a
 //! day has gone by. A file that was picked or dropped stays where it is. The page knows each by a number, its name and
-//! what it is, as the launcher's (`launch/files.rs`), and never hears where it lies.
+//! what it is, as the launcher's (`launch/files.rs`). Where it lies it hears only in a text that it is to put on the
+//! clipboard, and it can't name a file by that.
 //!
 //! Its agent is told the path, in the launcher's words for that agent (`files::words_on_the_way`). What the user wrote
 //! and what was told are two things: the page shows the first, also where the agent's own event brings the second back.
