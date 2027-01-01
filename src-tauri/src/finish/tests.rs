@@ -256,7 +256,9 @@ fn nothing_runs_that_a_session_has_had_its_hands_on() {
         })
     };
     let writes = |name: &'static str, text: &'static str| -> Does { Box::new(move |repo| repo.write(name, text, 0)) };
-    let cases: Vec<(&str, Does, Does, &[&str], &[&str])> = vec![
+    /// What it is, before the session, in it, what the card names, and what of it was changed.
+    type Case = (&'static str, Does, Does, &'static [&'static str], &'static [&'static str]);
+    let cases: Vec<Case> = vec![
         ("planted", none(), Box::new(move |repo| evil(repo, ".git/hooks/pre-commit")), &["pre-commit"], &[]),
         ("rewritten", hook(), Box::new(move |repo| evil(repo, ".git/hooks/pre-commit")), &["pre-commit"], &[]),
         (

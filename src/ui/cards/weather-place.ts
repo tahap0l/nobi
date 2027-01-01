@@ -53,7 +53,7 @@ export function firstOffer(cls: string, { chosen, failed }: { chosen?: () => voi
 
 /** A field for a name, and the places that have it. `done`: one was chosen, or null: never mind. */
 export function placeFinder(done: (place: WeatherPlace | null) => void) {
-  const field = h("input", { type: "text", class: "wx-name", maxlength: 80, placeholder: t("w.wx.placeName"), "aria-label": t("w.wx.placeName"), autocomplete: "off", spellcheck: "false" });
+  const field = h("input", { type: "text", class: "wx-name", maxlength: 80, "data-typing": "", placeholder: t("w.wx.placeName"), "aria-label": t("w.wx.placeName"), autocomplete: "off", spellcheck: "false" });
   const find = h("button", { type: "button", class: "dash-btn", text: t("w.wx.find"), onclick: () => void look() });
   const found = h("div", { class: "wx-found", role: "group", "aria-live": "polite" });
   let asked = 0;
