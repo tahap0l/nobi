@@ -56,6 +56,11 @@ export interface Part {
    * length), and how soon it is at rest (1: at once). 0: it doesn't.
    */
   loose?: readonly [hz: number, rest: number] | 0;
+  /**
+   * It is only there on one side of a plane, in its own frame: where nx·x + ny·y + nz·z is no more than d. What is poured
+   * into a glass stands so high and lies level, however the glass is held.
+   */
+  upTo?: (p: Pose) => readonly [nx: number, ny: number, nz: number, d: number];
   /** So much of it shows, 0..1, where that is not all of it. */
   shows?: (p: Pose, side: number) => number;
 }
@@ -114,6 +119,8 @@ export interface Figure {
   bodyBall: readonly [number, number, number, number];
   /** Where clothes suit it, where the places worked out from its head don't (things/seat.ts). */
   wears?: Wears;
+  /** How high its head turns, where that is not at its neck: a glass tilts on its foot. */
+  neck?: number;
   /** Where its hand is on its limb, where that is not the limb's lower end (things/hands.ts). */
   hand?: V3;
 }
@@ -348,8 +355,8 @@ export interface Bones {
   shade(on: Bone): void;
 }
 
-/** Where it stands this frame: the whole of it, its body and its head. `bust`: its head alone, at rest where it is. */
-export function standing(p: Pose, bust = false): { root: M4; body: M4; head: M4 } {
+/** Where it stands this frame: the whole of it, its body and its head. `bust`: its head alone, at rest where it is. `neck`: how high its head turns (`Figure.neck`). */
+export function standing(p: Pose, bust = false, neck = NECK_Y): { root: M4; body: M4; head: M4 } {
   const root = bust ? one() : chain(
     at(p.aside, -p.lift + SAT * p.sit, 0),
     about([0, MIDDLE + 14, 0], turned([p.flip, 0, 0])),
@@ -357,7 +364,7 @@ export function standing(p: Pose, bust = false): { root: M4; body: M4; head: M4 
     about([p.heel, GROUND, 0], chain(turned([p.dip, 0, p.lean]), size(p.sx, p.sy, p.sx))),
   );
   const body = times(root, turned([0, p.faces, 0]));
-  const head = chain(root, at(0, NECK_Y + p.headDy, 0), turned([0, 0, p.roll]), turned([0, p.yaw, 0]), turned([p.pitch, 0, 0]), at(0, -NECK_Y, 0));
+  const head = chain(root, at(0, neck + p.headDy, 0), turned([0, 0, p.roll]), turned([0, p.yaw, 0]), turned([p.pitch, 0, 0]), at(0, -neck, 0));
   return { root, body, head };
 }
 
@@ -367,7 +374,7 @@ export function standing(p: Pose, bust = false): { root: M4; body: M4; head: M4 
  */
 export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, also?: (bones: Bones) => void): void {
   const { g } = p;
-  const { root, body, head } = standing(p, bust);
+  const { root, body, head } = standing(p, bust, f.neck);
   const other = size(-1, 1, 1);
   const bones = new Map<string, M4>([["body", body], ["body-", times(body, other)], ["head", head], ["head-", times(head, other)]]);
   if (!bust) {
@@ -415,7 +422,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
         bend = bend ? [bend[0] + by[0], bend[1] + by[1], bend[2] + by[2]] : by;
         swings.bent.set(side < 0 ? `${name}-` : name, bend);
       } else if (studio.shading) bend = swings?.bent.get(side < 0 ? `${name}-` : name) ?? bend;
-      studio.part(mesh, bone, part.stuff, bend, part.root, part.tint ? part.tint(p, side) : part.changes ? p.tint : undefined, here * much);
+      studio.part(mesh, bone, part.stuff, bend, part.root, part.tint ? part.tint(p, side) : part.changes ? p.tint : undefined, here * much, part.upTo?.(p));
     }
   };
   m.parts.forEach(draw);
