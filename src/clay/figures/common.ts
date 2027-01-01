@@ -87,18 +87,25 @@ export const QUILL: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.1 };
  * quill where it is widest, fuller along its middle and round at its edge. `tip` and `stem` are its ends against that.
  */
 export function plume(a: readonly [number, number], b: readonly [number, number], wide: number, z = 0, thick = 3.4, tip = 0.7, stem = 0.45): Solid {
-  const mid: V3 = [a[0] + (b[0] - a[0]) * 0.6, a[1] + (b[1] - a[1]) * 0.6, 0];
-  const [low, high] = [limb([a[0], a[1], 0], mid, wide * stem, wide), limb(mid, [b[0], b[1], 0], wide, wide * tip)];
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const len2 = dx * dx + dy * dy || 1e-6;
   const round = Math.min(0.31 * thick, 1.3);
-  // Far from it there is nothing to reckon: a wing has a dozen of these.
-  const [cx, cy, reach] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + wide];
+  // Far from it there is nothing to reckon: a wing has a dozen of these, and each is asked some ten thousand times.
+  const [cx, cy, reach] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.sqrt(len2) / 2 + wide + 4];
   return (x, y, at) => {
-    const away = Math.hypot(x - cx, y - cy) - reach;
-    if (away > 4) return away;
-    const flat = Math.min(low(x, y, 0), high(x, y, 0));
+    const [ox, oy] = [x - cx, y - cy];
+    const away = ox * ox + oy * oy;
+    if (away > reach * reach) return Math.sqrt(away) - reach + 4;
+    const [px, py] = [x - a[0], y - a[1]];
+    const u = unit((px * dx + py * dy) / len2);
+    // Widest three fifths of the way along it.
+    const r = wide * (u < 0.6 ? stem + ((1 - stem) * u) / 0.6 : 1 + ((tip - 1) * (u - 0.6)) / 0.4);
+    const [qx, qy] = [px - dx * u, py - dy * u];
+    const flat = Math.sqrt(qx * qx + qy * qy) - r;
     const half = (thick / 2) * (0.62 + 0.38 * Math.sqrt(unit(-flat / wide)));
-    const [u, v] = [flat + round, Math.abs(at - z) - half + round];
-    return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - round;
+    const [e, f] = [flat + round, Math.abs(at - z) - half + round];
+    const [g, h] = [Math.max(e, 0), Math.max(f, 0)];
+    return Math.sqrt(g * g + h * h) + Math.min(Math.max(e, f), 0) - round;
   };
 }
 
@@ -122,12 +129,12 @@ const COVER = 0.55;
 /**
  * A wing of feathers, hanging from its shoulder at 0,0,0. It is cast spread: `feathers` long ones in a fan that opens
  * `fan` wide (rad), each a step behind the last, short ones over their roots, a round shoulder over those. At rest the fan
- * is shut, one feather on the other, and the wing lies along the body with its upper side out (turned `lies` about
- * itself). Held out it shows that upper side; raised over its shoulder it turns its under side to you, is wide open and
- * `grows` longer, as a bird's is. Made for your right.
+ * is shut (as far as `shuts` says, 1: one feather on the other), and the wing lies along the body with its upper side
+ * out (turned `lies` about itself). Held out it shows that upper side; raised over its shoulder it turns its under side
+ * to you, is wide open and `grows` longer, as a bird's is. Made for your right.
  */
-export function wing(paint: (at: OnWing) => Rgb, { long, wide = 5.6, feathers: n = 7, fan = 1.62, taper = 0.34, lies = -2.3, grows = 0.15, fine = 1.5, stuff = QUILL, loose = [5, 0.5] }: {
-  long: number; wide?: number; feathers?: number; fan?: number; taper?: number; lies?: number; grows?: number; fine?: number; stuff?: Stuff; loose?: Part["loose"];
+export function wing(paint: (at: OnWing) => Rgb, { long, wide = 5.6, feathers: n = 7, fan = 1.62, taper = 0.34, lies = -2.3, shuts = 0.86, grows = 0.15, fine = 1.5, stuff = QUILL, loose = [5, 0.5] }: {
+  long: number; wide?: number; feathers?: number; fan?: number; taper?: number; lies?: number; shuts?: number; grows?: number; fine?: number; stuff?: Stuff; loose?: Part["loose"];
 }): Part {
   const step = 1.1;
   const far = (u: number): number => long * (1 - taper * u ** 1.4);
@@ -146,7 +153,23 @@ export function wing(paint: (at: OnWing) => Rgb, { long, wide = 5.6, feathers: n
   })];
   // Round about the hub: it can be turned about that without anybody seeing it.
   const shoulder = ball([0, HUB, -2.6], 6.6, 6.6, 5.2);
-  const rows = [join(0.45, ...longs), join(0.45, ...shorts), shoulder];
+  /** All of a row in one: away from the hub only those that are near a place are asked, and there are a dozen. */
+  const fanned = (all: readonly Solid[], ways: readonly number[]): Solid => (x, y, z) => {
+    const r = Math.hypot(x, y - HUB);
+    const near = r < 3 * wide ? 9 : (wide + 6) / r;
+    const turn = Math.atan2(-x, y - HUB);
+    let [d, least, nearest] = [Infinity, Infinity, 0];
+    for (let i = 0; i < all.length; i++) {
+      const off = Math.abs(ways[i] - turn);
+      if (off < least) [least, nearest] = [off, i];
+      if (off > near) continue;
+      const e = all[i](x, y, z);
+      const h = Math.max(0.45 - Math.abs(d - e), 0) / 0.45;
+      d = Math.min(d, e) - (h * h * 0.45) / 4;
+    }
+    return d === Infinity ? all[nearest](x, y, z) : d;
+  };
+  const rows = [fanned(longs, longs.map((_, k) => way(k / (n - 1)))), fanned(shorts, shorts.map((_, j) => (j === 0 ? way(0) : way((j - 0.5) / (n - 1))))), shoulder];
   /** Which feather a place is on: its row, and which of that row. */
   const on = (x: number, y: number, z: number): [row: number, which: number] => {
     let [row, which, best] = [2, 0, shoulder(x, y, z)];
@@ -154,7 +177,8 @@ export function wing(paint: (at: OnWing) => Rgb, { long, wide = 5.6, feathers: n
     shorts.forEach((one, j) => { const d = one(x, y, z); if (d < best) [row, which, best] = [1, j === 0 ? 0 : (j - 0.5) / (n - 1), d]; });
     return [row, which];
   };
-  const raised = (p: Pose, side: number): number => Math.max(0, Math.min(1.5, p.arms[side < 0 ? 0 : 1].raise));
+  // Brought to the front it is a hand, and stays shut however high it is.
+  const raised = (p: Pose, side: number): number => { const a = p.arms[side < 0 ? 0 : 1]; return Math.max(0, Math.min(1.5, a.raise)) * (1 - unit(a.fore)); };
   return {
     on: "limb", both: true, root: [0, HUB, 0], loose,
     form: {
@@ -176,7 +200,7 @@ export function wing(paint: (at: OnWing) => Rgb, { long, wide = 5.6, feathers: n
     },
     stuff,
     // Nearly shut at rest, open from a third of the way up.
-    bend: (p, side) => [0.25 * p.g.lag, 0, -0.86 * way(1) * (1 - soft(raised(p, side), 0.05, 0.42))],
+    bend: (p, side) => [0.25 * p.g.lag, 0, -shuts * way(1) * (1 - soft(raised(p, side), 0.05, 0.42))],
     moves: (p, side) => {
       const r = raised(p, side);
       return {
@@ -299,5 +323,42 @@ export function studs(of: Solid, at: readonly (readonly [x: number, y: number, z
       d = Math.min(d, round > 1 ? round : Math.max(round, far(x - balls[i][0], y - balls[i][1], z - balls[i][2]) - balls[i][3]));
     }
     return d;
+  };
+}
+
+/** The places the curve of a flat shape runs through, `per` of them for each of its control points. */
+export function curveOf(s: Shape, per = 6): [number, number][] {
+  const n = s.length / 2;
+  const out: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const [h, j] = [(i + n - 1) % n, (i + 1) % n];
+    const [x, y] = [s[2 * i], s[2 * i + 1]];
+    const [ax, ay, bx, by] = [(s[2 * h] + x) / 2, (s[2 * h + 1] + y) / 2, (x + s[2 * j]) / 2, (y + s[2 * j + 1]) / 2];
+    for (let k = 0; k < per; k++) {
+      const [t, u] = [k / per, 1 - k / per];
+      out.push([u * u * ax + 2 * u * t * x + t * t * bx, u * u * ay + 2 * u * t * y + t * t * by]);
+    }
+  }
+  return out;
+}
+
+/** A closed tube through those places, `r` thick: a ring that is no circle, a cord that comes back to where it began. */
+export function hoop(points: readonly V3[], r: number): Solid {
+  const n = points.length;
+  // Each stretch: where it begins, where it goes, and one over its length squared.
+  const S = new Float64Array(7 * n);
+  points.forEach(([ax, ay, az], i) => {
+    const [bx, by, bz] = points[(i + 1) % n];
+    S.set([ax, ay, az, bx - ax, by - ay, bz - az, 1 / ((bx - ax) ** 2 + (by - ay) ** 2 + (bz - az) ** 2 || 1e-9)], 7 * i);
+  });
+  return (x, y, z) => {
+    let best = Infinity;
+    for (let i = 0; i < 7 * n; i += 7) {
+      const [px, py, pz] = [x - S[i], y - S[i + 1], z - S[i + 2]];
+      const u = Math.max(0, Math.min(1, (px * S[i + 3] + py * S[i + 4] + pz * S[i + 5]) * S[i + 6]));
+      const d = (px - S[i + 3] * u) ** 2 + (py - S[i + 4] * u) ** 2 + (pz - S[i + 5] * u) ** 2;
+      if (d < best) best = d;
+    }
+    return Math.sqrt(best) - r;
   };
 }
