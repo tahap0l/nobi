@@ -12,7 +12,7 @@ import { ASIDE, CLOTH, CONE, FELT, GOLD, HALF, HIGH, PAPER, PETALS, PUSHED, RIM,
 import { YARNS } from "../../baykus/pastimes";
 import { shape, sym } from "../../baykus/stage";
 import { fading, mixed, rgb, soft, type Form, type Paint, type Rgb } from "../cast";
-import { at, chain, size, turned, type Figure, type Pose } from "../figure";
+import { at, chain, moved, size, turned, type Figure, type Pose } from "../figure";
 import { field, profile } from "../relief";
 import { solidOf } from "../reach";
 import { ball, blown, both, cut, front, join, limb, rope, type Solid, type V3 } from "../solids";
@@ -387,6 +387,11 @@ interface Place {
   flat: Seat;
 }
 
+/** How high each hat stands over its lower edge as the studio shows it: from a little above, its far rim is in sight too. */
+const STANDS: Partial<Record<Outfit, number>> = { beanie: 28.4, party: 29, crown: 21.6, cap: 20, beret: 23 };
+/** And so much less room than the drawn one has it is given: what is near is a little larger, and a breath lifts it. */
+const NEARER = -2;
+
 const places = new WeakMap<Figure, Map<string, Place>>();
 
 const plain = (piece: Outfit): Seat => ({
@@ -410,12 +415,12 @@ function placeOf(f: Figure, who: Character | null, piece: Outfit): Place {
   if (half) {
     // The drawn one's own wish to have it higher or lower than its head alone would say.
     const usual = who && (who.wears?.[piece]?.y ?? who.wears?.hat?.y) !== undefined ? seatOf({ ...who, wears: { [piece]: { x: flat.x, size: flat.size } } }, piece).y : flat.y;
-    const ring = ringOn(f.head, half, { x: flat.x, above: eyesFree(f) - 1, size: flat.size, sag: SAG[piece] });
+    const ring = ringOn(f.head, half, { x: flat.x, above: eyesFree(f) - 1, size: own.size ?? flat.size, sag: SAG[piece] });
     where = own.at ?? [ring.at[0] + (own.by?.[0] ?? 0), ring.at[1] + (flat.y - usual) + 0.4 + (own.by?.[1] ?? 0), ring.at[2] + (own.by?.[2] ?? 0)];
-    sizeOf = own.size ?? ring.size;
+    sizeOf = own.at ? (own.size ?? ring.size) : ring.size;
     const turn: V3 = own.turn ?? [ring.tip, 0, ring.roll + flat.tilt];
     tilt = turn[2];
-    seat = chain(at(where[0], where[1], where[2]), turned(turn), size(sizeOf, sizeOf, sizeOf * (own.size ? 1 : ring.deep)));
+    seat = chain(at(where[0], where[1], where[2]), turned(turn), size(sizeOf, sizeOf, sizeOf * (own.at && own.size ? 1 : ring.deep)));
   } else if (piece === "flower" || (piece === "bow" && !flat.neck)) {
     // Stuck on the side of the head, where it shows from the front: on whatever is there, an ear too.
     const crown = crownOf(f.head);
@@ -468,13 +473,13 @@ export function wearing(shown: Shown, f: Figure, p: Pose, who: Character | null,
   const on = g.still ? 1 : worn.on;
   const press = clamp(on - 1, -0.2, 0.2);
   const k = bigger(g.small);
-  const high = HIGH[piece];
-  const left = high ? give(g, { ...flat, high: high[0] * place.size, broad: high[1] * place.size }, place.at[0], place.at[1], place.tilt) : 1;
+  const [tall, broad] = [STANDS[piece] ?? 0, HIGH[piece]?.[1] ?? 0];
+  const left = tall ? give(g, { ...flat, high: tall * place.size, broad: broad * place.size }, place.at[0], place.at[1] + NEARER, place.tilt) : 1;
   const up = ((1 - on) * 15 + 2 * g.surprise + 1.4 * max(0, -g.lag)) / place.size;
   const [w, h] = [k * (1 + 0.5 * press) * lerp(1, left, 0.5), k * (1 - press) * left];
   // A beat behind the head: it leans back into every turn, and comes after.
   const late = g.still ? 0 : worn.sway;
-  const bone = chain(head, place.seat, at(0, -up, 0), turned([0.1 * g.lag, 0, 0.3 * late]), size(w, h, w));
+  const bone = chain(f.crown ? moved(head, f.crown(p)) : head, place.seat, at(0, -up, 0), turned([0.1 * g.lag, 0, 0.3 * late]), size(w, h, w));
   shown.bones.shade("head");
   if (piece === "beanie") {
     const it = beanie(flat.dye, worn.yarn);

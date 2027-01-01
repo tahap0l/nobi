@@ -9,6 +9,7 @@ import type { Figure, Move, Part, Pose } from "../figure";
 import { profile } from "../relief";
 import { ball, blown, join, rope, type Solid, type V3 } from "../solids";
 import type { Stuff } from "../studio";
+import { under as onto } from "../things/seat";
 import { eyeOf, halves, studs } from "./common";
 
 const C = flat.colors;
@@ -134,6 +135,9 @@ const nub: Part = {
   stuff: FLESH,
 };
 
+/** A place on the cap's slope, to the left and a little to the front, and how it leans there. */
+const SLOPE = (([x, z]: readonly [number, number]) => ({ at: [x, onto(cap, x, z) + 1.6, z] as V3, size: 0.74, turn: [0.3, 0, -0.55] as V3 }))([-23, 9]);
+
 export const mushroom: Figure = {
   parts: [
     {
@@ -153,6 +157,9 @@ export const mushroom: Figure = {
   cheeks: { x: 21.4, y: 7.6, r: 5.6, color: rgb(C.blush) },
   shoulder: [27, 20, 3],
   foot: [11.5, 0, 17],
+  // Nothing is on its head but the cap, which ends close under the window's edge: what it puts on hangs on the slope of that.
+  wears: { hat: SLOPE, crown: { ...SLOPE, size: 0.66 } },
+  crown: sits,
   headBall: [0, -30, 0, 44],
   bodyBall: [0, 30, 0, 29],
 };

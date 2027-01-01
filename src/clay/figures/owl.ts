@@ -168,7 +168,7 @@ export const owl: Figure = {
   folds: 0.95,
   foot: [12, 0, 15],
   // Its brow stands up before whatever is put on its head: a hat sits higher and a little further to the front, so that all of it is seen.
-  wears: { hat: { by: [0, -6, 4.5] }, bow: { by: [0, -3, 3] } },
+  wears: { hat: { by: [0, -3, 3.6] }, bow: { by: [0, -3, 3] } },
   headBall: [0, -14, 0, 31],
   bodyBall: [0, 24, 0, 28],
 };

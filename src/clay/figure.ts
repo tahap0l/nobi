@@ -133,6 +133,8 @@ export interface Figure {
   bodyBall: readonly [number, number, number, number];
   /** Where clothes suit it, where the places worked out from its head don't (things/seat.ts). */
   wears?: Wears;
+  /** What a hat, a flower or a bow sits on, where that goes its own way: the mushroom's cap bobs, and what is on it bobs along. */
+  crown?: (p: Pose) => Move;
   /**
    * What of it is drawn flat, in its own units, behind it and over it: the light that a lamp gives, the steam that
    * rises from a glass. `at`: where the whole of it is this frame, and how its head is held.

@@ -14,7 +14,7 @@ const g = ctx.createLinearGradient(0, 0, cols * CW, rows * CH); g.addColorStop(0
 const off = document.createElement("canvas").getContext("2d")!;
 who.forEach(([w, does], i) => {
   make(figureOf(w)!, q.has("bare") ? 1.9 : 1);
-  const e = new OwlEngine(11 + i); e.setSkin(w); e.shadow = 1; e.reducedMotion = false; e.ambientIdle = false;
+  const e = new OwlEngine(11 + i); e.setSkin(w); e.shadow = 1; e.reducedMotion = false; e.ambientIdle = false; if (q.get("on")) e.setOutfit(q.get("on") as never);
   const run = (s: number) => { for (let k = 0; k < s * 60; k++) { e.update(1 / 60); if (k % 3 === 0 && s < 6) e.draw(off, 60, 90); } };
   const [what, at] = (does ?? "").split("@");
   run(1);

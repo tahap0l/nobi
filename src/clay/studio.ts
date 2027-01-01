@@ -465,11 +465,15 @@ interface Kept {
   type: number;
 }
 
-/** Whether the processor does a graphics card's work here: by its name, as the system gives it. */
+/** So wide a line no card draws: it is the limit of Mesa's drawing without one (llvmpipe, softpipe, lavapipe). */
+const NO_CARDS_LINE = 255;
+
+/** Whether the processor does a graphics card's work here: by its name, or by what it can do where WebKit keeps the name to itself. */
 function isBare(gl: WebGLRenderingContext): boolean {
   const info = gl.getExtension("WEBGL_debug_renderer_info");
   const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  return /llvmpipe|softpipe|swiftshader|software|basic render|swrast/i.test(name);
+  const line = gl.getParameter(gl.ALIASED_LINE_WIDTH_RANGE) as Float32Array | null;
+  return /llvmpipe|softpipe|swiftshader|software|basic render|swrast/i.test(name) || line?.[1] === NO_CARDS_LINE;
 }
 
 export class Studio {
