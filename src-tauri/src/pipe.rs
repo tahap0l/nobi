@@ -570,6 +570,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             let _ = match news {
                 News::Listens(session) => app.emit_to(WINDOW_LABEL, "session-listens", session),
                 News::Lost(session, text) => {
+                    let text = crate::enclosed::lost(&app, session, text);
                     app.emit_to(WINDOW_LABEL, "session-lost", json!({ "session": session, "text": text }))
                 }
             };
@@ -640,8 +641,12 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         starts: event == "SessionStart",
         agent: agent_of(&parents_of(&payload)),
     });
+    if str_of(&payload, "agent_id").is_empty() {
+        tell::works_in(str_of(&payload, "session_id"), str_of(&payload, "cwd"));
+    }
     if event == "UserPromptSubmit" {
         crate::post::asked(str_of(&payload, "session_id"), str_of(&payload, "prompt"));
+        crate::enclosed::unnamed(&mut payload);
     }
     crate::awake::heard(&event, &payload, &parents_of(&payload));
     crate::programs::works_for(str_of(&payload, "session_id"), &parents_of(&payload));
@@ -687,6 +692,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         crate::pulse::forget(str_of(&payload, "session_id"));
         crate::programs::left(str_of(&payload, "session_id"));
         crate::trap::closed(str_of(&payload, "session_id"));
+        crate::enclosed::over(str_of(&payload, "session_id"));
         crate::worktrees::over(str_of(&payload, "cwd"));
     }
     // The island asks on this connection, for so long, about a call that is about
@@ -715,6 +721,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             let of = |key: &str| str_of(&payload, key).to_string();
             (of("session_id"), of("cwd"), of("agent_name"))
         });
+        if event == "SessionStart" {
+            // Whoever keeps Nobi open for weeks sees a day go by, too.
+            tauri::async_runtime::spawn_blocking(crate::enclosed::tidy);
+        }
         let brought = match event.as_str() {
             "SessionStart" | "UserPromptSubmit" => true,
             "PostToolUse" => crate::selfstart::brings_commits(str_of(&payload["tool_input"], "command")),
@@ -1542,7 +1552,11 @@ pub fn stop(app: &AppHandle, session: &str) -> Option<Stopping> {
     if unread.is_none() && waiting.is_empty() && !interrupted {
         return None;
     }
-    let unread = unread.unwrap_or_default().into_iter().map(|note| note.text).collect();
+    let unread = unread.unwrap_or_default();
+    for note in &unread {
+        crate::enclosed::came_back(app, session, note.id, true);
+    }
+    let unread = unread.into_iter().map(|note| note.text).filter(|text| !text.is_empty()).collect();
     Some(Stopping { session: session.into(), unread })
 }
 

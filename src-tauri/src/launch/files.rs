@@ -1,6 +1,6 @@
 //! What goes along with the first message: files dropped on the island while the launcher is open, picked in a dialog, or
 //! pasted. The page knows each by a number, its name and what it is, never where it lies: only the user's own hand gives
-//! an agent a file.
+//! an agent a file. What goes along to a session that runs (`enclosed.rs`) is kept and named by the same rules.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -41,11 +41,30 @@ pub struct Given {
     pub what: What,
     /// It was pasted, and lies nowhere but in Nobi's own folder.
     pasted: bool,
+    /// When it came.
+    at: u64,
 }
 
 impl Given {
     pub fn name(&self) -> String {
         self.path.file_name().unwrap_or(self.path.as_os_str()).to_string_lossy().into_owned()
+    }
+
+    pub fn is(&self, id: &str) -> bool {
+        self.id == id
+    }
+
+    /// Its number for the page.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// It lies nowhere but in Nobi's own folder, and is no longer wanted there. What an agent has written in since stays.
+    pub fn let_go(&self) {
+        let own = self.path.parent().filter(|_| self.pasted);
+        if let Some(own) = own.filter(|own| is_own(own) && crate::worktrees::nobody_wrote_in(own, self.at)) {
+            let _ = std::fs::remove_dir_all(own);
+        }
     }
 
     fn hands(&self, agent: &Agent) -> Hands {
@@ -63,11 +82,17 @@ impl Given {
 }
 
 /// What the page hears of one.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Shown {
     id: String,
     name: String,
     what: What,
+}
+
+impl Shown {
+    pub fn of(one: &Given) -> Shown {
+        Shown { id: one.id.clone(), name: one.name(), what: one.what }
+    }
 }
 
 static GIVEN: Mutex<Vec<Given>> = Mutex::new(Vec::new());
@@ -82,7 +107,7 @@ pub fn wanted() -> bool {
     OPEN.load(Ordering::SeqCst)
 }
 
-fn new(path: PathBuf, pasted: bool) -> Option<Given> {
+pub fn new(path: PathBuf, pasted: bool) -> Option<Given> {
     let name = path.to_string_lossy();
     if !path.is_absolute() || name.chars().any(char::is_control) || !path.exists() {
         return None;
@@ -95,11 +120,11 @@ fn new(path: PathBuf, pasted: bool) -> Option<Given> {
     } else {
         What::File
     };
-    Some(Given { id: given::number(), path, what, pasted })
+    Some(Given { id: given::number(), path, what, pasted, at: crate::audit::now_ms() })
 }
 
 /// These are to go along, too. What is there already stays once.
-fn add(all: &mut Vec<Given>, came: Vec<Given>) {
+pub fn add(all: &mut Vec<Given>, came: Vec<Given>) {
     for one in came {
         if all.len() < MOST && !all.iter().any(|known| known.path == one.path) {
             all.push(one);
@@ -108,7 +133,7 @@ fn add(all: &mut Vec<Given>, came: Vec<Given>) {
 }
 
 fn shown() -> Vec<Shown> {
-    given().iter().map(|one| Shown { id: one.id.clone(), name: one.name(), what: one.what }).collect()
+    given().iter().map(Shown::of).collect()
 }
 
 fn tell(app: &AppHandle) {
@@ -158,27 +183,45 @@ pub async fn launch_files_pick(app: AppHandle) {
     take(&app, crate::picker::choose(&app, title, crate::picker::What::Files, None).await);
 }
 
+/// What came with a paste.
+pub enum Pasted {
+    Words(String),
+    /// A picture or a file with no place of its own: Nobi keeps it.
+    Kept(Given),
+    /// Files that lie somewhere.
+    Files(Vec<PathBuf>),
+}
+
 /// Something was pasted: a file with its `name` and what is in it, in base64. Without one the page wasn't told what it is
-/// (Linux, `given::copied`), and the words come back where it is words.
-#[tauri::command(async)]
-pub fn launch_files_paste(app: AppHandle, name: Option<String>, base64: Option<String>) -> Option<String> {
+/// (Linux, `given::copied`). What has no place of its own is kept in `dir`. None: nothing came of it.
+pub fn pasted(app: &AppHandle, dir: &Path, name: Option<String>, base64: Option<String>) -> Option<Pasted> {
     let (name, bytes) = match base64 {
         Some(base64) => (name.unwrap_or_default(), STANDARD.decode(base64).ok()?),
-        None => match given::copied_now(&app)? {
-            given::Copied::Words(text) => return Some(text),
+        None => match given::copied_now(app)? {
+            given::Copied::Words(text) => return Some(Pasted::Words(text)),
             given::Copied::Picture(png) => ("picture.png".into(), png),
-            given::Copied::Files(paths) => {
-                take(&app, paths);
-                return None;
-            }
+            given::Copied::Files(paths) => return Some(Pasted::Files(paths)),
         },
     };
-    match keep(&settings::local_dir().join("launch"), &name, &bytes) {
-        Ok(path) => {
-            add(&mut given(), new(path, true).into_iter().collect());
+    match keep(dir, &name, &bytes) {
+        Ok(path) => new(path, true).map(Pasted::Kept),
+        Err(err) => {
+            crate::log::line(format!("launch: what was pasted could not be kept: {err}"));
+            None
+        }
+    }
+}
+
+/// The words come back where it is words.
+#[tauri::command(async)]
+pub fn launch_files_paste(app: AppHandle, name: Option<String>, base64: Option<String>) -> Option<String> {
+    match pasted(&app, &settings::local_dir().join("launch"), name, base64)? {
+        Pasted::Words(text) => return Some(text),
+        Pasted::Files(paths) => take(&app, paths),
+        Pasted::Kept(one) => {
+            add(&mut given(), vec![one]);
             tell(&app);
         }
-        Err(err) => crate::log::line(format!("launch: what was pasted could not be kept: {err}")),
     }
     None
 }
@@ -191,28 +234,41 @@ pub fn launch_files_drop(app: AppHandle, id: String) {
 }
 
 /// Writes down what was pasted, in a folder of its own, and lets go of what was pasted a day ago.
-fn keep(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
+pub fn keep(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
     if bytes.len() > MOST_PASTED {
         return Err(std::io::Error::other("it is too large"));
     }
-    for old in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        let name = old.file_name().to_string_lossy().into_owned();
-        let ours = name.len() == 16 && name.bytes().all(|b| b.is_ascii_hexdigit());
-        let at = old.metadata().and_then(|meta| meta.modified()).ok();
-        let is_over = at.and_then(|at| at.elapsed().ok()).is_some_and(|age| age > KEPT);
-        let made = at.and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok()).map(|at| at.as_millis() as u64);
-        // An agent may have written in the picture it was given.
-        let as_it_was = made.is_some_and(|at| crate::worktrees::nobody_wrote_in(&old.path(), at));
-        if ours && old.file_type().is_ok_and(|kind| kind.is_dir()) && is_over && as_it_was {
-            let _ = std::fs::remove_dir_all(old.path());
-        }
-    }
+    sweep(dir);
     let own = dir.join(given::number());
     settings::private_dir(dir)?;
     settings::private_dir(&own)?;
     let path = own.join(clean(name));
     settings::write_private(&path, bytes)?;
     Ok(path)
+}
+
+/// Lets go of what was put in `dir` a day ago.
+pub fn sweep(dir: &Path) {
+    for old in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let at = old.metadata().and_then(|meta| meta.modified()).ok();
+        let is_over = at.and_then(|at| at.elapsed().ok()).is_some_and(|age| age > KEPT);
+        if is_over && old.file_type().is_ok_and(|kind| kind.is_dir()) && is_own(&old.path()) && as_it_came(&old.path()) {
+            let _ = std::fs::remove_dir_all(old.path());
+        }
+    }
+}
+
+/// Whether `folder` is one that `keep` made, by its name.
+fn is_own(folder: &Path) -> bool {
+    let name = folder.file_name().unwrap_or_default().to_string_lossy();
+    name.len() == 16 && name.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Whether nobody has written in it since: an agent may have gone on with the picture it was given.
+fn as_it_came(folder: &Path) -> bool {
+    let at = std::fs::metadata(folder).and_then(|meta| meta.modified()).ok();
+    let made = at.and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok()).map(|at| at.as_millis() as u64);
+    made.is_some_and(|at| crate::worktrees::nobody_wrote_in(folder, at))
 }
 
 // ── What the agent hears of them ─────────────────────────────────────────────
@@ -243,25 +299,63 @@ pub fn named(agent: &Agent, files: &[Given], place: &Place) -> Named {
     for file in files {
         let hands = file.hands(agent);
         let path = settled(file, hands, place);
+        // Codex takes a comma for the end of one and the beginning of the next.
+        if let Hands::Option(option) = hands {
+            if !path.to_string_lossy().contains(',') {
+                named.options.push((option, path.to_string_lossy().into_owned()));
+                continue;
+            }
+        }
         // In its own folder as anybody there would write it.
         let short = path.strip_prefix(&place.folder).ok().filter(|rest| !rest.as_os_str().is_empty());
         let told = short.unwrap_or(&path).to_string_lossy();
         let told = if short.is_some() { told.replace('\\', "/") } else { told.into_owned() };
-        let plain = told.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-/".contains(&b));
-        let word = match hands {
-            Hands::Mentions | Hands::MentionsInside if plain => format!("@{told}"),
-            Hands::Mentions if !told.contains('"') => format!("@\"{told}\""),
-            // Codex takes a comma for the end of one and the beginning of the next.
-            Hands::Option(option) if !path.to_string_lossy().contains(',') => {
-                named.options.push((option, path.to_string_lossy().into_owned()));
-                continue;
-            }
-            _ if plain => told,
-            _ => format!("\"{told}\""),
-        };
-        named.words.push(word);
+        named.words.push(word(hands, told));
     }
     named
+}
+
+/// A path as an agent with these hands is told of it.
+fn word(hands: Hands, told: String) -> String {
+    let plain = told.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-/".contains(&b));
+    match hands {
+        Hands::Mentions | Hands::MentionsInside if plain => format!("@{told}"),
+        Hands::Mentions if !told.contains('"') => format!("@\"{told}\""),
+        _ if plain => told,
+        _ => format!("\"{told}\""),
+    }
+}
+
+/// What the agent of a session that runs is told of them. Nobody gives its program an option any more, and it may have
+/// gone to another folder meanwhile: whole paths. `in_its_box`: the message stands where its user types, and there a
+/// mention brings the file itself. Read anywhere else a path is a path, which the agent opens by itself: a file that lies
+/// outside of its project is copied into it for that (`place.copies`), or it would have to ask.
+pub fn words_on_the_way(agent: &Agent, files: &[Given], place: &Place, in_its_box: bool) -> Vec<String> {
+    let told = |file: &Given| {
+        let hands = on_the_way(file.hands(agent), agent, in_its_box);
+        // What a mention brings along from anywhere needs no copy.
+        let place = Place { copies: place.copies.clone().filter(|_| hands.inside()), folder: place.folder.clone(), moved: None };
+        let path = settled(file, hands, &place).to_string_lossy().into_owned();
+        match hands {
+            Hands::Mentions | Hands::MentionsInside => word(hands, path),
+            // Never a slash at the beginning: that would be a command.
+            _ => format!("\"{path}\""),
+        }
+    };
+    files.iter().map(told).collect()
+}
+
+fn on_the_way(hands: Hands, agent: &Agent, in_its_box: bool) -> Hands {
+    match hands {
+        Hands::Option(_) => agent.files,
+        Hands::Mentions | Hands::MentionsInside if !in_its_box => Hands::NamesInside,
+        hands => hands,
+    }
+}
+
+/// Whether one of them has to lie in the agent's own folder on that way.
+pub fn needs_a_place(agent: &Agent, files: &[Given], in_its_box: bool) -> bool {
+    files.iter().any(|file| file.what != What::Folder && on_the_way(file.hands(agent), agent, in_its_box).inside())
 }
 
 /// Where the agent finds the file.
@@ -421,6 +515,61 @@ mod tests {
         let api = Place { folder: own.join("api"), ..place };
         let whole = own.join("src/cart.ts").to_string_lossy().into_owned();
         assert!(words("claude", &[cart], &api)[0].contains(&whole));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_session_that_runs_hears_of_a_file_by_its_whole_path() {
+        let desk = Desk::new("runs");
+        let shop = desk.0.join("shop");
+        std::fs::create_dir_all(&shop).unwrap();
+        let shot = new(keep(&desk.0.join("own"), "screenshot.png", b"png").unwrap(), true).unwrap();
+        let (own, photo) = (shot.path.to_string_lossy().into_owned(), desk.given("desk/Ekran 1.png"));
+        let place = || Place { folder: shop.clone(), moved: None, copies: Some(shop.join(".nobi/files/a")) };
+        let told = |agent: &str, files: &[Given], in_its_box: bool| {
+            let agent = by_id(agent).unwrap();
+            assert_eq!(
+                needs_a_place(agent, files, in_its_box),
+                !["codex"].contains(&agent.id) && !(agent.id == "claude" && in_its_box)
+            );
+            words_on_the_way(agent, files, &place(), in_its_box)
+        };
+        let both = [shot.clone(), photo.clone()];
+        assert_eq!(
+            told("claude", &both, true),
+            [format!("@{own}"), format!("@\"{}\"", photo.path.display())],
+            "what stands in its box brings the picture itself"
+        );
+        assert!(!shop.join(".nobi").exists(), "and nothing is put into the project for that");
+        let copy = |name: &str| format!("\"{}\"", shop.join(".nobi/files/a").join(name).display());
+        assert_eq!(told("claude", &both, false), [copy("screenshot.png"), copy("ekran-1.png")]);
+        assert_eq!(std::fs::read(shop.join(".nobi/files/a/screenshot.png")).unwrap(), b"png");
+        // It reads anywhere, and its `-i` is an option for its beginning.
+        assert_eq!(told("codex", &both[..1], false), [format!("\"{own}\"")]);
+        assert_eq!(told("codex", &both[..1], true), [format!("\"{own}\"")]);
+        let inside = format!("@{}", shop.join(".nobi/files/a/screenshot-2.png").display());
+        assert_eq!(told("copilot", &both[..1], true), [inside], "its mention brings nothing from elsewhere");
+        // No repository: nothing is put into the user's folder, and no word begins as a command does.
+        let bare = Place { folder: shop.clone(), ..Place::default() };
+        assert_eq!(words_on_the_way(by_id("gemini").unwrap(), &both[..1], &bare, false), [format!("\"{own}\"")]);
+    }
+
+    #[test]
+    fn what_nobi_kept_goes_when_it_is_let_go_of_and_what_it_didnt_stays() {
+        let desk = Desk::new("goes");
+        let kept = |name: &str| new(keep(&desk.0.join("own"), name, b"png").unwrap(), true).unwrap();
+        let (shot, drawn_on, users) = (kept("a.png"), kept("b.png"), desk.given("desk/c.png"));
+        #[cfg(unix)]
+        {
+            let later = std::time::SystemTime::now() + Duration::from_secs(600);
+            std::fs::File::open(&drawn_on.path).unwrap().set_modified(later).unwrap();
+        }
+        for one in [&shot, &drawn_on, &users] {
+            one.let_go();
+        }
+        assert!(!shot.path.parent().unwrap().exists());
+        assert!(!cfg!(unix) || drawn_on.path.exists(), "an agent has gone on with it since");
+        assert!(users.path.exists(), "the user's own file is only forgotten");
     }
 
     #[test]

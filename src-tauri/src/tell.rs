@@ -15,6 +15,7 @@
 //! What is written here is kept in memory until it is delivered, and nowhere else.
 
 use std::collections::{HashMap, VecDeque};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
@@ -28,6 +29,8 @@ use crate::i18n::{both, say, told, Both};
 pub const MAX_TEXT: usize = 4_000;
 /// Messages waiting for one session.
 const MAX_NOTES: usize = 2;
+/// So much of them in all, with the words for what goes along: a hook may say no more at once (`MAX_TOLD` there).
+const MAX_WAITING: usize = 9_000;
 /// Sessions remembered at once; the one longest unheard of goes first.
 const MOST: usize = 256;
 
@@ -36,12 +39,22 @@ const MOST: usize = 256;
 pub struct Note {
     pub id: u64,
     pub text: String,
+    /// The words that name what goes along (`enclosed`), behind the text: its agent's, and not for the page.
+    #[serde(skip)]
+    pub along: String,
+}
+
+/// The text with the words for what goes along behind it.
+pub fn with(text: &str, along: &str) -> String {
+    [text, along].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
 /// What is known of a session, from its events.
 struct Ear {
     /// Its agent's name, "" for Claude Code.
     agent: String,
+    /// Where it works, as its last event said.
+    folder: PathBuf,
     /// A turn is running.
     busy: bool,
     /// Its hooks wait for a word.
@@ -88,6 +101,7 @@ pub fn heard(session: &str, agent: &str, event: &str, hears: bool) -> Vec<Note> 
     }
     let new = || Ear {
         agent: agent.to_string(),
+        folder: PathBuf::new(),
         busy: false,
         hears: false,
         notes: VecDeque::new(),
@@ -130,6 +144,23 @@ pub fn agent_of(session: &str) -> Option<String> {
     ears().get(session).map(|ear| ear.agent.clone())
 }
 
+/// The session works in `folder` now.
+pub fn works_in(session: &str, folder: &str) {
+    if let Some(ear) = ears().get_mut(session).filter(|_| !folder.is_empty()) {
+        ear.folder = folder.into();
+    }
+}
+
+/// Where it works, as far as anybody has said.
+pub fn folder_of(session: &str) -> Option<PathBuf> {
+    ears().get(session).map(|ear| ear.folder.clone()).filter(|folder| folder.is_absolute())
+}
+
+/// A number for a message.
+pub fn number() -> u64 {
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
 /// Text as the agent gets it: no control characters but the line's end, at most
 /// `MAX_TEXT` characters.
 pub fn clean(text: &str) -> String {
@@ -137,18 +168,19 @@ pub fn clean(text: &str) -> String {
     text.chars().filter(|c| !c.is_control() || *c == '\n').take(MAX_TEXT).collect::<String>().trim().to_string()
 }
 
-/// Leaves a message for the session. Errors are codes the island turns into words.
-pub fn tell(session: &str, text: &str) -> Result<Note, &'static str> {
+/// Leaves a message for the session, with the words for what goes `along`. Errors are codes the island turns into words.
+pub fn tell(session: &str, text: &str, along: &str) -> Result<Note, &'static str> {
     let text = clean(text);
-    if text.is_empty() {
+    if text.is_empty() && along.is_empty() {
         return Err("empty");
     }
     let mut ears = ears();
     let ear = ears.get_mut(session).filter(|ear| ear.busy && ear.hears).ok_or("not_listening")?;
-    if ear.notes.len() >= MAX_NOTES {
+    let note = Note { id: number(), text, along: along.into() };
+    let long = |note: &Note| note.text.chars().count() + note.along.chars().count();
+    if ear.notes.len() >= MAX_NOTES || ear.notes.iter().map(long).sum::<usize>() + long(&note) > MAX_WAITING {
         return Err("too_many");
     }
-    let note = Note { id: NEXT.fetch_add(1, Ordering::Relaxed), text };
     ear.notes.push_back(note.clone());
     Ok(note)
 }
@@ -266,7 +298,7 @@ pub fn stop_reason(agent: &str, event: &str) -> &'static str {
 /// them for what the user typed, and need no more than the text; Claude Code and
 /// anything read beside a call's result have to be told whose words these are.
 pub fn phrase(notes: &[Note], event: &str, agent: &str) -> String {
-    let text = notes.iter().map(|note| note.text.as_str()).collect::<Vec<_>>().join("\n\n");
+    let text = notes.iter().map(|note| with(&note.text, &note.along)).collect::<Vec<_>>().join("\n\n");
     // Nobi's plugins hand it over as what the user typed.
     let typed = matches!(agent, "OpenCode" | "Kilo" | "MiMo" | "Pi");
     if typed || (event == "Stop" && !agent.is_empty()) {
@@ -290,6 +322,14 @@ mod tests {
 
     fn heard(session: &str, event: &str, hears: bool) -> Vec<Note> {
         super::heard(session, "Qwen", event, hears)
+    }
+
+    fn tell(session: &str, text: &str) -> Result<Note, &'static str> {
+        super::tell(session, text, "")
+    }
+
+    fn note(id: u64, text: &str) -> Note {
+        Note { id, text: text.into(), along: String::new() }
     }
 
     fn listens(session: &str) -> bool {
@@ -344,6 +384,34 @@ mod tests {
         assert_eq!(heard(s, "SessionEnd", false).len(), 1, "said to be unread");
         assert!(!listens(s));
         assert!(tell("", "x").is_err() && heard("", "UserPromptSubmit", true).is_empty());
+    }
+
+    #[test]
+    fn what_goes_along_is_named_to_the_agent_and_not_on_the_page() {
+        let s = "tell-along";
+        heard(s, "PreToolUse", true);
+        assert_eq!(folder_of(s), None);
+        works_in(s, if cfg!(windows) { "C:\\shop" } else { "/home/u/shop" });
+        works_in(s, "");
+        assert!(folder_of(s).is_some_and(|folder| folder.ends_with("shop")), "its last word on that holds");
+        let first = super::tell(s, "Like this", "\"/p/shot.png\"").unwrap();
+        assert!(super::tell(s, " ", "\"/p/b.png\"").is_ok(), "a picture needs no word");
+        assert_eq!(super::tell(s, "", ""), Err("empty"));
+        assert_eq!(
+            serde_json::to_value(&first).unwrap(),
+            serde_json::json!({ "id": first.id, "text": "Like this" }),
+            "the page hears no path"
+        );
+        let Word::Notes(notes) = word(s, "Stop", false) else { panic!() };
+        assert_eq!(phrase(&notes, "Stop", "Codex"), "Like this \"/p/shot.png\"\n\n\"/p/b.png\"");
+        // With their words they stay below what a hook may say.
+        let (long, path) = ("x".repeat(MAX_TEXT), "p".repeat(400));
+        assert!(super::tell(s, &long, &path).is_ok() && super::tell(s, &long, &path).is_ok());
+        let Word::Notes(two) = word(s, "Stop", false) else { panic!() };
+        assert!(phrase(&two, "Stop", "").chars().count() < 9_500);
+        assert!(super::tell(s, &long, &"p".repeat(4_000)).is_ok());
+        assert_eq!(super::tell(s, &long, &path), Err("too_many"));
+        heard(s, "SessionEnd", false);
     }
 
     #[test]
@@ -429,7 +497,7 @@ mod tests {
 
     #[test]
     fn an_agent_is_told_whose_words_they_are() {
-        let notes = [Note { id: 1, text: "Use pnpm.".into() }, Note { id: 2, text: "And test it.".into() }];
+        let notes = [note(1, "Use pnpm."), note(2, "And test it.")];
         // At the end of a turn the others take it for the user's next prompt.
         for agent in ["Codex", "Qwen", "Gemini", "Copilot", "OpenCode"] {
             assert_eq!(phrase(&notes, "Stop", agent), "Use pnpm.\n\nAnd test it.", "{agent}");
@@ -440,7 +508,7 @@ mod tests {
             assert!(said.contains("Nobi") && said.ends_with("Use pnpm.\n\nAnd test it."), "{said}");
         }
         // Whatever the language, it stays below what a hook may say.
-        let long = [Note { id: 3, text: "x".repeat(MAX_TEXT) }, Note { id: 4, text: "x".repeat(MAX_TEXT) }];
+        let long = [note(3, &"x".repeat(MAX_TEXT)), note(4, &"x".repeat(MAX_TEXT))];
         assert!(phrase(&long, "Stop", "").chars().count() < 9_500);
         assert_eq!(clean(&"é".repeat(MAX_TEXT + 5)).chars().count(), MAX_TEXT);
     }

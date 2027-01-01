@@ -57,6 +57,8 @@ import { limitSummary, stopText } from "./limit-text";
 import { headPicker } from "./heads";
 import { isStale, mini } from "./minis";
 import { buildNews } from "./news-view";
+import type { EnclosedActions } from "./enclosed";
+import { buildPicture, type PictureActions } from "./picture";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { buildSaidRows } from "./said-rows";
@@ -87,7 +89,7 @@ export interface ViewHost {
   left?(): void;
 }
 
-export interface ViewActions extends LeftActions, AskedActions {
+export interface ViewActions extends LeftActions, AskedActions, PictureActions, EnclosedActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */
   decide(requestId: string, decision: "allow" | "allow_confirmed" | "deny", opts?: DecisionOptions): void;
   /** A press on a button that allows. False: nobody but this page saw it, so it allows nothing; the next one is seen. */
@@ -106,8 +108,8 @@ export interface ViewActions extends LeftActions, AskedActions {
   forgetSession(id: string): void;
   /** Puts back what a command of the session deleted. */
   takeBack(sessionId: string, id: string): void;
-  /** Hands a message to the session's agent; false when it went nowhere. */
-  tell(sessionId: string, text: string): Promise<boolean>;
+  /** Hands a message to the session's agent, with these files of what lies in its box; false when it went nowhere. */
+  tell(sessionId: string, text: string, files?: string[]): Promise<boolean>;
   /** Takes back a message its agent hasn't read yet. */
   untell(sessionId: string, id: number): void;
   looksForTheWay(sessionId: string): void;
@@ -3259,6 +3261,7 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["overview", buildOverview(actions)],
       ["session", buildSession(actions)],
       ["empty", buildEmpty(actions)],
+      ["picture", buildPicture(actions)],
       ["recap", buildRecap(actions)],
       ["news", buildNews(actions)],
       ["first", buildFirst(actions)],

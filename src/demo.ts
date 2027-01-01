@@ -1202,6 +1202,8 @@ export async function runDemo(island: Island, name: string) {
         const s = State.session("a");
         s?.told.push({ id: 1, text: L("npm yerine pnpm kullan", "use pnpm instead of npm") });
       }
+      // `&files` lays pictures and a file into its box, `&look=<one|two|permission|refused>` gives its + a pretend screen.
+      if (params.has("files") || params.has("look")) await (await import("./island/enclosed-demo")).lays(params);
       // `&shut=<renew|reload|restart>` had a message of the user's stay outside.
       if (params.has("shut")) {
         const s = State.session("a");

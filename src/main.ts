@@ -12,6 +12,7 @@ import "./ui/weather.css";
 import "./ui/day.css";
 import "./ui/shelf.css";
 import "./ui/session.css";
+import "./ui/picture.css";
 import "./ui/said.css";
 import { Bridge, follow, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { LiveNews } from "./core/live";
@@ -30,6 +31,7 @@ import { t } from "./i18n/island";
 import type { IslandAt } from "./island/carry";
 import { Island } from "./island/island";
 import type { Below } from "./island/way";
+import { hearEnclosed } from "./island/enclosed";
 import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
 import { hearSaid } from "./island/said";
 import { restoreSessions } from "./island/standing";
@@ -201,6 +203,9 @@ async function main() {
 
   // Claude Code had taken a message in, and threw it out after all.
   await onEvent<{ session: string; text: string }>("session-lost", ({ session, text }) => island.lost(session, text));
+
+  // What lies in the box on a session's page, and the picture of the screen that was asked for there.
+  await hearEnclosed((news) => void island.looked(news));
 
   // Global shortcuts (registered in Rust).
   await onEvent<string>("hotkey", (action) => island.onHotkey(action));

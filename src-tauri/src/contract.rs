@@ -208,7 +208,6 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "approval_respond",
     "approval_shown",
     "alive",
-    "session_untell",
     // Small preferences, and facts already in memory.
     "hotkeys_status",
     "island_paused",
@@ -885,6 +884,12 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(go_on, rust_go_on, "views.ts GO_ON");
     let longest = number(&ts_value(&read("src/ui/tell.ts"), "MAX_TOLD", &none));
     assert_eq!(longest, crate::tell::MAX_TEXT as f64, "tell.ts MAX_TOLD");
+    // The agents that can be told of a file (launch/who.rs), by the names of their sessions.
+    let takes = strings(&ts_value(&read("src/core/enclosed.ts"), "TAKES_FILES", &none));
+    let knows = |name: &&str| crate::launch::who::by_id(&crate::agents::connection_of(name)).is_some();
+    let rust_takes: Vec<&str> = crate::agents::names().filter(knows).collect();
+    assert_eq!(takes, rust_takes, "enclosed.ts TAKES_FILES");
+    assert_eq!(takes.len(), crate::launch::who::AGENTS.len(), "each of them, and nobody else");
     // The agents that can be connected, and how many tools of the user's own.
     let agents = strings(&ts_value(&read("src/settings/agent-state.ts"), "AGENT_PROVIDERS", &none));
     let rust_agents: Vec<&str> = crate::agent_hooks::Provider::all().map(|provider| provider.name()).collect();

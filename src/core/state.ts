@@ -34,7 +34,7 @@ import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-su
 export type { Settings } from "./settings-model";
 
 export type IslandMode = "hidden" | "compact" | "expanded";
-export type IslandView = "greeting" | "overview" | "empty" | "approval" | "ask" | "session" | "assistant" | "recap" | "news" | "first";
+export type IslandView = "greeting" | "overview" | "empty" | "approval" | "ask" | "session" | "picture" | "assistant" | "recap" | "news" | "first";
 
 export type SessionState =
   | "idle"
@@ -198,10 +198,14 @@ export interface Session {
   tree: TreeName | null;
   /** Its agent's hooks take what the user tells it from here (tell.rs). */
   hears: boolean;
-  /** What the user wrote to it and it hasn't read yet, oldest first. */
-  told: { id: number; text: string }[];
+  /** What the user wrote to it and it hasn't read yet, oldest first. `files`: what goes along, by name. */
+  told: { id: number; text: string; files?: string[] }[];
   /** What stands in the box on its page. */
   draft: string;
+  /** What lies in there and goes along with it (enclosed.rs). */
+  files: import("./enclosed").Enclosed[];
+  /** Those of them that are on their way with a message, by their numbers. */
+  going: string[];
   /** What has to happen for a message to go straight in while it waits (claude_mod.rs `why_not`). */
   shut: "renew" | "reload" | "restart" | null;
   /** Which way "Compact" would go; null while nobody has asked. */
@@ -539,6 +543,8 @@ class AppState {
   quiet: QuietReason = null;
   /** Session shown in the detail view. */
   detailId: string | null = null;
+  /** The picture on its way to an agent that is open large (ui/picture.ts). */
+  picture: import("../ui/picture").OpenPicture | null = null;
 
   sessions: Session[] = [];
   approvals: Approval[] = [];
@@ -704,6 +710,8 @@ class AppState {
         hears: false,
         told: [],
         draft: "",
+        files: [],
+        going: [],
         shut: null,
         compacts: null,
         stopping: false,
@@ -750,6 +758,7 @@ class AppState {
   endSession(id: string) {
     this.sessions = this.sessions.filter((s) => s.id !== id);
     if (this.detailId === id) this.detailId = null;
+    if (this.picture?.session === id) this.picture = null;
   }
 
   /** Drops sessions that went quiet without a SessionEnd (closed terminals). */
@@ -760,6 +769,7 @@ class AppState {
       (s) => s.lastEventAt > cutoff || this.approvals.some((a) => a.sessionId === s.id),
     );
     if (this.detailId && !this.session(this.detailId)) this.detailId = null;
+    if (this.picture && !this.session(this.picture.session)) this.picture = null;
     return this.sessions.length !== before;
   }
 
@@ -959,6 +969,7 @@ class AppState {
     if (this.approvals.length) return "approval";
     if (this.waitingAsk) return "ask";
     if (this.firstWord) return "first";
+    if (this.picture && this.session(this.picture.session)) return "picture";
     if (this.detailId && this.session(this.detailId)) return "session";
     return this.sessions.length ? "overview" : "empty";
   }

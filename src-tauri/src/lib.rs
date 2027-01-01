@@ -36,6 +36,7 @@ mod contract;
 mod controls;
 mod desk;
 mod display;
+mod enclosed;
 mod fling;
 mod focus;
 mod found;
@@ -92,6 +93,7 @@ mod packages;
 mod perch;
 mod phone;
 mod picker;
+mod picture_head;
 mod pipe;
 mod place;
 mod point;
@@ -953,53 +955,81 @@ fn focus_session(session: String, pids: Vec<u32>) -> bool {
 #[serde(rename_all = "camelCase")]
 struct Told {
     /// "typed" into the session's terminal and sent there, "queued" for its agent's
-    /// next result, or "filled" into its box, where the user has to send it.
+    /// next result, "filled" into its box, where the user has to send it, or, where
+    /// files go along that the page can't name, "copies": `text` is the user's to paste.
     way: &'static str,
-    /// The queued message's, to take it back with.
+    /// The queued or copied message's, to take it back with.
     id: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    text: Option<String>,
+    /// It stands where the agent's user types (`enclosed::Letter::told`).
+    #[serde(skip)]
+    in_its_box: bool,
+}
+
+impl Told {
+    fn new(way: &'static str) -> Self {
+        Self { way, id: None, text: None, in_its_box: false }
+    }
 }
 
 /// Hands the user's message to a session's agent: typed where they would type it,
 /// if Claude Code's terminal lets Nobi do that (`typing`), else with the next thing
 /// the agent's hooks are asked (`tell`). A session that waits runs no hooks: a Codex has
 /// a command for it (`codex::queue`), a Claude Code the mod it has loaded (`post`).
+/// `files`: of what lies in the session's box, what goes along (`enclosed`).
 #[tauri::command]
-async fn session_tell(session: String, text: String) -> Result<Told, String> {
-    let text = tell::clean(&text);
-    if text.is_empty() {
-        return Err("empty".into());
-    }
-    its_window::wrote(&session);
-    let (to, what) = (session.clone(), text.clone());
-    // A terminal takes a moment to answer, and nobody's events are to wait for that.
-    let told = tauri::async_runtime::spawn_blocking(move || told_at_once(&to, &what)).await;
-    match told.unwrap_or(Err("not_listening")) {
-        Err("not_listening") => {}
+async fn session_tell(app: AppHandle, session: String, text: String, files: Vec<String>) -> Result<Told, String> {
+    // A terminal takes a moment to answer, and so may the drive a file is on: nobody's events are to wait for that.
+    let begun = tauri::async_runtime::spawn_blocking(move || {
+        let letter = enclosed::Letter::new(&session, &text, &files)?;
+        its_window::wrote(&letter.session);
+        let told = told_at_once(&letter);
+        Ok::<_, &'static str>((letter, told))
+    });
+    let (letter, told) = begun.await.map_err(|_| "not_listening")??;
+    let told = match told {
+        Err("not_listening") => told_by_its_mod(&letter).await,
+        told => told,
+    };
+    let (told, by_hand) = match told {
+        // The page knows no more than what was written: with files the text for the clipboard comes from here.
+        Err("not_listening" | "unsure") if letter.has_files() => {
+            let (id, text) = (Some(tell::number()), Some(letter.told(true)));
+            (Told { id, text, in_its_box: true, ..Told::new("copies") }, true)
+        }
         // It may be in the terminal by now: nobody says it a second time.
         Err("unsure") => return Err("not_listening".into()),
-        told => return told.map_err(String::from),
-    }
-    match post::say(&session, &text).await {
-        post::Came::Took => Ok(Told { way: "typed", id: None }),
-        post::Came::Filled => Ok(Told { way: "filled", id: None }),
+        told => (told?, false),
+    };
+    letter.went(&app, told.id.unwrap_or_else(tell::number), told.in_its_box, by_hand);
+    Ok(told)
+}
+
+async fn told_by_its_mod(letter: &enclosed::Letter) -> Result<Told, &'static str> {
+    match post::say(&letter.session, &letter.told(false)).await {
+        post::Came::Took => Ok(Told::new("typed")),
+        post::Came::Filled => Ok(Told::new("filled")),
         // It is at work after all: its hooks will be asked.
         post::Came::Busy => {
-            tell::at_work(&session);
-            queued(&session, &text).map_err(String::from)
+            tell::at_work(&letter.session);
+            queued(letter)
         }
-        post::Came::Unsaid | post::Came::Nobody => Err("not_listening".into()),
+        post::Came::Unsaid | post::Came::Nobody => Err("not_listening"),
     }
 }
 
-fn queued(session: &str, text: &str) -> Result<Told, &'static str> {
-    tell::tell(session, text).map(|note| Told { way: "queued", id: Some(note.id) })
+fn queued(letter: &enclosed::Letter) -> Result<Told, &'static str> {
+    let note = tell::tell(&letter.session, &letter.wrote, &letter.words(false))?;
+    Ok(Told { id: Some(note.id), ..Told::new("queued") })
 }
 
-fn told_at_once(session: &str, text: &str) -> Result<Told, &'static str> {
+fn told_at_once(letter: &enclosed::Letter) -> Result<Told, &'static str> {
+    let session = letter.session.as_str();
     let agent = tell::agent_of(session);
     if agent.as_deref() == Some("") {
-        match typing::send(session, text) {
-            typing::Typed::Sent => return Ok(Told { way: "typed", id: None }),
+        match typing::send(session, &letter.told(true)) {
+            typing::Typed::Sent => return Ok(Told { in_its_box: true, ..Told::new("typed") }),
             typing::Typed::Unsure => return Err("unsure"),
             typing::Typed::Nothing => {}
         }
@@ -1008,9 +1038,12 @@ fn told_at_once(session: &str, text: &str) -> Result<Told, &'static str> {
             tell::rests(session);
         }
     }
-    let told = queued(session, text);
-    if agent.as_deref() == Some("Codex") && matches!(told, Err("not_listening")) && codex::queue(session, text) {
-        return Ok(Told { way: "typed", id: None });
+    let told = queued(letter);
+    if agent.as_deref() == Some("Codex")
+        && matches!(told, Err("not_listening"))
+        && codex::queue(session, &letter.told(false))
+    {
+        return Ok(Told::new("typed"));
     }
     told
 }
@@ -1053,10 +1086,11 @@ async fn session_compact(session: String) -> &'static str {
     }
 }
 
-/// Takes a message back that its agent hasn't read; false when it has.
-#[tauri::command]
-fn session_untell(session: String, id: u64) -> bool {
-    tell::untell(&session, id)
+/// Takes a message back that its agent hasn't read; false when it has. What went along with it lies in the box again.
+#[tauri::command(async)]
+fn session_untell(app: AppHandle, session: String, id: u64) -> bool {
+    let taken = tell::untell(&session, id);
+    enclosed::came_back(&app, &session, id, taken) || taken
 }
 
 /// The user looked at a text that gives agents orders, and it is fine: no session is
@@ -2408,6 +2442,13 @@ pub fn run() {
             launch::files::launch_files_pick,
             launch::files::launch_files_paste,
             launch::files::launch_files_drop,
+            enclosed::session_files,
+            enclosed::session_files_pick,
+            enclosed::session_files_paste,
+            enclosed::session_files_drop,
+            enclosed::session_files_mark,
+            enclosed::session_files_picture,
+            look::session_look,
             worktrees::launch_place,
             worktrees::worktree_of,
             worktrees::worktree_look,
@@ -2764,6 +2805,7 @@ pub fn run() {
                 live::fetch::tidy();
                 live::notes::tidy();
                 mind::tidy();
+                enclosed::tidy();
             });
             inputguard::start(&handle);
             pipe::start(handle.clone());
@@ -3041,6 +3083,13 @@ mod tests {
             | "launch_files_pick"
             | "launch_files_paste"
             | "launch_files_drop"
+            | "session_files"
+            | "session_files_pick"
+            | "session_files_paste"
+            | "session_files_drop"
+            | "session_files_mark"
+            | "session_files_picture"
+            | "session_look"
             | "worktree_of"
             | "worktree_look"
             | "worktree_give_back"
@@ -3120,7 +3169,9 @@ mod tests {
             // What the user gives the mascot, and what money is worth.
             "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_forget"
             | "rates" => TALK,
-            "look_now" | "look_picture" | "look_allow" | "look_away" | "point_at" | "point_away" => TALK,
+            "look_now" | "look_away" | "point_at" | "point_away" => TALK,
+            // A picture of the screen is for a question to the mascot, or for the message to a session.
+            "look_picture" | "look_allow" => ISLAND_AND_TALK,
             // The ring says that it stands, and can do nothing else.
             "ring_ready" => &["ring"],
             // What became of a word of the mascot's own, and "Not this again".

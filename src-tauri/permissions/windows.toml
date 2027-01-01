@@ -75,6 +75,16 @@ commands.allow = [
   "launch_files_pick",
   "launch_files_paste",
   "launch_files_drop",
+  # What goes along with a message to a session that runs. No other window can send one.
+  "session_files",
+  "session_files_pick",
+  "session_files_paste",
+  "session_files_drop",
+  "session_files_mark",
+  "session_files_picture",
+  "session_look",
+  "look_picture",
+  "look_allow",
   # The worktrees Nobi made for them: it gives back no other.
   "worktree_of",
   "worktree_look",
