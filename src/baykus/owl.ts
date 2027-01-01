@@ -3345,7 +3345,7 @@ export class OwlEngine {
     const pastime = prop === "umbrella" ? prop : prop === "knit" && this.piece ? { knit: { done: doneOf(this.piece), yarn: this.piece.yarn } } : null;
     // Its signs are things in that picture too; what of them is only drawn comes once it lies on the canvas.
     this.drawParticles(ctx, s, h / s, d1, air);
-    const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames }, pastime, air };
+    const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames }, pastime, air, letter: this.letter === null ? null : { kind: this.letter, w: clamp(this.letterW.value, 0, 1.1) } };
     const how = ready(studio, figure, posed, carried);
     // What is still being cast is there a moment later: a picture that stands still waits for it.
     const onIt: OnIt = { who: this.who, load: this.carries.load(), watch: trick === LOOKS_AT_WATCH ? [trickT, trickW] : null, stoops: prop === "read" ? 0 : this.stoopW.value };
@@ -3357,15 +3357,6 @@ export class OwlEngine {
     pose(studio, figure, how, cast, false, also);
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);
     figure.over?.(g, flat);
-    if (this.letter !== null) {
-      ctx.save();
-      ctx.translate(shakeX + heel, GROUND - lift);
-      ctx.rotate(lean);
-      ctx.scale(sx, sy);
-      ctx.translate(-heel, -GROUND);
-      this.drawLetter(g, wingR + waveWiggle / LIMB_TURN);
-      ctx.restore();
-    }
 
     if (d1 > 0.01 && trick?.front && (!brings || brings.front)) mirrored(trick.front);
     air.done();
