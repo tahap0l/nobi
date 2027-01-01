@@ -211,8 +211,8 @@ export function later(of: object, coarse: number, step: () => boolean): void {
     const until = performance.now() + 7;
     while (waiting.length && performance.now() < until) {
       if (!waiting[0].step()) continue;
-      waiting.shift();
-      for (const told of heard) told();
+      const { of } = waiting.shift()!;
+      for (const told of heard) told(of);
     }
     busy = waiting.length > 0;
     if (busy) setTimeout(go, 4);
@@ -233,9 +233,9 @@ export function soon(f: Figure, coarse: number): Made | null {
   return null;
 }
 
-const heard = new Set<() => void>();
-/** Called each time a figure is there that was waited for: pictures that don't move are drawn again then. */
-export function onCast(told: () => void): () => void {
+const heard = new Set<(of: object) => void>();
+/** Called each time a figure, or a thing, is there that was waited for: pictures that don't move are drawn again then (still.ts). */
+export function onCast(told: (of: object) => void): () => void {
   heard.add(told);
   return () => void heard.delete(told);
 }
