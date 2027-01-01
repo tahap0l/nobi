@@ -962,6 +962,26 @@ mod tests {
     const ROOM: Rect = (0.0, 0.0, 1920.0, 1040.0);
     const SEATS: [Seat; 2] = [((500.0, 200.0), 7), ((1300.0, 420.0), 8)];
 
+    #[test]
+    fn on_a_window_it_stands_where_it_has_the_shortest_way_with_both_feet_there() {
+        let edge = |on, x0, x1, y| crate::ledge::Ledge { x0, x1, y, on, reach: (x0, x1) };
+        // Another window covers the middle of 7.
+        let edges = [
+            edge(Some(7), 200.0, 500.0, 300.0),
+            edge(Some(7), 900.0, 1200.0, 300.0),
+            edge(Some(8), 600.0, 800.0, 420.0),
+            edge(None, 0.0, 1920.0, 1040.0),
+        ];
+        assert_eq!(
+            nearest_seat(&edges, 7, (1700.0, 1040.0), 80.0),
+            [(1160.0, 300.0), (460.0, 300.0)],
+            "from the right"
+        );
+        assert_eq!(nearest_seat(&edges, 7, (300.0, 1040.0), 80.0)[0], (300.0, 300.0), "straight up");
+        assert_eq!(nearest_seat(&edges, 7, (20.0, 1040.0), 80.0)[0], (240.0, 300.0), "both feet on it");
+        assert!(nearest_seat(&edges, 9, (300.0, 1040.0), 80.0).is_empty(), "a maximised one has no edge");
+    }
+
     /// Every pair of chances on a grid.
     fn grid() -> impl Iterator<Item = (f64, f64)> {
         (0..20).flat_map(|a| (0..20).map(move |b| (f64::from(a) / 20.0, f64::from(b) / 20.0)))

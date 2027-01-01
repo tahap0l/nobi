@@ -45,6 +45,9 @@ const IN_PLACE_OF_RUST = `(() => {
     /** How long it takes to look at the button, once it carries it. */
     slow: 0,
     stroll: { side: 1, ms: 1200, flies: false },
+    travel: { side: 1, ms: 500, flies: true },
+    /** Whether the window it knocks on comes up. */
+    knocked: true,
     ahead: (ms) => void (ahead += ms),
     /** How often it has asked for this. */
     times: (cmd) => asked.filter((call) => call.cmd === cmd).length,
@@ -96,7 +99,8 @@ const IN_PLACE_OF_RUST = `(() => {
     buddy_ready: () => void setTimeout(() => (emit("buddy-come", null), (rust.there = true))),
     buddy_cursor: () => rust.mouse,
     buddy_stroll: ({ how }) => (how === "look" ? (rust.work ? { side: rust.work, ms: 0, flies: false, pace: 0 } : null) : rust.stroll),
-    buddy_travel: () => ({ side: 1, ms: 500, flies: true }),
+    buddy_travel: () => rust.travel,
+    buddy_knocked: () => rust.knocked,
     buddy_lift: () => new Promise((done) => setTimeout(done, rust.slow, true)),
   };
   window.__TAURI_INTERNALS__ = {
@@ -462,6 +466,41 @@ const TRIALS = [
     await p.asks("buddy_halt", "it walks on while a request waits");
     await sleep(9000);
     wants((await p.rust("ways()")).length === 1, "it sets out again while the request waits", JSON.stringify(await p.rust("ways()")));
+  }],
+  ["an agent waits in another window: it goes there whatever else the island tells, knocks, and a press brings that window up", async (p, wants) => {
+    await p.start({ buddyRoam: "far" });
+    await p.rust("travel = { side: 1, ms: 2500, flies: true }");
+    await p.rust("emit('buddy-do', 'knock')");
+    wants((await p.asks("buddy_travel", "it doesn't ask for the way")).args.place === "knock", "it asks for another way");
+    await sleep(300);
+    await p.rust("emit('buddy-mood', 'working')");
+    await sleep(500);
+    wants((await p.rust("times('buddy_halt')")) === 0, "an agent begins to work, and it stays halfway");
+    await sleep(2000);
+    await p.rust("emit('buddy-knock', true)");
+    await sleep(1200);
+    wants((await p.rust("frames(600)")) > 12, "it stands there and doesn't knock");
+    await p.rust("ahead(60000)");
+    await sleep(2500);
+    wants((await p.rust("ways()")).length === 0, "it strolls off from there", JSON.stringify(await p.rust("ways()")));
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("buddy_knocked", "a press there brings nothing up");
+    await sleep(600);
+    wants((await p.rust("times('talk_toggle')")) === 0, "its bubble opens as well");
+    // That window has gone meanwhile: then there is its bubble.
+    await p.rust("knocked = false");
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("talk_toggle", "nothing at all comes of a press");
+    // It has its answer, and a press is for its bubble again.
+    await p.rust("emit('buddy-knock', false)");
+    await p.run("(rust.asked.length = 0, 1)");
+    await sleep(700);
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("talk_toggle", "a press doesn't open its bubble any more");
+    wants((await p.rust("times('buddy_knocked')")) === 0, "a press still looks for the window");
   }],
   ["at rest it nods off after forty calm seconds; whatever else it is about, two minutes stay two minutes", async (p, wants) => {
     await p.start();

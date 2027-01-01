@@ -958,6 +958,13 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
 - **Bir pencerenin üst kenarına koy:** orada oturur, pencereyi taşıyınca onunla gider, pencere gidince düşer.
   *Hareketli* iken pencerelere kendiliğinden uğrar, sonra yerine döner. Wayland oturumunda bunu yapamaz: Nobi
   orada [öteki pencereleri](kurulum.md#wayland) görmez.
+- **Seni bekleyen pencereyi tıklatır.** Birkaç terminal açık ve birindeki ajan cevap bekliyorsa maskot oraya uçar,
+  pencerenin kenarında durup üç kez tıklatır; sesler açıksa sesi de duyulur. Ona tıkla, o pencere öne gelir; ajan
+  cevabını alınca da maskot eski yerine döner.
+  - Bir soru için bir kez, bir duraklamada; tam ekranın üstünde, görüşmede ya da sen yazarken asla. Onu oradan alıp
+    başka yere koyarsan aynı soru için bir daha gitmez.
+  - *Sakin* ya da *Sessiz* iken yerinden kıpırdamaz; Nobi'nin pencereyi bilemediği yerde, yani Wayland
+    oturumunda ve ekranı kaplayan pencerede de öyle. **Ayarlar → Maskot → Kendiliğinden söyledikleri → Bekleyen ajan** ile kapanır.
 - **“Buraya gel”**, söylesen de yazsan da, onu imlecin yanına getirir. “Dans et” yedi saniye kadar süren bir
   danstır, her birinin ritmi kendine; “numaranı yap” yalnızca onun türünün yapabildiği içindir.
 - **Ne kadar hareketli** olacağını **Ayarlar → Maskot** belirler, *Yalnızca gerekince*'den *Hareketli*'ye.

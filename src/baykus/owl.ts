@@ -2801,7 +2801,7 @@ export class OwlEngine {
       head.roll = lerp(was.roll, head.roll, k);
       head.beak = lerp(was.beak, head.beak, k);
     }
-    // It knocks: bent a little over the foot that does it, and its eyes are there.
+    // It knocks: its weight goes onto the other foot, and its head bends to the one that does it.
     const knocks = this.knockT < 0 ? 0 : bump(this.knockT, 0.05, KNOCK_DUR);
     g.tap = this.knockT < 0 ? 0 : knockUp(this.knockT);
     head.nod += 1.6 * knocks;
@@ -2870,7 +2870,7 @@ export class OwlEngine {
     // One that glides leans far into its way, and no further for being fast.
     g.sway = SWAY * over + (who.glides ? Math.min(3.3 * way.lean, 0.2) : way.lean) * pace;
     let lean =
-      own.lean * ow + told.lean + 0.045 * knocks + g.sway + this.tug.value + this.poise.value + this.heed.value + 0.03 * stance +
+      own.lean * ow + told.lean - 0.035 * knocks + g.sway + this.tug.value + this.poise.value + this.heed.value + 0.03 * stance +
       // Into the hand that strokes it; from side to side under one that tickles; and to and fro like something that hangs.
       (this.pet === "lean" ? 0.07 : 0.025) * pet * this.petAt + (still ? 0 : 0.045 * tickle * Math.sin(t * 13) + 0.035 * hangs * Math.sin(t * 1.7));
     if (this.narrow && who.tailOut !== undefined) {

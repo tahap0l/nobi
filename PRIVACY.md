@@ -105,7 +105,8 @@ has no mark for an AI or an agent, it asks your system for the icon of its progr
 and keeps it in memory only. Which agents are on this computer Nobi tells by their programs and folders, and
 which sessions still run, and in which terminal, by the list of running programs. When a turn ends, or
 something fills the screen, it asks the system which window is in front, to stay quiet if it is the agent's
-own; that is never kept.
+own; that is never kept. It asks the same when you send a prompt, so that the mascot finds that window when the
+agent waits there: its number stays in memory until the session ends, and no title is read.
 
 What a session left running, a server for instance, Nobi looks up while you have the session in front of you,
 and once as its turn ends: which programs its agent started, how they were started, and at which ports of
@@ -113,7 +114,8 @@ this computer they wait. One that nobody owns any more it tells by the session's
 into the environment of all they start; nothing else is taken from there. None of this is kept.
 
 So that the island doesn't lie on what you work with, and the mascot on your desktop can go when something
-fills its screen, and can sit on a window and ride along, Nobi asks the system where the windows are and which
+fills its screen, can sit on a window and ride along, and can knock on the one an agent waits in, Nobi asks the
+system where the windows are and which
 program each belongs to, never for their titles or for what is in them. On a Mac, from the first time the
 mascot sits on one until Nobi ends, the system also tells Nobi that a mouse button went down in another
 program, and Nobi takes nothing from that but that it did. Where the pointer is Nobi looks up while the island
@@ -619,7 +621,8 @@ yapay zekânın ya da ajanın logosu yoksa ve programı kuruluysa, simgesini sis
 bellekte tutar. Nobi hangi ajanların bilgisayarında olduğunu programlarından ve klasörlerinden, hangi
 oturumların sürdüğünü ve hangi terminalde olduklarını çalışan programların listesinden bilir. Bir tur
 bitince ya da bir şey ekranı kaplayınca önde hangi pencerenin olduğunu sisteme sorar, ajanınkiyse sessiz
-kalmak için; bu hiçbir zaman saklanmaz.
+kalmak için; bu hiçbir zaman saklanmaz. Sen bir istek gönderince de sorar: ajan orada beklerse maskot o pencereyi
+bulsun diye. Pencerenin numarası oturum bitene kadar bellekte durur, başlığı okunmaz.
 
 Bir oturumun arkada çalışır bıraktığına, örneğin bir sunucuya, Nobi o oturum önündeyken ve turu bitince bir kez
 bakar: ajanın hangi programları başlattığına, nasıl başlatıldıklarına ve bu bilgisayarın hangi portlarında
@@ -627,7 +630,7 @@ beklediklerine. Artık kimsenin olmayanı, bazı ajanların başlattıkları her
 numarasından tanır; oradan başka hiçbir şey almaz. Bunların hiçbiri saklanmaz.
 
 Ada üstünde çalıştığın şeyi kapatmasın, masaüstündeki maskot bir şey ekranını kaplayınca gidebilsin, bir
-pencereye oturup onunla gezebilsin diye Nobi sisteme pencerelerin nerede durduğunu ve hangi programın
+pencereye oturup onunla gezebilsin, ajanın beklediği pencereyi tıklatabilsin diye Nobi sisteme pencerelerin nerede durduğunu ve hangi programın
 olduklarını sorar; başlıklarını ve içlerinde ne olduğunu hiç sormaz. Mac'te, maskot ilk kez bir pencereye
 oturduktan sonra Nobi kapanana kadar, sistem Nobi'ye başka bir programda fare düğmesine basıldığını da haber
 verir; Nobi bundan yalnızca basıldığını alır. İmlecin yerine, ada ya da maskot ekrandayken, tıklaman yerini

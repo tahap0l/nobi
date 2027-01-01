@@ -951,6 +951,13 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
 - **Put it on the upper edge of a window,** and it sits there, rides along when you move that, and drops when
   the window goes. Set to *Lively*, it visits windows by itself and goes home again. Not so in a Wayland
   session, where Nobi doesn't see [the others' windows](install.md#wayland).
+- **It knocks on the window that waits.** Several terminals are open, and the agent in one of them wants an answer: the
+  mascot flies there, stands on that window's edge and knocks, three taps, with a sound if sounds are on. Click it, and
+  that window comes to the front; once the agent has its answer, the mascot goes back to where it was.
+  - Once for a question, in a pause, and never over a full screen, in a call or while you type. Carried away from there, it
+    doesn't come again for the same one.
+  - Set to *Calm* or *Silent* it stays where it is, and so it does where Nobi can't tell which window it is: in a
+    Wayland session, and for one that fills the screen. Off with **Settings → Mascot → What it says by itself → An agent that waits**.
 - **“Come here”**, said or typed, brings it to the pointer. “Dance” is a dance of some seven seconds, to a
   beat of its own; “do your trick” is for what only its kind can do.
 - **How lively** it is says **Settings → Mascot**, from *Only when needed* to *Lively*. Where your system is told
