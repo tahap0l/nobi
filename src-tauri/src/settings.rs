@@ -148,6 +148,9 @@ impl Default for Hotkeys {
     }
 }
 
+/// How the mascots look (`src/core/settings-model.ts` MASCOT_SHAPE).
+pub const MASCOT_SHAPE: [&str; 2] = ["round", "flat"];
+
 /// When the windows are light and when dark (`src/ui/tone.ts` TONES).
 pub const TONES: [&str; 4] = ["system", "clock", "day", "night"];
 
@@ -290,6 +293,8 @@ pub struct Settings {
     /// How far the desktop mascot goes on its own (`stroll::ROAM`): "still", a few
     /// steps "near" where it was left, or "far", over the whole screen and back.
     pub buddy_roam: String,
+    /// Whether the mascots are in the round or flat (`MASCOT_SHAPE`).
+    pub mascot_shape: String,
     /// Whether the desktop mascot moves (`hold::MOTION`): "auto", unless the system asks for less movement, or
     /// "on", whatever that asks. The user's choice, made under *How lively* while the system did.
     pub buddy_motion: String,
@@ -508,6 +513,7 @@ impl Default for Settings {
             buddy_pos: None,
             buddy_size: 100,
             buddy_roam: "near".into(),
+            mascot_shape: "round".into(),
             buddy_motion: "auto".into(),
             buddy_when: "always".into(),
             buddy_click: "talk".into(),
@@ -660,6 +666,9 @@ impl Settings {
         self.island_apps = AppRule::cleaned(std::mem::take(&mut self.island_apps));
         if !crate::stroll::ROAM.contains(&self.buddy_roam.as_str()) {
             self.buddy_roam = "near".into();
+        }
+        if !MASCOT_SHAPE.contains(&self.mascot_shape.as_str()) {
+            self.mascot_shape = "round".into();
         }
         if !crate::hold::MOTION.contains(&self.buddy_motion.as_str()) {
             self.buddy_motion = "auto".into();
@@ -2066,6 +2075,7 @@ mod tests {
         file["muse"] = false.into();
         file["museOften"] = "normal".into();
         file["museKeeps"] = true.into();
+        file["mascotShape"] = "round".into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);
