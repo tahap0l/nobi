@@ -18,6 +18,7 @@ import { NEWS_OF, newsFor } from "./core/news";
 import { Plans } from "./core/planned";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
+import { pretendFar } from "./demo-far";
 import { pretendFinish } from "./demo-finish";
 import { pretendLaunch, sideBySide } from "./demo-launch";
 import { pretendMachine } from "./demo-machine";
@@ -1004,6 +1005,10 @@ export async function runDemo(island: Island, name: string) {
       if (params.has("made")) await (await import("./island/made-demo")).makes("c", 3);
       handsOn();
       island.setView("overview");
+      break;
+    case "far":
+      // Sessions on another machine and in a container (demo-far.ts): `&asks`, `&page`, `&down`, `&pill`.
+      pretendFar(island, params, P.web);
       break;
     case "shelf": {
       // `&n=<how many>`; `&near`: a file is held over the island; `&folded`: seen on the pill; `&alone`: without sessions.

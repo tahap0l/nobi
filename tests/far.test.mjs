@@ -14,6 +14,7 @@ const { setLang } = await import("../src/i18n/core.ts");
 const { injectHook } = await import("../src/island/hooks.ts");
 const { answerTo } = await import("../src/island/phone.ts");
 const { phoneLine } = await import("../src/island/phone-line.ts");
+const { changeList } = await import("../src/ui/interactive.ts");
 const { canTell } = await import("../src/ui/tell.ts");
 const { latersNow } = await import("../src/ui/launcher.ts");
 const { pillSays } = await import("../src/ui/pill.ts");
@@ -110,6 +111,14 @@ test("nothing is done here for it that only makes sense here", async () => {
   here("UserPromptSubmit", { prompt: "fix the cart" });
   here("Stop");
   assert.ok(asked.some(([name]) => name === "turnBegins") && asked.some(([name]) => name === "turnEnds"));
+});
+
+test("a file it changed shows what came and went, and can't be opened here", () => {
+  const change = (file) => ({ file, added: 1, removed: 1, created: false, diff: "-a\n+b", cut: false, t: 0 });
+  const list = changeList([change("/srv/shop/a.ts"), change("ssh://prod/srv/shop/a.ts")], new Set(), () => {});
+  const buttons = list.byClass("change-line").map((line) => line.byTag("button").length);
+  assert.deepEqual(buttons, [2, 1], "one to see what changed, and for one of this computer one to open it");
+  assert.equal(list.byClass("change-file")[1].textContent, "a.ts");
 });
 
 test("a request from elsewhere stands behind all from here, and what is before the user's eyes stays there", () => {
