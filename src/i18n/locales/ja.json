@@ -2976,5 +2976,10 @@
   "A long run comes back as a letter": "長い作業は手紙で戻ります",
   "The seal says how it went. It also knocks where an agent waits.": "封の印が結果を伝えます。エージェントが待つウィンドウもノックします。",
   "It keeps your Friday": "金曜日のことを覚えています",
-  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "「金曜日に試験がある」「ポート3000が開いたら教えて」と言うだけです。"
+  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "「金曜日に試験がある」「ポート3000が開いたら教えて」と言うだけです。",
+  "Commit, PR, checks": "コミット、PR、チェック",
+  "From a finished turn to a merged pull request, on its session's page.": "ターンの完了からプルリクエストのマージまで、セッションのページで。",
+  "An agent can start later": "エージェントを後で開始",
+  "At 3 am, when the limit resets, or every weekday at 9: just write it.": "午前3時、制限がリセットされたら、平日の9時ごと。書くだけです。",
+  "Write to your agents through your Telegram bot. Settings → Safety.": "Telegramのボットからエージェントに書けます。設定 → セキュリティ。"
 }

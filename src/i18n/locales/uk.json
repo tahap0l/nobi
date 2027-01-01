@@ -3438,5 +3438,10 @@
   "A long run comes back as a letter": "Довга робота повертається листом",
   "The seal says how it went. It also knocks where an agent waits.": "Печатка каже, чим скінчилося. А ще маскот стукає у вікно, де чекає агент.",
   "It keeps your Friday": "Він пам'ятає про вашу п'ятницю",
-  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "«У п'ятницю в мене іспит», «скажи, коли відкриється порт 3000» — просто скажіть."
+  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "«У п'ятницю в мене іспит», «скажи, коли відкриється порт 3000» — просто скажіть.",
+  "Commit, PR, checks": "Коміт, PR, перевірки",
+  "From a finished turn to a merged pull request, on its session's page.": "Від завершеного ходу до злитого пул-реквесту — на сторінці сесії.",
+  "An agent can start later": "Агент може почати пізніше",
+  "At 3 am, when the limit resets, or every weekday at 9: just write it.": "О 3-й ночі, після скидання ліміту або в будні о 9-й — просто напишіть.",
+  "Write to your agents through your Telegram bot. Settings → Safety.": "Пишіть агентам через свого бота в Telegram. Налаштування → Безпека."
 }

@@ -3015,5 +3015,10 @@
   "A long run comes back as a letter": "Um trabalho longo volta como carta",
   "The seal says how it went. It also knocks where an agent waits.": "O selo diz como foi. E ele bate na janela em que um agente espera.",
   "It keeps your Friday": "Ele se lembra da sua sexta",
-  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "“Tenho prova na sexta”, “me avise quando a porta 3000 abrir”: é só dizer."
+  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "“Tenho prova na sexta”, “me avise quando a porta 3000 abrir”: é só dizer.",
+  "Commit, PR, checks": "Commit, PR, verificações",
+  "From a finished turn to a merged pull request, on its session's page.": "Do turno concluído ao pull request mesclado, na página da sessão.",
+  "An agent can start later": "Um agente pode começar depois",
+  "At 3 am, when the limit resets, or every weekday at 9: just write it.": "Às 3 da manhã, quando o limite reiniciar ou nos dias úteis às 9: é só escrever.",
+  "Write to your agents through your Telegram bot. Settings → Safety.": "Escreva aos seus agentes pelo seu bot do Telegram. Configurações → Segurança."
 }

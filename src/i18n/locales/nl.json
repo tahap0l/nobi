@@ -2971,5 +2971,10 @@
   "A long run comes back as a letter": "Een lange klus komt terug als brief",
   "The seal says how it went. It also knocks where an agent waits.": "Het zegel zegt hoe het ging. En hij klopt aan waar een agent wacht.",
   "It keeps your Friday": "Hij onthoudt je vrijdag",
-  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "‘Vrijdag heb ik een examen’, ‘zeg het als poort 3000 opengaat’: zeg het gewoon."
+  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "‘Vrijdag heb ik een examen’, ‘zeg het als poort 3000 opengaat’: zeg het gewoon.",
+  "Commit, PR, checks": "Commit, PR, controles",
+  "From a finished turn to a merged pull request, on its session's page.": "Van een afgeronde beurt tot een gemergede pull request, op de pagina van de sessie.",
+  "An agent can start later": "Een agent kan later starten",
+  "At 3 am, when the limit resets, or every weekday at 9: just write it.": "Om 3 uur 's nachts, als de limiet gereset is of elke werkdag om 9 uur: schrijf het gewoon.",
+  "Write to your agents through your Telegram bot. Settings → Safety.": "Schrijf je agents via je Telegram-bot. Instellingen → Veiligheid."
 }

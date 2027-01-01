@@ -2980,5 +2980,10 @@
   "A long run comes back as a letter": "长时间的工作会以一封信回来",
   "The seal says how it went. It also knocks where an agent waits.": "封印说明结果如何。有智能体在等的窗口，它也会去敲一敲。",
   "It keeps your Friday": "它记得你的星期五",
-  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "“星期五我有考试”“3000 端口打开时告诉我”：说一声就行。"
+  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "“星期五我有考试”“3000 端口打开时告诉我”：说一声就行。",
+  "Commit, PR, checks": "提交、PR、检查",
+  "From a finished turn to a merged pull request, on its session's page.": "从完成的一轮到合并的拉取请求，都在会话页面上。",
+  "An agent can start later": "代理可以稍后开始",
+  "At 3 am, when the limit resets, or every weekday at 9: just write it.": "凌晨 3 点、限额重置后，或每个工作日 9 点：写下来就行。",
+  "Write to your agents through your Telegram bot. Settings → Safety.": "通过你的 Telegram 机器人给代理写消息。设置 → 安全。"
 }

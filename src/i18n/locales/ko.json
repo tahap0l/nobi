@@ -2969,5 +2969,10 @@
   "A long run comes back as a letter": "긴 작업은 편지로 돌아옵니다",
   "The seal says how it went. It also knocks where an agent waits.": "봉인이 결과를 알려 줍니다. 에이전트가 기다리는 창도 두드립니다.",
   "It keeps your Friday": "당신의 금요일을 기억합니다",
-  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "“금요일에 시험이 있어”, “포트 3000이 열리면 알려 줘”라고 말하면 됩니다."
+  "“I have an exam on Friday”, “tell me when port 3000 opens”: just say so.": "“금요일에 시험이 있어”, “포트 3000이 열리면 알려 줘”라고 말하면 됩니다.",
+  "Commit, PR, checks": "커밋, PR, 검사",
+  "From a finished turn to a merged pull request, on its session's page.": "끝난 턴에서 병합된 풀 리퀘스트까지, 세션 페이지에서.",
+  "An agent can start later": "에이전트를 나중에 시작",
+  "At 3 am, when the limit resets, or every weekday at 9: just write it.": "새벽 3시, 한도가 초기화되면, 평일 9시마다. 쓰기만 하면 됩니다.",
+  "Write to your agents through your Telegram bot. Settings → Safety.": "텔레그램 봇으로 에이전트에게 쓰세요. 설정 → 보안."
 }
