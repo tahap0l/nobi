@@ -7,16 +7,23 @@ import { Bridge, IslandBridge, onEvent } from "../core/bridge";
 import { First } from "../core/first";
 import { folderLabels, offeredFolders, plausibleFolder, readFolders, rememberFolder } from "../core/launch-folders";
 import {
-  comesAlong, idleTrees, readHabits, showsHere, withHabit, type LaunchAgent, type LaunchFile, type LaunchPlace, type Where, type Worktree,
+  atHome, comesAlong, idleTrees, readHabits, showsHere, withHabit, type LaunchAgent, type LaunchFile, type LaunchPlace, type LaunchWish, type Where, type Worktree,
 } from "../core/launcher";
+import { comesAgain, Plans, type Planned } from "../core/planned";
+import { notPlanned, startsSaid } from "../core/planned-said";
+import { resetsNext } from "../core/plan-stop";
+import type { Laters } from "../core/send-later";
 import type { Sends } from "../core/send-off";
-import { State } from "../core/state";
+import { lastPathComponent, State } from "../core/state";
 import { began as raceBegan } from "../island/races";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
+import { p } from "../i18n/planned";
 import { h, icon, refocus, rovingKeys } from "./dom";
+import { buildPlannedFold } from "./planned-fold";
 import { buildProjectNotes } from "./project-notes";
 import { buildTaskBounds } from "./task-bounds";
+import { buildWhenRow, type Later } from "./when-row";
 import { buildWorktree } from "./worktree";
 
 export interface LaunchHost {
@@ -28,6 +35,11 @@ export interface LaunchHost {
   /** The button says something else, or all of it is taller or smaller. */
   changed(): void;
   openSettings(tab: string): void;
+  /** This is the message now, as if it had been typed. */
+  fill(text: string): void;
+  /** As if the button had been pressed. */
+  send(): void;
+  showSession(id: string): void;
 }
 
 export interface Launcher {
@@ -35,6 +47,8 @@ export interface Launcher {
   files: HTMLElement;
   /** Among the tools: adds one. */
   clip: HTMLElement;
+  /** Beside the button: later, and not now. */
+  clock: HTMLElement;
   /** Below the box. */
   rows: HTMLElement;
   /** It is on the screen, or no longer. */
@@ -43,6 +57,8 @@ export interface Launcher {
   sync(): void;
   /** Set to this project, and to this agent; `at`: to anybody but this agent, in exactly that folder, a worktree or the project's own. */
   aim(folder?: string, agent?: string, at?: string): void;
+  /** Set to one that is planned, to be changed; null: to plan one. */
+  change(one: Planned | null): void;
   button(): { text: string; title: string; ready: boolean };
   hasFiles(): boolean;
   /**
@@ -144,6 +160,17 @@ export function sendsNow(): Sends {
   };
 }
 
+/** What a line to the mascot may have an agent wait for (core/send-later.ts): a session at work, by all that it is called, and a limit whose end is known. */
+export function latersNow(now = Date.now()): Laters {
+  const works = State.sessions.filter((s) => !s.over && s.state !== "idle").sort((a, b) => b.lastEventAt - a.lastEventAt).slice(0, MOST_NAMED);
+  const plans = { claude: State.plans.claude, codex: State.plans.codex };
+  const resets = Object.entries(plans).flatMap(([id, plan]): [string, number][] => { const at = resetsNext(plan ?? null, now); return at ? [[id, at]] : []; });
+  return {
+    works: works.map((s) => ({ id: s.id, name: s.name, calls: [...new Set([s.title, lastPathComponent(atHome(s.root || s.cwd)), s.tree?.name ?? "", s.agent || "Claude"].filter(Boolean))] })),
+    resets: Object.fromEntries(resets),
+  };
+}
+
 /** It was sent off for this one: what was chosen for it is what was chosen last, here as well. */
 export function wasSent(id: string, to: string, tree: boolean): void {
   agentId = id;
@@ -203,7 +230,25 @@ export function buildLauncher(host: LaunchHost): Launcher {
   });
   const notes = buildProjectNotes(() => host.changed(), () => host.focus(), (text, kind) => host.say(text, kind));
   const bounds = buildTaskBounds(() => host.changed(), () => host.focus());
-  const rows: HTMLElement = h("div", { class: "asst-rows" }, nobodyRow, agentRow, folderRow, placeRow, h("div", { class: "asst-pair" }, notes.el, bounds.el), treeLine.el);
+  const when = buildWhenRow({
+    changed() {
+      paint();
+      host.changed();
+    },
+    back: () => host.focus(),
+    enter: () => host.send(),
+    // What was being changed stays as it was, and what stands here is a message like any other.
+    now: () => (changing = null),
+  });
+  const planned = buildPlannedFold({
+    changed: () => host.changed(), back: () => host.focus(), showSession: (id) => host.showSession(id), change,
+    begin(text, at, name) {
+      changing = null;
+      host.fill(text);
+      when.set(at, { name });
+    },
+  });
+  const rows: HTMLElement = h("div", { class: "asst-rows" }, nobodyRow, when.el, agentRow, folderRow, placeRow, h("div", { class: "asst-pair" }, notes.el, bounds.el, planned.el), treeLine.el);
   const settled = () => {
     if (given) treeLine.show(null);
     given = false;
@@ -214,6 +259,8 @@ export function buildLauncher(host: LaunchHost): Launcher {
   let on = false;
   let busy = false;
   let unfolded = false;
+  /** One that is planned, and is being changed here. */
+  let changing: Planned | null = null;
   /** What the rows show, so that a chip under the mouse stays the same element. */
   let shown = "";
   /** The look at the chosen folder that is under way. */
@@ -316,7 +363,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
       }
       return el;
     });
-    const more = place() ? h("button", {
+    const more = place() && !when.later() ? h("button", {
       type: "button", class: `asst-chip asst-with${several ? " on" : ""}`, "aria-pressed": String(!!several), "data-key": "several", title: t("race.severalTitle"),
       onclick: () => { chooseSeveral(); host.focus(); },
     }, icon(several ? CHECK_ICON : PLUS_ICON, 11), h("span", { text: t("race.several") })) : null;
@@ -431,9 +478,11 @@ export function buildLauncher(host: LaunchHost): Launcher {
       folder = list[0] ?? null;
       if (folder && on) void askPlace(folder);
     }
+    when.show(!nobody && !!folder && !several, agent().id);
+    planned.sync(!nobody);
     const at = place();
     const trees = at ? idleTrees(at.left, State.sessions) : [];
-    const key = JSON.stringify([getLang(), nobody, agents, agent().id, list, folder, at, now(at), changesToo, settingsToo, several && [...several], unfolded, given, trees.map((tree) => tree.path), [...habits.entries()].slice(0, 2)]);
+    const key = JSON.stringify([getLang(), nobody, agents, agent().id, list, folder, at, now(at), changesToo, settingsToo, several && [...several], !!when.later(), unfolded, given, trees.map((tree) => tree.path), [...habits.entries()].slice(0, 2)]);
     if (key === shown) return;
     shown = key;
     paintNobody();
@@ -555,8 +604,79 @@ export function buildLauncher(host: LaunchHost): Launcher {
   /** The message, with the task's bounds, and what is to be remembered of the project where the user wants it to go along. */
   const withNotes = (text: string) => {
     const page = notes.along();
-    return [text, bounds.words(), page && `${t("pn.head")}\n${page}`].filter(Boolean).join("\n\n");
+    // One that is changed has them in its words already.
+    return [text, ...[bounds.words(), page && `${t("pn.head")}\n${page}`].filter((more) => more && !text.includes(more))].filter(Boolean).join("\n\n");
   };
+
+  /** All that is chosen, for one agent in that folder. */
+  function wishFor(its: LaunchAgent, in_: string, text: string): { wish: LaunchWish; to: Where } {
+    const at = places.get(in_) ?? null;
+    const to = now(at);
+    const tree = to === "new";
+    const along = { settings: tree && (settingsToo || comesAlong(at?.settings ?? [], at ? habits.get(at.home) : undefined)), changes: tree && changesToo };
+    return { wish: { folder: typeof to === "object" ? to.path : in_, prompt: withNotes(text), agent: its.id, tree, along, bounds: bounds.now() }, to };
+  }
+
+  /** It is on its way, or will be: the next one begins as usual there. */
+  function isSent(its: LaunchAgent, in_: string) {
+    folders = rememberFolder(folders, in_);
+    store(KEYS.folders, JSON.stringify(folders));
+    store(KEYS.agent, its.id);
+    settled();
+    notes.sent();
+    bounds.sent();
+    // Whoever has just come knows how it goes on now.
+    First.note("next");
+    [where, changesToo, settingsToo] = [null, false, false];
+  }
+
+  /** Later: it is written down, and starts by itself (src-tauri/src/planned.rs). */
+  async function plan(text: string, { when: at, name, awake }: Later, its: LaunchAgent, in_: string): Promise<{ ok: boolean | null; stays: boolean }> {
+    if (!at) {
+      when.ask();
+      return { ok: null, stays: true };
+    }
+    busy = true;
+    host.changed();
+    try {
+      await looking;
+      const { wish } = wishFor(its, in_, text);
+      const put = await Bridge.plannedPut({ id: changing?.id, name, wish, when: at, awake }, true);
+      Plans.heard(put.all);
+      isSent(its, in_);
+      changing = null;
+      when.clear();
+      host.say(put.masked ? t("pn.masked") : p("done", { agent: its.name, place: folderLabels([in_]).get(in_) ?? in_, when: startsSaid(at) }), put.masked ? "error" : "ok");
+      void askPlace(in_);
+      return { ok: true, stays: true };
+    } catch (err) {
+      // It has begun meanwhile, or somebody took it off the list: what stands here is a new one.
+      if (changing && !Plans.all().some((one) => one.id === changing!.id)) changing = null;
+      host.say(notPlanned(err), "error");
+      return { ok: false, stays: true };
+    } finally {
+      busy = false;
+      host.changed();
+    }
+  }
+
+  /** One that is planned stands here as it will go out, and is kept as it is until the button is pressed. */
+  function change(one: Planned) {
+    const { wish } = one;
+    const home = atHome(wish.folder);
+    several = null;
+    if (agents.some((a) => a.id === wish.agent)) agentId = wish.agent;
+    chooseFolder(home);
+    where = wish.tree ? "new" : wish.folder === home ? "here" : { path: wish.folder };
+    [changesToo, settingsToo] = [wish.along.changes, wish.along.settings];
+    bounds.set(wish.bounds);
+    void IslandBridge.plannedFiles(one.id);
+    host.fill(wish.prompt);
+    when.set(one.when, { name: one.name, awake: one.awake });
+    changing = one;
+    paint();
+    host.changed();
+  }
 
   async function start(text: string): Promise<{ ok: boolean | null; stays: boolean }> {
     const nothing = { ok: false, stays: true };
@@ -570,6 +690,8 @@ export function buildLauncher(host: LaunchHost): Launcher {
       return { ok: null, stays: true };
     }
     const [its, in_] = [agent(), folder];
+    const later = when.later();
+    if (later) return plan(text, later, its, in_);
     if (several && several.size > 1 && place()) return startSeveral(withNotes(text), agents.filter((a) => several!.has(a.id)), in_);
     busy = true;
     host.changed();
@@ -577,22 +699,15 @@ export function buildLauncher(host: LaunchHost): Launcher {
     const slow = window.setTimeout(() => host.say(t("as.starting")), 500);
     try {
       await looking;
-      const at = places.get(in_) ?? null;
-      const to = now(at);
-      const tree = to === "new";
-      const along = { settings: tree && (settingsToo || comesAlong(at?.settings ?? [], at ? habits.get(at.home) : undefined)), changes: tree && changesToo };
-      const began = await IslandBridge.launchSession({ folder: typeof to === "object" ? to.path : in_, prompt: withNotes(text), agent: its.id, tree, along, bounds: bounds.now() });
-      folders = rememberFolder(folders, in_);
-      store(KEYS.folders, JSON.stringify(folders));
-      store(KEYS.agent, its.id);
-      settled();
-      notes.sent();
-      bounds.sent();
-      // Whoever has just come knows how it goes on now.
-      First.note("next");
-      [where, changesToo, settingsToo] = [null, false, false];
+      const { wish, to } = wishFor(its, in_, text);
+      const began = await IslandBridge.launchSession(wish);
+      // It was for once, and that is now.
+      if (changing && !comesAgain(changing)) void Bridge.plannedDrop(changing.id).then(Plans.heard);
+      changing = null;
+      when.clear();
+      isSent(its, in_);
       const name = folderLabels([in_]).get(in_) ?? in_;
-      const own = began?.tree ?? (typeof to === "object" ? at?.left.find((it) => it.path === to.path)?.name : undefined);
+      const own = began?.tree ?? (typeof to === "object" ? places.get(in_)?.left.find((it) => it.path === to.path)?.name : undefined);
       const said = t("as.started", { agent: its.name, place: own ? `${name} · ${own}` : name });
       const connected = showsHere(its.id, State.hooks);
       const connect = h("button", { type: "button", class: "btn btn-small", text: t("empty.install"), onclick: () => host.openSettings("ajanlar") });
@@ -613,6 +728,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
   return {
     files: filesEl,
     clip,
+    clock: h("span", { class: "asst-when" }, when.clock),
     rows,
     open(is) {
       if (is === on) return;
@@ -639,9 +755,15 @@ export function buildLauncher(host: LaunchHost): Launcher {
       if (at) where = at === folder ? "here" : { path: at };
       paint();
     },
+    change: (one) => (one ? change(one) : when.unfold()),
     button() {
       if (nobody) return { text: t("as.look"), title: t("as.look"), ready: !busy };
       const { name } = agent();
+      const later = when.later();
+      if (later) {
+        const title = later.when && folder ? p("planTitle", { agent: name, folder: folderLabels([folder]).get(folder) ?? folder, when: startsSaid(later.when) }) : p("when");
+        return { text: p(changing ? "save" : "plan"), title, ready: !busy && !!later.when };
+      }
       const title = folder ? t("as.startIn", { agent: name, folder: folderLabels([folder]).get(folder) ?? folder }) : t("as.otherFolderTitle");
       if (several) return { text: t("as.start"), title: agents.filter((a) => several!.has(a.id)).map((a) => a.name).join(", "), ready: !busy && several.size > 0 };
       return { text: agents.length > 1 ? t("as.start") : t("as.startWho", { agent: name }), title, ready: !busy };

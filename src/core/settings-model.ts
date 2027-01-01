@@ -274,6 +274,8 @@ export interface Settings {
   undoDays: number;
   /** What the user wants remembered of a project may be kept (project_notes.rs). */
   projectNotes: boolean;
+  /** The files in which the agents keep their sessions may be looked through when the user asks (past.rs). */
+  pastSessions: boolean;
   /**
    * Approvals must come from a physical mouse click: clicks synthesised by another
    * program (SendInput, UI Automation) are refused. Off only for accessibility tools.
@@ -476,6 +478,7 @@ export const DEFAULT_SETTINGS: Settings = {
   brakeBypass: "critical",
   undoDays: 7,
   projectNotes: true,
+  pastSessions: false,
   inputGuard: true,
   updateNotify: false,
   packageCheck: false,

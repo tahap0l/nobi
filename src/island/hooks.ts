@@ -43,6 +43,7 @@ import { circleText } from "../ui/circle-text";
 import { spanOf } from "../ui/task-bounds";
 import { LEVEL_LABEL } from "../ui/labels";
 import { limitLine, limitText, resetNote } from "../ui/limit-text";
+import { toldText } from "../ui/tell";
 import { overLine, turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 import { look } from "./left";
@@ -736,7 +737,7 @@ function handle(island: Island, p: HookPayload) {
   for (const id of p.nobi_told ?? []) {
     const at = s.told.findIndex((x) => x.id === id);
     if (at < 0) continue;
-    State.step(s, t("step.told", { text: s.told.splice(at, 1)[0].text }));
+    State.step(s, t("step.told", { text: toldText(s.told.splice(at, 1)[0]) }));
     // It was shown a way: what comes now is another try.
     startOver(s);
   }

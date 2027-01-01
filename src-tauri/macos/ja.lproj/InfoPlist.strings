@@ -7,5 +7,5 @@
 "NSAppleEventsUsageDescription" = "Nobi は Spotify またはミュージックで再生中の曲を表示し、操作します。また、ターミナルまたは iTerm2 でセッションのタブを開きます。";
 "NSDesktopFolderUsageDescription" = "エージェントがここで削除したファイルを、あとで元に戻せるように Nobi が保管します。";
 "NSDocumentsFolderUsageDescription" = "エージェントがここで削除したファイルを、あとで元に戻せるように Nobi が保管します。";
-"NSDownloadsFolderUsageDescription" = "エージェントがここで削除したファイルを、あとで元に戻せるように Nobi が保管します。";
+"NSDownloadsFolderUsageDescription" = "エージェントがここで削除したファイルを、あとで元に戻せるように Nobi が保管します。また、頼まれたときはダウンロードの完了をお知らせします。";
 "NSMicrophoneUsageDescription" = "Nobiがここで聞くのは、Nobiと会話している間、音声入力している間、マイクをテストしている間だけです。";

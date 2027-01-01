@@ -25,6 +25,8 @@ import { Focus } from "../core/focus";
 import { nameAndKind } from "../core/given";
 import { handsOn } from "../core/hands";
 import { Wardrobe, wornNow } from "../core/outfit";
+import { Marks } from "../core/enclosed";
+import type { Look } from "../core/look";
 import { asTold, asWord, knits, type Pastime } from "../core/pastime";
 import { rains, watchRain } from "../core/rain";
 import { questions, type SaidAnswer } from "../core/said";
@@ -32,6 +34,7 @@ import { Shelf, type ShelfNews } from "../core/shelf";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
 import { Murmur } from "../core/murmur";
+import { Plans, type Planned } from "../core/planned";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import type { Timer } from "../core/timers";
@@ -68,6 +71,7 @@ import { EdgeClock, edgeOf } from "./edge";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import { look } from "./left";
+import { boxOpens, isBoxOpen, keep, lies, opened, screenOf } from "./enclosed";
 import { checksWait } from "./results";
 import { dueLines, microphone, timerSaid, together } from "./spoken";
 import { Light } from "./light";
@@ -150,6 +154,8 @@ const [WIDTH, HEIGHT, MASCOT] = [[0.38, 0.86], [0.44, 0.9], [0.38, 0.82]] as con
 const [FOLD_WIDTH_MS, FOLD_HEIGHT_MS, FOLD_CORNER_MS, FOLD_MASCOT_MS] = [360, 270, 320, 240];
 /** Opening, the mascot stays on the pill until its words are as good as gone: it would run over them. */
 const WORDS_FIRST_MS = 50;
+/** The mascot makes room for a picture, and comes back, within so many seconds. */
+const ASIDE_S = 0.16;
 
 export class Island {
   readonly fsm = new IslandStateMachine();
@@ -228,6 +234,8 @@ export class Island {
   private owlSize = new Tracked(8);
   /** Until when the mascot stays where it is, whether it goes by the folding's curve, and since when (performance.now()). */
   private owlWaits = 0;
+  /** How much of it is there: nothing while a picture has its place (`stepsAside`). */
+  private owlStays = 1;
   private owlFolds = false;
   private foldsSince = 0;
   private light!: Light;
@@ -387,6 +395,7 @@ export class Island {
       this.dirty = true;
       this.ensureRunning();
       checksWait();
+      boxOpens();
     });
     // An agenda item's time has come: a nudge from the owl (Rust shows the
     // notification and has the mascot say it). Quiet hours may have begun since
@@ -432,6 +441,8 @@ export class Island {
         }, AFTER_GREETING_MS);
       }
     });
+    // Settings has the list, and one is changed here.
+    void onEvent<number | null>("planned-show", (id) => this.changePlanned(Plans.all().find((one) => one.id === id) ?? null));
     hearNudges();
     watchAgents();
     hearKnocks();
@@ -599,7 +610,19 @@ export class Island {
         this.backToOverview();
       },
       takeBack: (sessionId, id) => this.takeBack(sessionId, id),
-      tell: (sessionId, text) => this.tell(sessionId, text),
+      tell: (sessionId, text, files, after) => this.tell(sessionId, text, files, after),
+      lookFor: (sessionId) => this.lookFor(sessionId),
+      openPicture: (sessionId, id) => this.openPicture(sessionId, id),
+      backToBox: (sessionId) => this.backToBox(sessionId),
+      says: (text, tone) => this.says(text, tone),
+      keepPicture: () => void this.keepPicture(),
+      leavePicture: () => this.leavePicture(),
+      lookAgain: (display) => this.lookFor(State.picture?.session ?? "", display),
+      letLook: () => void Bridge.lookAllow(),
+      drawing: () => (this.drawnAt = performance.now()),
+      openMade: (session, id) => this.openMade(session, id),
+      leaveMade: () => this.leaveMade(),
+      showMade: (session, id) => void IslandBridge.turnPictureShow(session, id).then((shown) => shown === false && this.says(t("made.gone"), "warn")),
       untell: (sessionId, id) => this.untell(sessionId, id),
       looksForTheWay: (sessionId) => void this.looksForTheWay(sessionId),
       compact: (sessionId) => void this.compacts(sessionId),
@@ -624,6 +647,7 @@ export class Island {
       toggleDnd: () => void Bridge.setDnd(!State.settings.dnd),
       openAssistant: () => this.openAssistant(),
       newSession: (folder, agent) => this.newSession(folder, agent),
+      changePlanned: (one) => this.changePlanned(one),
       handOver: (id) => void this.handOver(id),
       assistantMood: (m) => {
         this.moodOverride = m;
@@ -714,7 +738,7 @@ export class Island {
             this.firstRequest();
           }
           // The session page left open is where one was, for a while; hours later it is the list.
-          if (Date.now() - this.foldedAt > PAGE_KEPT_MS) State.detailId = null;
+          if (Date.now() - this.foldedAt > PAGE_KEPT_MS) State.detailId = State.picture = State.made = null;
           const view = this.requestedView ?? State.defaultView();
           this.requestedView = null;
           this.expand(view);
@@ -822,6 +846,12 @@ export class Island {
     this.openAssistant();
   }
 
+  /** The assistant, with one that is planned in its box, to be changed; null: to plan one. */
+  changePlanned(one: Planned | null) {
+    this.assistant?.changePlanned(one);
+    this.openAssistant();
+  }
+
   /** Another agent goes on with a session's work, in its folder: the user reads and changes what it is told, and starts it. */
   private async handOver(id: string) {
     const s = State.session(id);
@@ -877,7 +907,7 @@ export class Island {
    */
   private syncKeyboard() {
     if (State.mode !== "expanded") this.typing = this.keysHere = false;
-    const on = State.mode === "expanded" && (State.view === "assistant" || this.typing || this.keysHere);
+    const on = State.mode === "expanded" && (State.view === "assistant" || State.view === "picture" || this.typing || this.keysHere);
     if (on) this.askOver = false;
     // Whoever types sees that it goes here, and not to the window behind.
     this.islandEl.toggleAttribute("data-keys", on && this.keysHere);
@@ -921,9 +951,10 @@ export class Island {
     return true;
   }
 
-  /** The user is in the middle of writing something on the island. */
+  /** The user is in the middle of writing something on the island, or of drawing on a picture there. */
   private get writing(): boolean {
     if (!this.keyboardOn || State.mode !== "expanded") return false;
+    if (State.view === "picture") return performance.now() - this.drawnAt < PAUSE_MS;
     const field = document.activeElement?.matches?.("input, textarea, [contenteditable]");
     return !!field && (this.composing || performance.now() - this.keyAt < PAUSE_MS);
   }
@@ -1377,6 +1408,18 @@ export class Island {
     }
     // A waiting card comes first; showing it is afterApprovalChange's job.
     if (State.approvals.length) return;
+    if (view === "made") {
+      if (State.madeOpen) return;
+      // Another turn has begun, or the session is over.
+      State.made = null;
+      return this.setView(State.defaultView());
+    }
+    if (view === "picture") {
+      if (State.picture && State.session(State.picture.session)) return;
+      // Whose message it was for has gone.
+      State.picture = null;
+      return this.setView(State.defaultView());
+    }
     const gone = view === "session" && !(State.detailId && State.session(State.detailId));
     if (view === "session" && !gone) return;
     if (view === "first" && State.firstWord) return;
@@ -1411,14 +1454,16 @@ export class Island {
   /**
    * Hands what was written on a session's page to its agent. Where nothing of it
    * takes that, it goes on the clipboard and the session's window comes up, a paste
-   * away, while its page says what would open the way. False: it went nowhere, and
-   * stays in the box.
+   * away, while its page says what would open the way. `after`: for when its turn is
+   * over. False: it went nowhere, and stays in the box.
    */
-  private async tell(id: string, text: string): Promise<boolean> {
+  private async tell(id: string, text: string, files: string[] = [], after = false): Promise<boolean> {
     const s = State.session(id);
     if (!s) return false;
+    const names = s.files.filter((file) => files.includes(file.id)).map(({ name }) => name);
     try {
-      const { way, id: note } = await IslandBridge.sessionTell(id, text);
+      const { way, id: note, text: whole } = await IslandBridge.sessionTell(id, text, files, after);
+      if (way === "copies") return await this.toPaste(s, whole ?? text, () => note !== null && void IslandBridge.sessionUntell(id, note));
       // They have seen what they answer.
       s.fresh = false;
       if (way === "filled") {
@@ -1427,7 +1472,7 @@ export class Island {
         return true;
       }
       // Typed, it comes back as a prompt of the session's (its own event).
-      if (way === "queued" && note !== null) s.told.push({ id: note, text });
+      if (way === "queued" && note !== null) s.told.push({ id: note, text, files: names, after });
       Sound.play("blip");
       this.react("approve");
       State.notify();
@@ -1437,18 +1482,128 @@ export class Island {
         this.says(t("tell.tooMany"), "warn");
         return false;
       }
+      // One of the files isn't there any more: what does lie there the box shows now.
+      if (files.length) {
+        this.says(t("tell.failed"), "error");
+        void IslandBridge.sessionFiles(id).then((lie) => lie && lies(id, lie));
+        return false;
+      }
     }
+    return this.toPaste(s, text, () => {});
+  }
+
+  /** What nobody takes for the agent goes on the clipboard, and its window comes up. `undo`: that didn't work. */
+  private async toPaste(s: Session, text: string, undo: () => void): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
+      undo();
       this.says(t("tell.failed"), "error");
       return false;
     }
     s.fresh = false;
     this.says(t("tell.copied"), "info");
-    await this.looksForTheWay(id);
+    await this.looksForTheWay(s.id);
     this.goesTo(s);
     return true;
+  }
+
+  // ── A picture for a message (ui/picture.ts) ─────────────────────────────────
+
+  /** When the user last had the pen, or the mark, in their hand. */
+  private drawnAt = -Infinity;
+
+  /** Opens one large; the keys are its own while it is open. */
+  private large(picture: NonNullable<typeof State.picture>) {
+    State.picture = picture;
+    State.detailId = picture.session;
+    // A request that waits comes first, and gets no keys for this; the picture is there when it has been answered.
+    if (State.approvals.length) this.setView("approval");
+    else {
+      this.setView("picture");
+      this.takesKeys();
+    }
+    State.notify();
+  }
+
+  /** Looks at the screen for the message to a session: what is seen there opens large, and goes into the box from there. */
+  private lookFor(id: string, display?: number) {
+    if (!State.session(id)) return;
+    this.large({ session: id, id: null, img: null, marks: new Marks(), trouble: null, display: display ?? 0, displays: 1, pen: false });
+    // Somebody else looks just now: the mascot, for its bubble.
+    void IslandBridge.sessionLook(display).then((looks) => looks === false && this.leavePicture());
+  }
+
+  /** What was seen has come, or why nothing was. */
+  async looked(news: Look) {
+    const asked = State.picture;
+    // The user has thought better of it meanwhile.
+    if (!asked || asked.id !== null || asked.img) return;
+    const { display, displays, trouble } = news;
+    const img = trouble ? null : await Bridge.lookPicture(news.id).then(screenOf).catch(() => null);
+    if (State.picture !== asked) return;
+    State.picture = { ...asked, img, display, displays, trouble: trouble ?? (img ? null : "failed") };
+    State.notify();
+  }
+
+  /** One that lies in the box. */
+  private openPicture(session: string, id: string) {
+    void opened(session, id).then(
+      (picture) => State.detailId === session && this.large({ session, id, ...picture, trouble: null, display: 0, displays: 1, pen: true }),
+      () => this.says(t("as.failed"), "error"),
+    );
+  }
+
+  /** It goes into the box as it is seen now. */
+  private async keepPicture() {
+    const picture = State.picture;
+    if (!picture?.img) return;
+    const kept = await keep(picture).catch(() => false);
+    if (State.picture !== picture) return;
+    if (!kept) return this.says(t("as.failed"), "error");
+    this.leavePicture();
+  }
+
+  private leavePicture() {
+    const session = State.picture?.session;
+    State.picture = null;
+    if (session && State.view === "picture") this.backToBox(session);
+  }
+
+  /** One that an agent has made, large. Never beside a request: that has the island for itself. */
+  private openMade(session: string, id: string) {
+    if (State.approvals.length || !State.session(session)) return;
+    State.made = { session, id, slide: 50 };
+    this.setView("made");
+    State.notify();
+  }
+
+  private leaveMade() {
+    State.made = null;
+    this.setView(State.defaultView());
+    State.notify();
+  }
+
+  /** The picture on the mascot's line is for this session: it goes with the line that stood beside it, or its page opens with the picture in its box. */
+  async given({ session, id, line }: { session: string; id: string; line: string }) {
+    const s = State.session(session);
+    if (!s) return;
+    if (!line) return this.backToBox(session);
+    if (await this.tell(session, line, [id])) return this.says(t("fl.sentTo", { name: s.name }), "ok");
+    s.draft = [line, s.draft].filter(Boolean).join("\n");
+    this.backToBox(session);
+  }
+
+  /** The user goes on writing in the box on a session's page. */
+  private backToBox(id: string) {
+    this.showSession(id);
+    const field = this.views.get("session")?.el.querySelector<HTMLElement>(".tell-box");
+    if (!field || State.view !== "session") return;
+    this.keysHere = false;
+    this.typing = this.fsm.pinned = true;
+    this.typingField = field;
+    this.syncKeyboard();
+    window.setTimeout(() => State.view === "session" && field.focus(), 60);
   }
 
   /** Brings a session's window up. The island stays open above it while its page has something to say. */
@@ -1782,8 +1937,8 @@ export class Island {
 
   /** A file is held over the island: the pill, or the row under the open one, says that it can stay here. */
   reach(near: boolean) {
-    // What is on its way out was here all the while. On the launcher it goes along with the message.
-    const goesAlong = State.mode === "expanded" && State.view === "assistant" && !!this.assistant?.starts();
+    // What is on its way out was here all the while. On the launcher, and on a session's page, it goes along with the message.
+    const goesAlong = State.mode === "expanded" && (State.view === "assistant" ? !!this.assistant?.starts() : isBoxOpen());
     this.islandEl.toggleAttribute("data-takes", near && goesAlong);
     Shelf.near = near && !Shelf.carried.length && !goesAlong;
     const here = t("fl.drop");
@@ -2424,13 +2579,13 @@ export class Island {
       }
       // The assistant keeps its draft but no longer holds the island open: it
       // folds like any other view once the mouse is away.
-      if (State.mode === "expanded" && State.view === "assistant" && !State.approvals.length) {
+      if (State.mode === "expanded" && (State.view === "assistant" || State.view === "picture") && !State.approvals.length) {
         this.fsm.pinned = false;
         if (this.fsm.state === "home" && !this.wasInIsland) this.fsm.mouseLeft();
       }
     });
     window.addEventListener("focus", () => {
-      if (State.mode === "expanded" && State.view === "assistant") this.fsm.pinned = true;
+      if (State.mode === "expanded" && (State.view === "assistant" || State.view === "picture")) this.fsm.pinned = true;
       // The window has the keyboard now (Rust gave it): the field that
       // asked for it takes it, so the first key typed is not lost.
       this.refocusField();
@@ -2667,6 +2822,7 @@ export class Island {
   }
 
   private isOwlHit(x: number, y: number): boolean {
+    if (this.stepsAside) return false;
     const rect = this.islandRect();
     const cx = rect.x + this.owlX.value;
     const cy = rect.y + this.owlY.value;
@@ -2712,7 +2868,12 @@ export class Island {
 
   /** Something is on its way: the island, its mascot, the light, or a card that goes. */
   private get travels(): boolean {
-    return this.settling || this.owlX.animating || this.owlY.animating || this.owlSize.animating || this.light.moves || !!this.leaves;
+    return this.settling || this.owlX.animating || this.owlY.animating || this.owlSize.animating || this.light.moves || !!this.leaves || this.owlStays !== (this.stepsAside ? 0 : 1);
+  }
+
+  /** A picture that is open large has the mascot's place, too. */
+  private get stepsAside(): boolean {
+    return State.mode === "expanded" && (State.view === "picture" || State.view === "made");
   }
 
   /**
@@ -2794,7 +2955,11 @@ export class Island {
     // fades in and out with it, and while the island is thinner than the pill
     // it is cut at the island's lower edge, so it never hangs below a pill that
     // has not grown yet (a closing island is never thinner than the pill).
-    const shown = greetingOn ? 0 : clamp((this.height.value - 14) / 16, 0, 1);
+    const stays = this.stepsAside ? 0 : 1;
+    const step = prefersReducedMotion() ? 1 : dt / ASIDE_S;
+    // To the very number: what is off by a hair would be on its way for ever.
+    this.owlStays = Math.abs(stays - this.owlStays) <= step ? stays : this.owlStays + Math.sign(stays - this.owlStays) * step;
+    const shown = greetingOn ? 0 : clamp((this.height.value - 14) / 16, 0, 1) * this.owlStays;
     const opacity = shown >= 1 ? "1" : shown.toFixed(3);
     if (this.owlCanvas.style.opacity !== opacity) this.owlCanvas.style.opacity = opacity;
     if (shown > 0) {
@@ -3234,6 +3399,10 @@ export class Island {
         return !State.asked && !this.leaves;
       case "session":
         return !State.approvals.length && !(State.detailId && State.session(State.detailId));
+      case "picture":
+        return !State.approvals.length && !(State.picture && State.session(State.picture.session));
+      case "made":
+        return !State.approvals.length && !State.madeOpen;
       case "overview":
         return !State.approvals.length && !this.typing && State.sessions.length === 0;
       case "empty":

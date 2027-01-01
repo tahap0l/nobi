@@ -208,7 +208,6 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "approval_respond",
     "approval_shown",
     "alive",
-    "session_untell",
     // Small preferences, and facts already in memory.
     "hotkeys_status",
     "island_paused",
@@ -885,6 +884,12 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(go_on, rust_go_on, "views.ts GO_ON");
     let longest = number(&ts_value(&read("src/ui/tell.ts"), "MAX_TOLD", &none));
     assert_eq!(longest, crate::tell::MAX_TEXT as f64, "tell.ts MAX_TOLD");
+    // The agents that can be told of a file (launch/who.rs), by the names of their sessions.
+    let takes = strings(&ts_value(&read("src/core/enclosed.ts"), "TAKES_FILES", &none));
+    let knows = |name: &&str| crate::launch::who::by_id(&crate::agents::connection_of(name)).is_some();
+    let rust_takes: Vec<&str> = crate::agents::names().filter(knows).collect();
+    assert_eq!(takes, rust_takes, "enclosed.ts TAKES_FILES");
+    assert_eq!(takes.len(), crate::launch::who::AGENTS.len(), "each of them, and nobody else");
     // The agents that can be connected, and how many tools of the user's own.
     let agents = strings(&ts_value(&read("src/settings/agent-state.ts"), "AGENT_PROVIDERS", &none));
     let rust_agents: Vec<&str> = crate::agent_hooks::Provider::all().map(|provider| provider.name()).collect();
@@ -935,6 +940,16 @@ fn the_lists_both_sides_keep_are_the_same() {
         number(&ts_value(&occasion, "LONGEST", &none)) as usize,
         crate::occasion::LONGEST,
         "occasion.ts LONGEST"
+    );
+    // What starts later, why it can't, and how a run has ended.
+    let planned = read("src/core/planned.ts");
+    let (why_not, most, ..) = crate::planned::known_to_the_pages();
+    assert_eq!(strings(&ts_value(&planned, "NOT_PLANNED", &none)), why_not, "planned.ts NOT_PLANNED");
+    assert_eq!(number(&ts_value(&planned, "MOST_PLANNED", &none)) as usize, most, "planned.ts MOST_PLANNED");
+    assert_eq!(
+        strings(&ts_value(&read("src/core/letter.ts"), "SEALS", &none)),
+        crate::letter::SEALS,
+        "letter.ts SEALS"
     );
     let longest = ts_value(&read("src/core/called.ts"), "LONGEST_NAME", &none);
     assert_eq!(number(&longest) as usize, settings::LONGEST_NAME, "called.ts LONGEST_NAME");
@@ -1001,6 +1016,11 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     let tiles = ts_fields(&read("src/core/shelf.ts"), "export interface Tile");
     assert_eq!(rust_fields(&tile), tiles, "shelf.ts `Tile`");
 
+    let (.., one, run) = crate::planned::known_to_the_pages();
+    let planned = read("src/core/planned.ts");
+    assert_eq!(rust_fields(&one), ts_fields(&planned, "export interface Planned"), "planned.ts `Planned`");
+    assert_eq!(rust_fields(&run), ts_fields(&planned, "export interface Run"), "planned.ts `Run`");
+
     // A fresh install's settings, as the browser preview shows them.
     let reasons = ts_value(&model, "DEFAULT_DENY_REASONS", &none);
     let names = BTreeMap::from([
@@ -1048,6 +1068,23 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     page_fields.extend(ts_fields(&read("src/settings/api.ts"), "export type BootInfo ="));
     assert_eq!(rust_fields(&info), page_fields, "bridge.ts and settings/api.ts `BootInfo`");
     assert_eq!(rust_fields(&info.hooks), ts_fields(&bridge, "export interface HookConnections"), "HookConnections");
+}
+
+/// What lies in a session's box, and what its agent has painted: nothing the page has of one says where it lies.
+#[test]
+fn the_page_knows_a_picture_by_its_number() {
+    let lies = crate::launch::files::new(repo(), false).expect("the repository is there");
+    let lies = rust_fields(&crate::launch::files::Shown::of(&lies));
+    let launcher = read("src/core/launcher.ts");
+    assert_eq!(lies, ts_fields(&launcher, "export interface LaunchFile"), "launcher.ts `LaunchFile`");
+    let page = read("src/core/made.ts");
+    let made = rust_fields(&crate::made::Told::default());
+    assert_eq!(made, ts_fields(&page, "export interface Made"), "made.ts `Made`");
+    assert!(!lies.contains("path") && !made.contains("path"));
+    // And why it gets none.
+    use crate::picture_head::No;
+    let why = [No::Gone, No::Large, No::Broken].map(|no| serde_json::to_value(no).expect("a word"));
+    assert_eq!(ts_value(&page, "NOT_SHOWN", &BTreeMap::new()), Value::from(why.to_vec()), "made.ts NOT_SHOWN");
 }
 
 #[test]

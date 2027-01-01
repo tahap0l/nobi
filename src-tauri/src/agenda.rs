@@ -44,7 +44,7 @@ use crate::settings;
 pub mod calendars;
 mod moments;
 mod reminders;
-mod repeat;
+pub(crate) mod repeat;
 pub mod satchel;
 
 use moments::Answer;

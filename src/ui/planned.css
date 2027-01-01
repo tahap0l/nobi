@@ -1,0 +1,94 @@
+/* What starts later, and again (when-row.ts, planned-rows.ts): quiet lines, like those of a session that rests. Whoever asks
+   something of its user has the colour of a warning, and nothing else has one. */
+
+/* ── When, in the launcher ────────────────────────────────────────────────── */
+
+.asst-go { display: inline-flex; align-items: center; gap: var(--s-1); margin-left: auto; }
+.asst-go .asst-send { margin-left: 0; }
+.asst-when[hidden] { display: none; }
+.asst-clock { width: 34px; height: 34px; border-radius: 50%; color: var(--text-2); }
+.asst-clock.on { background: var(--raised-hover); color: var(--text); }
+.when-sheet { display: grid; gap: 4px; margin: 4px 0 4px 24px; }
+.when-sheet[hidden] { display: none; }
+.when-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 32px; }
+.when-line[hidden], .when-line > [hidden] { display: none; }
+.when-line > .asst-choices { flex: none; margin-left: -10px; }
+.when-awake { margin-left: auto; white-space: nowrap; }
+.when-line > .asst-choices[hidden] ~ .when-awake { margin-left: -8px; }
+.when-line > .when-name:not([hidden]) ~ .when-awake { display: none; }
+.when-field { flex: none; width: 286px; }
+.when-said { flex: 1; min-width: 0; overflow: hidden; color: var(--text); font-size: var(--t-body); font-weight: var(--w-bold); text-overflow: ellipsis; white-space: nowrap; }
+.when-name { flex: 1; min-width: 90px; }
+
+/* ── The rows ─────────────────────────────────────────────────────────────── */
+
+.asst-pair > .notes { min-width: 0; max-width: 100%; }
+.plan-sheet { margin: 2px 0 2px 24px; }
+.plan-sheet[hidden] { display: none; }
+.plan-begin { margin: 2px 0 0 -4px; }
+.plan-begin[hidden] { display: none; }
+.asst-chip.asks { color: var(--amber-ink); }
+
+.plan-rows { position: relative; display: flex; flex: none; flex-direction: column; min-width: 0; }
+.plan-rows[hidden] { display: none; }
+/* Under the sessions, as what scripts say is (said.css). */
+.plan-rows.quiet { margin: 2px -10px 0; }
+.plan-sheet .plan-rows { margin-left: -12px; }
+.plan-list { position: relative; display: flex; flex-direction: column; gap: 2px; max-height: 158px; overflow-y: auto; overscroll-behavior: contain; }
+.plan-rows.reads .plan-list { max-height: 216px; }
+.plan-row { position: relative; display: flex; flex: none; flex-wrap: wrap; align-items: center; border-radius: var(--r-control); }
+.plan-row:hover, .plan-row.open { background: var(--raised); }
+.plan-line {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-2);
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 12px 0 16px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  text-align: left;
+}
+.plan-line:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.plan-mark { display: grid; place-items: center; flex: none; width: 20px; margin-right: 9px; color: var(--muted); }
+.plan-main { display: flex; flex: 1; align-items: baseline; gap: 9px; min-width: 0; }
+.plan-title { overflow: hidden; color: var(--text-2); font-size: var(--t-body); font-weight: var(--w-medium); text-overflow: ellipsis; white-space: nowrap; }
+.plan-place[hidden] { display: none; }
+.plan-place { flex: none; max-width: 46%; overflow: hidden; color: var(--muted); font-size: var(--t-body); text-overflow: ellipsis; white-space: nowrap; }
+.plan-side { flex: none; max-width: 56%; overflow: hidden; color: var(--muted); font-size: var(--t-small); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+/* Why it asks is read whole there. */
+.plan-row.open .plan-side { padding: 5px 0; line-height: 1.35; text-align: right; white-space: normal; }
+.plan-row[data-is="works"] .plan-side { color: var(--blue-ink); }
+.plan-row[data-is="asks"] .plan-mark,
+.plan-row[data-is="asks"] .plan-side { color: var(--amber-ink); }
+.plan-row[data-is="rests"] .plan-title { color: var(--muted); font-weight: var(--w-medium); }
+.plan-act { flex: none; height: 24px; margin-right: 6px; border-radius: var(--r-small); }
+.plan-why { flex: 0 0 100%; padding: 0 16px 6px 54px; color: var(--red-ink); font-size: var(--t-small); }
+
+/* How the last run ended, under its name: the wax of the mascot's letter (baykus/envelope.ts), too small for its sign. */
+.plan-last { display: flex; flex: 0 0 100%; align-items: center; gap: 7px; min-width: 0; margin: -3px 0 6px; padding-left: 37px; color: var(--muted); font-size: var(--t-small); }
+.plan-last[hidden] { display: none; }
+.plan-last b { flex: none; color: var(--text-2); font-weight: var(--w-medium); }
+.plan-last > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-seal { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #7c5230; }
+.plan-seal[data-seal="verified"] { background: #1f9a5f; }
+.plan-seal[data-seal="partly"] { background: none; box-shadow: inset 0 0 0 2px #1f9a5f; }
+.plan-seal[data-seal="untested"], .plan-seal[data-seal=""] { background: #8490a8; }
+.plan-seal[data-seal="asks"] { background: #e28a06; }
+.plan-seal[data-seal="failed"] { background: #d9463d; }
+
+/* All of it. */
+.plan-whole { flex: 0 0 100%; min-width: 0; padding: 0 16px 8px 54px; }
+.plan-whole[hidden] { display: none; }
+.plan-text { max-height: 84px; overflow-y: auto; color: var(--text); font-size: var(--t-body); line-height: 1.42; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
+.plan-facts { margin-top: 4px; color: var(--muted); font-size: var(--t-small); overflow-wrap: anywhere; }
+.plan-acts { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0 0 -12px; }
+.plan-acts .danger { color: var(--red-ink); }
+
+.plan-more { align-self: flex-start; height: 24px; margin-left: 41px; padding: 0 12px; border: 0; border-radius: var(--r-full); background: transparent; color: var(--muted); font-size: var(--t-small); font-weight: var(--w-medium); }
+.plan-more[hidden] { display: none; }
+.plan-more:hover { background: var(--sunk); color: var(--text); }
+.plan-more:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }

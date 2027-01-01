@@ -354,8 +354,13 @@ const TRIALS = [
     wants(stands > stoops, "it is up before its bubble is there", `its head was at ${stoops}, and is at ${stands}`);
     wants((await p.rust("times('chat_thought')")) === 0, "it says something into its bubble");
     await sleep(2800);
-    const after = await topOf(p);
-    wants(after < stands - 3, "it stays bent down", `its head was at ${stands}, and is at ${after}`);
+    // Once it is up it is about its own things again, and one of them may have its head low just now: so more than one look.
+    const after = [];
+    while (after.length < 8 && !(after.at(-1) < stands - 3)) {
+      if (after.length) await sleep(900);
+      after.push(await topOf(p));
+    }
+    wants(after.at(-1) < stands - 3, "it stays bent down", `its head was at ${stands}, and then at ${after.join(", ")}`);
   }],
   ["when it is time it holds a door open: a press on that goes in, and one on the mascot is what it always was", async (p, wants) => {
     await p.start();

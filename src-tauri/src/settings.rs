@@ -450,6 +450,9 @@ pub struct Settings {
     pub undo_days: u32,
     /// What the user wants remembered of a project may be kept (`project_notes`).
     pub project_notes: bool,
+    /// The files in which the agents keep their sessions may be looked through when the user asks (`past`). Off until
+    /// they switch it on: nobody else reads them.
+    pub past_sessions: bool,
     /// Approvals must come from a physical mouse click; synthesised input
     /// (SendInput, UI Automation) is refused. Off only for accessibility tools.
     pub input_guard: bool,
@@ -633,6 +636,7 @@ impl Default for Settings {
             brake_bypass: "critical".into(),
             undo_days: 7,
             project_notes: true,
+            past_sessions: false,
             input_guard: true,
             update_notify: false,
             package_check: false,
@@ -2189,6 +2193,7 @@ mod tests {
         // What has come since the file was written, as on a new install.
         file["otherAgents"] = serde_json::json!([]);
         file["projectNotes"] = true.into();
+        file["pastSessions"] = false.into();
         file["purpose"] = "".into();
         file["phoneDone"] = false.into();
         file["talkLevel"] = "normal".into();
@@ -2201,6 +2206,23 @@ mod tests {
         file["projectHeads"] = false.into();
         file["buddySatchel"] = true.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
+        // The page Voice: a talk's devices, language and turns, which news is said and how, and who is dictated to.
+        let new = serde_json::to_value(Settings::default()).unwrap();
+        for field in [
+            "talkMic",
+            "talkSpeaker",
+            "talkLang",
+            "talkOver",
+            "talkText",
+            "speakNews",
+            "speakRate",
+            "speakVolume",
+            "speakTone",
+            "dictateBy",
+        ] {
+            file[field] = new[field].clone();
+        }
+        file["hotkeys"]["dictate"] = "".into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);
         assert_eq!(loaded.problem, None);

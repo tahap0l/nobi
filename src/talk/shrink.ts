@@ -33,22 +33,32 @@ export async function shrink(blob: Blob): Promise<Small | null> {
   }
 }
 
-/** The same of a picture that is there, or of a `part` of it (in parts of its width and height). As PNG where that isn't larger than `exact`. */
-export async function smaller(img: HTMLImageElement, part: typeof WHOLE, exact: number): Promise<Small | null> {
+/** Draws what belongs on a picture, where all of it would lie so large. */
+type Over = (ctx: CanvasRenderingContext2D, on: typeof WHOLE) => void;
+
+/**
+ * The same of a picture that is there, or of a `part` of it (in parts of its width and height). As PNG where that isn't
+ * larger than `exact`. `over`: what somebody has drawn on it.
+ */
+export async function smaller(img: HTMLImageElement, part: typeof WHOLE, exact: number, over?: Over): Promise<Small | null> {
   const [x, y] = [part.x * img.naturalWidth, part.y * img.naturalHeight];
   const [w, h] = [part.w * img.naturalWidth, part.h * img.naturalHeight];
   if (!w || !h) return null;
   const [width, height] = fitting(w, h);
-  const png = exact ? await drawn(img, [x, y, w, h], width, height, "image/png") : null;
-  const small = png && png.size <= exact ? png : await drawn(img, [x, y, w, h], width, height, "image/jpeg");
+  const png = exact ? await drawn(img, [x, y, w, h], width, height, "image/png", over) : null;
+  const small = png && png.size <= exact ? png : await drawn(img, [x, y, w, h], width, height, "image/jpeg", over);
   const square = document.createElement("canvas");
   square.width = square.height = THUMB;
   const side = Math.min(w, h);
-  square.getContext("2d")!.drawImage(img, x + (w - side) / 2, y + (h - side) / 2, side, side, 0, 0, THUMB, THUMB);
+  const ctx = square.getContext("2d")!;
+  const from = [x + (w - side) / 2, y + (h - side) / 2] as const;
+  ctx.drawImage(img, ...from, side, side, 0, 0, THUMB, THUMB);
+  const k = THUMB / side;
+  over?.(ctx, { x: -from[0] * k, y: -from[1] * k, w: img.naturalWidth * k, h: img.naturalHeight * k });
   return small && { attached: { mime: small.type, base64: await base64(small) }, thumb: square.toDataURL("image/png"), width, height };
 }
 
-function drawn(img: HTMLImageElement, from: [number, number, number, number], width: number, height: number, type: string): Promise<Blob | null> {
+function drawn(img: HTMLImageElement, from: [number, number, number, number], width: number, height: number, type: string, over?: Over): Promise<Blob | null> {
   const canvas = document.createElement("canvas");
   [canvas.width, canvas.height] = [width, height];
   const ctx = canvas.getContext("2d")!;
@@ -58,6 +68,8 @@ function drawn(img: HTMLImageElement, from: [number, number, number, number], wi
     ctx.fillRect(0, 0, width, height);
   }
   ctx.drawImage(img, ...from, 0, 0, width, height);
+  const [kx, ky] = [width / from[2], height / from[3]];
+  over?.(ctx, { x: -from[0] * kx, y: -from[1] * ky, w: img.naturalWidth * kx, h: img.naturalHeight * ky });
   return new Promise((done) => canvas.toBlob(done, type, 0.86));
 }
 

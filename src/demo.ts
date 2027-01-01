@@ -15,10 +15,12 @@ import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/ton
 import { First } from "./core/first";
 import { Lows } from "./core/low";
 import { NEWS_OF, newsFor } from "./core/news";
+import { Plans } from "./core/planned";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
 import { pretendLaunch, sideBySide } from "./demo-launch";
 import { pretendMachine } from "./demo-machine";
+import { pretendPlanned } from "./demo-planned";
 import { Music } from "./core/readings";
 import { pretendWeather } from "./demo-weather";
 import { Shelf, type Tile } from "./core/shelf";
@@ -915,6 +917,16 @@ export async function runDemo(island: Island, name: string) {
   pretendControls(params);
   pretendMachine(params);
   pretendLaunch(params, P.web);
+  Object.assign(Bridge, pretendPlanned(params, P, (all) => {
+    Plans.heard(all);
+    State.notify();
+  }));
+  void Bridge.planned().then(Plans.heard);
+  // `&limit`: the limits of two plans are over in a while.
+  if (params.has("limit")) {
+    const spent = { used: 96, resetsAt: Date.now() + 2.4 * 3_600_000, at: Date.now() };
+    State.plans = { claude: { fiveHour: spent, sevenDay: null, at: spent.at }, codex: { fiveHour: { ...spent, used: 40 }, sevenDay: null, at: spent.at } };
+  }
   const lacks = params.get("low");
   if (lacks === "battery") window.setTimeout(() => Lows.heard({ battery: 12, disk: null, news: lacks }), 600);
   if (lacks === "disk") window.setTimeout(() => Lows.heard({ battery: null, disk: 3.1e9, news: lacks }), 600);
@@ -977,6 +989,8 @@ export async function runDemo(island: Island, name: string) {
       if (params.has("many")) crowd(island, params.get("many") === "all");
       if (params.has("left")) leftRunning("c");
       if (params.has("question")) endsAsking(island);
+      // `&made`: the one that is done has made pictures.
+      if (params.has("made")) await (await import("./island/made-demo")).makes("c", 3);
       handsOn();
       island.setView("overview");
       break;
@@ -1197,11 +1211,16 @@ export async function runDemo(island: Island, name: string) {
       if (params.has("failed")) {
         injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "StopFailure", error: "server_error", last_assistant_message: "API Error: 529 Overloaded. This is a server-side issue, usually temporary. Try again in a moment." });
       }
-      // `&told` leaves a message waiting for its next step.
+      // `&told` leaves a message waiting for its next step, `&told=after` one for the end of its turn.
       if (params.has("told")) {
         const s = State.session("a");
         s?.told.push({ id: 1, text: L("npm yerine pnpm kullan", "use pnpm instead of npm") });
+        if (params.get("told") === "after") s?.told.push({ id: 2, text: L("sonra testleri çalıştır", "then run the tests"), after: true });
       }
+      // `&made=<how many>` has it make pictures, two of them in the place of others.
+      if (params.has("made")) await (await import("./island/made-demo")).makes("a", Number(params.get("made")) || 10);
+      // `&files` lays pictures and a file into its box, `&look=<one|two|permission|refused>` gives its + a pretend screen.
+      if (params.has("files") || params.has("look")) await (await import("./island/enclosed-demo")).lays(params);
       // `&shut=<renew|reload|restart>` had a message of the user's stay outside.
       if (params.has("shut")) {
         const s = State.session("a");

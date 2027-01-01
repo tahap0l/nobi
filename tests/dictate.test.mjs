@@ -57,7 +57,7 @@ function tellBox() {
   const sent = [];
   const tell = buildTell({ tell: async (id, text) => (sent.push(text), true), untell() {}, looksForTheWay() {}, openSettings() {} });
   document.documentElement.append(tell.el);
-  tell.sync({ id: "s1", name: "shop-web", agent: "", hears: true, parents: [], state: "working", draft: "", told: [], over: false });
+  tell.sync({ id: "s1", name: "shop-web", agent: "", hears: true, parents: [], state: "working", draft: "", told: [], over: false, files: [], going: [], shut: null });
   const [box] = tell.el.byTag("textarea");
   const mic = tell.el.byClass("dictate")[0];
   return { tell, box, mic, sent };
@@ -86,7 +86,7 @@ test("a press has the bubble record for that box, a second one ends it, and the 
 
 test("the text is the box's like any typed one: its draft keeps it, and its length has an end", async () => {
   const { tell, box, mic } = tellBox();
-  const session = { id: "s2", name: "shop-web", agent: "", hears: true, parents: [], state: "working", draft: "", told: [], over: false };
+  const session = { id: "s2", name: "shop-web", agent: "", hears: true, parents: [], state: "working", draft: "", told: [], over: false, files: [], going: [], shut: null };
   tell.sync(session);
   fire(mic, "click");
   await wait();

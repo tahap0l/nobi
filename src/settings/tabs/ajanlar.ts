@@ -16,6 +16,7 @@ import { wholeWay } from "../health";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
+import { plannedCard, plannedShown } from "../planned";
 import { reviewDialog } from "../review";
 import { scriptsFold, scriptsShown } from "../scripts";
 import { flush, settings, update } from "../store";
@@ -426,6 +427,7 @@ function render(): HTMLElement {
     { class: "tab-body" },
     nobody ? stateNotice("error", nobody) : null,
     h("div", { class: "agent-grid" }, claudeCard(), ...cards.map((s) => agentCard(faceOf(s)))),
+    plannedCard(),
     here.length ? card({ title: t("agents.here") }, h("div", { class: "agent-list" }, ...here.map(line))) : null,
     card(
       { cls: "folds" },
@@ -450,6 +452,7 @@ export const ajanlarTab: Tab = {
     claudeShown();
     void reread(agents());
     void scriptsShown();
+    plannedShown();
   },
   // What a button came to, an hour ago or yesterday, is no news.
   onAway: () => {

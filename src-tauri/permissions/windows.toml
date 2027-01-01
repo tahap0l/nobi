@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees, what a turn has changed and the project's own checks. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one, and what is dictated into one of its boxes is recorded by the bubble."
+description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees, those the user plans for later, what a turn has changed and the project's own checks. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one, and what is dictated into one of its boxes is recorded by the bubble."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -79,6 +79,31 @@ commands.allow = [
   "launch_files_pick",
   "launch_files_paste",
   "launch_files_drop",
+  # What starts later and again, as its user has planned it, and what came of it: that the island alone says.
+  "planned",
+  "planned_put",
+  "planned_files",
+  "planned_drop",
+  "planned_pause",
+  "planned_start",
+  "planned_heard",
+  "planned_over",
+  "planned_after",
+  "planned_limit",
+  # What goes along with a message to a session that runs. No other window can send one.
+  "session_files",
+  "session_files_pick",
+  "session_files_paste",
+  "session_files_drop",
+  "session_files_mark",
+  "session_files_picture",
+  "session_look",
+  "look_picture",
+  "look_allow",
+  # The pictures a turn has made, by number: to see one, and to see it in its folder.
+  "turn_pictures",
+  "turn_picture",
+  "turn_picture_show",
   # The worktrees Nobi made for them: it gives back no other.
   "worktree_of",
   "worktree_look",
@@ -198,8 +223,14 @@ commands.allow = [
 
 [[permission]]
 identifier = "settings-commands"
-description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, Prompt Studio, and who answers and the keys for it. On its page Voice it may hear the microphone for a few seconds after Try was pressed, to show how loud it is, and is told how a talk stands: it can begin one in the bubble and never holds one itself."
+description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, past sessions once the user has switched that on, Prompt Studio, who answers and the keys for it, and what the user has planned: it can be paused, dropped or started there, and is changed on the island. On its page Voice it may hear the microphone for a few seconds after Try was pressed, to show how loud it is, and is told how a talk stands: it can begin one in the bubble and never holds one itself."
 commands.allow = [
+  # What starts later and again.
+  "planned",
+  "planned_drop",
+  "planned_pause",
+  "planned_start",
+  "planned_show",
   "boot",
   "save_settings",
   "quiet_state",
@@ -226,6 +257,12 @@ commands.allow = [
   "misread_forget",
   "project_notes_count",
   "project_notes_forget",
+  # Their past sessions, and whose there are (past.rs).
+  "past_search",
+  "past_more",
+  "past_open",
+  "past_stop",
+  "past_agents",
   "undo_list",
   "island_put",
   "island_screen",
@@ -352,7 +389,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, what the user dictates into one of Nobi's boxes, for which it has it while that is held, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, on the page of the session a letter is from too, and what to call the user; and starting an agent the user names there, in their own terminal, once they have pressed for it. It answers no agent's request and changes no setting but six: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, what the mascot says by itself, and its name."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, what the user dictates into one of Nobi's boxes, for which it has it while that is held, reading the one file the user gave it, the exchange rates of the day, the user's own past sessions on this computer once they have switched that on, one of which they can take up again in their terminal, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, on the page of the session a letter is from too, and what to call the user; and starting an agent the user names there, in their own terminal, once they have pressed for it, or planning that for later and taking it back. It answers no agent's request and changes no setting but six: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, what the mascot says by itself, and its name."
 commands.allow = [
   # What it says by itself it may say in words, where the user has chosen that (speech.rs: Linux' own voice).
   "speech_voices",
@@ -419,9 +456,16 @@ commands.allow = [
   # An agent that the user sends the mascot off for, with a press.
   "launch_place",
   "launch_note",
+  "planned_put",
+  "planned_drop",
   "set_dnd",
   "open_site",
   "misread_add",
+  # The user's own past sessions, once they have switched that on (past.rs): looked through, and one of them taken up again.
+  "past_search",
+  "past_more",
+  "past_open",
+  "past_stop",
   "open_search",
   # The computer's own controls, and staying awake.
   "controls",
@@ -441,6 +485,8 @@ commands.allow = [
   "given_masked",
   "given_forget",
   # "Look at my screen".
+  # The picture on its line, for an agent that runs: into its box, and the island sends it.
+  "session_given",
   "look_now",
   "look_picture",
   "look_allow",

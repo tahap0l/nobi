@@ -5,11 +5,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
+import type { Enclosed } from "./enclosed";
+import type { Made } from "./made";
 import type { GivenBack, LaunchAgent, LaunchFile, LaunchPlace, LaunchWish, Worktree } from "./launcher";
 import type { Hotkeys, MINDS, Settings, TalkLevel, UserRule } from "./settings-model";
 import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
+import type { Asked, Planned } from "./planned";
 import type { Kept } from "./muse";
+import type { PastFound, PastPiece, PastWord } from "./past";
 import type { Kind } from "./occasion";
 import type { Row } from "./muse-self";
 import { asRecap } from "./recap";
@@ -960,6 +964,18 @@ export const Bridge = {
   launchPlace: (folder: string) => call<LaunchPlace>("launch_place", { folder }),
   /** Starts an agent with a line that was typed to the mascot, as `launchSession` does: only ever at its user's press. Rejects with a sentence to show. */
   launchNote: (wish: LaunchWish) => callOrThrow<{ tree: string | null }>("launch_note", { wish }),
+  // ── What starts later, and again (src-tauri/src/planned.rs, src/core/planned.ts) ──
+  planned: () => call<Planned[]>("planned"),
+  /**
+   * Plans one, or changes one that is there; `files`: with what lies in the launcher. `masked`: what looked like a key
+   * was left out. Rejects with one of `NOT_PLANNED`, or a sentence to show.
+   */
+  plannedPut: (asked: Asked, files: boolean) => callOrThrow<{ id: number; all: Planned[]; masked: boolean }>("planned_put", { asked, files }),
+  plannedDrop: (id: number) => call<Planned[]>("planned_drop", { id }),
+  /** One that comes again rests, or goes on from its next day. */
+  plannedPause: (id: number, on: boolean) => call<Planned[]>("planned_pause", { id, on }),
+  /** Now, whatever its time is. Rejects as `plannedPut` does. */
+  plannedStart: (id: number) => callOrThrow<void>("planned_start", { id }),
   /** That session's page, on the island. */
   sessionShow: (session: string) => call<void>("session_show", { session }),
   /** Whether the user has read it, or it ran out. */
@@ -1149,6 +1165,11 @@ export const Bridge = {
   lookAllow: () => call<boolean>("look_allow"),
   /** It has been put away: Rust remembers nothing of it any more. */
   lookAway: (id: number) => call<void>("look_away", { id }),
+  /**
+   * The picture on the line is for the agent of this session: the island sends it with the line that stood beside it, or,
+   * without one, lays it into the box on that session's page. False: nobody can tell that agent of it.
+   */
+  sessionGiven: (session: string, name: string, base64: string, line: string) => call<boolean>("session_given", { session, name, base64, line }),
   // The ring on the screen round what an answer speaks of (src-tauri/src/point.rs).
   /** Points at a place in the picture. Rejects with "changed" when something else stands there now, or "not". */
   pointAt: (place: Pointed) => callOrThrow<void>("point_at", { place }),
@@ -1337,6 +1358,15 @@ export const Bridge = {
 
   /** The user says what they had wanted instead of what the mascot did with a line (misread.rs). It stays on this computer. */
   misreadAdd: (line: string, language: string, got: string, wanted: string) => callOrThrow<void>("misread_add", { line, language, got, wanted }),
+  // ── The user's own past sessions, on this computer (src-tauri/src/past.rs, src/core/past.ts) ──
+  /** Looks for them, and tells of those there are so far ("past-found", with `run`). Rejects with a sentence to show. */
+  pastSearch: (words: PastWord[], run: number) => callOrThrow<PastFound[]>("past_search", { words, run }),
+  /** More of the place in one of them. */
+  pastMore: (id: number) => call<PastPiece[]>("past_more", { id }),
+  /** Takes one up again in the user's terminal, at their press. Rejects with a sentence to show. */
+  pastOpen: (id: number) => callOrThrow<void>("past_open", { id }),
+  /** None of them is shown any more: Rust forgets them. */
+  pastStop: () => call<void>("past_stop"),
   /** Puts back what a command deleted; rejects with `undo_gone` when it is no longer kept. */
   /** `beside`: a file whose name another one has by now goes next to it. */
   undoRestore: (id: string, beside = false) => callOrThrow<TakenBack>("undo_restore", { id, beside }),
@@ -1576,6 +1606,16 @@ export const IslandBridge = {
   /** A pasted file, in base64. Without one Rust looks what was copied, and returns it where it is words. */
   launchFilesPaste: (name?: string, base64?: string) => call<string>("launch_files_paste", { name, base64 }),
   launchFilesDrop: (id: string) => call<void>("launch_files_drop", { id }),
+  /** One that is planned is being changed: what goes along with it lies in the launcher from now on. */
+  plannedFiles: (id: number) => call<void>("planned_files", { id }),
+  /** The session of the run that began at `at`. */
+  plannedHeard: (id: number, at: number, session: string) => call<void>("planned_heard", { id, at, session }),
+  /** The turn of that run is over; `seal` is "" where nobody knows how, `failed`: nothing came of it. */
+  plannedOver: (id: number, at: number, seal: Seal | "", failed: boolean, says: string) => call<void>("planned_over", { id, at, seal, failed, says }),
+  /** The turn of a session is over that something waits for, since `at`; `done`: as it should be. */
+  plannedAfter: (session: string, done: boolean, at: number) => call<void>("planned_after", { session, done, at }),
+  /** The limit that one waits for is over at another time than was known. */
+  plannedLimit: (id: number, at: number) => call<void>("planned_limit", { id, at }),
   /** How a turn has ended, in one line, for the phone; Rust says whether it goes (phone.rs). */
   phoneDone: (line: string) => call<void>("phone_done", { line }),
   /** The bounds the user gave the task of this session, and when it began (bounds.rs); null: none. */
@@ -1626,10 +1666,35 @@ export const IslandBridge = {
    * Hands a message to a session's agent: typed into its terminal, or queued for its
    * next step (with the id to take it back by); or it stands in the terminal's own box
    * now, for the user to send (`filled`, after their Escape). Rejects with `not_listening` when it
-   * can be neither, and with `too_many` while enough of them wait.
+   * can be neither, and with `too_many` while enough of them wait. `after`: for when the turn that runs is over, and until
+   * then queued. `files`: of what lies in the session's box, what goes
+   * along; `file_gone` where one of them is no longer there. Then the text for the clipboard comes from Rust (`copies`).
    */
-  sessionTell: (session: string, text: string) =>
-    callOrThrow<{ way: "typed" | "queued" | "filled"; id: number | null }>("session_tell", { session, text }),
+  sessionTell: (session: string, text: string, files: string[] = [], after = false) =>
+    callOrThrow<{ way: "typed" | "queued" | "filled" | "copies"; id: number | null; text?: string }>("session_tell", { session, text, files, after }),
+  // What goes along with it (enclosed.rs). Each is known by its number; where it lies only Rust knows.
+  /**
+   * The page of this session is open now, or that of none: what is dropped on the island goes along with its message. Says
+   * what lies in its box; null where its agent takes nothing.
+   */
+  sessionFiles: (session: string | null) => call<Enclosed[]>("session_files", { session }),
+  sessionFilesPick: (session: string) => call<void>("session_files_pick", { session }),
+  /** A pasted file, or a picture of the screen, in base64. Without one Rust looks what was copied, and returns it where it is words. */
+  sessionFilesPaste: (session: string, name?: string, base64?: string) => call<{ words?: string; id?: string }>("session_files_paste", { session, name, base64 }),
+  sessionFilesDrop: (session: string, id: string) => call<void>("session_files_drop", { session, id }),
+  /** The picture as its user has marked it stands in its place; its new number. */
+  sessionFilesMark: (session: string, id: string, base64: string, mime: string) => call<string>("session_files_mark", { session, id, base64, mime }),
+  /** The picture itself. Rejects with `gone`, `large` or `broken` where a page can't show it. */
+  sessionFilesPicture: (session: string, id: string) => callOrThrow<ArrayBuffer>("session_files_picture", { session, id }),
+  // The pictures a session's turn has made (made.rs), by number: no page names a file.
+  /** Those of the turn that is over, the last one first. */
+  turnPictures: (session: string) => call<Made[]>("turn_pictures", { session }),
+  /** One as it is, or as it was before the turn. Rejects with `gone`, `large` or `broken` where a page can't show it. */
+  turnPicture: (session: string, id: string, before: boolean) => callOrThrow<ArrayBuffer>("turn_picture", { session, id, before }),
+  /** Shows it in its folder; false when it is no longer there. */
+  turnPictureShow: (session: string, id: string) => call<boolean>("turn_picture_show", { session, id }),
+  /** Looks at the screen for it; what was seen comes as `session-look`. False: somebody else is looking just now. */
+  sessionLook: (display?: number) => call<boolean>("session_look", { display }),
   /**
    * What would let a message go straight into a Claude Code that waits: `renew` the connection, `reload` the
    * session's plugins, or `restart` it. Null when it does, or when nothing the user can do would change it;

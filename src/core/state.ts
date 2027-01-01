@@ -34,7 +34,7 @@ import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-su
 export type { Settings } from "./settings-model";
 
 export type IslandMode = "hidden" | "compact" | "expanded";
-export type IslandView = "greeting" | "overview" | "empty" | "approval" | "ask" | "session" | "assistant" | "recap" | "news" | "first";
+export type IslandView = "greeting" | "overview" | "empty" | "approval" | "ask" | "session" | "picture" | "made" | "assistant" | "recap" | "news" | "first";
 
 export type SessionState =
   | "idle"
@@ -174,6 +174,8 @@ export interface Session {
   limit: PlanStop | null;
   /** What the user last asked of it, as they typed it. */
   prompt: string;
+  /** The pictures its last turn has made or changed, the last one first (made.rs). */
+  pictures: import("./made").Made[];
   /** What it has read lately from outside its project (heard-from.ts). */
   sources: Source[];
   /** The folder it was first seen in: `cwd` goes along with every `cd`. */
@@ -198,10 +200,14 @@ export interface Session {
   tree: TreeName | null;
   /** Its agent's hooks take what the user tells it from here (tell.rs). */
   hears: boolean;
-  /** What the user wrote to it and it hasn't read yet, oldest first. */
-  told: { id: number; text: string }[];
+  /** What the user wrote to it and it hasn't read yet, oldest first. `files`: what goes along, by name; `after`: for the end of its turn. */
+  told: { id: number; text: string; files?: string[]; after?: boolean }[];
   /** What stands in the box on its page. */
   draft: string;
+  /** What lies in there and goes along with it (enclosed.rs). */
+  files: import("./enclosed").Enclosed[];
+  /** Those of them that are on their way with a message, by their numbers. */
+  going: string[];
   /** What has to happen for a message to go straight in while it waits (claude_mod.rs `why_not`). */
   shut: "renew" | "reload" | "restart" | null;
   /** Which way "Compact" would go; null while nobody has asked. */
@@ -539,6 +545,10 @@ class AppState {
   quiet: QuietReason = null;
   /** Session shown in the detail view. */
   detailId: string | null = null;
+  /** The picture on its way to an agent that is open large (ui/picture.ts). */
+  picture: import("./enclosed").OpenPicture | null = null;
+  /** The one an agent has made that is open large (ui/made.ts). */
+  made: import("./made").OpenMade | null = null;
 
   sessions: Session[] = [];
   approvals: Approval[] = [];
@@ -564,6 +574,8 @@ class AppState {
   cardHeld = false;
   /** What is told of a new version, once: the view `news` (news.ts). */
   news: readonly NewsLine[] = [];
+  /** The sessions that stay however quiet they are: what began by itself is there when its user comes back (island/planned.ts). */
+  stays: ReadonlySet<string> = new Set();
   /** What scripts and agents have said and asked (said.ts), as Rust last told it. */
   said: readonly Said[] = [];
   /** The questions the user has set aside, the one they have turned to, and the last line they have seen. */
@@ -632,6 +644,12 @@ class AppState {
     for (const fn of this.listeners) fn();
   }
 
+  /** Whether the picture that was opened is still one of its session's. */
+  get madeOpen(): boolean {
+    const { made } = this;
+    return !!made && !!this.session(made.session)?.pictures.some(({ id }) => id === made.id);
+  }
+
   get isQuiet(): boolean {
     return this.settings.dnd || this.quiet !== null;
   }
@@ -690,6 +708,7 @@ class AppState {
         failing: null,
         limit: null,
         prompt: "",
+        pictures: [],
         sources: [],
         root: cwd,
         promptId: "",
@@ -704,6 +723,8 @@ class AppState {
         hears: false,
         told: [],
         draft: "",
+        files: [],
+        going: [],
         shut: null,
         compacts: null,
         stopping: false,
@@ -750,6 +771,8 @@ class AppState {
   endSession(id: string) {
     this.sessions = this.sessions.filter((s) => s.id !== id);
     if (this.detailId === id) this.detailId = null;
+    if (this.picture?.session === id) this.picture = null;
+    if (this.made?.session === id) this.made = null;
   }
 
   /** Drops sessions that went quiet without a SessionEnd (closed terminals). */
@@ -757,9 +780,11 @@ class AppState {
     const cutoff = Date.now() - this.settings.staleMinutes * 60_000;
     const before = this.sessions.length;
     this.sessions = this.sessions.filter(
-      (s) => s.lastEventAt > cutoff || this.approvals.some((a) => a.sessionId === s.id),
+      (s) => s.lastEventAt > cutoff || this.stays.has(s.id) || this.approvals.some((a) => a.sessionId === s.id),
     );
     if (this.detailId && !this.session(this.detailId)) this.detailId = null;
+    if (this.picture && !this.session(this.picture.session)) this.picture = null;
+    if (this.made && !this.session(this.made.session)) this.made = null;
     return this.sessions.length !== before;
   }
 
@@ -959,6 +984,8 @@ class AppState {
     if (this.approvals.length) return "approval";
     if (this.waitingAsk) return "ask";
     if (this.firstWord) return "first";
+    if (this.picture && this.session(this.picture.session)) return "picture";
+    if (this.madeOpen) return "made";
     if (this.detailId && this.session(this.detailId)) return "session";
     return this.sessions.length ? "overview" : "empty";
   }

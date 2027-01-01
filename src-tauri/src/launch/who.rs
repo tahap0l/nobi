@@ -57,6 +57,8 @@ pub struct Agent {
     pub files: Hands,
     pub pictures: Hands,
     pub reads: Reads,
+    /// The word that takes up a session of before, with its number behind it. None where nobody has tried that.
+    pub again: Option<&'static str>,
 }
 
 impl Agent {
@@ -84,15 +86,25 @@ impl Agent {
 
 const fn agent(id: &'static str, program: &'static str, takes: Takes) -> Agent {
     let (files, pictures) = (Hands::NamesInside, Hands::NamesInside);
-    Agent { id, program, takes, bare: &[], files, pictures, reads: Reads::AsItIs }
+    Agent { id, program, takes, bare: &[], files, pictures, reads: Reads::AsItIs, again: None }
 }
 
 /// In the order they are shown in. Each was tried with its program, but for Cursor's and Amp, which start for nobody who
 /// isn't signed in: those are by their documents. Of the others that Nobi connects Kimi Code takes a message only to
 /// answer it and end, ZCode's window is an app of its own, and the rest nobody has tried here.
 pub const AGENTS: [Agent; 15] = [
-    Agent { files: Hands::Mentions, pictures: Hands::Mentions, ..agent("claude", "claude", Takes::Last) },
-    Agent { files: Hands::Names, pictures: Hands::Option("-i"), ..agent("codex", "codex", Takes::Last) },
+    Agent {
+        files: Hands::Mentions,
+        pictures: Hands::Mentions,
+        again: Some("--resume"),
+        ..agent("claude", "claude", Takes::Last)
+    },
+    Agent {
+        files: Hands::Names,
+        pictures: Hands::Option("-i"),
+        again: Some("resume"),
+        ..agent("codex", "codex", Takes::Last)
+    },
     // It passes over a picture it is told of with `@`, and opens the same one by its path.
     Agent { files: Hands::MentionsInside, ..agent("gemini", "gemini", Takes::After(&["-i"])) },
     agent("cursor", "cursor-agent", Takes::Last),
@@ -162,7 +174,7 @@ mod tests {
         };
         for agent in &AGENTS {
             assert!(plain(agent.program) && !agent.program.starts_with('-'), "{}", agent.id);
-            assert!(agent.bare.iter().all(|word| plain(word)), "{}", agent.id);
+            assert!(agent.bare.iter().chain(&agent.again).all(|word| plain(word)), "{}", agent.id);
             let mut options = Vec::new();
             if let Takes::After(words) = agent.takes {
                 assert!(words.iter().all(|word| plain(word)), "{}", agent.id);

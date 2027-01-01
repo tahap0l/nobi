@@ -141,6 +141,8 @@ async function invokeOrNull<T>(cmd: string, args?: Record<string, unknown>): Pro
 
 /** The commands whose shape differs from the Bridge, or that only this window uses. */
 const settingsCommands = {
+  /** The island's launcher comes up with one that is planned, to be changed; null: with a new one. */
+  plannedShow: (id: number | null) => invokeOrNull<void>("planned_show", { id }),
   /** Resolves to the settings Rust kept; rejects with `save_failed: …` or `settings_unreadable`. */
   saveSettings: (settings: Settings) => invokeOrThrow<Settings>("save_settings", { settings }),
   boot: () => Bridge.boot() as Promise<BootInfo | null>,
@@ -189,6 +191,8 @@ const settingsCommands = {
   misreadForget: () => invoke<void>("misread_forget"),
   projectNotesCount: () => invokeOrNull<number>("project_notes_count"),
   projectNotesForget: () => invoke<void>("project_notes_forget"),
+  /** The agents that have sessions on this computer (past.rs). */
+  pastAgents: () => invokeOrNull<string[]>("past_agents"),
   undoList: () => invokeOrNull<DeletedFiles[]>("undo_list"),
   /** Lets one delete go for good, or, with null, all of them. */
   undoForget: (id: string | null) => invokeOrThrow<void>("undo_forget", { id }),
@@ -291,6 +295,14 @@ type BridgeUsed = Pick<
   | "agentHooksStatus"
   | "outOfReach"
   | "undoRestore"
+  | "planned"
+  | "plannedStart"
+  | "plannedPause"
+  | "plannedDrop"
+  | "pastSearch"
+  | "pastMore"
+  | "pastOpen"
+  | "pastStop"
 >;
 
 export type Api = BridgeUsed &
