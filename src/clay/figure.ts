@@ -109,6 +109,8 @@ export interface Figure {
   folds?: number;
   /** Where its feet stand, and how far to the front. One without any has no parts on "foot". */
   foot: V3;
+  /** What its flat self has on the floor under it (`Character.under`, `floor`) is drawn there, flat: a pool of light, a nest. */
+  floor?: boolean;
   /** As balls, for the light they take from each other: the head's and the body's middle and size. */
   headBall: readonly [number, number, number, number];
   bodyBall: readonly [number, number, number, number];

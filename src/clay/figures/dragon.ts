@@ -176,11 +176,11 @@ const tail: Part = {
 };
 
 // Small wings on its back: three fingers with a skin between them. Folded at rest, spread as they go up.
-const FINGERS: readonly (readonly [way: number, long: number])[] = [[-0.45, 27], [0.2, 34], [0.85, 33]];
+const FINGERS: readonly (readonly [way: number, long: number])[] = [[-0.45, 33], [0.2, 42], [0.85, 40]];
 const [FIRST, SPAN] = [-0.45, 1.3];
 const wing: Part = (() => {
   const at = (way: number, far: number): V3 => [Math.sin(way) * far, 2 + Math.cos(way) * far, 0];
-  const bones = join(1.5, ball([0, 2, 0], 5), ...FINGERS.map(([way, long], i) => limb(at(way, 0), at(way, long), i === 0 ? 3.4 : 2.6, 1.2)));
+  const bones = join(1.5, ball([0, 2, 0], 5), ...FINGERS.map(([way, long], i) => limb(at(way, 0), at(way, long), i === 0 ? 4 : 3.3, 1.5)));
   /** How far out the skin reaches in a direction: to the fingers' ends, and drawn in between them. */
   const reach = (way: number): number => {
     const i = way < FINGERS[1][0] ? 0 : 1;
@@ -197,25 +197,25 @@ const wing: Part = (() => {
   return {
     on: "limb", both: true, root: [0, 2, 0], loose: [4, 0.45],
     form: {
-      solid: join(0.8, bones, skin), from: [-20, -7, -8], to: [33, 41, 8], fine: 1.4,
-      paint: (x, y, z): Rgb => mixed(mixed(SAIL, dark, 0.7 * soft(Math.hypot(x, y - 2), 12, 30)), bone, soft(bones(x, y, z) - skin(x, y, z), 0.6, -0.4)),
+      solid: join(0.8, bones, skin), from: [-24, -7, -8], to: [39, 49, 8], fine: 1.5,
+      paint: (x, y, z): Rgb => mixed(mixed(SAIL, dark, 0.7 * soft(Math.hypot(x, y - 2), 16, 40)), bone, soft(bones(x, y, z) - skin(x, y, z), 0.6, -0.4)),
       gives: (x, y) => unit((Math.atan2(x, y - 2) - FIRST) / SPAN) * soft(Math.hypot(x, y - 2), 3, 9),
     },
     stuff: HIDE,
     // Half shut at rest: the skin lies in folds between its fingers.
     bend: ({ g, arms }, side) => { const a = arms[side < 0 ? 0 : 1]; return [0.3 * g.lag, 0, 0.42 * SPAN * (1 - soft(Math.max(0, a.raise) * (1 - unit(a.fore)), 0.05, 0.5))]; },
     // Spread they are larger; and at the top of a beat they stay out to the side, where the head does not hide them.
-    moves: ({ arms }, side) => { const r = Math.max(0, arms[side < 0 ? 0 : 1].raise); return { turn: [0, 0, 0.75 * soft(r, 0.8, 1.4)], size: 1 + 0.25 * soft(r, 0.1, 0.6) }; },
+    moves: ({ arms }, side) => { const r = Math.max(0, arms[side < 0 ? 0 : 1].raise); return { turn: [0, 0, 0.62 * soft(r, 0.35, 1)], size: 0.78 + 0.5 * soft(r, 0.1, 0.6) }; },
   };
 })();
 
 export const dragon: Figure = {
   parts: [body, belly, arm, tail, wing, paw(C, { wide: 8.4, long: 9.6 }), head, horn, fin, comb, nostril, fang, fire, steam],
   head: skull,
-  eye: eyeOf(C, { ...EYE, tall: 1.04, tilt: 0.16, slit: 0.95, sunk: 0.24, ahead: 0.5 }, C.headBottom),
+  eye: { ...eyeOf(C, { ...EYE, tall: 1.04, tilt: 0.16, slit: 0.95, sunk: 0.24, ahead: 0.5 }, C.headBottom), line: rgb(C.line) },
   mouth: mouthOf(C, { y: 4.6, wide: 7.6, tall: 5, two: 0, curl: 2.4 }),
   collar: { y: 14 },
-  shoulder: [27, 2, -9],
+  shoulder: [27, 6, -10],
   foot: [12, 0, 12],
   headBall: [0, -13, 1, 32],
   bodyBall: [0, 25, 0, 27],

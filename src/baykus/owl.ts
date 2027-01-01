@@ -3181,6 +3181,10 @@ export class OwlEngine {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     if (this.shadow > 0.01) this.drawShadow(g, lift);
+    if (figure.floor) {
+      this.who.under?.(g, this.who.colors);
+      this.who.floor?.(g, this.who.colors);
+    }
     g.hat = this.clothes.over(g);
     const mirrored = (draw: NonNullable<Trick["back"]>) => {
       ctx.save();

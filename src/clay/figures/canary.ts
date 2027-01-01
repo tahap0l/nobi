@@ -11,7 +11,7 @@ import { CLAY, DOWN, eyeOf, HORN, plume, QUILL, talons, wing } from "./common";
 const C = flat.colors;
 const unit = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 /** Down as a chick has it: small and soft. */
-const FLUFF = { ...DOWN, size: 5.4, depth: 0.14 };
+const FLUFF = { ...DOWN, size: 11, depth: 0.09 };
 
 // ── Head ─────────────────────────────────────────────────────────────────────
 
@@ -74,7 +74,7 @@ const crestSide = plumeOf(feather(17.6, CREST[2] - 1.2), 17.6, fading(CREST[1] -
 
 const head: Part = {
   on: "head",
-  form: { solid: skull, from: [-40, -45, -38], to: [40, 22, 42], fine: 2.5, paint: fading(-42, 6, "#FFDC40", "#FFEC7E") },
+  form: { solid: skull, from: [-40, -45, -38], to: [40, 22, 42], fine: 2.5, paint: fading(-42, 10, "#FFCB1E", "#FFDD50") },
   stuff: FLUFF,
 };
 
@@ -88,12 +88,12 @@ const trunk = blown(
 const BIB = field(sym([0, 10], [12, 12], [21, 24], [19, 39], [9, 47.6], [0, 48.4]), 0.9);
 const bib: Part = {
   on: "body",
-  form: { solid: sheet(trunk, BIB, 1.2), under: trunk, from: [-25, 6, 8], to: [25, 53, 36], fine: 2, paint: fading(12, 48, C.belly, "#FFEE9C") },
+  form: { solid: sheet(trunk, BIB, 1.2), under: trunk, from: [-25, 6, 8], to: [25, 53, 36], fine: 2, paint: fading(12, 48, "#FFF0A8", "#FFE384") },
   stuff: FLUFF,
 };
 const body: Part = {
   on: "body",
-  form: { solid: trunk, under: bib.form.solid, from: [-37, -10, -34], to: [37, 55, 36], fine: 2.7, paint: fading(-6, 50, "#FFE04C", "#FFEE88") },
+  form: { solid: trunk, under: bib.form.solid, from: [-37, -10, -34], to: [37, 55, 36], fine: 2.7, paint: fading(-6, 50, "#FFCE26", "#FFDF5A") },
   stuff: FLUFF,
 };
 

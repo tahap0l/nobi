@@ -11,7 +11,7 @@ import { CLAY, DOWN, eyeOf, HORN, wing } from "./common";
 const C = flat.colors;
 const unit = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ease = (v: number): number => { const t = unit(v); return t * t * (3 - 2 * t); };
-const WHITE: Stuff = { ...DOWN, size: 5, depth: 0.2 };
+const WHITE: Stuff = { ...DOWN, size: 10, depth: 0.08 };
 const LEG: Stuff = { ...CLAY, gloss: 0.3 };
 
 // ── Neck and head ────────────────────────────────────────────────────────────
@@ -154,6 +154,7 @@ export const stork: Figure = {
   collar: { y: -5, r: 6.6, z: 8, deep: 1, thick: 1.5 },
   shoulder: [19.5, 5, -2],
   foot: [7.5, 0, 0],
+  floor: true,
   headBall: [0, -44, 3, 17],
   bodyBall: [0, 15, -2, 21],
 };
