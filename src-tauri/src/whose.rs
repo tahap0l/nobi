@@ -14,7 +14,7 @@ use std::rc::Rc;
 use crate::i18n::say;
 
 /// Another machine. They are all Linux.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Machine {
     /// The home folder of the account there; "" where nobody said.
     pub home: String,

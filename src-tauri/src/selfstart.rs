@@ -21,6 +21,7 @@ use std::sync::{Mutex, PoisonError};
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::far::Here;
 use crate::{noted, settings};
 
 /// A file larger than this is no settings file anybody wrote, and one with more programs in
@@ -406,7 +407,7 @@ pub fn brings_commits(command: &str) -> bool {
 
 /// What the project of `cwd` starts that it wasn't seen to start before. Reads a few files:
 /// not for a thread that others wait for.
-pub fn check(cwd: &str) -> Option<Found> {
+pub fn check(cwd: &Here) -> Option<Found> {
     check_at(&noted::file(FILE), Path::new(cwd), crate::audit::now_ms())
 }
 

@@ -314,6 +314,17 @@ commands.allow = [
   "agent_hooks_status",
   "agent_hooks_preview",
   "agent_hooks_apply",
+  # Agents on other machines and in containers: none is called before the user has picked it, nothing is written there
+  # but what they were shown.
+  "far_list",
+  "far_offered",
+  "far_look",
+  "far_preview",
+  "far_apply",
+  "far_update",
+  "far_switch",
+  "far_forget",
+  "far_terminal",
   "agent_file_pick",
   "rules_test",
   "rule_pattern_check",

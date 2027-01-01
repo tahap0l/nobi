@@ -631,6 +631,17 @@ fn installed_events(settings: &Value) -> (Vec<String>, bool) {
     (events, stale)
 }
 
+/// What the settings have of Nobi's: the events, whether they are out of date, and why they can't be read.
+pub(crate) fn state() -> (Vec<String>, bool, Option<String>) {
+    match read_settings() {
+        Ok(settings) => {
+            let (events, stale) = installed_events(&settings);
+            (events, stale, None)
+        }
+        Err(err) => (Vec::new(), false, Some(err)),
+    }
+}
+
 pub fn status() -> HookStatus {
     let (current, read_error) = match read_settings() {
         Ok(value) => (value, None),
@@ -856,7 +867,7 @@ impl Change {
     }
 
     /// Identifies this exact change: the file, both sides, and the direction.
-    fn key(&self) -> String {
+    pub(crate) fn key(&self) -> String {
         let mut bytes = Vec::new();
         let mut part = |data: &[u8]| {
             bytes.extend_from_slice(&(data.len() as u64).to_le_bytes());

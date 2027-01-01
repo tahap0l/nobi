@@ -22,6 +22,7 @@ use serde::Serialize;
 use tauri::AppHandle;
 
 use crate::audit::now_ms;
+use crate::far::Here;
 use crate::noted::print_of;
 use crate::picture_head::No;
 use crate::worktree::Tree;
@@ -1233,11 +1234,11 @@ async fn aside<T: Default + Send + 'static>(work: impl FnOnce() -> T + Send + 's
 /// A turn begins: the folder is taken as it is. False when there is nothing to take, or it is switched off. `late`: with a
 /// call that is on its way already.
 #[tauri::command]
-pub async fn turn_begins(app: AppHandle, session: String, cwd: String, late: bool) -> bool {
+pub async fn turn_begins(app: AppHandle, session: Here, cwd: Here, late: bool) -> bool {
     crate::made::begins(&session);
     let is_off = crate::current(&app).undo_days == 0;
     if is_off || cwd.is_empty() {
-        held(&TURNS.turns).remove(&session);
+        held(&TURNS.turns).remove(&*session);
     }
     if cwd.is_empty() {
         return false;
@@ -1251,7 +1252,7 @@ pub async fn turn_begins(app: AppHandle, session: String, cwd: String, late: boo
 
 /// A turn is over: what it changed.
 #[tauri::command]
-pub async fn turn_ends(app: AppHandle, session: String) -> Turned {
+pub async fn turn_ends(app: AppHandle, session: Here) -> Turned {
     if crate::current(&app).undo_days == 0 {
         return Turned { why: Some("off"), ..Turned::default() };
     }
@@ -1260,38 +1261,38 @@ pub async fn turn_ends(app: AppHandle, session: String) -> Turned {
 
 /// Stands for the content of the folder at this moment of a turn: a test that has just run holds for it.
 #[tauri::command]
-pub async fn turn_mark(session: String) -> Option<String> {
+pub async fn turn_mark(session: Here) -> Option<String> {
     aside(move || TURNS.mark(&session)).await
 }
 
 /// Whether the folder still is as the session's last turn left it.
 #[tauri::command]
-pub async fn turn_now(session: String) -> Now {
+pub async fn turn_now(session: Here) -> Now {
     aside(move || TURNS.now(&session)).await
 }
 
 /// Puts files of the last turn back as they were before it, or, with `again`, as it left them.
 #[tauri::command]
-pub async fn turn_restore(session: String, files: Vec<String>, again: bool) -> Given {
+pub async fn turn_restore(session: Here, files: Vec<String>, again: bool) -> Given {
     aside(move || TURNS.give(&session, &files, again)).await
 }
 
 /// Brings what a work tree of an agent's has of its own into the project's own folder, or takes it out again. None where
 /// there is no such work tree.
 #[tauri::command]
-pub async fn tree_bring(cwd: String, back: bool) -> Option<Given> {
+pub async fn tree_bring(cwd: Here, back: bool) -> Option<Given> {
     aside(move || TURNS.bring(Path::new(&cwd), back, &store())).await
 }
 
 /// One part of a file's change goes back, or comes again (`again`). False: the file is another since.
 #[tauri::command]
-pub async fn turn_restore_part(session: String, file: String, part: usize, again: bool) -> bool {
+pub async fn turn_restore_part(session: Here, file: String, part: usize, again: bool) -> bool {
     aside(move || TURNS.give_part(&session, &file, part, again)).await
 }
 
 /// The session is over.
 #[tauri::command]
-pub async fn turn_forget(session: String) {
+pub async fn turn_forget(session: Here) {
     aside(move || {
         crate::finish::forget(&session);
         TURNS.forget(&session);

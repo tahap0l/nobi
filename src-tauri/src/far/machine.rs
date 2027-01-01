@@ -5,7 +5,10 @@
 //! Whatever is handed such a name by mistake finds nothing under it on this computer, and whoever gives the names is
 //! Nobi: nothing that comes in by this computer's own way may bring one (`is_far`).
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Kind {
     /// One the user's own `ssh` leads to.
     Ssh,

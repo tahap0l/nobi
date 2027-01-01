@@ -230,7 +230,7 @@ const EDITS: &str = "edits:";
 /// are off, or here everything counts one level riskier), and where the folder is no project
 /// but a whole home folder, or lies above one.
 pub fn may_edit(settings: &Settings, session: &str, cwd: &str) -> Option<String> {
-    if crate::whose::is_far() || crate::trap::wary(session) {
+    if crate::far::is_far(session) || crate::trap::wary(session) {
         return None;
     }
     may_edit_at(settings, cwd, &risk::user_folders().0)

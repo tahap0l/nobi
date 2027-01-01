@@ -18,6 +18,7 @@ use std::time::Duration;
 use serde_json::{Map, Value};
 use sysinfo::{Pid, Process, ProcessesToUpdate, System, UpdateKind};
 
+use crate::far::Here;
 use crate::surroundings::{self, names};
 
 /// Which process runs the hooks of a session, where that is the one that serves them all.
@@ -107,11 +108,11 @@ fn look() -> Option<(System, Vec<Pid>)> {
 /// Hands `text` to a session that waits for its user, by Codex's own command: it goes to that
 /// session, not to a place on the screen. False where this Codex has no such command, or no
 /// process that would take the message on at once.
-pub fn queue(session: &str, text: &str) -> bool {
+pub fn queue(session: &Here, text: &str) -> bool {
     if session.is_empty() || !session.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
         return false;
     }
-    let Some(pid) = served().get(session).map(|pid| Pid::from_u32(*pid)) else { return false };
+    let Some(pid) = served().get(&**session).map(|pid| Pid::from_u32(*pid)) else { return false };
     let Ok(mut system) = System::new() else { return false };
     let closer = names().with_cmd(UpdateKind::Always).with_exe(UpdateKind::Always).with_environ(UpdateKind::Always);
     system.refresh_processes_specifics(ProcessesToUpdate::Some(&[pid]), true, closer);
@@ -228,7 +229,7 @@ mod tests {
         let says = whereabouts(&[(pid.parse().unwrap(), "codex".into())], session, folder);
         println!("{}", serde_json::to_string_pretty(&says).unwrap());
         if !message.is_empty() {
-            println!("queued: {}", queue(session, message));
+            println!("queued: {}", queue(&session.into(), message));
         }
     }
 

@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::audit::now_ms;
+use crate::far::Here;
 use crate::i18n::{pick, say};
 use crate::risk::{self, Assessment, Kind};
 use crate::settings;
@@ -397,7 +398,7 @@ pub struct Shown {
 
 /// The bounds a session's task was given; null where it has none.
 #[tauri::command(async)]
-pub fn bounds_of(session: String) -> Option<Shown> {
+pub fn bounds_of(session: Here) -> Option<Shown> {
     let book = book();
     let task = book.tasks.iter().rev().find(|task| task.session.as_deref() == Some(&*session))?;
     Some(Shown { at: task.at, bounds: task.bounds.clone() })
@@ -406,7 +407,7 @@ pub fn bounds_of(session: String) -> Option<Shown> {
 /// Which of the files a turn really changed lie outside its task's bounds. Their names begin at `at`, the top of the work
 /// tree, which may lie above the folder the session began in.
 #[tauri::command(async)]
-pub fn bounds_crossed(session: String, at: String, files: Vec<String>) -> Vec<String> {
+pub fn bounds_crossed(session: Here, at: String, files: Vec<String>) -> Vec<String> {
     let task = {
         let book = book();
         book.tasks.iter().rev().find(|task| task.session.as_deref() == Some(&*session)).cloned()

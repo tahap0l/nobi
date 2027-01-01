@@ -27,6 +27,7 @@ use tauri::{AppHandle, Emitter};
 use tauri_plugin_notification::NotificationExt;
 
 use crate::audit::now_ms;
+use crate::far::Here;
 use crate::i18n::{pick, say};
 use crate::launch::{self, Sent, Wish};
 use crate::settings::Settings;
@@ -270,7 +271,7 @@ pub fn planned_show(app: AppHandle, id: Option<u32>) {
 
 /// The island has found the session of the run that began at `at`.
 #[tauri::command(async)]
-pub fn planned_heard(app: AppHandle, id: u32, at: u64, session: String) {
+pub fn planned_heard(app: AppHandle, id: u32, at: u64, session: Here) {
     let mut guard = book();
     let book = guard.get_or_insert_default();
     let is_one = !session.is_empty() && session.len() <= 200;
@@ -303,7 +304,7 @@ pub fn planned_over(app: AppHandle, id: u32, at: u64, seal: String, failed: bool
 /// The turn of this session is over, since `at`: what waits for that begins, or asks if nobody was there for too long.
 /// `done`: false where it failed, was stopped or is gone; then it asks at once.
 #[tauri::command(async)]
-pub fn planned_after(app: AppHandle, session: String, done: bool, at: u64) {
+pub fn planned_after(app: AppHandle, session: Here, done: bool, at: u64) {
     let mut guard = book();
     let book = guard.get_or_insert_default();
     let waits = |one: &&mut Planned| {

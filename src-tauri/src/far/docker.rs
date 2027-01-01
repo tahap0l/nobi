@@ -60,6 +60,11 @@ impl Docker {
         self.command(&["ps", "--no-trunc", "--format", ABOUT])
     }
 
+    /// What folders it has from elsewhere. None: that is no container's number.
+    pub fn mounts(&self, id: &str) -> Option<Command> {
+        is_id(id).then(|| self.command(&["container", "inspect", "--format", "{{json .Mounts}}", id]))
+    }
+
     /// Has the container do what `order` says. None: that is no container's number, or no account's name.
     pub fn exec(&self, id: &str, user: Option<&str>, order: &Order) -> Option<Command> {
         if !is_id(id) || user.is_some_and(|user| !is_user(user)) {
@@ -73,6 +78,16 @@ impl Docker {
         words.extend(order.words());
         Some(self.command(&words))
     }
+}
+
+/// Whether the file at `path` lies in a folder that the container has from this computer, by what `Docker::mounts` says.
+/// A volume is the engine's own, and no other agent's.
+pub fn is_mounted(said: &str, path: &str) -> bool {
+    let Ok(Value::Array(mounts)) = serde_json::from_str(said) else { return true };
+    mounts.iter().filter(|mount| mount["Type"] == "bind").any(|mount| {
+        let at = mount["Destination"].as_str().unwrap_or("/").trim_end_matches('/');
+        path.strip_prefix(at).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    })
 }
 
 /// Whether an engine at this address is one of this computer. Another computer's has other people's containers, and
@@ -153,6 +168,17 @@ mod tests {
 
     fn id(sign: char) -> String {
         sign.to_string().repeat(64)
+    }
+
+    #[test]
+    fn a_settings_file_that_two_computers_have_is_found_by_its_folder() {
+        let said = r#"[{"Type":"bind","Source":"/home/ada/.claude","Destination":"/home/node/.claude","RW":true},
+            {"Type":"volume","Name":"keep","Source":"/var/lib/docker/x","Destination":"/home/node/.codex"}]"#;
+        assert!(is_mounted(said, "/home/node/.claude/settings.json"));
+        assert!(!is_mounted(said, "/home/node/.claude2/settings.json"));
+        assert!(!is_mounted(said, "/home/node/.codex/hooks.json"), "the engine's own");
+        assert!(!is_mounted("[]", "/root/.claude/settings.json"));
+        assert!(is_mounted(r#"[{"Type":"bind","Destination":"/"}]"#, "/root/x") && is_mounted("", "/root/x"));
     }
 
     #[test]

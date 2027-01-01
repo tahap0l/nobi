@@ -458,16 +458,21 @@ fn pressed(app: &AppHandle, what: &str, anchor: Option<Anchor>) -> Result<(), So
 
 /// Where the work of a session stands: nobody is asked but git here. `task`, `agent`: what a new branch is called after.
 #[tauri::command]
-pub async fn finish_look(session: String, cwd: String, task: String, agent: String) -> Option<Stand> {
+pub async fn finish_look(
+    session: crate::far::Here,
+    cwd: crate::far::Here,
+    task: String,
+    agent: String,
+) -> Option<Stand> {
     aside(move || stand(&session, Path::new(&cwd), &task, &agent)).await.flatten()
 }
 
 /// What a commit could have, with its diffs: what is shown now is what a press commits.
 #[tauri::command]
-pub async fn finish_files(session: String, cwd: String) -> Result<Work, Sorry> {
+pub async fn finish_files(session: crate::far::Here, cwd: crate::far::Here) -> Result<Work, Sorry> {
     step(move || {
         let (shown, work) = commit::show(&session, Path::new(&cwd))?;
-        all_shown().insert(session, shown);
+        all_shown().insert(session.into(), shown);
         Ok(work)
     })
     .await
@@ -475,8 +480,8 @@ pub async fn finish_files(session: String, cwd: String) -> Result<Work, Sorry> {
 
 /// The page is closed: nobody will press for what it showed.
 #[tauri::command]
-pub async fn finish_close(app: AppHandle, session: String) {
-    let was = all_shown().remove(&session);
+pub async fn finish_close(app: AppHandle, session: crate::far::Here) {
+    let was = all_shown().remove(&*session);
     // Where nothing is to be kept, it was only for that.
     if was.is_some() && crate::current(&app).undo_days == 0 {
         drop(was);
@@ -500,7 +505,7 @@ pub struct Ticked {
 #[tauri::command]
 pub async fn finish_commit(
     app: AppHandle,
-    session: String,
+    session: crate::far::Here,
     ticked: Ticked,
     branch: Option<String>,
     message: String,
@@ -533,7 +538,7 @@ pub async fn finish_commit(
 #[tauri::command]
 pub async fn finish_words(
     app: AppHandle,
-    session: String,
+    session: crate::far::Here,
     ticked: Ticked,
     diff: bool,
 ) -> Result<String, crate::mind::Sorry> {
@@ -549,7 +554,7 @@ pub async fn finish_words(
 /// the push. None: a name in it doesn't go into one.
 #[tauri::command]
 pub async fn finish_line(
-    cwd: String,
+    cwd: crate::far::Here,
     place: String,
     ticked: Option<Vec<String>>,
     branch: Option<String>,
@@ -569,7 +574,7 @@ pub async fn finish_line(
 
 /// Where a pull request of this branch would go. Asks the server, through gh.
 #[tauri::command]
-pub async fn finish_target(cwd: String) -> Result<Aim, Sorry> {
+pub async fn finish_target(cwd: crate::far::Here) -> Result<Aim, Sorry> {
     step(move || Ok(aim(&Here::at(Path::new(&cwd))?, Gh::here())?.0)).await
 }
 
@@ -603,8 +608,8 @@ fn send(session: &str, cwd: &Path, head: &str, branch: Option<&str>) -> Result<(
 #[tauri::command]
 pub async fn finish_push(
     app: AppHandle,
-    session: String,
-    cwd: String,
+    session: crate::far::Here,
+    cwd: crate::far::Here,
     head: String,
     branch: Option<String>,
     anchor: Option<Anchor>,
@@ -669,7 +674,7 @@ fn open(cwd: &Path, head: &str, draft: &Draft, gh: Result<Gh, No>) -> Result<Pul
 #[tauri::command]
 pub async fn finish_open(
     app: AppHandle,
-    cwd: String,
+    cwd: crate::far::Here,
     head: String,
     draft: Draft,
     anchor: Option<Anchor>,
@@ -689,7 +694,7 @@ pub async fn finish_open(
 
 /// How the pull request of this branch stands now, where there is one that was opened here. `at_once`: the user asks.
 #[tauri::command]
-pub async fn finish_pull(app: AppHandle, cwd: String, at_once: bool) -> Option<Pull> {
+pub async fn finish_pull(app: AppHandle, cwd: crate::far::Here, at_once: bool) -> Option<Pull> {
     aside(move || {
         let here = Here::at(Path::new(&cwd)).ok()?;
         let (pull, over) = ours::look(&common_of(&here.tree), &here.branch, at_once, Gh::here())?;
@@ -704,7 +709,7 @@ pub async fn finish_pull(app: AppHandle, cwd: String, at_once: bool) -> Option<P
 
 /// Opens a page in the browser: "pull", "compare", or the nth check's, which has to be the one of that name.
 #[tauri::command]
-pub async fn finish_page(cwd: String, what: String, check: Option<String>) -> bool {
+pub async fn finish_page(cwd: crate::far::Here, what: String, check: Option<String>) -> bool {
     let url = aside(move || {
         let here = Here::at(Path::new(&cwd)).ok()?;
         let common = common_of(&here.tree);
@@ -729,7 +734,7 @@ pub async fn finish_page(cwd: String, what: String, check: Option<String>) -> bo
 
 /// The address of the page of a check, or of the pull request, for a message to the agent.
 #[tauri::command]
-pub async fn finish_address(cwd: String, check: Option<String>) -> Option<String> {
+pub async fn finish_address(cwd: crate::far::Here, check: Option<String>) -> Option<String> {
     aside(move || {
         let here = Here::at(Path::new(&cwd)).ok()?;
         let pull = ours::of(&common_of(&here.tree), &here.branch)?.pull;
@@ -742,7 +747,7 @@ pub async fn finish_address(cwd: String, check: Option<String>) -> Option<String
 
 /// Nobi needn't look after this one any more.
 #[tauri::command]
-pub async fn finish_forget(cwd: String) {
+pub async fn finish_forget(cwd: crate::far::Here) {
     aside(move || {
         if let Ok(here) = Here::at(Path::new(&cwd)) {
             ours::forget(&common_of(&here.tree), &here.branch);
@@ -753,7 +758,7 @@ pub async fn finish_forget(cwd: String) {
 
 /// Ends the step that runs in this folder.
 #[tauri::command]
-pub async fn finish_stop(cwd: String) {
+pub async fn finish_stop(cwd: crate::far::Here) {
     aside(move || {
         let root = Tree::around(Path::new(&cwd)).map(|tree| tree.root);
         let running = root.and_then(|root| RUNNING.lock().unwrap_or_else(PoisonError::into_inner).get(&root).cloned());
@@ -844,8 +849,8 @@ fn tidy(session: &str, cwd: &Path) -> Result<String, Sorry> {
 #[tauri::command]
 pub async fn finish_tidy(
     app: AppHandle,
-    session: String,
-    cwd: String,
+    session: crate::far::Here,
+    cwd: crate::far::Here,
     anchor: Option<Anchor>,
 ) -> Result<String, Sorry> {
     pressed(&app, "tidying up", anchor)?;

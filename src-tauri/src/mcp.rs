@@ -29,6 +29,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
+use crate::far::Here;
 use crate::i18n::{pick, say};
 use crate::risk::{Finding, Level};
 use crate::settings;
@@ -148,7 +149,7 @@ const DEEPEST: usize = 16;
 
 /// What to say about the server a tool belongs to; nothing for any other tool,
 /// and for a server no file on this computer defines (a plugin's, claude.ai's).
-pub async fn look(tool: &str, input: &Value, cwd: &str, agent: &str) -> Look {
+pub async fn look(tool: &str, input: &Value, cwd: &Here, agent: &str) -> Look {
     if !tool.starts_with("mcp__") {
         return Look::default();
     }
@@ -289,7 +290,7 @@ fn ran_in(memory: &Path, session: &str, tool: &str) {
 
 /// As a session starts: the servers it will have that are something else than
 /// they were, each change told once. One seen for the first time is noted.
-pub fn changes(cwd: &str, agent: &str) -> Vec<Change> {
+pub fn changes(cwd: &Here, agent: &str) -> Vec<Change> {
     changes_in(&Places::real(), cwd, agent)
 }
 

@@ -277,6 +277,40 @@ fn nothing_that_may_take_a_while_runs_on_the_main_thread() {
     assert_eq!(found, named);
 }
 
+/// Commands that take a session or a folder, whosever it may be. Every other asks for one of this computer (`far::Here`):
+/// a page has sessions of other machines in front of it, too, and their folders may be called like one from here.
+const WHOSEVER: &[&str] = &[
+    // What the agent hears with its next hook, and what goes before the user's eyes.
+    "session_show",
+    "session_stop",
+    "session_tell",
+    "session_untell",
+    // A trial in the settings: nobody looks there.
+    "rules_test",
+];
+
+/// A new command says whose session or folder it takes.
+#[test]
+fn what_touches_this_computer_for_a_session_takes_no_other_machine_s() {
+    let head = Regex::new(r"(?ms)^#\[tauri::command(?:\(async\))?\]\n(?:#\[[^\n]*\]\n)*(?:pub(?:\([a-z]+\))? )?(?:async )?fn (\w+)(?:<[^>]*>)?\((.*?)\)(?: ->[^{]*)? \{$").unwrap();
+    let names =
+        Regex::new(r"(?m)\b(?:session|cwd|folder|root|project|tree|path): (?:Option<|Vec<)?((?:\w+::)*\w+)\b").unwrap();
+    let (mut loose, mut asked) = (BTreeSet::new(), 0);
+    for path in files("src-tauri/src", ".rs") {
+        for command in head.captures_iter(&read(&path)) {
+            for taken in names.captures_iter(&command[2]) {
+                if taken[1].ends_with("Here") {
+                    asked += 1;
+                } else {
+                    loose.insert(command[1].to_string());
+                }
+            }
+        }
+    }
+    assert_eq!(loose, WHOSEVER.iter().map(|name| name.to_string()).collect(), "say whose it is: `far::Here`");
+    assert!(asked > 50, "only {asked} were found: this test reads commands no more");
+}
+
 /// How what may take a while is called. The parsed history is locked for as long as somebody reads the files.
 const TAKES_A_WHILE: [&str; 9] = [
     "audit::Log>",

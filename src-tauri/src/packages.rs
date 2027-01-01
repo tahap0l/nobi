@@ -26,6 +26,7 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use crate::far::Here;
 use crate::i18n::{both, count, is_tr, pick, say, told, Both};
 use crate::risk::packages::{Registry, Wanted};
 use crate::risk::{self, Finding, Level};
@@ -98,7 +99,7 @@ struct Facts {
 }
 
 /// The findings for the packages a request installs; empty for any other.
-pub async fn look(tool: &str, input: &Value, cwd: &str) -> Vec<Finding> {
+pub async fn look(tool: &str, input: &Value, cwd: &Here) -> Vec<Finding> {
     let Some(wants) = risk::packages_of(tool, input) else { return Vec::new() };
     if wants.packages.is_empty() && !wants.elsewhere {
         return Vec::new();
@@ -1501,9 +1502,9 @@ mod tests {
     fn a_request_that_installs_nothing_asks_nobody() {
         run(async {
             for command in ["npm test", "git push", "ls", "npm ci"] {
-                assert!(look("Bash", &json!({ "command": command }), "/").await.is_empty(), "{command}");
+                assert!(look("Bash", &json!({ "command": command }), &"/".into()).await.is_empty(), "{command}");
             }
-            assert!(look("Write", &json!({ "file_path": "a", "content": "npm i x" }), "/").await.is_empty());
+            assert!(look("Write", &json!({ "file_path": "a", "content": "npm i x" }), &"/".into()).await.is_empty());
         });
     }
 
@@ -1523,7 +1524,7 @@ mod tests {
                 "cargo add serde tokio",
             ] {
                 let started = Instant::now();
-                let found = look("Bash", &json!({ "command": command }), "/").await;
+                let found = look("Bash", &json!({ "command": command }), &"/".into()).await;
                 println!("\n$ {command}   ({:?})", started.elapsed());
                 for f in found {
                     println!("  {:?} · {}: {}", f.level, f.label, f.detail);

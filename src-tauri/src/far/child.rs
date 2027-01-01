@@ -14,6 +14,8 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use serde::{Deserialize, Serialize};
+
 use super::line::{self, Greeting, Hello, Lines, Up, MOST, MOST_NOISE};
 
 /// Lines that wait to be taken, and words that wait to leave.
@@ -50,7 +52,8 @@ impl std::fmt::Debug for Ended {
 }
 
 /// Why a machine isn't there.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Why {
     /// Nobody answers, or no way leads there.
     Away,
@@ -72,13 +75,17 @@ pub enum Why {
     Stopped,
     /// This computer has no engine for containers, or it doesn't run.
     NoEngine,
+    /// It has no ssh.
+    NoSsh,
+    /// It runs another system than the one relays are made for.
+    NotLinux,
 }
 
 impl Why {
     /// Whether it is worth another try without the user. Whoever was refused is not asked again and again: an account is
     /// locked for that, and a key that wants a finger on it would blink at nobody.
     pub fn may_pass(self) -> bool {
-        matches!(self, Why::Away | Why::NoEngine)
+        matches!(self, Why::Away | Why::Stopped | Why::NoEngine | Why::NoSsh)
     }
 }
 
@@ -154,6 +161,11 @@ impl Speaker {
     /// A word for the relay `number`, one line of it. False: it is on no way there.
     pub fn word(&self, number: u64, word: &str) -> bool {
         line::word(number, word).is_some_and(|line| self.say(line))
+    }
+
+    /// Ends the line, from wherever.
+    pub fn hangs_up(&self) {
+        self.shared.kill();
     }
 
     pub fn nothing_more(&self, number: u64) -> bool {
@@ -289,8 +301,9 @@ impl Line {
         }
     }
 
-    /// For a test that stops or kills it.
+    /// For a test that stops or kills it (hook/tests/far).
     #[cfg(test)]
+    #[allow(dead_code)]
     pub fn pid(&self) -> i32 {
         lock(&self.shared.child).id().cast_signed()
     }
@@ -603,17 +616,8 @@ mod tests {
 
     #[test]
     fn only_what_may_pass_is_tried_again() {
-        let again = [Why::Away, Why::NoEngine];
-        let not = [
-            Why::Unknown,
-            Why::Changed,
-            Why::Refused,
-            Why::Silent,
-            Why::Settings,
-            Why::NoRelay,
-            Why::OldRelay,
-            Why::Stopped,
-        ];
+        let again = [Why::Away, Why::Stopped, Why::NoEngine, Why::NoSsh];
+        let not = [Why::Unknown, Why::Changed, Why::Refused, Why::Silent, Why::Settings, Why::NoRelay, Why::OldRelay];
         assert!(again.iter().all(|why| why.may_pass()) && !not.iter().any(|why| why.may_pass()));
     }
 }

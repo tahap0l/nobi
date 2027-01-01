@@ -19,6 +19,7 @@ use serde_json::{json, Value};
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter};
 
+use crate::far::Here;
 use crate::i18n::{both, pick, told, Both};
 use crate::later::Later;
 use crate::launch::files::{self, Given, Pasted, Place, Shown, What};
@@ -128,9 +129,9 @@ pub fn take(app: &AppHandle, session: String, paths: Vec<PathBuf>) {
 
 /// The page of this session is open, or that of none. Says what lies in its box; None where its agent takes nothing.
 #[tauri::command(async)]
-pub fn session_files(session: Option<String>) -> Option<Vec<Shown>> {
+pub fn session_files(session: Option<Here>) -> Option<Vec<Shown>> {
     let session = session.filter(|session| agent_of(session).is_some());
-    desk().open.clone_from(&session);
+    desk().open = session.as_ref().map(String::from);
     let session = session?;
     lost_some(&session);
     Some(shown(&session))
@@ -138,9 +139,9 @@ pub fn session_files(session: Option<String>) -> Option<Vec<Shown>> {
 
 /// The system's picker. It comes back once that is closed.
 #[tauri::command]
-pub async fn session_files_pick(app: AppHandle, session: String) {
+pub async fn session_files_pick(app: AppHandle, session: Here) {
     let title = pick("Files for the agent", "Ajan için dosyalar");
-    take(&app, session, crate::picker::choose(&app, title, crate::picker::What::Files, None).await);
+    take(&app, session.into(), crate::picker::choose(&app, title, crate::picker::What::Files, None).await);
 }
 
 /// What came of a paste: words, which belong into the message itself, or a picture or a file, by its number.
@@ -155,14 +156,14 @@ pub enum Came {
 #[tauri::command(async)]
 pub fn session_files_paste(
     app: AppHandle,
-    session: String,
+    session: Here,
     name: Option<String>,
     base64: Option<String>,
 ) -> Option<Came> {
     match files::pasted(&app, &dir(), name, base64)? {
         Pasted::Words(text) => Some(Came::Words(text)),
         Pasted::Files(paths) => {
-            take(&app, session, paths);
+            take(&app, session.into(), paths);
             None
         }
         Pasted::Kept(one) => {
@@ -177,7 +178,7 @@ pub fn session_files_paste(
 /// (`src/talk/send-to.ts`). It comes into the box on the session's page; the island does the rest, and only it can: it
 /// sends it with that line, or opens the page. False: nobody can tell that agent of it.
 #[tauri::command(async)]
-pub fn session_given(app: AppHandle, session: String, name: String, base64: String, line: String) -> bool {
+pub fn session_given(app: AppHandle, session: Here, name: String, base64: String, line: String) -> bool {
     if agent_of(&session).is_none() {
         return false;
     }
@@ -193,7 +194,7 @@ pub fn session_given(app: AppHandle, session: String, name: String, base64: Stri
 
 /// One of them stays here after all.
 #[tauri::command(async)]
-pub fn session_files_drop(app: AppHandle, session: String, id: String) {
+pub fn session_files_drop(app: AppHandle, session: Here, id: String) {
     let gone = out_of(&mut desk(), &session, &id);
     if let Some(gone) = gone {
         gone.let_go();
@@ -209,14 +210,14 @@ fn out_of(desk: &mut Desk, session: &str, id: &str) -> Option<Given> {
 /// The user has drawn on one of the pictures: this stands in its place now. What was there stays as it was where it is
 /// the user's own file. Returns its number.
 #[tauri::command(async)]
-pub fn session_files_mark(app: AppHandle, session: String, id: String, base64: String, mime: String) -> Option<String> {
-    let before = desk().boxes.get(&session)?.iter().find(|one| one.is(&id)).map(Given::name)?;
+pub fn session_files_mark(app: AppHandle, session: Here, id: String, base64: String, mime: String) -> Option<String> {
+    let before = desk().boxes.get(&*session)?.iter().find(|one| one.is(&id)).map(Given::name)?;
     let name = marked(&before, &mime);
     let Some(Pasted::Kept(one)) = files::pasted(&app, &dir(), Some(name), Some(base64)) else { return None };
     let number = one.id().to_string();
     let old = {
         let mut desk = desk();
-        let place = desk.boxes.get_mut(&session).and_then(|its| its.iter_mut().find(|one| one.is(&id)));
+        let place = desk.boxes.get_mut(&*session).and_then(|its| its.iter_mut().find(|one| one.is(&id)));
         match place {
             Some(place) => std::mem::replace(place, one),
             // It was taken out meanwhile.
@@ -240,10 +241,10 @@ fn marked(name: &str, mime: &str) -> String {
 
 /// A picture that lies in the box, for the page to show. Why not, where it can't: it goes along all the same.
 #[tauri::command(async)]
-pub fn session_files_picture(session: String, id: String) -> Result<Response, No> {
+pub fn session_files_picture(session: Here, id: String) -> Result<Response, No> {
     let path = {
         let desk = desk();
-        let its = desk.boxes.get(&session).and_then(|its| its.iter().find(|one| one.is(&id)));
+        let its = desk.boxes.get(&*session).and_then(|its| its.iter().find(|one| one.is(&id)));
         its.filter(|one| one.what == What::Picture).map(|one| one.path.clone()).ok_or(No::Gone)?
     };
     picture_head::shown(&path, MOST_SHOWN).map(|(_, bytes)| Response::new(bytes))
@@ -253,7 +254,7 @@ pub fn session_files_picture(session: String, id: String) -> Result<Response, No
 
 /// A message and what goes along with it.
 pub struct Letter {
-    pub session: String,
+    pub session: Here,
     /// What the user wrote.
     pub wrote: String,
     files: Vec<Given>,
@@ -291,7 +292,8 @@ impl Letter {
             return Err("empty");
         }
         let folder = tell::folder_of(session).unwrap_or_default();
-        Ok(Self { session: session.into(), wrote, files, agent, folder, ways: Default::default() })
+        let session = Here::named(session).ok_or("not_listening")?;
+        Ok(Self { session, wrote, files, agent, folder, ways: Default::default() })
     }
 
     pub fn has_files(&self) -> bool {
@@ -347,10 +349,10 @@ impl Letter {
         let copies = self.way(in_its_box).as_mut().and_then(|way| way.copies.take());
         let (session, wrote, files) = (self.session.clone(), self.wrote.clone(), self.files.clone());
         let mut desk = desk();
-        if let Some(its) = desk.boxes.get_mut(&session) {
+        if let Some(its) = desk.boxes.get_mut(&*session) {
             its.retain(|one| !files.iter().any(|gone| gone.is(one.id())));
         }
-        desk.went.push_back(Went { id, session, by_hand, wrote, told, words, files, copies });
+        desk.went.push_back(Went { id, session: session.into(), by_hand, wrote, told, words, files, copies });
         let extra = desk.went.len().saturating_sub(MOST_GONE);
         desk.went.drain(..extra);
     }
@@ -469,7 +471,7 @@ mod tests {
     /// A session of `agent` that works in `folder`, with these files in its box.
     fn session(name: &str, agent: &str, folder: &Path, files: &[&Path]) -> Vec<String> {
         tell::heard(name, agent, "PreToolUse", true);
-        tell::works_in(name, &folder.to_string_lossy());
+        tell::works_in(&name.into(), &(&*folder.to_string_lossy()).into());
         let its: Vec<Given> = files.iter().filter_map(|path| files::new(path.to_path_buf(), false)).collect();
         let ids = its.iter().map(|one| one.id().to_string()).collect();
         desk().boxes.insert(name.into(), its);

@@ -34,7 +34,7 @@ fn an_agent_at_the_door_gets_no_further_than_its_relay() {
     let mut event = event_of("PermissionRequest");
     event.as_object_mut().unwrap().extend(
         json!({
-            "session_id": "ssh://laptop#s-1", "cwd": "/home/ada/.ssh", "nobi_far": { "kind": "ssh", "name": "laptop" },
+            "session_id": "ssh://laptop#s-1", "cwd": "/home/ada/.ssh",
             "nobi_may_edit": true, "nobi_practice": { "keys": true }, "nobi_here_only": true, "grantable": true,
             "risk": { "level": "low" }, "request_id": "r-1", "nobi_parents": [{ "pid": 1, "name": "init" }],
             "nobi_place": { "TMUX": "/tmp/tmux-1000/default,1,0", "TMUX_PANE": "%1" }, "nobi_pulse": "/home/ada/.bashrc"
@@ -50,21 +50,10 @@ fn an_agent_at_the_door_gets_no_further_than_its_relay() {
     keys.sort();
     assert_eq!(
         keys,
-        [
-            "cwd",
-            "hook_event_name",
-            "nobi_far",
-            "permission_mode",
-            "prompt",
-            "session_id",
-            "tool_input",
-            "tool_name",
-            "tool_use_id"
-        ]
+        ["cwd", "hook_event_name", "permission_mode", "prompt", "session_id", "tool_input", "tool_name", "tool_use_id"]
     );
     assert_eq!(heard.payload["session_id"], "ssh://prod#ssh://laptop#s-1");
     assert_eq!(heard.payload["cwd"], "ssh://prod/home/ada/.ssh");
-    assert_eq!(heard.payload["nobi_far"], json!({ "kind": "ssh", "name": "prod" }));
 
     // What it says after its line is heard by nobody: no answer for itself, and none for another.
     let asks = world.agent("PermissionRequest");

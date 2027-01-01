@@ -53,7 +53,9 @@ impl Ssh {
         Some(Self { program, version: version(said)?, config: None })
     }
 
+    /// For a test in a home of its own (hook/tests/far).
     #[cfg(test)]
+    #[allow(dead_code)]
     pub fn with_config(mut self, config: PathBuf) -> Self {
         self.config = Some(config);
         self

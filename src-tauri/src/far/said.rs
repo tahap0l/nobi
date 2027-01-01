@@ -15,8 +15,8 @@ use super::machine::Machine;
 /// An event of an agent on another machine, as Nobi takes it.
 #[derive(Debug, PartialEq)]
 pub struct Said {
-    /// For everything that handles events here. `nobi_far` says whose it is: the one thing in it that the island draws
-    /// the machine's name from.
+    /// For everything that handles events here. Whose it is, the session's name says: it is what the island draws the
+    /// machine's from (src/core/far.ts).
     pub payload: Value,
     /// The folder as that machine has it, for the engine. On this computer it names nothing, or something else.
     pub folder: String,
@@ -142,7 +142,6 @@ pub fn said(line: &[u8], at: &Machine) -> Option<Said> {
     if making.cut && decides {
         event_of_ours.insert("nobi_truncated".into(), true.into());
     }
-    event_of_ours.insert("nobi_far".into(), json!({ "kind": at.kind.word(), "name": at.name }));
     Some(Said { payload: event_of_ours.into(), folder: real.to_string() })
 }
 
@@ -321,8 +320,7 @@ mod tests {
                 "tool_name": "Bash",
                 "tool_input": { "command": "rm -rf src" },
                 "permission_mode": "default",
-                "nobi_root": "ssh://prod/srv",
-                "nobi_far": { "kind": "ssh", "name": "prod" }
+                "nobi_root": "ssh://prod/srv"
             })
         );
         assert_eq!(said.folder, "/srv/shop", "for the engine");
@@ -385,9 +383,6 @@ mod tests {
                 assert_eq!(said, of(&request(json!({}))).unwrap(), "{key}: {value}");
             }
         }
-        // Whose it is, it doesn't say itself.
-        let said = of(&request(json!({ "nobi_far": { "kind": "ssh", "name": "laptop" } }))).unwrap();
-        assert_eq!(said.payload["nobi_far"]["name"], "prod");
     }
 
     #[test]
@@ -546,6 +541,5 @@ mod tests {
         let web = Machine::new(Kind::Docker, "shop-web").unwrap();
         let said = said(request(json!({})).to_string().as_bytes(), &web).unwrap();
         assert_eq!(said.payload["session_id"], "docker://shop-web#s-1");
-        assert_eq!(said.payload["nobi_far"], json!({ "kind": "docker", "name": "shop-web" }));
     }
 }
