@@ -52,7 +52,7 @@ export interface Wears extends Partial<Record<Outfit | "hat", Partial<Seat>>> {
 }
 
 /** From this size (px) on something is worn: 24 is the folded island's. Under the first nothing is, as nobody could tell what it is. */
-const SEEN = [22, 24] as const;
+export const SEEN = [22, 24] as const;
 
 /** Half the width of the pieces that are pulled on. */
 const WIDE = 22;
@@ -151,7 +151,7 @@ function under(s: Stage, W: number, sag: number, tone: string): void {
 
 // ── The beanie ──────────────────────────────────────────────────────────────
 
-const WOOL = [
+export const WOOL = [
   { main: "#CB4462", dark: "#6E1838", cuff: "#A42F50", yarn: "#FFE9CC", fluff: "#A8745C" },
   { main: "#E3A02F", dark: "#7A3E10", cuff: "#BF7A1C", yarn: "#FFF3DC", fluff: "#A8845C" },
 ] as const;
@@ -250,12 +250,12 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number, yarn: 
 
 // ── The paper cone ──────────────────────────────────────────────────────────
 
-const PAPER = [
+export const PAPER = [
   { main: "#4B87F2", band: "#FFDD6B", frill: "#FF6F91", shade: "#1B2A6B" },
   { main: "#F2577E", band: "#FFE58A", frill: "#46C7BD", shade: "#5E1240" },
 ] as const;
 
-const CONE = { W: 11, H: 21.4 } as const;
+export const CONE = { W: 11, H: 21.4 } as const;
 /** The streamers at its tip, by colour: how far to the side each of them hangs. */
 const STREAMERS = [[-1.2, 0.5], [1.2], [-0.45]] as const;
 
@@ -338,9 +338,9 @@ function party(s: Stage, { sag, dye }: Seat, sway: number): void {
 
 // ── The crown ───────────────────────────────────────────────────────────────
 
-const GOLD = { W: 13.5, band: 4.8, tall: 9.4, points: 5 } as const;
+export const GOLD = { W: 13.5, band: 4.8, tall: 9.4, points: 5 } as const;
 /** The stones, one under every point. */
-const STONES = ["#E5395B", "#3C8CE8", "#2FA98A", "#3C8CE8", "#2FA98A"] as const;
+export const STONES = ["#E5395B", "#3C8CE8", "#2FA98A", "#3C8CE8", "#2FA98A"] as const;
 
 /** Half a crown, the one towards us or the `rear` one, as the turn has it; where its tips are. */
 function crownHalf(s: Stage, sag: number, rear: boolean): [x: number, y: number][] {
@@ -414,13 +414,13 @@ function crown(s: Stage, { sag }: Seat): void {
 
 // ── The cap ─────────────────────────────────────────────────────────────────
 
-const CLOTH = [
+export const CLOTH = [
   { main: "#1F8E8C", dark: "#0A3A4A", depth: 0.5, visor: "#F6A73C", visorDark: "#8A3C10", brim: "#A9591C" },
   { main: "#F6E6CB", dark: "#8A5A3C", depth: 0.3, visor: "#EE6A50", visorDark: "#7A1E28", brim: "#9A2F38" },
 ] as const;
 
 /** It is worn a little to one side, or from the front nobody would see that it has a visor. */
-const ASIDE = 0.8;
+export const ASIDE = 0.8;
 
 /** The part of the visor that is on our side of the head, or the `rear` one. */
 function visor(s: Stage, { sag, dye, side }: Seat, rear: boolean): void {
@@ -501,7 +501,7 @@ function cap(s: Stage, seat: Seat): void {
 
 // ── The beret ───────────────────────────────────────────────────────────────
 
-const FELT = [
+export const FELT = [
   { main: "#96304E", dark: "#3E0A26", band: "#4A1530" },
   { main: "#35648F", dark: "#0E2440", band: "#1B3856" },
 ] as const;
@@ -538,7 +538,7 @@ function beret(s: Stage, { sag, dye, side }: Seat): void {
 
 // ── The blossom ─────────────────────────────────────────────────────────────
 
-const PETALS = [
+export const PETALS = [
   { petal: "#FFFFFF", fold: "#B9B4DC", shade: "#6A5AA0" },
   { petal: "#FF7C93", fold: "#D8456A", shade: "#8A1244" },
 ] as const;
@@ -579,14 +579,14 @@ function flower(s: Stage, { dye }: Seat): void {
 
 // ── The bow ─────────────────────────────────────────────────────────────────
 
-interface Silk {
+export interface Silk {
   loop: string;
   end: string;
   knot: string;
   shade: string;
 }
 
-const SILK: readonly Silk[] = [
+export const SILK: readonly Silk[] = [
   { loop: "#FF5C8D", end: "#D8386E", knot: "#FF7FA8", shade: "#8A1244" },
   { loop: "#3FBFC4", end: "#2494A0", knot: "#6FD8D8", shade: "#0E4A5E" },
 ];
@@ -640,9 +640,9 @@ function bow(s: Stage, C: Silk, sway: number): void {
 
 // ── The dark glasses ────────────────────────────────────────────────────────
 
-const RIM = "#17131F";
+export const RIM = "#17131F";
 /** How much of their width they have when they are pushed up. */
-const PUSHED = 0.9;
+export const PUSHED = 0.9;
 
 /** The glass itself, for lenses whose middle is at height `y`. */
 function tinted(s: Stage, y: number): void {
@@ -672,7 +672,7 @@ function glint(s: Stage, cx: number, y: number, w: number, h: number): void {
 }
 
 /** Half as wide as a glass is, for the eye behind it. */
-const lensOf = (eye: Character["eye"]): number => (eye.r * (eye.socket ? 1.16 : 1) + 2.6) * 1.12;
+export const lensOf = (eye: Character["eye"]): number => (eye.r * (eye.socket ? 1.16 : 1) + 2.6) * 1.12;
 
 /** One eye, one glass, and a strap that goes round. */
 function shade(s: Stage, who: Character, seat: Seat, up: number, size: number): void {
@@ -755,8 +755,8 @@ function shades(s: Stage, who: Character, seat: Seat, up: number, size: number):
 // ── Putting it on ───────────────────────────────────────────────────────────
 
 /** Half as wide as each hat is at its lower edge, how high it is, and half as wide as it is up there. */
-const HALF: Partial<Record<Outfit, number>> = { beanie: WIDE, party: CONE.W, crown: GOLD.W, cap: WIDE, beret: 19 };
-const HIGH: Partial<Record<Outfit, readonly [high: number, broad: number]>> = {
+export const HALF: Partial<Record<Outfit, number>> = { beanie: WIDE, party: CONE.W, crown: GOLD.W, cap: WIDE, beret: 19 };
+export const HIGH: Partial<Record<Outfit, readonly [high: number, broad: number]>> = {
   beanie: [27.6, 5], party: [26, 3], crown: [17, 15], cap: [19.4, 9], beret: [21, 9],
 };
 /**
@@ -767,7 +767,7 @@ const HIGH: Partial<Record<Outfit, readonly [high: number, broad: number]>> = {
 export const ceiling = (small: number): number => lerp(-80, -73.6, clamp(2 * small, 0, 1));
 const SIDE = 63;
 /** How much bigger than itself a piece is on a small one. */
-const bigger = (small: number): number => 1 + 0.14 * small;
+export const bigger = (small: number): number => 1 + 0.14 * small;
 /** What the head turns on, what the body is stretched from, and what it goes head over heels round (`OwlEngine.draw`). */
 const NECK = 8;
 const GROUND = 48;
@@ -777,7 +777,7 @@ const MIDDLE = 3;
  * How much of its height something keeps that stands on the head at `x`, `y`:
  * where the window ends it gives, rather than lose its top.
  */
-function give(s: Stage, seat: Seat, x: number, y: number, tilt: number): number {
+export function give(s: Stage, seat: Seat, x: number, y: number, tilt: number): number {
   if (seat.high === 0) return 1;
   const [high, broad] = [seat.high * bigger(s.small), seat.broad * bigger(s.small)];
   const [c, d] = [Math.cos(s.roll), Math.sin(s.roll)];
@@ -858,6 +858,15 @@ export class Clothes {
     this.piece = outfit;
     this.yarn = yarn;
     this.on.set(outfit ? 1 : 0);
+  }
+
+  /**
+   * What is on just now, for whoever shows it in the round (src/clay/things): the piece and its yarn, how far on it is
+   * (it hops into place, and gives as it lands), how far it swings after the head, and how far dark glasses are pushed up.
+   */
+  get worn(): { piece: Outfit; yarn: number | null; on: number; sway: number; brow: number } | null {
+    const { piece } = this;
+    return piece === null ? null : { piece, yarn: this.yarn, on: this.on.value, sway: this.sway.value, brow: clamp(this.brow.value, 0, 1) };
   }
 
   /** What is on isn't what is wanted. */

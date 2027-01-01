@@ -5,6 +5,7 @@
 import type { Stage } from "../baykus/stage";
 import { NECK_Y } from "../baykus/stage";
 import { castForm, STRIDE, type Form, type Mesh, type Rgb } from "./cast";
+import { LIMB_REST, LIMB_TURN, reachOf } from "./reach";
 import { ball, facing, front, meet, ring, swell, turning, type Solid, type V3 } from "./solids";
 import { patch, type EyeLook, type M4, type Stuff, type Studio } from "./studio";
 
@@ -48,6 +49,8 @@ export interface Part {
   moves?: (p: Pose, side: number) => Move | null;
   /** Takes on the colour of what is going on, with a mascot that does (`Character.changes`). */
   changes?: boolean;
+  /** The colour it takes on this frame and how far (0..1), where that is its own affair: a lamp that burns brighter and dimmer. Goes before `changes`. */
+  tint?: (p: Pose, side: number) => readonly [number, number, number, number];
   /**
    * What bends also swings by its own weight, against everything its bone does: how quickly (times a second; else by its
    * length), and how soon it is at rest (1: at once). 0: it doesn't.
@@ -198,7 +201,7 @@ function banded(f: Figure, { y, thick = 1.9, r, deep = 0.9, z = 0 }: NonNullable
 }
 
 /** The middle of what gives most, from the root. */
-function endOf({ data }: Mesh, root: V3): V3 | null {
+export function endOf({ data }: Mesh, root: V3): V3 | null {
   let most = 0;
   for (let i = STRIDE - 1; i < data.length; i += STRIDE) most = Math.max(most, data[i]);
   if (most < 0.3) return null;
@@ -287,14 +290,22 @@ export function turned([ax, ay, az]: V3): M4 {
 export const chain = (...all: M4[]): M4 => all.reduce(times);
 /** Turned about a place. */
 export const about = (p: V3, t: M4): M4 => chain(at(p[0], p[1], p[2]), t, at(-p[0], -p[1], -p[2]));
+/** Turned about an axis through the middle, so far (rad). */
+export function spun([x, y, z]: V3, angle: number): M4 {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const k = 1 - c;
+  const m = one();
+  m.set([c + x * x * k, y * x * k + z * s, z * x * k - y * s], 0);
+  m.set([x * y * k - z * s, c + y * y * k, z * y * k + x * s], 4);
+  m.set([x * z * k + y * s, y * z * k - x * s, c + z * z * k], 8);
+  return m;
+}
 export const through = (m: M4, [x, y, z]: V3): V3 => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];
 
 /** How much wider the grid is where there is no graphics card. */
 export const BARE = 1.9;
 /** So far down it goes when it sits. */
 const SAT = 8;
-const LIMB_REST = 0.12;
-const LIMB_TURN = 2.05;
 
 export const sized = (by: number | V3 | undefined): M4 => (by === undefined ? one() : typeof by === "number" ? size(by, by, by) : size(by[0], by[1], by[2]));
 export const moved = (bone: M4, move: Move, root: V3 = [0, 0, 0]): M4 =>
@@ -303,14 +314,18 @@ export const moved = (bone: M4, move: Move, root: V3 = [0, 0, 0]): M4 =>
 /** How wide the grid is for a picture of that size, where there is a graphics card and where there is none. */
 export const grainOf = (studio: Studio, units: number): number => (studio.bare ? BARE : units > 1.6 ? 1.8 : 1);
 
-/** A limb against the body it hangs on: out of its shoulder, raised, and brought to the front, where both hands meet. */
+/**
+ * A limb against the body it hangs on: out of its shoulder, raised, and brought to the front. There its hand lies before
+ * the belly, a hand's width from the other one (`reachOf`), whatever shape the body has.
+ */
 export function limbOf(f: Figure, a: Arm, side: number): M4 {
   const r = Math.max(0, Math.min(1.5, a.raise));
+  const { axis, angle } = reachOf(f);
   return chain(
     size(side, 1, 1), at(f.shoulder[0], f.shoulder[1], f.shoulder[2]),
+    spun(axis, angle * a.fore),
     turned([0, 0, -(LIMB_REST + r * LIMB_TURN + a.wave)]),
-    // What hangs below its shoulder comes forward as it is turned back about it, and inwards as it is turned outwards.
-    turned([0.22 * Math.sin(Math.min(r, 1) * Math.PI) - 1.25 * a.fore, -0.9 * a.fore, 0]),
+    turned([0.22 * Math.sin(Math.min(r, 1) * Math.PI), 0, 0]),
     turned([0, (f.folds ?? 0) * Math.max(0, 1 - 1.3 * r), 0]),
   );
 }
@@ -387,7 +402,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
         bend = bend ? [bend[0] + by[0], bend[1] + by[1], bend[2] + by[2]] : by;
         swings.bent.set(side < 0 ? `${name}-` : name, bend);
       } else if (studio.shading) bend = swings?.bent.get(side < 0 ? `${name}-` : name) ?? bend;
-      studio.part(mesh, bone, part.stuff, bend, part.root, part.changes ? p.tint : undefined, here * much);
+      studio.part(mesh, bone, part.stuff, bend, part.root, part.tint ? part.tint(p, side) : part.changes ? p.tint : undefined, here * much);
     }
   };
   m.parts.forEach(draw);
@@ -443,7 +458,7 @@ const STEP = 1 / 90;
  * How far something loose bends because of what its bone did: its end hangs on a spring where it would be at rest, and
  * is as far behind as anything with a weight is. In angles about the bone's own axes, as `Part.bend` has them.
  */
-function swung(s: Swings, name: string, dt: number, bone: M4, root: V3, end: V3, loose: Part["loose"]): V3 {
+export function swung(s: Swings, name: string, dt: number, bone: M4, root: V3, end: V3, loose: Part["loose"]): V3 {
   const long = Math.hypot(end[0], end[1], end[2]);
   const home = through(bone, [root[0] + end[0], root[1] + end[1], root[2] + end[2]]);
   let e = s.ends.get(name);
