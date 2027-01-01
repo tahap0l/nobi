@@ -50,11 +50,12 @@ function looks(): void {
 }
 const soon = debounce(looks, RESTS);
 
-/** The page is left: nothing of it is kept. */
-export function leavePast(): void {
-  if (!asked && !typed) return;
+/** The page is left, or its window closed: nothing of it is kept. True: there was something. */
+export function leavePast(): boolean {
+  if (!asked && !typed) return false;
   [typed, asked, view] = ["", "", null];
   void api.pastStop();
+  return true;
 }
 
 /** Whose there are is looked up each time the page comes: a new agent may have some by now. */

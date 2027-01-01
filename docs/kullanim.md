@@ -707,8 +707,9 @@ değişiklik olarak döner, commit'e hazır (staged) olarak değil.
 - **Karşına** en çok beş oturum çıkar, en iyisi başta: ne istemiştin, hangi projede, hangi gün. Açık duran, kelimelerin
   işaretli olarak o yerden iki satırı ve değişen dosyaları gösterir. Ötekine basınca o açılır; bir daha basınca o yerin
   devamını gösterir.
-- **Yeniden aç** ajanı o oturumla terminalinde başlatır. Claude Code ve Codex'te, oturumun klasörü yerinde durdukça, bu
-  buradan olur; Gemini CLI ve Qwen Code için **Komutu kopyala**, o klasörde yazacağın satırı verir.
+- **Yeniden aç** ajanı o oturumla terminalinde başlatır; oturum hâlâ açıksa penceresini öne getirir. Claude Code ve
+  Codex'te, oturumun klasörü yerinde durdukça, bu buradan olur; Gemini CLI ve Qwen Code için **Komutu kopyala**, o
+  klasörde yazacağın satırı verir.
 - **Bununla sor,** balonda, gördüğün yeri yanıtlayana soracağın bir sonraki sorunun yanına koyar. Sen basmadıkça kimse
   bundan haberdar olmaz.
 - **Kelimelerini** büyük ya da küçük harfle, Türkçe harfler ve ekler olmadan da yazabilirsin; üç kelimeden ikisi yeter.

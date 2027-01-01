@@ -220,12 +220,25 @@ pub fn past_more(window: WebviewWindow, id: u64) -> Vec<Piece> {
     of(window.label(), id).map_or_else(Vec::new, |(job, hit)| hit.more(job.query()))
 }
 
-/// Takes one of them up again in the user's terminal, on their press.
+/// Takes one of them up again in the user's terminal, on their press. Where it still runs its window comes forward: two
+/// agents at one session would write into the same file.
 #[tauri::command(async)]
 pub fn past_open(window: WebviewWindow, id: u64) -> Result<(), String> {
     let gone = || pick("That session isn't there any more.", "O oturum artık yerinde değil.").to_string();
     let (_, hit) = of(window.label(), id).ok_or_else(gone)?;
+    if comes_forward(&hit.number) {
+        return Ok(());
+    }
     crate::launch::take_up(hit.agent, &hit.folder, &hit.number)
+}
+
+/// Whether the session still runs in a window that could be shown.
+fn comes_forward(number: &str) -> bool {
+    let Some(agent) = crate::programs::agent_of(number).filter(|pid| crate::pulse::alive(*pid)) else { return false };
+    let told = crate::its_window::chain_of(number);
+    // One that was there before Nobi has told nothing of itself yet.
+    let chain = if told.is_empty() { crate::jump::parents(agent) } else { told };
+    crate::jump::go(number, &chain)
 }
 
 /// The window shows none of it any more.
@@ -234,7 +247,7 @@ pub fn past_stop(window: WebviewWindow) {
     forget(window.label());
 }
 
-pub fn forget(window: &str) {
+fn forget(window: &str) {
     if let Some(job) = windows().remove(window).and_then(|old| old.job) {
         job.stop();
     }

@@ -522,9 +522,10 @@ fn look(job: &Job, tell: &Sender<Told>) {
     }
 }
 
-/// Half of what the computer has, so that whoever works on it goes on undisturbed.
+/// Half of what the computer has, so that whoever works on it goes on undisturbed; two also where there is less, as one
+/// of them waits for the disk.
 fn threads() -> usize {
-    std::thread::available_parallelism().map_or(1, |cores| cores.get().div_ceil(2)).clamp(1, 4)
+    std::thread::available_parallelism().map_or(1, |cores| cores.get() / 2).clamp(2, 4)
 }
 
 /// The disk said nothing, so nobody knows whether there is anything.

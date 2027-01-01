@@ -90,7 +90,11 @@ pub fn fold(raw: &[u8], out: &mut Vec<u8>) {
     out.reserve(raw.len());
     for piece in Pieces(raw) {
         match piece {
-            Piece::Ascii(letters) => out.extend(letters.iter().map(u8::to_ascii_lowercase)),
+            Piece::Ascii(letters) => {
+                let at = out.len();
+                out.extend_from_slice(letters);
+                out[at..].make_ascii_lowercase();
+            }
             Piece::Letter(Some(c), _) => out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes()),
             Piece::Letter(None, _) => {}
         }

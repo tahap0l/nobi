@@ -692,8 +692,9 @@ you. Switch it on in **Settings → History → Past sessions**. Then ask the ma
 - **You get** up to five sessions, the best first: what you had asked for, the project and the day. The open one shows two
   lines of the place with your words marked, and the files that were changed. Press another to open it; a second press
   shows more of the place.
-- **Open again** starts the agent with that session in your terminal. Claude Code and Codex can do that from here, while
-  the session's folder is still there; for Gemini CLI and Qwen Code **Copy command** has the line to type in that folder.
+- **Open again** starts the agent with that session in your terminal, or brings its window forward if it still runs.
+  Claude Code and Codex can do that from here, while the session's folder is still there; for Gemini CLI and Qwen Code
+  **Copy command** has the line to type in that folder.
 - **Ask with this,** in the bubble, lays what you see beside your next question to whoever answers. Without that
   press nobody hears of it.
 - **Your words** may be typed in any case, without accents and endings; of three words two are enough. Your own lines count
