@@ -30,6 +30,9 @@ export const MASCOT_THEMES = {
   tortoise: { tr: "Tosbağa", en: "Tortoise", bg: "#171d0e", accent: "#c8b860" },
   squirrel: { tr: "Sincap", en: "Squirrel", bg: "#27130b", accent: "#f28a50" },
   phoenix: { tr: "Zümrüdüanka", en: "Phoenix", bg: "#2a0a0c", accent: "#ffb648" },
+  hedgehog: { tr: "Kirpi", en: "Hedgehog", bg: "#1e1812", accent: "#dcb892" },
+  seal: { tr: "Akdeniz foku", en: "Monk seal", bg: "#0d2030", accent: "#8fd2ee" },
+  bee: { tr: "Arı", en: "Honey bee", bg: "#241b04", accent: "#ffcb3d" },
 } as const;
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;
@@ -38,6 +41,9 @@ export type MascotTheme = keyof typeof MASCOT_THEMES;
 const ANIMALS: ReadonlySet<MascotTheme> = new Set<MascotTheme>([
   "owl", "wolf", "hawk", "octopus", "lion", "canary", "eagle", "fox", "kangal", "vancat", "panda", "penguin", "dragon", "chameleon",
   "stag", "stork", "goldfish", "tortoise", "squirrel", "phoenix",
+  "hedgehog",
+  "seal",
+  "bee",
 ]);
 
 export type MascotKind = "animals" | "others";

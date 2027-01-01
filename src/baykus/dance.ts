@@ -64,6 +64,9 @@ const STYLES: Record<MascotTheme, Style> = {
   tortoise: { bpm: 84, hop: 2.4, lean: 0.1, roll: 0.18, arms: 0.5, leap: 4 },
   goldfish: { bpm: 124, hop: 4, lean: 0.06, roll: 0.14, arms: 0.9, leap: 6 },
   paperboat: { bpm: 110, hop: 4, lean: 0.1, roll: 0.1, arms: 0.7, finish: "round", leap: 8 },
+  bee: { bpm: 144, hop: 6, lean: 0.12, roll: 0.1, arms: 0.9, finish: "over", leap: 8 },
+  seal: { bpm: 104, hop: 5, lean: 0.17, roll: 0.12, arms: 1, finish: "round", leap: 8, sings: true },
+  hedgehog: { bpm: 128, hop: 5, lean: 0.11, roll: 0.13, arms: 0.7, finish: "round", leap: 7 },
 };
 
 /** Swaying it turns about its middle, so high over its feet: there is little room beside it in its window. */

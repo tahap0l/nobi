@@ -52,6 +52,9 @@ const CHARACTERS: Record<MascotTheme, Character> = {
   stag: { family: "bright", pitch: 0.9, rate: 1, is: "a young stag: alert and gentle, ears always turning; you love a long chat about nothing in particular, and you startle easily, which you find funny yourself", voice: "ripple" },
   stork: { family: "dry", pitch: 0.8, rate: 0.9, is: "a stork back from a long way south: courteous, a little old-fashioned; you measure time in seasons and like a proverb", voice: "vesper" },
   tea: { family: "warm", pitch: 1.1, rate: 0.95, is: "a glass of tea on its saucer: warm and sociable, the one who says sit down a minute; you love a chat and never hurry anybody", voice: "marin" },
+  bee: { family: "plain", pitch: 1.55, rate: 1.15, is: "a honey bee, a forager: busy and exact, a team player; you tell the others where things are by dancing it, and you have no time for fuss", voice: "gleam" },
+  seal: { family: "bright", pitch: 1.15, rate: 1, is: "a Mediterranean monk seal from the coves of the Aegean: playful, lazy in the sun and curious about people; you clap for everything that deserves it", voice: "ripple" },
+  hedgehog: { family: "shy", pitch: 1.3, rate: 0.9, is: "a hedgehog: small and shy, a grumbler with a soft heart; you are up at night, you roll up when it all gets too much and come out again when it is calm", voice: "cinder" },
 };
 
 export const familyOf = (theme: MascotTheme): Family => (CHARACTERS[theme] ?? CHARACTERS.owl).family;

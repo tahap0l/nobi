@@ -69,6 +69,12 @@ fn build(theme: &str) -> Build {
         "squirrel" => (0.6, 0.42, 0.01),
         // Warm air under it: it comes down slowly, and settles.
         "phoenix" => (0.4, 0.16, 0.03),
+        // A ball of spines: small and springy, it bounces twice and rolls on a little.
+        "hedgehog" => (0.7, 0.4, 0.09),
+        // Heavy and wet: it comes down on its belly, and slides like a seal on a rock.
+        "seal" => (1.3, 0.14, 0.24),
+        // Its own wings hold it: it comes down slowly, and hardly touches the ground.
+        "bee" => (0.28, 0.2, 0.03),
         _ => (1.0, 0.28, 0.03),
     };
     Build { weight, spring, slide }

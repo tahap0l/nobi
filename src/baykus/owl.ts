@@ -2849,6 +2849,7 @@ export class OwlEngine {
     g.footUp = gait.up * way.up;
     g.leaps = (gait.leaps ?? false) || hops;
     g.together = hops;
+    g.haste = way.speed;
     g.reach = danced > 0 ? 0 : GOING * way.speed * gait.stride * way.stride * hold;
     g.bob = gait.bob * way.bob * Math.abs(over);
     if (hops) {

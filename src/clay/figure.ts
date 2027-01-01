@@ -106,6 +106,8 @@ export interface Figure {
   wears?: Wears;
   /** Where its hand is on its limb, where that is not the limb's lower end (things/hands.ts). */
   hand?: V3;
+  /** What it makes of a frame itself before its bones are laid out: one that rolls up draws its head in, one that bounds gives as it lands. */
+  bears?: (p: Pose) => Pose;
 }
 
 /** Where a piece sits on a head in the round, as far as the head itself does not say it: the middle of its lower edge, how far it is turned (rad about x, y, z) and how large it is. */
@@ -303,6 +305,7 @@ export interface Bones {
  * what it has on and in its hands, between what is solid of it and what is glass.
  */
 export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, also?: (bones: Bones) => void): void {
+  if (f.bears) p = f.bears(p);
   const { g } = p;
   const root = bust ? one() : chain(
     at(p.aside, -p.lift + SAT * p.sit, 0),
