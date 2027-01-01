@@ -117,7 +117,11 @@ export interface Figure {
 }
 
 /** Where a piece sits on a head in the round, as far as the head itself does not say it: the middle of its lower edge, how far it is turned (rad about x, y, z) and how large it is. */
-export interface Sits { at?: V3; turn?: V3; size?: number }
+export interface Sits {
+  at?: V3; turn?: V3; size?: number;
+  /** Moved so far from where the head alone would have it: higher where something of its own stands before a hat. */
+  by?: V3;
+}
 /** A place of its own for every hat ("hat"), and for single pieces. */
 export type Wears = Partial<Record<"hat" | "beanie" | "party" | "crown" | "cap" | "beret" | "flower" | "bow" | "shades" | "headphones", Sits>>;
 
