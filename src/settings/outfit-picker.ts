@@ -3,6 +3,7 @@
 
 import { OwlEngine } from "../baykus/owl";
 import { safely } from "../baykus/safely";
+import { still } from "../baykus/still";
 import type { MascotTheme } from "../core/mascot-theme";
 import { OUTFIT_PREFS, wornNow, type Outfit, type OutfitPref } from "../core/outfit";
 import { h, icon as line, rovingKeys } from "../ui/dom";
@@ -27,13 +28,13 @@ function portrait(theme: MascotTheme, outfit: Outfit | null): HTMLCanvasElement 
   engine.setOutfit(outfit);
   // Let the springs settle before the one drawing.
   for (let i = 0; i < 90; i++) engine.update(1 / 60);
-  safely(canvas, () => {
+  still(engine, () => safely(canvas, () => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, PORTRAIT, PORTRAIT);
     // Down to the chest: a head by itself wears nothing, and the feet are the same in every one.
     ctx.translate(PORTRAIT / 2 - BODY / 2, 0);
     engine.draw(ctx, BODY, LOW);
-  });
+  }));
   return canvas;
 }
 

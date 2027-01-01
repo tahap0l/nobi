@@ -31,6 +31,8 @@ export interface Mascot {
   feel(what: Feeling, much?: number): void;
   /** It has done something of its own accord, by its name. */
   did(what: string): void;
+  /** Somebody has been at the computer for so many minutes without a pause; 0: they are back from one. */
+  sits(minutes: number): void;
   /** It says a line of this kind that takes `seconds` to say or to read: every mascot on the screen gestures. */
   say(kind: Saying, seconds?: number): void;
   /** It stops in the middle of what it says. */
@@ -142,6 +144,10 @@ export function link(store: Store | null, hears?: (changed: (key: string | null)
     did(what) {
       takeTemper();
       temper.did(what, clock());
+    },
+    sits(minutes) {
+      takeTemper();
+      temper.sits(minutes, clock());
     },
     say(kind, seconds) {
       if (!isSaying(kind)) return;

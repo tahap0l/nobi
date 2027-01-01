@@ -190,6 +190,33 @@ test("awake for long it tires, asleep it comes back, and a hand wakes it", () =>
   assert.ok(temper.recalls("stroke", T0 + 270 * MIN + S) > 0.9);
 });
 
+test("it gets tired with somebody who sits there without a pause, and is fresh when they come back from one", () => {
+  const { temper, read } = at(11);
+  const sits = (minutes, ms) => temper.sits(minutes, T0 + ms, 11);
+  const fresh = read().energy;
+  for (let m = 5; m <= 50; m += 5) sits(m, m * MIN);
+  const hour = read(50 * MIN).energy;
+  assert.ok(Math.abs(hour - fresh) < 0.08, `within the hour it shows nothing: ${fresh} to ${hour}`);
+  for (let m = 55; m <= 200; m += 5) sits(m, m * MIN);
+  const worn = read(200 * MIN);
+  assert.ok(worn.energy < 0.42, `after three hours and more: ${worn.energy}`);
+  assert.ok(["tired", "calm", "lonely"].includes(worn.mood), worn.mood);
+  // They got up for five minutes.
+  sits(0, 206 * MIN);
+  const back = read(206 * MIN + S);
+  assert.ok(back.energy > worn.energy + 0.25, `${worn.energy} to ${back.energy}`);
+  sits(0, 206 * MIN + 2 * S);
+  assert.ok(Math.abs(read(206 * MIN + 3 * S).energy - back.energy) < 0.01, "said by a second window it is no fresher");
+  // A pause after a quarter of an hour is nothing to it.
+  const other = at(11);
+  other.temper.sits(15, T0 + 15 * MIN, 11);
+  const before = other.read(22 * MIN).energy;
+  other.temper.sits(0, T0 + 22 * MIN, 11);
+  assert.equal(other.read(22 * MIN).energy, before);
+  // How long somebody sat is not among what is kept.
+  assert.ok(!("sore" in temper.state) && !("sits" in temper.state));
+});
+
 test("nothing happens: it gets bored, and looks for something; nobody comes: it is lonely", () => {
   const { read, feel } = at();
   feel("done");

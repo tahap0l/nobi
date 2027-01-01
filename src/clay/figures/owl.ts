@@ -163,6 +163,7 @@ export const owl: Figure = {
     x: 14.6, y: -15, r: 11.2, sunk: 0.24, ahead: 0.5,
     iris: rgb(C.iris), rim: rgb(C.irisRim), pupil: rgb(C.pupil), lid: rgb(C.lid), face: mixed(rgb(C.light), rgb("#E9C08A"), 0.5), line: rgb(C.line),
   },
+  collar: { y: 11 },
   shoulder: [29.5, 8, 3],
   folds: 0.95,
   foot: [12, 0, 15],
