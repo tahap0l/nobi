@@ -40,7 +40,6 @@ import { mascot } from "../baykus/temper-link";
 import { ofDoing } from "../core/activity";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
-import { isSeal, type Seal } from "../core/letter";
 import { keepsStill, livelyOf, RESTS } from "../core/lively";
 import type { MascotTheme } from "../core/mascot-theme";
 import { onReducedMotion, prefersReducedMotion } from "../core/motion";
@@ -54,6 +53,7 @@ import { DANCE_MS, Spring } from "../core/anim";
 import { About, Signs, dozes, regardOf, type World } from "./about";
 import { covers, outlineOf, rectsOf, type Outline } from "./outline";
 import { Leisure, isThere, pace, type Roam } from "./outings";
+import { Post } from "./post";
 import {
   COMES, GOES, HURRIES, behind, ducking, ducksFrom, glancing, hurriesFrom, hurrying, landings, peeking, peeks, peering, rising, tuckFor, tumbling,
   type Flight,
@@ -592,7 +592,7 @@ function told(what: string) {
   }
   // Not out of somebody's hand.
   if (carried || dragging || down) return;
-  if (what === "errand") return runsOff();
+  if (what === "errand") return post.runsOff();
   if (what === "fall") return void Bridge.buddyFall();
   const knocking = what === "knock" || what === "answered";
   if (what !== "edge" && what !== "home" && what !== "come" && what !== "aside" && what !== "show" && what !== "back" && !knocking) return;
@@ -676,91 +676,38 @@ function opensTheWindow() {
   void Bridge.buddyKnocked().then((is) => { if (is === false) void Bridge.talkToggle(); });
 }
 
-// ── A letter for its user ───────────────────────────────────────────────────
+// ── What it carries ────────────────────────────────────────────────────────
 
-/** What the seal says of the letter in its hand (letter.rs); null: it has none. */
-let letter: Seal | null = null;
-
-/** Rust has found the moment for it: it takes the letter and comes over with it, as far as it may go. Another seal is the same letter, and null takes it away. */
-function hasLetter(seal: string | null) {
-  const comes = letter === null && isSeal(seal);
-  letter = isSeal(seal) ? seal : null;
-  owl.setLetter(letter);
-  if (!comes) return wake();
-  // From behind the edge it shows itself with it for a moment, and out of its doze it gets up; one told to nap sleeps on.
-  outUntil = performance.now() + OUT_MS;
-  window.setTimeout(wake, OUT_MS + 20);
-  stir();
-  comesOver();
+/** On its way for its user it goes on whatever the agents do, and has put down what it had in its hands for their work. */
+function runsErrand(how: "walk" | "run", way: Parameters<typeof setsOut>[1]) {
+  toWork = true;
+  owl.setMood(moodNow());
+  setsOut(how, way);
+  if (stroll) stroll.errand = true;
 }
 
-function comesOver() {
-  if (stroll || napping || !maySetOut(performance.now(), true)) return;
-  void Bridge.buddyStroll("walk", "you").then((way) => {
-    if (!way) return;
-    if (carried || down || thrown || scene || letter === null) return thrown ? undefined : void Bridge.buddyHalt();
-    // It puts down whatever it had in its hands for the agents' work.
-    toWork = true;
-    owl.setMood(moodNow());
-    setsOut("walk", way);
-    if (stroll) stroll.errand = true;
-  });
-}
-
-/** So long it looks at the note first (ms), and so long it is out of sight with it (s). */
-const READS_IT_MS = 700;
-const IS_AWAY_S = 3.5;
-/** Enter was a key as well, and beside somebody who types nothing runs about: it asks again after so long, so often. */
-const AGAIN_MS = 900;
-const TRIES = 6;
-
-/** Its user has sent it off for an agent (launch.rs): it takes the note, runs off with it, and is back without. Where it is to keep to its place, the note goes by itself. */
-function runsOff() {
-  if (gone || letter !== null) return;
-  const given = () => { if (letter === null) owl.setLetter(null); };
-  byHand = true;
-  stir(true);
-  owl.setLetter("note");
-  owl.attend(0.6, 0.5, 1, 0.9);
-  const ducks = () => {
-    if (carried || down || thrown || scene || letter !== null) return given();
-    void Bridge.buddyStroll("peek").then((may) => {
-      if (!may || carried || down || thrown || scene) return given();
-      scene = { kind: "peek", at: performance.now(), away: IS_AWAY_S };
-      wake();
-      window.setTimeout(given, (1000 * IS_AWAY_S) / 2);
-    });
-  };
-  const runs = (left: number) => {
-    if (letter !== null) return;
-    if (carried || down || thrown || scene || stroll) return given();
-    void Bridge.buddyStroll("run", "away").then((way) => {
-      if (!way) return left > 0 ? void window.setTimeout(() => runs(left - 1), AGAIN_MS) : ducks();
-      if (carried || down || thrown || scene) return thrown ? undefined : void Bridge.buddyHalt();
-      toWork = true;
-      owl.setMood(moodNow());
-      setsOut("run", way);
-      if (stroll) stroll.errand = true;
-      window.setTimeout(ducks, way.ms + 120);
-    });
-  };
-  window.setTimeout(() => {
-    owl.triggerEmote("happy");
-    if (still() || roam === "still" || edge) window.setTimeout(given, READS_IT_MS);
-    else runs(TRIES);
-  }, READS_IT_MS);
-}
-
-/** Pressed: the letter is theirs. Where it has none after all, its bubble opens. */
-function givesIt() {
-  letter = null;
-  owl.setLetter(null);
-  owl.triggerEmote("happy");
-  outUntil = performance.now() + OUT_MS;
-  byHand = true;
-  stir(true);
-  void Bridge.buddyLetter().then((is) => { if (is === false) void Bridge.talkToggle(); });
-}
+/** The letter for its user, and the note it is sent off with (post.ts). */
+const post = new Post(owl, {
+  gone: () => gone,
+  atLarge: () => !carried && !down && !thrown && !scene,
+  mayComeOver: () => !stroll && !napping && maySetOut(performance.now(), true),
+  stays: () => still() || roam === "still" || !!edge || carried || !!down,
+  halt: () => { if (!thrown) void Bridge.buddyHalt(); },
+  setsOut: runsErrand,
+  ducks(seconds) {
+    scene = { kind: "peek", at: performance.now(), away: seconds };
+    wake();
+  },
+  showsItself() {
+    outUntil = performance.now() + OUT_MS;
+    window.setTimeout(wake, OUT_MS + 20);
+  },
+  wake,
+  stir(hand) {
+    byHand ||= hand;
+    stir(hand);
+  },
+});
 
 // ── On its own ──────────────────────────────────────────────────────────────
 
@@ -1702,7 +1649,7 @@ canvas.addEventListener("click", (e) => {
   // The second (or third) press of a double click; after a drag it is a first one.
   if (e.detail > 1 && !draggedBefore) return;
   if (knocks) return opensTheWindow();
-  if (letter !== null) return givesIt();
+  if (post.has) return post.givesIt();
   if (click === "talk") {
     // Behind the edge it comes out to hear.
     outUntil = performance.now() + OUT_MS;
@@ -1968,7 +1915,7 @@ async function main() {
   await onEvent<string>("buddy-do", told);
   await onEvent<typeof shows>("buddy-shows", showing);
   await onEvent<boolean>("buddy-knock", atTheWindow);
-  await onEvent<string | null>("buddy-letter", hasLetter);
+  await onEvent<string | null>("buddy-letter", (seal) => post.hasLetter(seal));
   await onEvent<Dropped>("buddy-dropped", (at) => {
     letGo();
     dropped(at);
@@ -2068,7 +2015,7 @@ async function main() {
       /** `nobiBuddy.knocks(true)`: it stands on the window an agent waits in. */
       knocks: atTheWindow,
       /** `nobiBuddy.letter("verified")`: it has a letter with that seal (core/letter.ts); `null`: none any more. */
-      letter: hasLetter,
+      letter: (seal: string | null) => post.hasLetter(seal),
       hide: (behindOf: Settings["buddyEdge"]) => {
         if (edge) tuckedAt = edge;
         edge = behindOf;
