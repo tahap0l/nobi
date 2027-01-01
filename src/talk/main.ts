@@ -63,6 +63,7 @@ import { allDue, asksFirst, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
 import { sourcesRow } from "./sources";
 import { stepsView, type StepsView } from "./steps";
+import { forgetOne } from "./one";
 import { forgetPrograms, meantBy } from "./until";
 import { Vault } from "./vault";
 import { refresh, welcome } from "./welcome";
@@ -959,6 +960,7 @@ function show(how: string, text: string): void {
   open = true;
   programs.clear();
   forgetPrograms();
+  forgetOne();
   if (fresh && isForgotten()) forget();
   if (fresh) wonder();
   if (fresh) minds();

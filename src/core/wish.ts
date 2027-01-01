@@ -20,6 +20,7 @@ import PHRASES from "./own-phrases.json";
 import { rather } from "./rather";
 import { workOut, type Worked } from "./sum";
 import { CODE_WORKS, TOLD_WORDS } from "./told-words";
+import { oneIn, type OneSaid } from "./one-said";
 import { awaitedIn, type Awaited } from "./until";
 import { videoIn, type Video } from "./video";
 import { dense, fold, lengthOf, lengthsIn, readWhen, wakes, withoutLength, type When } from "./when";
@@ -68,6 +69,8 @@ export type Wish =
   | { do: "me"; what: "name" | "birthday"; value: string }
   /** To be told of something once it is so (until.ts). */
   | { do: "until"; what: Awaited }
+  /** The one thing that today is for (one.ts): that is it, what it was, or that it is done. */
+  | { do: "one"; said: OneSaid }
   /** What the mascot is called from now on (called.ts); "" is its own name again. */
   | { do: "called"; name: string }
   /** A time of day, or a day, that there is none of: `said` are its words in the line, to be typed anew. */
@@ -446,6 +449,8 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   if (hush) return [{ do: "own", what: "quiet", said: plain, ms: Math.min(Math.max(howLong(hush, now, lang)!, QUIET[0]), QUIET[1]) }];
   const called = aboutIt(plain, now, lang);
   if (called) return called;
+  const one = oneIn(line, now, lang);
+  if (one) return [{ do: "one", said: one }];
   const awaited = awaitedIn(line, lang);
   // Whether there is such a program nobody knows by its words.
   if (awaited) return awaited.of === "end" ? [{ do: "until", what: awaited }, ...(asksSomething(line, lang) ? [ask] : [])] : [{ do: "until", what: awaited }];

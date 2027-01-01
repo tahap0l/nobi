@@ -2739,5 +2739,9 @@
   "Still at work": "还在干活",
   "Stay awake": "保持唤醒",
   "Keep the computer awake until it's done": "完成前让电脑保持唤醒",
-  "Remind me at {time}": "{time}提醒我"
+  "Remind me at {time}": "{time}提醒我",
+  "Today's one thing: {text}": "今天最重要的事：{text}",
+  "Today's one thing": "今天最重要的事",
+  "Today's one thing is done": "今天最重要的事做完了",
+  "Nothing else": "没有别的了"
 }

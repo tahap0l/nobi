@@ -3214,5 +3214,9 @@
   "Still at work": "Jeszcze pracuje",
   "Stay awake": "Nie usypiaj",
   "Keep the computer awake until it's done": "Nie usypiaj komputera, aż skończy",
-  "Remind me at {time}": "Przypomnij o {time}"
+  "Remind me at {time}": "Przypomnij o {time}",
+  "Today's one thing: {text}": "Najważniejsze na dziś: {text}",
+  "Today's one thing": "Najważniejsze na dziś",
+  "Today's one thing is done": "Najważniejsze na dziś zrobione",
+  "Nothing else": "Nic więcej"
 }

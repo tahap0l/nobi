@@ -2735,5 +2735,9 @@
   "Still at work": "Nog bezig",
   "Stay awake": "Wakker blijven",
   "Keep the computer awake until it's done": "Computer wakker houden tot het klaar is",
-  "Remind me at {time}": "Herinner me om {time}"
+  "Remind me at {time}": "Herinner me om {time}",
+  "Today's one thing: {text}": "Het belangrijkste vandaag: {text}",
+  "Today's one thing": "Het belangrijkste vandaag",
+  "Today's one thing is done": "Het belangrijkste vandaag is klaar",
+  "Nothing else": "Verder niets"
 }

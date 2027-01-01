@@ -15,6 +15,7 @@ import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
 import { sameLeft } from "../core/left";
 import { prefersReducedMotion } from "../core/motion";
+import { theOne } from "../core/one";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsFor, seenNews } from "../core/news";
 import { First } from "../core/first";
@@ -1018,7 +1019,8 @@ export class Island {
         performance.now() - this.leftAt < LINGERS_MS,
       news: !!flash,
       busy: this.goesOn,
-      rests: State.settings.islandIdle === "edge",
+      // Who has said what today is for wants it in sight.
+      rests: State.settings.islandIdle === "edge" && !theOne(),
       free: !this.seat.cling,
     });
   }

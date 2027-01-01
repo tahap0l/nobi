@@ -2621,5 +2621,9 @@
   "Still at work": "Masih bekerja",
   "Stay awake": "Tetap menyala",
   "Keep the computer awake until it's done": "Biarkan komputer menyala sampai selesai",
-  "Remind me at {time}": "Ingatkan pukul {time}"
+  "Remind me at {time}": "Ingatkan pukul {time}",
+  "Today's one thing: {text}": "Yang terpenting hari ini: {text}",
+  "Today's one thing": "Yang terpenting hari ini",
+  "Today's one thing is done": "Yang terpenting hari ini sudah selesai",
+  "Nothing else": "Tidak ada yang lain"
 }

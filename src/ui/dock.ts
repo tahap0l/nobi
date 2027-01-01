@@ -6,11 +6,13 @@ import type { OwlEmote } from "../baykus/owl";
 import { Agenda } from "../core/agenda";
 import { spanTo } from "../core/agenda-said";
 import { Bridge } from "../core/bridge";
+import { firstWords } from "../core/answer";
 import { comingAhead, comingNext } from "../core/coming";
 import { Computer } from "../core/controls";
 import { Events } from "../core/events";
 import { Focus, focusClock } from "../core/focus";
 import { Lows } from "../core/low";
+import { theOne } from "../core/one";
 import { stopsIn } from "../core/player";
 import { Music, Weather } from "../core/readings";
 import { ISLAND_PAGES, type IslandPage } from "../core/settings-model";
@@ -310,6 +312,9 @@ function standsFor(now: number): number {
 /** The music that is to stop by itself is counted down for so long. */
 const LAST_MINUTE = 60_000;
 
+/** What the day is for stands there all day: one short line. */
+const ONE_CHARS = 30;
+
 /** Each thing the pill shows in turn stands for this long. */
 const TURN_MS = 5_000;
 
@@ -371,7 +376,11 @@ export function calmLine(redraw: () => void): () => string {
     };
     if (chosen === "time") return dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(now);
     if (chosen === "limits") return limitSummary(State.plans, now) || dateLine(now);
-    const lines = [turns ? dateLine(now) : "", weather(), next(), music()].filter(Boolean);
+    // What the day is for stands there by itself where nothing else was asked for, and else has its turn.
+    const one = turns || chosen === "next" ? theOne(new Date(now)) : undefined;
+    const star = one ? `★ ${firstWords(capital(one.text), ONE_CHARS)}` : "";
+    if (star && chosen === "edge") return star;
+    const lines = [star, turns ? dateLine(now) : "", weather(), next(), music()].filter(Boolean);
     return lines[Math.floor(now / TURN_MS) % lines.length] ?? dateLine(now);
   };
 }

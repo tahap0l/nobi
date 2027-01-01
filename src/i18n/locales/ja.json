@@ -2739,5 +2739,9 @@
   "Still at work": "まだ作業中",
   "Stay awake": "スリープしない",
   "Keep the computer awake until it's done": "終わるまでパソコンをスリープさせない",
-  "Remind me at {time}": "{time}に知らせる"
+  "Remind me at {time}": "{time}に知らせる",
+  "Today's one thing: {text}": "今日のメイン：{text}",
+  "Today's one thing": "今日のメイン",
+  "Today's one thing is done": "今日のメインは終わった",
+  "Nothing else": "ほかに予定なし"
 }

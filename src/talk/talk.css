@@ -317,6 +317,15 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .until > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .until > button { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--muted); }
 .until > button:hover { background: var(--raised-hover); color: var(--text); }
+/* What today is for (one.ts): a circle to tick, and the one line. */
+.one { display: flex; align-items: center; gap: var(--s-3); padding: 10px 10px 10px 12px; border-radius: var(--r-card); background: var(--raised); color: var(--strong); font-weight: var(--w-medium); }
+.one > span { flex: 1; min-width: 0; overflow-wrap: anywhere; transition: color var(--d-fast) var(--ease-out); }
+.one-tick { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--accent); border-radius: 50%; color: transparent; transition: background var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out); }
+.one-tick:hover { color: var(--accent); }
+.one.done .one-tick { background: var(--accent); color: var(--on-key); }
+.one.done > span { color: var(--muted); text-decoration: line-through; }
+.one > button[data-back] { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--muted); }
+.one > button[data-back]:hover { background: var(--raised-hover); color: var(--text); }
 /* What the day leaves, under a good night (night.ts): what it is, what it is called, and the one thing to do about it. */
 .night { display: flex; flex-direction: column; gap: 6px; }
 .night-line { display: flex; align-items: center; gap: var(--s-3); padding: 8px 8px 8px 12px; border-radius: var(--r-card); background: var(--raised); }

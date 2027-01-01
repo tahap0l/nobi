@@ -6,6 +6,7 @@ import { comingAhead, comingNext, isEvent, type Entry } from "../core/coming";
 import { Events } from "../core/events";
 import { degrees } from "../core/weather-words";
 import { Weather } from "../core/readings";
+import { theOne } from "../core/one";
 import { State } from "../core/state";
 import { Timers, countdown, type Timer } from "../core/timers";
 import { capital, dayName, spanName } from "../core/when-said";
@@ -17,6 +18,7 @@ import { h, icon, refocus } from "../ui/dom";
 import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { introduction, lineOf } from "./chat";
 import { ICONS } from "./icons";
+import { oneRow } from "./one";
 import * as song from "./song";
 import { untilRows } from "./until";
 
@@ -70,11 +72,13 @@ function dayTile(does: Does, asks: Asks): HTMLElement {
     el.classList.add("waits");
     return el;
   }
-  const next = comingNext(now) ?? Agenda.on(today).find((i) => !i.done && !i.time);
+  // What the day is for stands over the tiles already.
+  const one = theOne(now);
+  const next = comingNext(now) ?? Agenda.on(today).find((i) => !i.done && !i.time && i.id !== one?.id);
   const ahead = next ? undefined : comingAhead(now, 1);
   const day = ahead?.date ?? today;
   const name = capital(dayName(day, now));
-  const what = next ? capital(next.text) : ahead ? [ahead.time, capital(ahead.text)].filter(Boolean).join(" ") : k("k.tile.free");
+  const what = next ? capital(next.text) : ahead ? [ahead.time, capital(ahead.text)].filter(Boolean).join(" ") : k(one ? "k.tile.else" : "k.tile.free");
   return tile(leaf(day), next?.time ?? name, what, () => does({ do: "day", date: ahead?.date ?? null }, name));
 }
 
@@ -121,8 +125,12 @@ function timerTile(timer: Timer | undefined, does: Does): HTMLElement {
 export function welcome(into: HTMLElement, does: Does, asks: Asks): void {
   const tiles = h("div", { class: "tiles" });
   const waits = h("div", { class: "untils" });
+  const one = h("div", { class: "the-one" });
   const draw = () => {
     if (tiles.parentElement !== into) return;
+    const its = oneRow();
+    one.replaceChildren(...(its ? [its] : []));
+    one.hidden = !its;
     waits.replaceChildren(...untilRows());
     waits.hidden = !waits.childElementCount;
     const running = Timers.all();
@@ -130,9 +138,9 @@ export function welcome(into: HTMLElement, does: Does, asks: Asks): void {
     refocus(tiles, all.filter((el): el is HTMLElement => !!el));
   };
   // In its own words, where the language has some.
-  into.replaceChildren(h("div", { class: "hello", text: lineOf("welcome") || hello(new Date().getHours()) }), tiles, waits);
+  into.replaceChildren(h("div", { class: "hello", text: lineOf("welcome") || hello(new Date().getHours()) }), one, tiles, waits);
   const who = introduction();
-  if (who) tiles.before(who);
+  if (who) one.before(who);
   redraw = draw;
   draw();
   if (State.settings.islandMedia) void song.ask();

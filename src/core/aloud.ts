@@ -21,7 +21,7 @@ export const LINES = [
   "open Spotify", "12% of 340", "100 usd in try", "30 miles in km",
   "stay awake for 2 hours", "dark mode", "light mode", "take a screenshot", "lock the screen",
   "why is my computer slow", "how much space is left", "how much battery is left", "wifi name",
-  "tell me when the download is done", "tell me when port 3000 is free",
+  "today: finish the offer", "what was I going to do today", "tell me when the download is done", "tell me when port 3000 is free",
   "be quiet", "come here", "go away", "do a trick", "open the island",
 ] as const;
 
@@ -44,7 +44,9 @@ export function atOnce(wish: PlainWish): boolean {
 }
 
 /** What only tells something. */
-export const reads = (wish: PlainWish): boolean => ["sum", "day", "weather", "song", "computer"].includes(wish.do);
+export const reads = (wish: PlainWish): boolean => ["sum", "day", "weather", "song", "computer"].includes(wish.do) || readsNotes(wish);
+/** And that out of the user's own notes. */
+export const readsNotes = (wish: PlainWish): boolean => wish.do === "day" || (wish.do === "one" && wish.said.is === "asked");
 
 /** The little words around a wish that one says and doesn't type. */
 const LITTLE: Partial<Record<Lang, RegExp>> = {

@@ -2778,5 +2778,9 @@
   "Still at work": "Sigue trabajando",
   "Stay awake": "Seguir despierto",
   "Keep the computer awake until it's done": "Mantener el ordenador despierto hasta que termine",
-  "Remind me at {time}": "Recordármelo a las {time}"
+  "Remind me at {time}": "Recordármelo a las {time}",
+  "Today's one thing: {text}": "Lo más importante de hoy: {text}",
+  "Today's one thing": "Lo más importante de hoy",
+  "Today's one thing is done": "Lo más importante de hoy, hecho",
+  "Nothing else": "Nada más"
 }

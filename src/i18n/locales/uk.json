@@ -3196,5 +3196,9 @@
   "Still at work": "Ще працює",
   "Stay awake": "Не засинати",
   "Keep the computer awake until it's done": "Не давати комп'ютеру заснути, доки не закінчить",
-  "Remind me at {time}": "Нагадати о {time}"
+  "Remind me at {time}": "Нагадати о {time}",
+  "Today's one thing: {text}": "Головне на сьогодні: {text}",
+  "Today's one thing": "Головне на сьогодні",
+  "Today's one thing is done": "Головне на сьогодні зроблено",
+  "Nothing else": "Більше нічого"
 }

@@ -3,7 +3,7 @@
 // asked of whoever answers for the mascot, who may say a line of that kind as well (src/core/aloud.ts).
 
 import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
-import { atOnce, LINES, orderIn, reads, type Order } from "../core/aloud";
+import { atOnce, LINES, orderIn, reads, readsNotes, type Order } from "../core/aloud";
 import { mayLookUp, question, readAnswer, readLines, today, withKept, type Act, type Turn } from "../core/mind";
 import { Timers } from "../core/timers";
 import { capital } from "../core/when-said";
@@ -153,7 +153,7 @@ export class Doer {
       this.place.mute();
       return "Your microphone is closed now. A press on the microphone in the bubble opens it again.";
     }
-    if (wish.do === "day") this.own = Math.min(this.own, asked);
+    if (readsNotes(wish)) this.own = Math.min(this.own, asked);
     const came = await fulfil(wish);
     // Nobody has typed it: one sees what was heard.
     if (wish.do === "note" && !failed(came)) came.prepend(say(capital(wish.text), "answer about"));

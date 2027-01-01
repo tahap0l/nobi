@@ -2728,5 +2728,9 @@
   "Still at work": "아직 일하는 중",
   "Stay awake": "깨어 있기",
   "Keep the computer awake until it's done": "끝날 때까지 컴퓨터를 깨워 두기",
-  "Remind me at {time}": "{time}에 알려 줘"
+  "Remind me at {time}": "{time}에 알려 줘",
+  "Today's one thing: {text}": "오늘 가장 중요한 일: {text}",
+  "Today's one thing": "오늘 가장 중요한 일",
+  "Today's one thing is done": "오늘 가장 중요한 일 끝",
+  "Nothing else": "다른 일정 없음"
 }

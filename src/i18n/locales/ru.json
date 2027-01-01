@@ -3208,5 +3208,9 @@
   "Still at work": "Ещё работает",
   "Stay awake": "Не засыпать",
   "Keep the computer awake until it's done": "Не давать компьютеру уснуть, пока не закончит",
-  "Remind me at {time}": "Напомнить в {time}"
+  "Remind me at {time}": "Напомнить в {time}",
+  "Today's one thing: {text}": "Главное на сегодня: {text}",
+  "Today's one thing": "Главное на сегодня",
+  "Today's one thing is done": "Главное на сегодня сделано",
+  "Nothing else": "Больше ничего"
 }
