@@ -252,6 +252,11 @@ const READY = `(async () => {
   }
   // The mascots are cast beside the page, and drawn again when that is done.
   await (await import("/src/clay/index.ts")).settled();
+  // And so they are in the pages that stand in this one (the languages).
+  for (const { contentWindow: page } of document.querySelectorAll("iframe")) {
+    while (!page.document.querySelector(".view canvas, #root canvas, canvas")) await new Promise((done) => setTimeout(done, 200));
+    await (await new page.Function('return import("/src/clay/index.ts")')()).settled();
+  }
   await frame();
   await frame();
   return true;

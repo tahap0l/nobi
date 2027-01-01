@@ -33,6 +33,14 @@ const EVERY = 3;
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
+/** As on a computer with a graphics card: without one the mascot would have fewer corners and no shadows. */
+const AS_WITH_A_CARD = `(() => {
+  const real = WebGLRenderingContext.prototype.getParameter;
+  WebGLRenderingContext.prototype.getParameter = function (what) {
+    return what === 0x9246 ? "a card" : what === this.ALIASED_LINE_WIDTH_RANGE ? new Float32Array([1, 1]) : real.call(this, what);
+  };
+})()`;
+
 /** A browser whose time goes by only when `step` is called. */
 async function studio() {
   const port = 9900 + Math.floor(Math.random() * 90);
@@ -42,6 +50,8 @@ async function studio() {
     ["--no-sandbox", "--hide-scrollbars", "--no-first-run", "--force-color-profile=srgb", "--no-proxy-server", "--enable-begin-frame-control",
       "--run-all-compositor-stages-before-draw", "--disable-new-content-rendering-timeout", "--disable-threaded-animation", "--disable-threaded-scrolling",
       "--disable-checker-imaging", "--disable-image-animation-resync",
+      // The mascot in the round, drawn by the processor.
+      "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
       `--force-device-scale-factor=${SCALE}`, `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"],
     { stdio: "ignore", detached: true },
   );
@@ -85,6 +95,7 @@ async function studio() {
   await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: SCALE, mobile: false });
   await send("Page.enable");
   await send("Runtime.enable");
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: AS_WITH_A_CARD });
   const now = () => Number(process.hrtime.bigint()) / 1e6;
   let clock = 0;
   const frame = (shot) =>
@@ -150,7 +161,7 @@ async function film(lang, tone) {
   const s = await studio();
   const frames = keep ? join(resolve(keep), `${lang}-${tone}`) : mkdtempSync(join(tmpdir(), "nobi-frames-"));
   mkdirSync(frames, { recursive: true });
-  await s.open(`${PAGE}/?demo=film&lang=${lang}&tone=${tone}&theme=owl`, 5000);
+  await s.open(`${PAGE}/?demo=film&lang=${lang}&tone=${tone}&theme=owl`, 12000);
   await s.js(POINTER);
 
   let at = 0;
