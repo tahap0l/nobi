@@ -87,8 +87,17 @@ fn say(app: &AppHandle, session: &str) {
 }
 
 fn lay(app: &AppHandle, session: &str, came: Vec<Given>) {
-    files::add(desk().boxes.entry(session.to_string()).or_default(), came);
+    let (mut desk, all) = (desk(), came.clone());
+    let its = desk.boxes.entry(session.to_string()).or_default();
+    files::add(its, came);
+    // So many go along, and no more: nobody knows of the others.
+    all.iter().filter(|one| !its.iter().any(|lies| lies.is(one.id()))).for_each(Given::let_go);
+    drop(desk);
     say(app, session);
+}
+
+fn lies_there(session: &str, id: &str) -> bool {
+    desk().boxes.get(session).is_some_and(|its| its.iter().any(|one| one.is(id)))
 }
 
 /// These were dropped on the session's page, or picked for it.
@@ -147,9 +156,27 @@ pub fn session_files_paste(
         Pasted::Kept(one) => {
             let id = one.id().to_string();
             lay(&app, &session, vec![one]);
-            Some(Came::Id(id))
+            lies_there(&session, &id).then_some(Came::Id(id))
         }
     }
+}
+
+/// The picture on the mascot's line is for the agent of this session, with the `line` that stood beside it
+/// (`src/talk/send-to.ts`). It comes into the box on the session's page; the island does the rest, and only it can: it
+/// sends it with that line, or opens the page. False: nobody can tell that agent of it.
+#[tauri::command(async)]
+pub fn session_given(app: AppHandle, session: String, name: String, base64: String, line: String) -> bool {
+    if agent_of(&session).is_none() {
+        return false;
+    }
+    let Some(Pasted::Kept(one)) = files::pasted(&app, &dir(), Some(name), Some(base64)) else { return false };
+    let id = one.id().to_string();
+    lay(&app, &session, vec![one]);
+    if !lies_there(&session, &id) {
+        return false;
+    }
+    let given = json!({ "session": session, "id": id, "line": tell::clean(&line) });
+    app.emit_to(island::WINDOW_LABEL, "session-given", given).is_ok()
 }
 
 /// One of them stays here after all.

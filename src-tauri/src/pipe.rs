@@ -606,6 +606,8 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     // The page has no use for where in its terminal a session runs.
     let place = payload.as_object_mut().and_then(|fields| fields.remove("nobi_place"));
     crate::jump::note(str_of(&payload, "session_id"), place.as_ref());
+    // Nor for where a picture lies that a call has written: it gets a number for it.
+    let pictures = payload.as_object_mut().and_then(|fields| fields.remove("nobi_pictures"));
     crate::pulse::note(&app, &mut payload);
 
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
@@ -647,6 +649,12 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if event == "UserPromptSubmit" {
         crate::post::asked(str_of(&payload, "session_id"), str_of(&payload, "prompt"));
         crate::enclosed::unnamed(&mut payload);
+        if str_of(&payload, "agent_id").is_empty() {
+            crate::made::asked(str_of(&payload, "session_id"));
+        }
+    }
+    if let Some(pictures) = pictures {
+        crate::made::heard(&app, str_of(&payload, "session_id"), str_of(&payload, "cwd"), &pictures);
     }
     crate::awake::heard(&event, &payload, &parents_of(&payload));
     crate::programs::works_for(str_of(&payload, "session_id"), &parents_of(&payload));
@@ -693,6 +701,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         crate::programs::left(str_of(&payload, "session_id"));
         crate::trap::closed(str_of(&payload, "session_id"));
         crate::enclosed::over(str_of(&payload, "session_id"));
+        crate::made::over(str_of(&payload, "session_id"));
         crate::worktrees::over(str_of(&payload, "cwd"));
     }
     // The island asks on this connection, for so long, about a call that is about

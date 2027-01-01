@@ -17,6 +17,25 @@ export const TAKES_FILES: readonly string[] = [
 
 export const takesFiles = (agent: string): boolean => TAKES_FILES.includes(agent);
 
+/** A session that runs and can be told of a picture, for the mascot's bubble. */
+export interface SendSession {
+  id: string;
+  /** As the island calls it, and whose it is. */
+  name: string;
+  agent: string;
+}
+
+/** Those, from the message with the facts for small talk (chat-facts.ts), if it is of that shape. */
+export function readSessions(raw: string): SendSession[] {
+  try {
+    const { sessions } = JSON.parse(raw) as { sessions?: unknown };
+    const all = Array.isArray(sessions) ? (sessions.slice(0, 20) as (Record<string, unknown> | null)[]) : [];
+    return all.filter((one) => ["id", "name", "agent"].every((key) => typeof one?.[key] === "string")) as unknown as SendSession[];
+  } catch {
+    return [];
+  }
+}
+
 // ── A picture that is marked ─────────────────────────────────────────────────
 
 /** A line of the pen: where it goes, in parts of the whole picture, and how thick it is, in parts of its width. */

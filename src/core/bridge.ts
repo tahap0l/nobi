@@ -5,6 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
+import type { Made } from "../island/made";
 import type { Enclosed } from "./enclosed";
 import type { GivenBack, LaunchAgent, LaunchFile, LaunchPlace, LaunchWish, Worktree } from "./launcher";
 import type { Hotkeys, MINDS, Settings, TalkLevel, UserRule } from "./settings-model";
@@ -1132,6 +1133,11 @@ export const Bridge = {
   lookAllow: () => call<boolean>("look_allow"),
   /** It has been put away: Rust remembers nothing of it any more. */
   lookAway: (id: number) => call<void>("look_away", { id }),
+  /**
+   * The picture on the line is for the agent of this session: the island sends it with the line that stood beside it, or,
+   * without one, lays it into the box on that session's page. False: nobody can tell that agent of it.
+   */
+  sessionGiven: (session: string, name: string, base64: string, line: string) => call<boolean>("session_given", { session, name, base64, line }),
   // The ring on the screen round what an answer speaks of (src-tauri/src/point.rs).
   /** Points at a place in the picture. Rejects with "changed" when something else stands there now, or "not". */
   pointAt: (place: Pointed) => callOrThrow<void>("point_at", { place }),
@@ -1630,6 +1636,13 @@ export const IslandBridge = {
   sessionFilesMark: (session: string, id: string, base64: string, mime: string) => call<string>("session_files_mark", { session, id, base64, mime }),
   /** The picture itself. Rejects with `gone`, `large` or `broken` where a page can't show it. */
   sessionFilesPicture: (session: string, id: string) => callOrThrow<ArrayBuffer>("session_files_picture", { session, id }),
+  // The pictures a session's turn has made (made.rs), by number: no page names a file.
+  /** Those of the turn that is over, the last one first. */
+  turnPictures: (session: string) => call<Made[]>("turn_pictures", { session }),
+  /** One as it is, or as it was before the turn. Rejects with `gone`, `large` or `broken` where a page can't show it. */
+  turnPicture: (session: string, id: string, before: boolean) => callOrThrow<ArrayBuffer>("turn_picture", { session, id, before }),
+  /** Shows it in its folder; false when it is no longer there. */
+  turnPictureShow: (session: string, id: string) => call<boolean>("turn_picture_show", { session, id }),
   /** Looks at the screen for it; what was seen comes as `session-look`. False: somebody else is looking just now. */
   sessionLook: (display?: number) => call<boolean>("session_look", { display }),
   /**

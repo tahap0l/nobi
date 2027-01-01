@@ -605,6 +605,9 @@ export class Island {
       lookAgain: (display) => this.lookFor(State.picture?.session ?? "", display),
       letLook: () => void Bridge.lookAllow(),
       drawing: () => (this.drawnAt = performance.now()),
+      openMade: (session, id) => this.openMade(session, id),
+      leaveMade: () => this.leaveMade(),
+      showMade: (session, id) => void IslandBridge.turnPictureShow(session, id).then((shown) => shown === false && this.says(t("made.gone"), "warn")),
       untell: (sessionId, id) => this.untell(sessionId, id),
       looksForTheWay: (sessionId) => void this.looksForTheWay(sessionId),
       compact: (sessionId) => void this.compacts(sessionId),
@@ -719,7 +722,7 @@ export class Island {
             this.firstRequest();
           }
           // The session page left open is where one was, for a while; hours later it is the list.
-          if (Date.now() - this.foldedAt > PAGE_KEPT_MS) State.detailId = State.picture = null;
+          if (Date.now() - this.foldedAt > PAGE_KEPT_MS) State.detailId = State.picture = State.made = null;
           const view = this.requestedView ?? State.defaultView();
           this.requestedView = null;
           this.expand(view);
@@ -1383,6 +1386,12 @@ export class Island {
     }
     // A waiting card comes first; showing it is afterApprovalChange's job.
     if (State.approvals.length) return;
+    if (view === "made") {
+      if (State.madeOpen) return;
+      // Another turn has begun, or the session is over.
+      State.made = null;
+      return this.setView(State.defaultView());
+    }
     if (view === "picture") {
       if (State.picture && State.session(State.picture.session)) return;
       // Whose message it was for has gone.
@@ -1533,6 +1542,30 @@ export class Island {
     const session = State.picture?.session;
     State.picture = null;
     if (session && State.view === "picture") this.backToBox(session);
+  }
+
+  /** One that an agent has made, large. Never beside a request: that has the island for itself. */
+  private openMade(session: string, id: string) {
+    if (State.approvals.length || !State.session(session)) return;
+    State.made = { session, id, slide: 50 };
+    this.setView("made");
+    State.notify();
+  }
+
+  private leaveMade() {
+    State.made = null;
+    this.setView(State.defaultView());
+    State.notify();
+  }
+
+  /** The picture on the mascot's line is for this session: it goes with the line that stood beside it, or its page opens with the picture in its box. */
+  async given({ session, id, line }: { session: string; id: string; line: string }) {
+    const s = State.session(session);
+    if (!s) return;
+    if (!line) return this.backToBox(session);
+    if (await this.tell(session, line, [id])) return this.says(t("fl.sentTo", { name: s.name }), "ok");
+    s.draft = [line, s.draft].filter(Boolean).join("\n");
+    this.backToBox(session);
   }
 
   /** The user goes on writing in the box on a session's page. */
@@ -2809,7 +2842,7 @@ export class Island {
 
   /** A picture that is open large has the mascot's place, too. */
   private get stepsAside(): boolean {
-    return State.mode === "expanded" && State.view === "picture";
+    return State.mode === "expanded" && (State.view === "picture" || State.view === "made");
   }
 
   /**
@@ -3335,6 +3368,8 @@ export class Island {
         return !State.approvals.length && !(State.detailId && State.session(State.detailId));
       case "picture":
         return !State.approvals.length && !(State.picture && State.session(State.picture.session));
+      case "made":
+        return !State.approvals.length && !State.madeOpen;
       case "overview":
         return !State.approvals.length && !this.typing && State.sessions.length === 0;
       case "empty":

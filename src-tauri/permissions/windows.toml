@@ -85,6 +85,10 @@ commands.allow = [
   "session_look",
   "look_picture",
   "look_allow",
+  # The pictures a turn has made, by number: to see one, and to see it in its folder.
+  "turn_pictures",
+  "turn_picture",
+  "turn_picture_show",
   # The worktrees Nobi made for them: it gives back no other.
   "worktree_of",
   "worktree_look",
@@ -438,6 +442,8 @@ commands.allow = [
   "given_masked",
   "given_forget",
   # "Look at my screen".
+  # The picture on its line, for an agent that runs: into its box, and the island sends it.
+  "session_given",
   "look_now",
   "look_picture",
   "look_allow",

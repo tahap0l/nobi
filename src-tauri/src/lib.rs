@@ -74,6 +74,7 @@ pub mod mac_panel;
 #[cfg(target_os = "macos")]
 mod mac_track;
 mod machine;
+mod made;
 mod mascot_menu;
 mod mcp;
 mod me;
@@ -2448,7 +2449,11 @@ pub fn run() {
             enclosed::session_files_drop,
             enclosed::session_files_mark,
             enclosed::session_files_picture,
+            enclosed::session_given,
             look::session_look,
+            made::turn_pictures,
+            made::turn_picture,
+            made::turn_picture_show,
             worktrees::launch_place,
             worktrees::worktree_of,
             worktrees::worktree_look,
@@ -3090,6 +3095,9 @@ mod tests {
             | "session_files_mark"
             | "session_files_picture"
             | "session_look"
+            | "turn_pictures"
+            | "turn_picture"
+            | "turn_picture_show"
             | "worktree_of"
             | "worktree_look"
             | "worktree_give_back"
@@ -3170,6 +3178,8 @@ mod tests {
             "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_forget"
             | "rates" => TALK,
             "look_now" | "look_away" | "point_at" | "point_away" => TALK,
+            // The picture on the line goes into a session's box: the message itself only the island can send.
+            "session_given" => TALK,
             // A picture of the screen is for a question to the mascot, or for the message to a session.
             "look_picture" | "look_allow" => ISLAND_AND_TALK,
             // The ring says that it stands, and can do nothing else.

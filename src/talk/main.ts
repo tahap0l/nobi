@@ -64,6 +64,8 @@ import { allDue, asksFirst, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
 import { sourcesRow } from "./sources";
 import { SendOffs, type Off } from "./send-off";
+import type { SendSession } from "../core/enclosed";
+import { SendTos } from "./send-to";
 import { stepsView, type StepsView } from "./steps";
 import { forgetOne } from "./one";
 import { forgetPrograms, meantBy } from "./until";
@@ -111,7 +113,7 @@ const gift = givenPlace({
   write: (text) => { box.setRangeText(text, box.selectionStart, box.selectionEnd, "end"); typed(); },
   own: (text) => ask(text),
   close: () => close(),
-  changed: () => { plus.close(); typed(); hint(); },
+  changed: () => { plus.close(); newPicture(); typed(); hint(); },
   mind: () => mind,
   hold: (text) => vault.hold(text),
 });
@@ -601,13 +603,48 @@ async function sendsOff(off: Off): Promise<void> {
   toEnd();
 }
 
+/** The picture that lies there is for an agent that runs. */
+const sendTos = new SendTos(() => { if (gift.isPicture) typed(); });
+/** The one that lies there, to be told from the next. */
+let pictured: object | null = null;
+
+/** There is another picture, or none any more. */
+function newPicture(): void {
+  const now = gift.isPicture ? gift.about : null;
+  if (now === pictured) return;
+  pictured = now;
+  sendTos.forget();
+  // The bubble may have stood open for hours: who is there is asked anew.
+  if (now) void Bridge.chatFactsWanted();
+}
+
+/** One way for it, where there is somebody to have it. `line`: what was typed beside it. */
+function toAgent(line: string): Row[] {
+  const row = gift.isPicture ? sendTos.row((to) => void sendsTo(to, line)) : null;
+  return row ? [row] : [];
+}
+
+/** It goes on at the island, where its user sees what becomes of it. */
+async function sendsTo({ id }: SendSession, line: string): Promise<void> {
+  const seen = await gift.picture();
+  if (!seen) return;
+  if (!(await Bridge.sessionGiven(id, seen.name, seen.base64, line))) {
+    turn(line).append(trouble(k("k.failed")));
+    return toEnd();
+  }
+  if (box.value.trim() === line.trim()) box.value = "";
+  gift.away();
+  close();
+}
+
 /** What is typed, understood anew at every key; with nothing typed, what "+" has or what was given is good for. */
 function typed(): void {
   const text = box.value;
   if (!text) sendOffs.forget();
   box.style.height = "";
   if (text) box.style.height = `${Math.min(120, Math.max(36, box.scrollHeight))}px`;
-  rows = plus.open ? plus.rows() : text ? (meaning ? programsIn(text, meaning) : wishesIn(text)) : gift.rows();
+  const given = plus.open || text ? [] : gift.rows();
+  rows = plus.open ? plus.rows() : text ? (meaning ? programsIn(text, meaning) : wishesIn(text)) : given.length > 1 ? [...given, ...toAgent("")] : given;
   at = 0;
   drawOffers();
   buttons();
@@ -654,6 +691,12 @@ function wishesIn(text: string): Row[] {
     // A time that there is none of is typed anew where it stands: the line stays as it is.
     press: () => (wish.do === "when" ? marks(wish.said) : go(wish)),
   }));
+  // A picture may be for somebody who is at work: the second way, never the one that Enter means.
+  const [given] = toAgent(text);
+  if (given) {
+    all.splice(1, 0, given);
+    all.length = Math.min(all.length, OFFERS);
+  }
   const off = gift.there || unknown ? null : sendOffs.of(text);
   // Who has somebody to ask may still mean them.
   if (off?.sure) return [offRow(off), ...all.filter((_, i) => wishes[i]?.do === "ask").slice(0, 1)];
@@ -1211,6 +1254,7 @@ async function main(): Promise<void> {
   await hearAnswers();
   await hearFacts();
   await sendOffs.hear();
+  await sendTos.hear();
   await hearMind();
   await learn();
   await onEvent<LiveSigning>("live-signing", signingNews);
@@ -1255,7 +1299,10 @@ function demo(asks: URLSearchParams): void {
   const framed = asks.get("bg") === "none";
   document.body.style.background = framed ? "transparent" : "linear-gradient(135deg, #38507a, #7a5a86)";
   const sends = asks.get("sends");
-  if (sends !== null) void import("./send-demo").then(({ pretendSends }) => sendOffs.knows(pretendSends(sends)));
+  if (sends !== null) void import("./send-demo").then(({ pretendSends, pretendSessions }) => {
+    sendOffs.knows(pretendSends(sends));
+    sendTos.knows(pretendSessions(sends));
+  });
   place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: framed ? window.innerHeight : Math.max(460, window.innerHeight) });
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   // `&chat=<line>|<line>`: said to the mascot, one after the other; `&works=`, `&done=` (`!name` failed) what goes on.

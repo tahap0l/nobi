@@ -34,7 +34,7 @@ import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-su
 export type { Settings } from "./settings-model";
 
 export type IslandMode = "hidden" | "compact" | "expanded";
-export type IslandView = "greeting" | "overview" | "empty" | "approval" | "ask" | "session" | "picture" | "assistant" | "recap" | "news" | "first";
+export type IslandView = "greeting" | "overview" | "empty" | "approval" | "ask" | "session" | "picture" | "made" | "assistant" | "recap" | "news" | "first";
 
 export type SessionState =
   | "idle"
@@ -174,6 +174,8 @@ export interface Session {
   limit: PlanStop | null;
   /** What the user last asked of it, as they typed it. */
   prompt: string;
+  /** The pictures its last turn has made or changed, the last one first (made.rs). */
+  pictures: import("../island/made").Made[];
   /** What it has read lately from outside its project (heard-from.ts). */
   sources: Source[];
   /** The folder it was first seen in: `cwd` goes along with every `cd`. */
@@ -545,6 +547,8 @@ class AppState {
   detailId: string | null = null;
   /** The picture on its way to an agent that is open large (ui/picture.ts). */
   picture: import("../ui/picture").OpenPicture | null = null;
+  /** The one an agent has made that is open large (ui/made.ts). */
+  made: import("../ui/made").OpenMade | null = null;
 
   sessions: Session[] = [];
   approvals: Approval[] = [];
@@ -638,6 +642,12 @@ class AppState {
     for (const fn of this.listeners) fn();
   }
 
+  /** Whether the picture that was opened is still one of its session's. */
+  get madeOpen(): boolean {
+    const { made } = this;
+    return !!made && !!this.session(made.session)?.pictures.some(({ id }) => id === made.id);
+  }
+
   get isQuiet(): boolean {
     return this.settings.dnd || this.quiet !== null;
   }
@@ -696,6 +706,7 @@ class AppState {
         failing: null,
         limit: null,
         prompt: "",
+        pictures: [],
         sources: [],
         root: cwd,
         promptId: "",
@@ -759,6 +770,7 @@ class AppState {
     this.sessions = this.sessions.filter((s) => s.id !== id);
     if (this.detailId === id) this.detailId = null;
     if (this.picture?.session === id) this.picture = null;
+    if (this.made?.session === id) this.made = null;
   }
 
   /** Drops sessions that went quiet without a SessionEnd (closed terminals). */
@@ -770,6 +782,7 @@ class AppState {
     );
     if (this.detailId && !this.session(this.detailId)) this.detailId = null;
     if (this.picture && !this.session(this.picture.session)) this.picture = null;
+    if (this.made && !this.session(this.made.session)) this.made = null;
     return this.sessions.length !== before;
   }
 
@@ -970,6 +983,7 @@ class AppState {
     if (this.waitingAsk) return "ask";
     if (this.firstWord) return "first";
     if (this.picture && this.session(this.picture.session)) return "picture";
+    if (this.madeOpen) return "made";
     if (this.detailId && this.session(this.detailId)) return "session";
     return this.sessions.length ? "overview" : "empty";
   }

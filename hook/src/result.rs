@@ -3,13 +3,15 @@
 //!
 //! A result can hold anything the user has, so it is read here, in the process the agent
 //! starts, and goes no further. The app gets a yes or no, a number that says nothing about
-//! the text it was made from, and, of orders found in it, one line.
+//! the text it was made from, of orders found in it, one line, and the names of pictures it
+//! says it has written (`pictures.rs`).
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use serde_json::{json, Value};
 
 use crate::counted;
+use crate::pictures;
 use crate::table::{self, Failed};
 use crate::trap;
 
@@ -26,7 +28,7 @@ const TAIL: usize = 128 * 1024;
 const GEMINI_STOPPED: &str = "Command cancelled by user.";
 
 /// Takes the result out of the event `map` and notes what came of the call:
-/// `nobi_failed`, `nobi_same`, `nobi_trap` and, of a command's, `nobi_tests`.
+/// `nobi_failed`, `nobi_same`, `nobi_trap`, `nobi_pictures` and, of a command's, `nobi_tests`.
 pub fn read(map: &mut Fields, event: &str, provider: &str) {
     if !matches!(event, "PostToolUse" | "PostToolUseFailure") {
         return;
@@ -59,6 +61,12 @@ pub fn read(map: &mut Fields, event: &str, provider: &str) {
         if let Some(n) = counted::read(&text) {
             let counts = json!({ "passed": n.passed, "failed": n.failed, "skipped": n.skipped });
             map.insert("nobi_tests".into(), counts);
+        }
+    }
+    if event == "PostToolUse" {
+        let pictures = pictures::named(map, &text);
+        if !pictures.is_empty() {
+            map.insert("nobi_pictures".into(), pictures.into());
         }
     }
     if let Some(trap) = trap_in(map, &text) {

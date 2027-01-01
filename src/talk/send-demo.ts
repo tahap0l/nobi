@@ -2,6 +2,7 @@
 // `&sends=plain`: the projects are no repositories; `&sends=fails`: no terminal opens.
 
 import { Bridge } from "../core/bridge";
+import type { SendSession } from "../core/enclosed";
 import type { Sends } from "../core/send-off";
 import { ofRust as L } from "../i18n/of-rust";
 
@@ -18,4 +19,10 @@ export function pretendSends(how: string): Sends {
     places: ["shop-web", "blog", "nobi"].map((name) => ({ folder: `/home/ada/${name}`, name })),
     habits: [],
   };
+}
+
+/** And three that run, for a picture. */
+export function pretendSessions(how: string): SendSession[] {
+  Bridge.sessionGiven = async () => how !== "fails";
+  return [{ id: "a", name: "shop-web", agent: "Claude Code" }, { id: "b", name: "api", agent: "Codex" }, { id: "c", name: L("blog · yazı-tipi", "blog · fonts"), agent: "Claude Code" }];
 }
