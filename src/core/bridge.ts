@@ -5,6 +5,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
+import type { Enclosed } from "./enclosed";
+import type { Made } from "./made";
 import type { GivenBack, LaunchAgent, LaunchFile, LaunchPlace, LaunchWish, Worktree } from "./launcher";
 import type { Hotkeys, MINDS, Settings, TalkLevel, UserRule } from "./settings-model";
 import { prefersReducedMotion } from "./motion";
@@ -1145,6 +1147,11 @@ export const Bridge = {
   lookAllow: () => call<boolean>("look_allow"),
   /** It has been put away: Rust remembers nothing of it any more. */
   lookAway: (id: number) => call<void>("look_away", { id }),
+  /**
+   * The picture on the line is for the agent of this session: the island sends it with the line that stood beside it, or,
+   * without one, lays it into the box on that session's page. False: nobody can tell that agent of it.
+   */
+  sessionGiven: (session: string, name: string, base64: string, line: string) => call<boolean>("session_given", { session, name, base64, line }),
   // The ring on the screen round what an answer speaks of (src-tauri/src/point.rs).
   /** Points at a place in the picture. Rejects with "changed" when something else stands there now, or "not". */
   pointAt: (place: Pointed) => callOrThrow<void>("point_at", { place }),
@@ -1642,12 +1649,36 @@ export const IslandBridge = {
   /**
    * Hands a message to a session's agent: typed into its terminal, or queued for its
    * next step (with the id to take it back by); or it stands in the terminal's own box
-   * now, for the user to send (`filled`, after their Escape). `after`: for when the turn that runs is
-   * over, and until then queued. Rejects with `not_listening` when it can be neither, and with
-   * `too_many` while enough of them wait.
+   * now, for the user to send (`filled`, after their Escape). Rejects with `not_listening` when it
+   * can be neither, and with `too_many` while enough of them wait. `after`: for when the turn that runs is over, and until
+   * then queued. `files`: of what lies in the session's box, what goes
+   * along; `file_gone` where one of them is no longer there. Then the text for the clipboard comes from Rust (`copies`).
    */
-  sessionTell: (session: string, text: string, after: boolean) =>
-    callOrThrow<{ way: "typed" | "queued" | "filled"; id: number | null }>("session_tell", { session, text, after }),
+  sessionTell: (session: string, text: string, files: string[] = [], after = false) =>
+    callOrThrow<{ way: "typed" | "queued" | "filled" | "copies"; id: number | null; text?: string }>("session_tell", { session, text, files, after }),
+  // What goes along with it (enclosed.rs). Each is known by its number; where it lies only Rust knows.
+  /**
+   * The page of this session is open now, or that of none: what is dropped on the island goes along with its message. Says
+   * what lies in its box; null where its agent takes nothing.
+   */
+  sessionFiles: (session: string | null) => call<Enclosed[]>("session_files", { session }),
+  sessionFilesPick: (session: string) => call<void>("session_files_pick", { session }),
+  /** A pasted file, or a picture of the screen, in base64. Without one Rust looks what was copied, and returns it where it is words. */
+  sessionFilesPaste: (session: string, name?: string, base64?: string) => call<{ words?: string; id?: string }>("session_files_paste", { session, name, base64 }),
+  sessionFilesDrop: (session: string, id: string) => call<void>("session_files_drop", { session, id }),
+  /** The picture as its user has marked it stands in its place; its new number. */
+  sessionFilesMark: (session: string, id: string, base64: string, mime: string) => call<string>("session_files_mark", { session, id, base64, mime }),
+  /** The picture itself. Rejects with `gone`, `large` or `broken` where a page can't show it. */
+  sessionFilesPicture: (session: string, id: string) => callOrThrow<ArrayBuffer>("session_files_picture", { session, id }),
+  // The pictures a session's turn has made (made.rs), by number: no page names a file.
+  /** Those of the turn that is over, the last one first. */
+  turnPictures: (session: string) => call<Made[]>("turn_pictures", { session }),
+  /** One as it is, or as it was before the turn. Rejects with `gone`, `large` or `broken` where a page can't show it. */
+  turnPicture: (session: string, id: string, before: boolean) => callOrThrow<ArrayBuffer>("turn_picture", { session, id, before }),
+  /** Shows it in its folder; false when it is no longer there. */
+  turnPictureShow: (session: string, id: string) => call<boolean>("turn_picture_show", { session, id }),
+  /** Looks at the screen for it; what was seen comes as `session-look`. False: somebody else is looking just now. */
+  sessionLook: (display?: number) => call<boolean>("session_look", { display }),
   /**
    * What would let a message go straight into a Claude Code that waits: `renew` the connection, `reload` the
    * session's plugins, or `restart` it. Null when it does, or when nothing the user can do would change it;

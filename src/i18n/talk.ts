@@ -237,6 +237,9 @@ const tr = {
   "k.given.own": "Bu benim sorum",
   "k.given.copyClose": "Kopyala ve kapat",
   "k.given.away": "Kaldır",
+  // The picture that lies there, for an agent that runs (send-to.ts).
+  "k.given.send": "{name} ajanına gönder",
+  "k.given.whom": "Hangi ajana",
   "k.given.pasted": "Yapıştırdığın metin",
   "k.given.picture": "Resim",
   "k.given.part": "yalnızca başı",
@@ -535,6 +538,8 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.given.own": "That's my question",
   "k.given.copyClose": "Copy and close",
   "k.given.away": "Put it away",
+  "k.given.send": "Send to {name}",
+  "k.given.whom": "To which agent",
   "k.given.pasted": "Pasted text",
   "k.given.picture": "Picture",
   "k.given.part": "only the beginning",

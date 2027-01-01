@@ -382,11 +382,24 @@ export function givenPlace(host: Host) {
     get about(): object | null { return thing && !thing.trouble ? thing : null; },
     /** What it is called. */
     get name() { return thing?.name ?? ""; },
+    /** It is a picture, and can be seen. */
+    get isPicture() { return isPicture(thing); },
+    /** That picture as it is seen now, for somebody who gets nothing else; null when there is none. */
+    async picture(): Promise<{ name: string; base64: string } | null> {
+      const it = thing;
+      await it?.ready;
+      if (thing !== it || !it || !isPicture(it)) return null;
+      const { mime, base64 } = it.how.attached!;
+      const name = !it.screen ? it.name : it.view?.part().w === 1 ? "screenshot" : "screenshot-part";
+      return { name: `${name}.${mime === "image/png" ? "png" : "jpg"}`, base64 };
+    },
     /** There is something, and it can be asked about. */
     get there() { return !!thing && !thing.trouble; },
     get ready() { return thing?.ready ?? Promise.resolve(); },
   };
 }
+
+const isPicture = (it: Thing | null): boolean => !!it && !it.trouble && !!it.how.attached?.mime.startsWith("image/");
 
 const tidy = (text: string) => text.replace(/\r\n?/g, "\n").trim();
 

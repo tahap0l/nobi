@@ -2,6 +2,7 @@
   "Nobi couldn't read agenda.json, so it doesn't save over it. Check the file, then try again.": "Nobi не смог прочитать agenda.json, поэтому не сохраняет поверх него. Проверьте файл и попробуйте ещё раз.",
   "Couldn't keep a copy of the damaged agenda.json, so nothing was saved over it.": "Не удалось сохранить копию повреждённого agenda.json, поэтому поверх него ничего не сохранено.",
   "Couldn't save the agenda.": "Не удалось сохранить список дел.",
+  "Picture": "Картинка",
   "That item isn't valid.": "Эта запись неверна.",
   "In 10 min": "Через 10 мин",
   "Done": "Готово",

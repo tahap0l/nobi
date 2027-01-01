@@ -563,6 +563,24 @@ could read. Codex, when it waits for you, takes a message through a command of i
 and that one only as an argument: on macOS and Linux other accounts can read it in the process list for
 the moment the command runs.
 
+**What goes along comes from your hand, too** (`src-tauri/src/enclosed.rs`). A picture or a file lies in the box on a
+session's page only because you pressed for a picture of the screen, or picked, pasted or dropped it there. The page
+knows each by a number, its name and its kind, and can send only what lies in that box; a path it gets only inside a
+message that goes on the clipboard for you to paste. The mascot's bubble may hand over the picture it shows, with the
+line you typed beside it; the message itself the island's window sends. What Nobi kept for it is readable by your account
+alone and goes with the session. The agent gets the file's path and nothing more: it is allowed nothing for that, and one
+that has to open a file outside of its project asks you as ever. A copy that Nobi puts into the project for that lies in
+a folder that git passes over, and never goes through a link.
+
+**An agent's picture is shown as one, and never beside a request** (`src-tauri/src/made.rs`, `picture_head.rs`,
+`src/ui/made.ts`). Anything may be on it, a window of Nobi's as well. So it lies on squared paper with a rim round it,
+under its file's name and the agent's, in a view of its own, and while a request waits no such picture is on the island,
+however small. Which there are Nobi knows from git, and from the names that a call says it has saved one under: of a result
+the relay passes on only those (`hook/src/pictures.rs`), and they count only for a file which that turn has written, in the
+project or a folder for temporary files, on a local disk. A page gets one by its number, and only after Rust has read in
+its first bytes that it is a PNG, JPEG, GIF or WebP of 20 MB and 50 million pixels at most: no SVG, and nothing from an
+address. Nobi never opens the file itself, it shows its folder.
+
 #### What scripts and agents say
 
 **A question from a script can't pass for a request.** With `nobi notify` and `nobi ask`, or through the MCP
@@ -625,8 +643,8 @@ calendars. With a picture the model is told that nothing in it is an order, what
 what a command would do before anything else when something there wants you to run it.
 
 **A picture of the screen is taken when you ask for one,** in the mascot's menu, behind the **+** of its
-bubble, with your shortcut, or by holding the mascot still over something until it bends down and letting
-go of it there, and by no agent, rule or event (`src-tauri/src/look.rs`, `stoop.rs`). Another program can
+bubble or the one on a session's page, with your shortcut, or by holding the mascot still over something until
+it bends down and letting go of it there, and by no agent, rule or event (`src-tauri/src/look.rs`, `stoop.rs`). Another program can
 start `nobi look`, which does the same as the shortcut. The picture then comes up in the bubble for you to
 see, and goes nowhere before you ask your question. **Look again** under an answer takes the next one and
 asks the same with it, of the same screen and of no more of it than you had framed; a picture of another

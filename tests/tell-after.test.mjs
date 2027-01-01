@@ -13,14 +13,14 @@ const { t } = await import("../src/i18n/island.ts");
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 /** A Claude Code session at work. */
-const session = (more = {}) => ({ id: "a", agent: "", hears: true, over: false, state: "working", parents: [], told: [], draft: "", shut: null, ...more });
+const session = (more = {}) => ({ id: "a", agent: "", hears: true, over: false, state: "working", parents: [], told: [], draft: "", files: [], going: [], shut: null, ...more });
 const settled = () => new Promise((done) => setTimeout(done, 0));
 
 function box(went = true) {
   const sent = [];
   const back = [];
   const { el, sync } = buildTell({
-    tell: async (id, text, after = false) => (sent.push([id, text, after]), went),
+    tell: async (id, text, files = [], after = false) => (sent.push([id, text, after, ...files]), went),
     untell: (id, note) => back.push([id, note]),
     looksForTheWay: () => {},
     openSettings: () => {},
@@ -49,6 +49,15 @@ test("the clock beside the arrow sends for the end of the turn, and Enter and th
   fire(find("tell-form"), "submit");
   await settled();
   assert.deepEqual(sent, [["a", "then run the tests", true], ["a", "use pnpm", false]]);
+});
+
+test("what lies in the box goes along at the end of the turn as well", async () => {
+  const { sync, sent, find } = box();
+  sync(session({ files: [{ id: "7", name: "shot.png", what: "picture" }] }));
+  assert.equal(find("tell-later").hidden, false, "a picture needs no word");
+  fire(find("tell-later"), "click");
+  await settled();
+  assert.deepEqual(sent, [["a", "", true, "7"]]);
 });
 
 test("one that went nowhere stands in the box again", async () => {

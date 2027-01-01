@@ -57,6 +57,9 @@ import { limitSummary, stopText } from "./limit-text";
 import { headPicker } from "./heads";
 import { isStale, mini } from "./minis";
 import { buildNews } from "./news-view";
+import type { EnclosedActions } from "./enclosed";
+import { buildMade, buildMadeView, buildTinyMade, type MadeActions } from "./made";
+import { buildPicture, type PictureActions } from "./picture";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { buildPlannedRows, type PlannedActions } from "./planned-rows";
@@ -88,7 +91,7 @@ export interface ViewHost {
   left?(): void;
 }
 
-export interface ViewActions extends LeftActions, AskedActions, PlannedActions {
+export interface ViewActions extends LeftActions, AskedActions, PictureActions, EnclosedActions, MadeActions, PlannedActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */
   decide(requestId: string, decision: "allow" | "allow_confirmed" | "deny", opts?: DecisionOptions): void;
   /** A press on a button that allows. False: nobody but this page saw it, so it allows nothing; the next one is seen. */
@@ -107,8 +110,8 @@ export interface ViewActions extends LeftActions, AskedActions, PlannedActions {
   forgetSession(id: string): void;
   /** Puts back what a command of the session deleted. */
   takeBack(sessionId: string, id: string): void;
-  /** Hands a message to the session's agent, `after`: once its turn is over; false when it went nowhere. */
-  tell(sessionId: string, text: string, after?: boolean): Promise<boolean>;
+  /** Hands a message to the session's agent, with these files of what lies in its box, `after`: once its turn is over; false when it went nowhere. */
+  tell(sessionId: string, text: string, files?: string[], after?: boolean): Promise<boolean>;
   /** Takes back a message its agent hasn't read yet. */
   untell(sessionId: string, id: number): void;
   looksForTheWay(sessionId: string): void;
@@ -465,6 +468,8 @@ interface SessionRow {
   stop: HTMLElement;
   /** The box under what it asks. */
   answer: ReturnType<typeof buildAnswer>;
+  /** The last picture it has made. */
+  made: ReturnType<typeof buildTinyMade>;
 }
 
 /** How long "Stop all" waits for the press that means it. */
@@ -656,8 +661,9 @@ function buildOverview(actions: ViewActions): ViewHost {
     } });
     // Where its agent can be written to, its question is answered in its place.
     const answer = buildAnswer(actions, s);
-    const row = h("div", { class: "session-row" }, button, act, h("span", { class: "row-tools" }, go, stop), answer.el);
-    return { el: row, button, session: s, head, name, no, tree, state, added, removed, context, age, branch, flag, step, act, go, stop, answer };
+    const made = buildTinyMade(s, actions);
+    const row = h("div", { class: "session-row" }, button, act, made.el, h("span", { class: "row-tools" }, go, stop), answer.el);
+    return { el: row, button, session: s, head, name, no, tree, state, added, removed, context, age, branch, flag, step, act, go, stop, answer, made };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
@@ -735,6 +741,8 @@ function buildOverview(actions: ViewActions): ViewHost {
     r.go.hidden = !s.parents.length || !!act;
     r.stop.hidden = !canStopNow(s) || s.stopping;
     r.el.classList.toggle("has-tools", !r.go.hidden || !r.stop.hidden);
+    r.made.sync(!wants);
+    r.el.classList.toggle("has-made", !r.made.el.hidden);
     // With its hands on the mouse, the way to stop it is in sight without one.
     r.el.classList.toggle("hands", !r.stop.hidden && !State.paused && !!handsOn(s, now));
   };
@@ -919,6 +927,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const stopWord = h("span");
   const stopBtn = h("button", { class: "btn btn-small btn-stop", type: "button" }, icon(ICON.stop, 11), stopWord);
   const tell = buildTell(actions);
+  const made = buildMade(actions);
   const alerts = buildAlerts(actions);
   const left = buildLeftList(actions, duration);
   // It stands still until somebody answers it, here or in a window of its own, or a plan's limit is over: what it is, and the way there.
@@ -953,6 +962,7 @@ function buildSession(actions: ViewActions): ViewHost {
     alerts.el,
     nowSlot,
     answerSlot,
+    made.el,
     reviewSlot,
     result.el,
     treeLine.el,
@@ -1139,6 +1149,7 @@ function buildSession(actions: ViewActions): ViewHost {
       alerts.sync(s);
       const card = result.sync(s) ? s.result!.turned! : null;
       tell.sync(s);
+      made.sync(s);
       left.sync(s.id, leftOf(s));
       paintTree(s);
       goBtn.title = s.terminal ? t("sd.gotoTitle", { terminal: s.terminal }) : t("sd.gotoTitleAny");
@@ -3266,6 +3277,8 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["overview", buildOverview(actions)],
       ["session", buildSession(actions)],
       ["empty", buildEmpty(actions)],
+      ["picture", buildPicture(actions)],
+      ["made", buildMadeView(actions)],
       ["recap", buildRecap(actions)],
       ["news", buildNews(actions)],
       ["first", buildFirst(actions)],

@@ -183,6 +183,7 @@
 .detail-tell { margin: 0 0 12px; }
 .tell-form {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 6px;
   padding: 5px 5px 5px 16px;
@@ -227,6 +228,45 @@
 .tell-later:hover { background: var(--raised-hover); }
 .tell-send:focus-visible,
 .tell-back:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+/* What goes along: a picture stands there small, a file by its name; and the + that brings one. A file is held over it. */
+#island[data-takes] .tell-form { box-shadow: inset 0 0 0 1.5px var(--accent); background: rgba(var(--accent-rgb), 0.12); }
+.tell-plus {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-left: -11px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  transition: background-color var(--d-state), color var(--d-state), transform var(--d-state);
+}
+.tell-plus[hidden] { display: none; }
+.tell-plus:hover { background: var(--raised); color: var(--text); }
+.tell-plus.on { color: var(--text); transform: rotate(45deg); }
+.tell-adds, .tell-files { display: flex; flex: 0 0 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tell-adds[hidden], .tell-files[hidden] { display: none; }
+.tell-adds { margin: 0 0 3px -11px; }
+.tell-files { margin: 5px 0 2px -7px; }
+.tell-add { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 10px; border: 0; border-radius: var(--r-full); background: var(--raised); color: var(--text); font-size: var(--t-body); }
+.tell-add:hover { background: var(--raised-hover); }
+.tell-add svg { flex: none; color: var(--muted); }
+.tell-picture { position: relative; display: inline-flex; }
+.tell-thumb { width: 52px; height: 52px; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-small); background: var(--sunk); box-shadow: 0 0 0 1px var(--line); cursor: zoom-in; }
+.tell-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tell-off { display: grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+.tell-off:hover { background: var(--raised); color: var(--text); }
+/* On a picture it stands on whatever that shows: the same in both tones. */
+.tell-picture .tell-off { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; background: rgba(18, 19, 22, 0.72); color: #fff; }
+.tell-picture .tell-off:hover { background: rgba(18, 19, 22, 0.94); }
+.tell-file { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; height: 30px; padding: 0 4px 0 10px; border-radius: var(--r-small); background: var(--raised); color: var(--text-2); font-size: var(--t-body); }
+.tell-file > svg { flex: none; }
+.tell-file > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tell-plus:focus-visible, .tell-add:focus-visible, .tell-thumb:focus-visible, .tell-off:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.tell-along { display: inline-flex; flex: none; align-items: center; gap: 2px; }
 .tell-waiting { display: flex; flex-direction: column; gap: 2px; }
 .tell-waiting:not(:empty) { margin-top: 6px; }
 .tell-shut { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 0 0 16px; color: var(--muted); font-size: var(--t-small); }

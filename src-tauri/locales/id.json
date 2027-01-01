@@ -2,6 +2,7 @@
   "Nobi couldn't read agenda.json, so it doesn't save over it. Check the file, then try again.": "Nobi tidak bisa membaca agenda.json, jadi tidak menyimpan menimpanya. Periksa filenya, lalu coba lagi.",
   "Couldn't keep a copy of the damaged agenda.json, so nothing was saved over it.": "Salinan agenda.json yang rusak tidak bisa disimpan, jadi tidak ada yang disimpan menimpanya.",
   "Couldn't save the agenda.": "Agenda tidak bisa disimpan.",
+  "Picture": "Gambar",
   "That item isn't valid.": "Item itu tidak sah.",
   "In 10 min": "10 menit lagi",
   "Done": "Selesai",

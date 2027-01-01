@@ -12,7 +12,7 @@ const { buildTell } = await import("../src/ui/tell.ts");
 const { t } = await import("../src/i18n/island.ts");
 
 /** A Claude Code session whose turn is over. */
-const session = (more = {}) => ({ id: "a", agent: "", hears: true, over: true, state: "done", parents: [], told: [], draft: "", shut: null, ...more });
+const session = (more = {}) => ({ id: "a", agent: "", hears: true, over: true, state: "done", parents: [], told: [], draft: "", files: [], going: [], shut: null, ...more });
 
 function box(tell = async () => true) {
   const did = [];

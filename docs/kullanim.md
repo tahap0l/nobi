@@ -148,6 +148,12 @@ oradadır. Bir de:
   ne sorulmadan çalıştı ve ne kadar sürdü. Bunlar yalnızca sayılardır, hiçbir zaman bir dosya adı ya da komut
   değil. Cevap gibi bellekte tutulur, Nobi kapanınca gider. Hatayla biten bir tur nedenini söyler; **Yeniden
   dene** ajana yeniden denemesini yazar.
+- **Yaptığı resimler** hemen altında küçük baskılar olarak durur: grafikler, logolar, üstünde çalıştığı sayfanın
+  ekran görüntüleri; yerine yenisini koyduğu bir resmin yarısı önceki, yarısı sonraki hâlidir. Tıklayınca büyür:
+  önceyle sonra arasında bir kaydırma çubuğu, yanında klasörünü açan düğme vardır. Listede biten satırın sonunda
+  sonuncusu durur. Nobi, proje bir git deposuysa turun orada bıraktıklarını, bir de ajanın kendi çağrısının adını
+  verdiklerini bilir; bir tarayıcı aracının geçici klasöre kaydettiği ekran görüntüsü gibi. Bozuk olanın ya da 20 MB'ı
+  veya 50 milyon pikseli aşanın yerinde bir işaret vardır.
 - **Önce buna bak** bakmaya değeni söyler: yok olan ya da kapatılan testler, susturulan denetimler, yeni
   paketler, değişen bir iş akışı, dosyaya yazılmış bir anahtar, yüz satırdan fazla kısalmış bir dosya, yarım
   bırakılmış iş. Nobi bunu gördüğü farklardan çıkarır; bir git deposunda son turun değiştirdiği her şeyden, bir
@@ -742,6 +748,14 @@ Adada bir oturumun satırına tıkla: ajanın son söylediğinin altında bir me
     kendi kutusunda durur, Enter gönderir.
   - tmux'ta ve uzaktan kumandası açık kitty'de Nobi boş kutuya kendisi yazar, Claude Code eski olsa da.
   - Codex mesajı, sürümünde varsa, hangi terminalde olursa olsun kendi komutuyla (`codex queue`) alır.
+- **Resim ya da dosya da gider:** kutudaki **+**'da **Ekran görüntüsü** ve **Dosya…** var; yapıştırabilir ya da
+  sayfanın üstüne bırakabilirsin. Ekranın önce büyük açılır, Nobi'nin kendi pencereleri olmadan: göstermek istediğin
+  yeri çerçevele ya da üstüne tıkla, yalnızca orası gider. Kalemle üstüne çizersin, **Geri al** son yaptığını alır.
+  Kutuda küçük durur; tıklayınca yeniden açılır ve yanına bir şey yazman gerekmez.
+  - [Nobi'nin başlatabildiği](#ajan-başlatma-ve-yapay-zekâya-sorma) on beş ajanın hepsi alır; ötekilerde **+** yoktur.
+  - Claude Code'un kendi kutusuna yazıldığında resmin kendisi gider. Başka her yolda dosyayı ajan açar; açabilsin diye
+    Nobi bir kopyasını projeye, git'in görmediği `.nobi/files` klasörüne koyar. Git deposu olmayan bir klasörde
+    senden izin istemesi gerekebilir.
 - **Bunların hiçbiri olmuyorsa** mesaj panoya konur, oturumun penceresi öne gelir, sen yapıştırırsın: bekleyen
   öteki ajanlarda ve Claude Code'da `/` ile başlayan bir mesajda böyledir, çünkü bir eklenti komut başlatamaz.
 - **Durdur**, ajanın içinde olduğu adımı bitirmesine izin verir, turunu orada kapatır; ajan sonra bir sonraki
@@ -1223,6 +1237,10 @@ yalnızca orası sorulur. En sık sorulanlar tek basış uzakta, istersen kendi 
 Gözlüğünü takıp eğilir. Bırakınca balonu ekranın o yerini çerçevelenmiş olarak gösterir; bırakmayıp yoluna
 devam edersen yalnızca taşımış olursun. Boş masaüstünün ve adanın üstünde bakmaz, Wayland oturumunda da;
 Mac'te de ekranı görmesine bir kez izin verene kadar. *Tıklayınca balonu açılsın* kapalıysa bu da kapalıdır.
+
+**Ya da bir ajan görsün:** adada o oturum varken soruların altında *shop-web ajanına gönder* durur. Gördüğünü o
+oturumun sayfasındaki kutuya koyar; bir satır yazdıysan onunla birlikte hemen gönderir. Birden çok ajan varsa adları
+altında durur, seçersin. Maskota verdiğin bir resim de aynı yoldan gider.
 
 Sen sormadan hiçbir şey gönderilmez. Bir fotoğrafı göndermeden önce baktığın gibi önce resme bak: arkada açık
 duran bir sohbet de içindedir, bir yeri çerçevelersen yalnızca orası gider. Maskot hiçbir yere tıklamaz;

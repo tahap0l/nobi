@@ -1,6 +1,6 @@
 //! What the user gives the mascot: a file dropped on it or on its bubble, picked in a dialog or pasted, or one
 //! from the shelf. The bubble opens and says what came (`src/talk/given.ts`). What is dropped on the island goes
-//! on the shelf (`shelf`).
+//! on the shelf (`shelf`), or along with the message that is being written there (`launch/files.rs`, `enclosed`).
 //!
 //! It goes to whoever answers (`mind`) when something is asked about it, and to nobody else, and is neither
 //! copied nor kept: Nobi remembers where the last one lies, until the next one comes or the bubble has been
@@ -27,7 +27,7 @@ use tauri::{AppHandle, DragDropEvent, Emitter, Manager, WebviewWindow, WindowEve
 use crate::i18n::pick;
 use crate::mind::Attached;
 use crate::redact::{redact, MASK};
-use crate::{buddy, island, launch, shelf, talk};
+use crate::{buddy, enclosed, island, launch, shelf, talk};
 pub(crate) use copied::Copied;
 
 /// The most of a text that goes along with a question, in bytes (`MOST_TEXT` in src/core/given.ts).
@@ -147,7 +147,11 @@ pub fn watch(win: &WebviewWindow) {
                 match label.as_str() {
                     // The launcher is open on it: they go along with the message.
                     island::WINDOW_LABEL if launch::files::wanted() => launch::files::take(&app, paths.clone()),
-                    island::WINDOW_LABEL => shelf::put(&app, paths.clone()),
+                    // The page of a session: they lie in its box.
+                    island::WINDOW_LABEL => match enclosed::wanted() {
+                        Some(session) => enclosed::take(&app, session, paths.clone()),
+                        None => shelf::put(&app, paths.clone()),
+                    },
                     // On the bubble itself it stays where it is.
                     talk::LABEL => take(&app, paths.clone(), None),
                     _ => take(&app, paths.clone(), Some(false)),

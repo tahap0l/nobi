@@ -90,6 +90,11 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   letters, nor one you wrote small. Nobi sends it nowhere. **Settings → Mascot** saves the list to a file or deletes it.
 - **What you pasted for an agent** (`launch`), a picture for the most part, for a day, or for as long as it is to go along with one that
   starts later.
+- **What you send along to an agent that runs** (`enclosed`): pictures of your screen, and what you pasted into the box on
+  its session's page or gave it from the mascot's bubble, until the session is over, for a day at most, or until you take it
+  out of the box. A file that you picked or dropped stays where it is. For an agent that opens the file by itself a copy
+  lies in the project, in `.nobi/files`, which git passes over; it goes with the session, or after a week if Nobi was
+  closed meanwhile. What an agent has written in since stays.
 - **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
   use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
   you allowed before (`mcp-servers.json`); of the lines you called fine and the suggested rules you
@@ -259,9 +264,9 @@ a question still waits for you to choose who answers, and the log says at most w
 chose, without what Nobi recognizes in them as a password, a key or a card number.
 
 **A picture of your screen.** Nobi takes one when you choose *Look at my screen*, in the mascot's menu,
-behind the **+** of its bubble or by your shortcut, press **Look again**, or hold the mascot still over
-something until it bends down and let go of it there, and at no other time: of the display your mouse is
-on, or of the one you switch to. The mascot, its bubble and the island are left out (on Windows 10 before
+behind the **+** of its bubble or by your shortcut, press **Look again**, press **Screenshot** behind the
+**+** on a session's page, or hold the mascot still over something until it bends down and let go of it
+there, and at no other time: of the display your mouse is on, or of the one you switch to. The mascot, its bubble and the island are left out (on Windows 10 before
 version 2004 they are in it). The bubble shows you the picture. When you ask, exactly what you see there
 goes along with your question: the whole screen or the part you marked, drawn anew, at most 2,000 pixels
 long, and, if you used the shortcut or clicked on a place, where in the picture that was. Nobi keeps the
@@ -269,6 +274,13 @@ picture in memory only, until you put it away, take another one, or the bubble h
 minutes (an hour while the question about it waits). On Wayland the desktop takes it and hands Nobi a
 file, which Nobi deletes when it has read it. A password that stands on the screen in plain letters is in
 the picture, too.
+
+You can send such a picture to an agent instead, from the bubble or with **Screenshot** behind the **+** on its
+session's page, which takes one the same way and shows it to you there. What you see of it goes to the agent with your
+message, as a file (`enclosed`, above), and from there to whoever runs its model.
+
+**Pictures an agent has made** are read to show them to you, from the project or the temporary folder where they lie, and
+from what Nobi keeps of a turn's beginning. They are kept nowhere else and sent nowhere.
 
 **Look again** under an answer takes a new picture, of the same part of the same screen, and sends it at
 once with the same question and the steps you have done. If that screen is gone or another size by then, the
@@ -635,6 +647,11 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   bunu hiçbir yere göndermez. **Ayarlar → Maskot** listeyi bir dosyaya kaydeder ya da siler.
 - **Bir ajan için yapıştırdıkların** (`launch`), çoğu zaman bir resim; bir gün, ya da sonra başlayacak birinin yanında
   gidecekse o başlayana kadar.
+- **Çalışan bir ajana mesajınla gönderdiklerin** (`enclosed`): ekranının resimleri ve oturumunun sayfasındaki kutuya
+  yapıştırdıkların ya da maskotun balonundan verdiklerin; oturum bitene kadar, en çok bir gün, ya da sen kutudan çıkarana
+  kadar. Seçtiğin ya da bıraktığın bir dosya yerinde kalır. Dosyayı kendisi açan bir ajan için projede, git'in görmediği
+  `.nobi/files` klasöründe bir kopya durur; oturumla birlikte, Nobi bu arada kapandıysa bir hafta sonra gider. Bir
+  ajanın sonradan içine yazdığı kalır.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin
   değilse sana söyleyebilmek için (`mcp-servers.json`); sorun yok dediğin satırlarınki ve istemediğin
@@ -800,8 +817,9 @@ Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle taray
 içinde parola, anahtar ya da kart numarası olarak tanıdıkları adrese yazılmaz.
 
 **Ekranının resmi.** Nobi bir resmi yalnızca sen maskotun menüsünden, balonundaki **+**'nın altından ya da
-kısayolunla *Ekranıma bak*'ı seçince, **Yeniden bak**'a basınca ya da maskotu bir şeyin üstünde eğilene
-kadar tutup oraya bırakınca alır, başka hiçbir zaman almaz: farenin bulunduğu ekranınkini ya da geçtiğin
+kısayolunla *Ekranıma bak*'ı seçince, **Yeniden bak**'a ya da bir oturumun sayfasındaki **+**'nın altında
+**Ekran görüntüsü**'ne basınca ya da maskotu bir şeyin üstünde eğilene kadar tutup oraya bırakınca alır,
+başka hiçbir zaman almaz: farenin bulunduğu ekranınkini ya da geçtiğin
 ekranınkini. Maskot, balonu ve ada resme girmez (Windows 10'un 2004'ten eski sürümlerinde girer). Balon
 resmi sana gösterir. Sorunca sorunla birlikte tam olarak orada gördüğün gider: ekranın tamamı ya da
 çerçevelediğin yer, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden çizilmiş olarak; kısayolu
@@ -809,6 +827,13 @@ kullandıysan ya da bir yere tıkladıysan bunun resmin neresi olduğu da. Nobi 
 sen kaldırana, yenisini alana ya da balon kapanalı beş dakika (onunla ilgili soru bekliyorsa bir saat)
 olana kadar. Wayland'de resmi masaüstü alır ve Nobi'ye bir dosya verir; Nobi onu okuyunca siler. Ekranda
 açık harflerle duran bir parola resimde de görünür.
+
+Böyle bir resmi bunun yerine bir ajana da gönderebilirsin: balondan ya da oturumunun sayfasındaki **+**'nın altında
+**Ekran görüntüsü** ile; o da resmi aynı yoldan alır ve orada sana gösterir. Gördüğün, mesajınla birlikte bir dosya olarak
+(yukarıdaki `enclosed`) ajana, oradan da modelini çalıştırana gider.
+
+**Bir ajanın yaptığı resimler** sana gösterilmek için okunur: durdukları projeden ya da geçici klasörden ve Nobi'nin bir
+turun başından sakladıklarından. Başka bir yerde tutulmaz, hiçbir yere gönderilmez.
 
 Bir yanıtın altındaki **Yeniden bak**, aynı ekranın aynı yerinin yeni bir resmini alır ve aynı soruyla,
 yaptığın adımlarla birlikte hemen gönderir. O ekran artık yoksa ya da boyutu değiştiyse balon yeni resmi

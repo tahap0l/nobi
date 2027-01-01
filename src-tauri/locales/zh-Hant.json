@@ -2,6 +2,7 @@
   "Nobi couldn't read agenda.json, so it doesn't save over it. Check the file, then try again.": "Nobi 無法讀取 agenda.json，因此不會覆蓋儲存。請檢查檔案，然後重試。",
   "Couldn't keep a copy of the damaged agenda.json, so nothing was saved over it.": "無法保留損壞的 agenda.json 的副本，因此沒有覆蓋儲存。",
   "Couldn't save the agenda.": "無法儲存行程。",
+  "Picture": "圖片",
   "That item isn't valid.": "該項目無效。",
   "In 10 min": "10 分鐘後",
   "Done": "完成",
