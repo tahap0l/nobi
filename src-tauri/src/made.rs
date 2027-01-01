@@ -75,7 +75,7 @@ fn with<T>(session: &str, then: impl FnOnce(&mut Turn) -> T) -> T {
 }
 
 /// What the page hears of one.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Told {
     id: String,
     file: String,
@@ -116,7 +116,7 @@ pub fn begins(session: &str) {
 /// A call of the turn is over, and these names of pictures stood in it. Those that it wrote are told of at once.
 pub fn heard(app: &AppHandle, session: &str, cwd: &str, names: &Value) {
     let names: Vec<PathBuf> =
-        names.as_array().into_iter().flatten().filter_map(Value::as_str).map(PathBuf::from).collect();
+        names.as_array().into_iter().flatten().filter_map(Value::as_str).take(MOST).map(PathBuf::from).collect();
     if names.is_empty() || session.is_empty() {
         return;
     }

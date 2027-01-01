@@ -1044,6 +1044,23 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     assert_eq!(rust_fields(&info.hooks), ts_fields(&bridge, "export interface HookConnections"), "HookConnections");
 }
 
+/// What lies in a session's box, and what its agent has painted: nothing the page has of one says where it lies.
+#[test]
+fn the_page_knows_a_picture_by_its_number() {
+    let lies = crate::launch::files::new(repo(), false).expect("the repository is there");
+    let lies = rust_fields(&crate::launch::files::Shown::of(&lies));
+    let launcher = read("src/core/launcher.ts");
+    assert_eq!(lies, ts_fields(&launcher, "export interface LaunchFile"), "launcher.ts `LaunchFile`");
+    let page = read("src/core/made.ts");
+    let made = rust_fields(&crate::made::Told::default());
+    assert_eq!(made, ts_fields(&page, "export interface Made"), "made.ts `Made`");
+    assert!(!lies.contains("path") && !made.contains("path"));
+    // And why it gets none.
+    use crate::picture_head::No;
+    let why = [No::Gone, No::Large, No::Broken].map(|no| serde_json::to_value(no).expect("a word"));
+    assert_eq!(ts_value(&page, "NOT_SHOWN", &BTreeMap::new()), Value::from(why.to_vec()), "made.ts NOT_SHOWN");
+}
+
 #[test]
 fn a_literal_is_read_as_the_page_writes_it() {
     let names = BTreeMap::from([("XS", serde_json::json!([1, 2]))]);

@@ -9,6 +9,10 @@ export interface Made {
   was: boolean;
 }
 
+/** Why one can't be shown, in Rust's words (`No` in picture_head.rs). */
+export const NOT_SHOWN = ["gone", "large", "broken"] as const;
+export const whyNot = (said: unknown): (typeof NOT_SHOWN)[number] => NOT_SHOWN.find((why) => String(said).includes(why)) ?? "broken";
+
 /** The one that is open large (State.made), and how far the slider is, in hundredths. */
 export interface OpenMade {
   session: string;

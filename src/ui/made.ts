@@ -9,7 +9,7 @@ import { State, type Session } from "../core/state";
 import { prefersReducedMotion } from "../core/motion";
 import { t } from "../i18n/island";
 import { HEADER_H, VIEW_GAP } from "../island/layout";
-import type { Made } from "../core/made";
+import { whyNot, type Made } from "../core/made";
 import { madeBytes, madeThumb } from "../island/made";
 import { standing } from "../island/thumbs";
 import { h, icon, refocus } from "./dom";
@@ -205,7 +205,7 @@ export function buildMadeView(actions: MadeActions): ViewHost {
   }
   function fails(why: string): void {
     mat.dataset.state = "none";
-    sign.lastElementChild!.textContent = t(why.includes("large") ? "made.large" : why.includes("gone") ? "made.gone" : "made.broken");
+    sign.lastElementChild!.textContent = t(`made.${whyNot(why)}`);
     State.notify();
   }
 

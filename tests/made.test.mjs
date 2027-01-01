@@ -15,6 +15,7 @@ document.createElement = (tag) => Object.assign(create(tag), tag === "canvas" ? 
 
 const { IslandBridge } = await import("../src/core/bridge.ts");
 const { State } = await import("../src/core/state.ts");
+const { whyNot } = await import("../src/core/made.ts");
 const { lookForPictures, madeNow } = await import("../src/island/made.ts");
 const { buildMade, buildTinyMade, onTheMat, shortName } = await import("../src/ui/made.ts");
 const { t } = await import("../src/i18n/island.ts");
@@ -149,6 +150,13 @@ test("a name says what is in it, whatever an agent has put there", () => {
   assert.notEqual(shortName("a/Allow\u202egnp.png"), "Allow\u202egnp.png");
   assert.ok(!/[\u202a-\u202e\u2066-\u2069]/.test(shortName("a/Allow\u202egnp.png")));
   assert.ok(t("made.by", { agent: "Codex" }).includes("Codex"));
+});
+
+test("where Rust gives none the page says why, and anything else is a broken one", () => {
+  for (const [said, why] of [["large", "large"], ["gone", "gone"], ["broken", "broken"], [new Error("gone"), "gone"], [new Error("decode"), "broken"]]) {
+    assert.equal(whyNot(said), why);
+    assert.ok(t(`made.${why}`).length > 3);
+  }
 });
 
 test("any picture has its place on the mat, and a tower is wide enough to be read", () => {
