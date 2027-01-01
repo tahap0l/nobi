@@ -6,7 +6,7 @@
 // that, one element for each.
 
 import "./found.css";
-import { dayKey } from "../core/agenda";
+import { dayKey } from "../core/day-key";
 import type { PastFound, PastPiece, PastWord } from "../core/past";
 import { capital, dayName } from "../core/when-said";
 import { p } from "../i18n/past";

@@ -68,7 +68,7 @@ fn is_stacked(c: char) -> bool {
 /// A text without the colours of a terminal and without what nobody sees.
 pub fn clean(text: &str) -> String {
     static COLOURS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"[\x1b\x9b](?:\[?[0-?]*[ -/]*[@-~]|\][^\x07\x1b]{0,2000}(?:\x07|\x1b\\)?)")
+        Regex::new(r"[\x1b\x9b](?:\][^\x07\x1b]{0,2000}(?:\x07|\x1b\\)?|\[?[0-?]*[ -/]*[@-~])")
             .expect("a pattern of our own")
     });
     let mut stacked = 0;
@@ -278,7 +278,7 @@ mod tests {
 
     #[test]
     fn what_is_kept_is_enough_and_not_everything() {
-        let text = format!("{}login{}", "ş".repeat(50_000), "登".repeat(50_000));
+        let text = format!("{} login{}", "ş".repeat(50_000), "登".repeat(50_000));
         let kept = around(&text, text.find("login").unwrap());
         assert!(kept.contains("login") && kept.len() < 2 * KEPT + 20);
         assert_eq!(around("short", 2), "short");
