@@ -116,8 +116,7 @@ export const wolf: Figure = {
   eye: eyeOf(C, { x: 14.2, y: -15.6, r: 9.3, tall: 1.02, tilt: 0.14, sunk: 0.3, ahead: 0.5 }, C.headBottom),
   mouth: mouthOf(C, { y: 4.4, wide: 4.8, tall: 5 }),
   cheeks: { x: 23, y: -1, r: 6.5, color: rgb(C.blush) },
-  // Where its body is widest under the chin: it shows there, over the fur of its chest.
-  collar: { y: 17, r: 29.5, deep: 0.863, z: 1.6 },
+  collar: { y: 12.5 },
   shoulder: [23.5, 9, 6],
   foot: [11, 0, 11],
   headBall: [0, -13, 0, 29],
