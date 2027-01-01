@@ -30,7 +30,7 @@ export function hook(C: Palette, k: number, y: number, z: number): Part[] {
   const top: Part = {
     on: "head", root: [0, y + 2 * k, z - 2 * k],
     form: {
-      solid: upper, from: [-8 * k - 2, y - 7 * k - 3, z - 9 * k - 2], to: [8 * k + 2, y + 16 * k + 3, z + 14 * k + 3], fine: 1.05,
+      solid: upper, from: [-8 * k - 2, y - 7 * k - 3, z - 9 * k - 2], to: [8 * k + 2, y + 16 * k + 3, z + 14 * k + 3], fine: 1.05 * Math.max(1, k) ** 1.7,
       paint: (x, py, pz, nx, ny, nz) => {
         // The wax lies round its root and a little way along its ridge.
         const c = mixed(cere, horn(x, py, pz, nx, ny, nz), soft(py - y + 0.45 * (pz - z), 1.9 * k, 3.1 * k));
@@ -42,7 +42,7 @@ export function hook(C: Palette, k: number, y: number, z: number): Part[] {
   };
   const low: Part = {
     on: "head",
-    form: { solid: lower, from: [-6 * k - 2, y + 1 * k - 3, z - 7 * k - 2], to: [6 * k + 2, y + 13 * k + 3, z + 10 * k + 3], fine: 1.05, paint: fading(y + 4 * k, y + 12 * k, C.beak, C.beakDark) },
+    form: { solid: lower, from: [-6 * k - 2, y + 1 * k - 3, z - 7 * k - 2], to: [6 * k + 2, y + 13 * k + 3, z + 10 * k + 3], fine: 1.05 * Math.max(1, k) ** 1.7, paint: fading(y + 4 * k, y + 12 * k, C.beak, C.beakDark) },
     stuff: HORN,
     moves: ({ g }) => ({ turn: [0.8 * g.mouth, 0, 0], about: [0, y + 4 * k, z - 3 * k] }),
   };
@@ -67,7 +67,7 @@ export function ridge(skull: Solid, { x, y, r }: { x: number; y: number; r: numb
   const base = y - r - 1.2;
   const [outer, inner] = [base - KEEN * r * 0.42, base + KEEN * r * 0.95];
   const on = (px: number, py: number, out: number, w: number): [number, number, number, number] => [px, py, front(skull, px, py) + out, w];
-  const solid = rope([on(x - 0.95 * r, inner, 1.5, thick * 0.6), on(x + 0.1 * r, outer - thick * 0.2, 2.4, thick * 0.84), on(x + 0.98 * r, outer - 0.3, 2, thick * 0.72), on(x + r + 4.2, outer + 1.6, 1, thick * 0.44)], thick);
+  const solid = rope([on(x - 0.95 * r, inner, 1.5, thick * 0.6), on(x + 0.05 * r, outer - thick * 0.2, 2.4, thick * 0.84), on(x + 0.9 * r, outer - 0.2, 1.5, thick * 0.66), on(x + r + 4.2, outer + 1.8, 0.6, thick * 0.42)], thick);
   return {
     on: "head", both: true, root: [x, y, front(skull, x, y)],
     form: { solid, from: [x - r - 6, base - 9, front(skull, x + r + 4, outer) - 6], to: [x + r + 9, base + 9, front(skull, x - r, inner) + 8], fine: 1.1, paint: plain(color) },
@@ -202,7 +202,8 @@ const bars = (x: number, y: number): number => {
     if (Math.abs(y - at) > 6) continue;
     for (const bx of xs) {
       const dx = x - bx;
-      best = Math.min(best, Math.hypot(Math.max(Math.abs(dx) - 2, 0), y - at - 0.08 * dx * dx + 0.4) - 1.3);
+      const [u, v] = [Math.max(Math.abs(dx) - 2, 0), y - at - 0.08 * dx * dx + 0.4];
+      best = Math.min(best, Math.sqrt(u * u + v * v) - 1.3);
     }
   }
   return best;

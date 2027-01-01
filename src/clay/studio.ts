@@ -20,6 +20,8 @@ uniform float uDay;
 uniform sampler2D uShade;
 uniform mat4 uSun;
 uniform float uCast;
+uniform vec4 uSpot;
+uniform vec3 uSpotLight;
 varying vec3 vAt;
 varying vec3 vN;
 const vec3 KEY = vec3(-0.48, -0.66, 0.58);
@@ -93,6 +95,13 @@ vec3 lit(vec3 base, vec3 n, float sky, float gloss, float sheen) {
   c += vec3(0.7, 0.82, 1.0) * rim * gloss * 0.5 * up;
   float side = smoothstep(0.35, 1.0, away) * smoothstep(-0.55, 0.9, dot(n, normalize(vec3(0.62, 0.42, -0.1))));
   c += uGlow * side * uEdge.x;
+  // A small light of its own near by: a screen, a flame, a firefly.
+  if (uSpot.w > 0.0) {
+    vec3 to = uSpot.xyz - vAt;
+    float far = length(to);
+    float near = max(0.0, 1.0 - far / uSpot.w);
+    c += (base * 0.85 + 0.05) * uSpotLight * near * near * (0.3 + 0.7 * max(dot(n, to / max(far, 0.001)), 0.0));
+  }
   return c;
 }
 `;
@@ -142,6 +151,7 @@ uniform vec4 uTint;
 uniform float uFade;
 uniform float uMarks;
 uniform vec2 uGlass;
+uniform vec2 uFades;
 float grain(vec3 p) {
   p = fract(p * vec3(0.1031, 0.11369, 0.13787));
   p += dot(p, p.yzx + 19.19);
@@ -174,6 +184,8 @@ float high(vec3 p) {
 }
 void main() {
   vec3 n = normalize(vN);
+  // The far side of glass is looked at from within: it faces whoever looks through it.
+  if (uGlass.x > 0.0 && !gl_FrontFacing) n = -n;
   vec3 c = vC;
   float sky = vSky;
   if (uSkin.x > 0.5 && uSkin.w > 0.01) {
@@ -190,12 +202,15 @@ void main() {
   vec3 l = lit(c, n, sky, uEdge.y, uSkin.x > 0.5 ? 1.0 : 0.45);
   l = mix(l, c * 1.15 + c * c * 0.5, uGlass.y);
   float a = 1.0;
+  // Clear towards one end only: not at all at the first height, all the way at the second.
+  float clear = uGlass.x;
+  if (uFades.x != uFades.y) { float t = clamp((vHome.y - uFades.x) / (uFades.y - uFades.x), 0.0, 1.0); clear *= t * t * (3.0 - 2.0 * t); }
   if (uGlass.x > 0.0) {
     // Glass shows most of itself where one looks along it, and the lamp in it.
     vec3 v = normalize(vec3(0.0, 0.0, ${AWAY.toFixed(1)}) - vAt);
     float away = 1.0 - max(dot(n, v), 0.0);
     float shine = pow(max(dot(n, normalize(KEY + v)), 0.0), 160.0) + 0.5 * pow(max(dot(n, normalize(FILL + v)), 0.0), 60.0);
-    a = clamp(1.0 - uGlass.x + uGlass.x * (0.9 * away * away + shine), 0.0, 1.0);
+    a = clamp(1.0 - clear + clear * (0.9 * away * away + shine), 0.0, 1.0);
     l += vec3(1.0) * shine * 0.9;
   }
   gl_FragColor = vec4(shown(l), 1.0) * uFade * a;
@@ -395,6 +410,8 @@ export interface Stuff {
   clear?: number;
   /** It gives light of its own, 0 to 1. */
   glows?: number;
+  /** What is clear is so towards one end only: not at all at the first height, all the way at the second (in its own frame). */
+  fades?: readonly [number, number];
 }
 
 export interface Lamp {
@@ -466,6 +483,9 @@ export class Studio {
   private units = 1;
   /** What takes light away from the part that comes next: x, y, z and how large, four of them. */
   readonly near = new Float32Array(16);
+  /** A small light of its own in the picture: where, how far it reaches, and its colour. */
+  private readonly spotAt = new Float32Array(4);
+  private readonly spotLight = new Float32Array(3);
 
   private constructor(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, bare: boolean) {
     this.canvas = canvas;
@@ -583,6 +603,7 @@ export class Studio {
     this.lamp = lamp;
     this.now = null;
     this.cast = false;
+    this.spotAt.fill(0);
     this.units = wide / w;
   }
 
@@ -626,6 +647,18 @@ export class Studio {
     }
     gl.uniform3fv(p.at("uGlow"), lamp!.glow as unknown as number[]);
     gl.uniform1f(p.at("uDay"), lamp!.day);
+    gl.uniform4fv(p.at("uSpot"), this.spotAt);
+    gl.uniform3fv(p.at("uSpotLight"), this.spotLight);
+  }
+
+  /**
+   * A small light of its own for this picture, which everything near it takes: what a screen throws on whoever sits
+   * before it. `reach` is how far it goes; its colour is as the studio reckons with light, and may be brighter than 1.
+   */
+  spot(at: readonly [number, number, number], light: readonly [number, number, number], reach: number): void {
+    this.spotAt.set([at[0], at[1], at[2], reach]);
+    this.spotLight.set(light);
+    this.now = null;
   }
 
   private bind(mesh: Mesh): Kept {
@@ -668,6 +701,7 @@ export class Studio {
     gl.uniform1f(clay.at("uFade"), fade);
     gl.uniform1f(clay.at("uMarks"), stuff.marks ?? 0);
     gl.uniform2f(clay.at("uGlass"), stuff.clear ?? 0, stuff.glows ?? 0);
+    gl.uniform2f(clay.at("uFades"), stuff.fades?.[0] ?? 0, stuff.fades?.[1] ?? 0);
     if (!stuff.clear) return gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
     // Its far side first, then the near one; and it hides nothing.
     gl.depthMask(false);

@@ -242,8 +242,7 @@ export const lion: Figure = {
   eye: eyeOf(C, { x: 13.6, y: -15.4, r: 9.1, tilt: 0.08, sunk: 0.3, ahead: 0.5 }, C.headBottom),
   mouth: mouthOf(C, { y: 2.4, wide: 5.4, tall: 5.4 }),
   cheeks: { x: 22, y: -2, r: 6, color: rgb(C.blush) },
-  // A band on its body would lie under the mane: a ring of its own, before the hair of its chest.
-  collar: { y: 15.5, r: 19, deep: 1, z: 14.5 },
+  collar: { y: 12.5 },
   shoulder: [24, 10, 9],
   foot: [11, 0, 11],
   headBall: [0, -13, 0, 33],

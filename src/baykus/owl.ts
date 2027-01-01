@@ -15,7 +15,7 @@
 // changes of expression and badges that fade in place.
 
 import { grainOf, make, pose, soon, type Bones, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
-import { carry, type Carried } from "../clay/things/index";
+import { carry, ready, THINGS, type Carried } from "../clay/things/index";
 import { figureOf, lit } from "../clay/index";
 import type { Studio } from "../clay/studio";
 import { rgb as linear } from "../clay/cast";
@@ -3253,11 +3253,12 @@ export class OwlEngine {
     };
     if (d1 > 0.01 && trick?.back) mirrored(trick.back);
 
-    const how = this.posed({
+    // Both hands on what they hold: brought to the front all the way, they lie before the belly.
+    const posed = this.posed({
       aside: shakeX, lift, lean, heel, sx, sy, roll, headDy, swings: this.swings,
       arms: [
-        { raise: wingL, wave: -swing * 0.4 + tap * Math.sin(t * 21), fore: hold * 1.7 + tug + swing },
-        { raise: wingR + 1.15 * g.touch, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 1.7 - swing) * free + tug + 1.1 * g.touch },
+        { raise: wingL, wave: -swing * 0.4 + tap * Math.sin(t * 21), fore: hold * 2 + tug + swing },
+        { raise: wingR + 1.15 * g.touch, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 2 - swing) * free + tug + 1.1 * g.touch },
       ],
     });
     // As many pixels as the canvas has for it, whatever it is scaled by.
@@ -3268,8 +3269,12 @@ export class OwlEngine {
     const lamp = { glow: glowOf(g.glow.color), strong: 1.6 * g.glow.a, day: standsOn() === "light" ? 1 : 0 };
     studio.begin(pw2, ph2, wide, high, lamp);
     // What it wears and holds is in both pictures, the lamp's and ours: a hat throws its shadow on the face.
-    const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, music: this.musicW.value };
-    const also = (bones: Bones) => carry(studio, bones, figure, how, carried, w >= 56);
+    const work = prop === "knit" || prop === "umbrella" ? null : prop;
+    const pastime = prop === "umbrella" ? prop : prop === "knit" && this.piece ? { knit: { done: doneOf(this.piece), yarn: this.piece.yarn } } : null;
+    const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames }, pastime };
+    const how = ready(studio, figure, posed, carried);
+    // What is still being cast is there a moment later: a picture that stands still waits for it.
+    const also = (bones: Bones) => void (carry(studio, bones, figure, how, carried, w >= 56) || (this.awaits = THINGS));
     studio.shadows(() => pose(studio, figure, how, cast, false, also));
     pose(studio, figure, how, cast, false, also);
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);
