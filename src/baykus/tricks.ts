@@ -57,6 +57,13 @@ export interface Moves {
   /** A colour of its own comes over one that changes colour, 0–1; `hue` says which of them (`HUES` in owl.ts). */
   flush: number;
   hue: number;
+  /** For a figure in the round alone (rounds.ts): all of it turned about its own axis (rad, its nose to your right), head over heels towards you (rad, + forwards). */
+  face: number;
+  flip: number;
+  /** Bent towards you from its feet (rad); sat down, 0–1, and how far its feet go to and fro then, on `beat`. */
+  dip: number;
+  sit: number;
+  dangle: number;
 }
 
 /** A sudden thing: it swings on by itself, whatever the trick does next. */
