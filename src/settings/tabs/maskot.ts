@@ -23,7 +23,7 @@ import { outfitPicker } from "../outfit-picker";
 import { rerender, type Tab } from "../nav";
 import { leaveMuse, museCard } from "../muse";
 import { stageTalk } from "../stage-talk";
-import { settings, update } from "../store";
+import { ifChanged, settings, update } from "../store";
 import { button, card, fmtClock, fmtPct, iconButton, inlineConfirm, row, segmented, select, slider, textInput, toast, toggle } from "../ui";
 
 // ── The stage: a live mascot, and a portrait of everyone else ────────────────
@@ -158,15 +158,16 @@ function whereIsIt(s: Settings): HTMLElement | null {
     const until = s.buddyAway === -1 ? t("genel.buddy.awayCalled") : t("genel.buddy.awayUntil", { at: fmtClock(s.buddyAway * 1000) });
     return row(until, null, button(t("genel.buddy.back"), { small: true, kind: "primary", fk: "buddyBack", onClick: () => void api.buddyAway("back") }));
   }
-  if (!s.buddyPos && !s.buddyEdge) return null;
-  return row(
-    t("genel.buddy.reset"),
-    null,
-    button(t("genel.buddy.resetButton"), {
-      small: true,
-      fk: "buddyReset",
-      onClick: () => void api.buddyResetPosition().then(() => toast(t("genel.buddy.resetDone"))),
-    }),
+  return ifChanged("buddyPos", () =>
+    row(
+      t("genel.buddy.reset"),
+      null,
+      button(t("genel.buddy.resetButton"), {
+        small: true,
+        fk: "buddyReset",
+        onClick: () => void api.buddyResetPosition().then(() => toast(t("genel.buddy.resetDone"))),
+      }),
+    ),
   );
 }
 

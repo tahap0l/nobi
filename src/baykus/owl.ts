@@ -3477,7 +3477,7 @@ export class OwlEngine {
     const turn = LIMB_REST + clamp(raise, 0, 1.5) * LIMB_TURN;
     const at = this.who.grip?.(g) ?? [shoulder.x + 21 * Math.sin(turn), shoulder.y + 21 * Math.cos(turn)];
     const sways = this.fStill ? 0 : 0.03 * Math.sin(1.7 * this.t) * this.live;
-    const [x, y, out] = [Math.min(at[0], ROOM_BESIDE - HALF[0]), Math.min(at[1], GROUND - HALF[1] - 1), clamp(this.letterW.value, 0, 1.1)];
+    const [x, y, out] = [Math.min(at[0], ROOM_BESIDE - HALF[0] - 0.8), Math.min(at[1], GROUND - HALF[1] - 1), clamp(this.letterW.value, 0, 1.1)];
     if (this.letter === "note") noteAt(g, out, x, y, 0.08 + sways);
     else letterAt(g, out, this.letter, x, y, -0.1 + sways);
   }

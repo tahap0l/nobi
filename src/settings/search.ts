@@ -225,7 +225,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.buddy.satchel" },
     ],
     // Only one that was carried somewhere can be lost there.
-    names: () => (settings().buddyPos || settings().buddyEdge ? [{ label: t("genel.buddy.reset"), fk: "buddyReset" }] : []),
+    names: () => (settings().buddyPos ? [{ label: t("genel.buddy.reset"), fk: "buddyReset" }] : []),
   },
   { tab: "maskot", title: "says.title", rows: [{ label: "says.level" }, { label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.days" }],
     // Only who has said when they go out has that one.

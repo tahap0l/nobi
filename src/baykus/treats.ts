@@ -128,7 +128,7 @@ export const lokum: Character = {
   },
   head: LOKUM,
   eye: { x: 14.4, y: 11.6, r: 9.6 },
-  shoulder: { x: 34.6, y: 25 },
+  shoulder: { x: 34.2, y: 25 },
   bust: [39.5, -33.5, 52],
   signs: { bang: [49, -40], question: [-47, -40], z: [36, -36], dots: [38, -40], drop: [45, -22], voice: [44, -10], badge: -58, ring: 42 },
   // On the sugar of its top: it is flat there.
