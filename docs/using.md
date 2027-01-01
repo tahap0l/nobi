@@ -887,12 +887,14 @@ now or to delete it.
 - **The session it waits for breaks off, or you stop it?** Then it doesn't start, and the line asks you.
 - **Keep the computer awake** has the computer stay up for it, from a day before at most and while the agent works.
 
-**Again and again.** *Every day*, *weekdays* or *weekly*, or as you would say it: `every weekday at 9: look at last night's
-CI and tell me what broke`. Each of these has a name, and under **Scheduled** stands how its last run went: in one sentence,
-with the seal of the mascot's [letter](#the-mascot-on-your-desktop). There you pause it as well, or start it once in
-between. Every run is a session of its own, in a new worktree if you chose that. One that is still at work isn't started a
-second time, and three that failed in a row pause it; one that only looked and found the tests red has done its work. Four things to begin with stand in the launcher, and each is only a
-text for you to change: *Last night's CI*, *Dependencies*, *The week's log* and *New issues*.
+**Again and again.** *Every day*, *weekdays* or *weekly*, or as you would say it:
+`every weekday at 9: look at last night's CI and tell me what broke`. Each of these has a name, and under
+**Scheduled** stands how its last run went: in one sentence, with the seal of the mascot's
+[letter](#the-mascot-on-your-desktop). There you pause it as well, or start it once in between. Every run is a session
+of its own, in a new worktree if you chose that. One that is still at work isn't started a second time, and three that
+failed in a row pause it; one that only looked and found the tests red has done its work. Four things to begin with
+stand in the launcher, and each is only a text for you to change: *Last night's CI*, *Dependencies*, *The week's log*
+and *New issues*.
 
 **What goes out is what you wrote,** word for word: Nobi fills nothing in later, from no file, no website and no agent's
 answer. What looks like a key is masked as you save it. The agent asks for its permissions like any other. What it asks in

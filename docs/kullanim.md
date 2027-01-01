@@ -898,11 +898,12 @@ başlatır ya da silersin.
 - **Bilgisayar uyumasın** bilgisayarı onun için, en erken bir gün önceden başlayarak ve ajan çalıştığı sürece uyanık
   tutar.
 
-**Düzenli olarak.** *Her gün*, *hafta içi*, *haftada bir* ya da nasıl söylersen: `hafta içi her gün 9'da: gecenin CI'sine
-bak, neyin kırıldığını söyle`. Bunların her birinin bir adı vardır; **Zamanlanmış**'ta son çalışmanın nasıl gittiği tek
-cümleyle ve maskotun [mektubundaki](#masaüstündeki-maskot) mühürle durur. Orada duraklatır ya da arada bir kez
-başlatırsın. Her çalışma ayrı bir oturumdur, öyle seçtiysen yeni bir worktree'de. Hâlâ çalışıyorsa ikincisi başlatılmaz,
-üst üste üç kez başarısız olursa duraklatılır; yalnızca bakıp testleri kırık bulan ise işini yapmış sayılır. Başlangıç için dört hazır iş durur, her biri yalnızca senin
+**Düzenli olarak.** *Her gün*, *hafta içi*, *haftada bir* ya da nasıl söylersen:
+`hafta içi her gün 9'da: gecenin CI'sine bak, neyin kırıldığını söyle`. Bunların her birinin bir adı vardır;
+**Zamanlanmış**'ta son çalışmanın nasıl gittiği tek cümleyle ve maskotun [mektubundaki](#masaüstündeki-maskot) mühürle
+durur. Orada duraklatır ya da arada bir kez başlatırsın. Her çalışma ayrı bir oturumdur, öyle seçtiysen yeni bir
+worktree'de. Hâlâ çalışıyorsa ikincisi başlatılmaz, üst üste üç kez başarısız olursa duraklatılır; yalnızca bakıp
+testleri kırık bulan ise işini yapmış sayılır. Başlangıç için dört hazır iş durur, her biri yalnızca senin
 değiştireceğin bir metindir: *Gecenin CI'si*, *Bağımlılıklar*, *Haftanın özeti* ve *Yeni issue'lar*.
 
 **Giden, senin yazdığındır,** kelimesi kelimesine: Nobi içine sonradan hiçbir şey koymaz, ne bir dosyadan, ne bir siteden, ne
