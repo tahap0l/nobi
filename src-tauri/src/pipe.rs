@@ -1086,6 +1086,9 @@ async fn fate_of(tool: &str, input: &Value, cwd: &str) -> Option<Value> {
     }
     let path = input.get("file_path").and_then(Value::as_str).filter(|p| !p.is_empty())?;
     let path = std::path::Path::new(cwd).join(path);
+    if !crate::sys::may_look(&path.to_string_lossy(), cwd) {
+        return None;
+    }
     let lines = input.get("content").and_then(Value::as_str)?.lines().count();
     let look = tauri::async_runtime::spawn_blocking(move || written_over(&path));
     let was = tokio::time::timeout(FATE_WITHIN, look).await.ok()?.ok()??;

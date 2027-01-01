@@ -4396,7 +4396,8 @@ pub(crate) fn writes_over(cmd: &str, tool: &str, cwd: &str, home: &str) -> bool 
         if tool.eq_ignore_ascii_case("powershell") { shell::Dialect::PowerShell } else { shell::Dialect::Posix };
     let over = |target: &String| {
         let path = leads_to(target, home);
-        !remade::in_temp(&plain(&path)) && (outside(&path, cwd, home) || std::fs::symlink_metadata(&path).is_ok())
+        let there = || !crate::sys::may_look(&path, cwd) || std::fs::symlink_metadata(&path).is_ok();
+        !remade::in_temp(&plain(&path)) && (outside(&path, cwd, home) || there())
     };
     shell::readings(cmd, dialect).iter().any(|r| shell::redirected(&r.pipes, cwd).iter().any(over))
 }
@@ -4884,7 +4885,8 @@ pub fn deletes_of(tool: &str, input: &Value, cwd: &str) -> Option<Deletes> {
         let home = user_folders().0;
         let parts = patch::parts(str_field(input, "command")?)?;
         let gone = parts.iter().filter(|part| part.gone);
-        let paths = gone.map(|part| std::path::PathBuf::from(leads_to(&resolve(cwd, part.file), &home)));
+        let paths = gone.map(|part| leads_to(&resolve(cwd, part.file), &home));
+        let paths = paths.filter(|path| crate::sys::may_look(path, cwd)).map(std::path::PathBuf::from);
         let paths: Vec<_> = paths.filter(|path| deletes::exists(path)).collect();
         return (!paths.is_empty()).then(|| Deletes { paths, ..Deletes::default() });
     }

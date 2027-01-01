@@ -649,6 +649,34 @@ pub fn wait_until_it_can_run(path: &std::path::Path) {
     let _ = path;
 }
 
+/// The server a Windows path leads to (`srv\share`, in lower case), by its words alone: `\\srv\share\x`,
+/// `//srv/share/x`, `\\?\UNC\srv\share\x`. None for a path on a drive, `\\?\C:\x` included, and for one
+/// without a root. What else starts with two (`\\?\GLOBALROOT\…`, a pipe) counts as somewhere else, too.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn server_of(path: &str) -> Option<String> {
+    let path = path.replace('/', "\\").to_lowercase();
+    let drive = |rest: &str| rest.as_bytes().get(..2).is_some_and(|b| b[0].is_ascii_alphabetic() && b[1] == b':');
+    let rest = match ["\\\\?\\", "\\\\.\\", "\\??\\"].iter().find_map(|start| path.strip_prefix(start)) {
+        Some(rest) if drive(rest) => return None,
+        Some(rest) => rest.strip_prefix("unc\\").unwrap_or(rest),
+        None => path.strip_prefix("\\\\")?,
+    };
+    Some(rest.split('\\').filter(|part| !part.is_empty()).take(2).collect::<Vec<_>>().join("\\"))
+}
+
+/// Whether Nobi may look at what lies at `path` before anybody decided on it. On Windows a mere look at
+/// `\\server\share\x` signs in to that server, with the user's own name: only where the project lies on that
+/// share itself, as one in WSL does.
+pub fn may_look(path: &str, cwd: &str) -> bool {
+    #[cfg(windows)]
+    return server_of(path).is_none_or(|server| server_of(cwd).as_deref() == Some(&*server));
+    #[cfg(not(windows))]
+    {
+        let _ = (path, cwd);
+        true
+    }
+}
+
 /// All that is in a plain file; None when it isn't one, or has more than `most` bytes. The size a
 /// file gives is not believed: `/proc/self/pagemap` has none, and never ends.
 pub fn read_at_most(path: &std::path::Path, most: u64) -> Option<Vec<u8>> {
@@ -852,6 +880,34 @@ pub fn open_app_link(url: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_path_tells_which_server_it_leads_to() {
+        for (path, server) in [
+            (r"\\SRV\Share\x\y.txt", "srv\\share"),
+            ("//srv/share/x", "srv\\share"),
+            (r"\/srv\share", "srv\\share"),
+            (r"\\?\UNC\srv\share\x", "srv\\share"),
+            (r"\??\UNC\srv\share\x", "srv\\share"),
+            (r"\\wsl.localhost\Ubuntu\home\me\shop", "wsl.localhost\\ubuntu"),
+            (r"\\srv@SSL@443\dav\x", "srv@ssl@443\\dav"),
+            (r"\\?\GLOBALROOT\Device\Mup\srv\share", "globalroot\\device"),
+        ] {
+            assert_eq!(server_of(path).as_deref(), Some(server), "{path}");
+        }
+        for path in [r"C:\work\x", "c:/work/x", r"\\?\C:\work\x", r"\\.\C:\x", r"\work\x", "/work/x", r"src\x", "", "é"] {
+            assert_eq!(server_of(path), None, "{path}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn nothing_is_looked_at_on_a_server_that_the_project_is_not_on() {
+        assert!(!may_look(r"\\srv\share\x.txt", r"C:\work\shop"));
+        assert!(!may_look("//srv/share/x.txt", r"\\other\share\shop"));
+        assert!(may_look(r"\\srv\share\shop\x.txt", r"\\SRV\share\shop"));
+        assert!(may_look(r"D:\x.txt", r"C:\work\shop"));
+    }
 
     #[test]
     fn notification_text_is_shown_as_written() {
