@@ -6,6 +6,7 @@
 // The data is made up — neutral paths and project names, fit for screenshots.
 
 import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/owl";
+import { still } from "./baykus/still";
 import { Bridge, IslandBridge, type Cling, type KeptNote, type RiskAssessment, type RiskFinding, type RiskLevel, type Seat } from "./core/bridge";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { OUTFITS, type Outfit } from "./core/outfit";
@@ -671,9 +672,12 @@ function drawn(engine: OwlEngine, size: number, style: string): HTMLCanvasElemen
   });
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.scale(dpr, dpr);
-    ctx.translate((width - size) / 2, 0);
-    engine.draw(ctx, size, height);
+    still(engine, () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.translate((width - size) / 2, 0);
+      engine.draw(ctx, size, height);
+    });
   }
   return canvas;
 }
@@ -758,7 +762,7 @@ function mascotLineup() {
     6,
     (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) })),
     // Antlers and a flag reach up to the row above.
-    1.32,
+    1.34,
   );
 }
 

@@ -494,8 +494,10 @@ export class Studio {
   private view = new Float32Array(16);
   /** The pictures taken so far in this go, and where the next one goes. */
   lost = false;
-  /** No graphics card: fewer corners, no smoothing of its own, and a picture somewhat larger than it is needed. */
+  /** No graphics card: fewer corners, and no smoothing of its own. */
   readonly bare: boolean;
+  /** So many times as large as it is needed a picture is taken: where nothing smooths its edges, making it smaller does. */
+  readonly larger: number;
   private units = 1;
   /** What takes light away from the part that comes next: x, y, z and how large, four of them. */
   readonly near = new Float32Array(16);
@@ -507,6 +509,7 @@ export class Studio {
     this.canvas = canvas;
     this.gl = gl;
     this.bare = bare;
+    this.larger = gl.getContextAttributes()?.antialias ? 1 : bare ? 1.2 : 2;
     this.set();
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener("webglcontextrestored", () => { this.kept.clear(); this.set(); this.lost = false; });

@@ -14,7 +14,7 @@
 // setting nothing travels, shakes or spins: moods and reactions still show, as
 // changes of expression and badges that fade in place.
 
-import { best, grainOf, pose, soon, type Bones, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
+import { best, grainOf, isCast, pose, soon, type Bones, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
 import { Air, carry, ready, THINGS, type Carried } from "../clay/things/index";
 import { bearing, type OnIt } from "../clay/things/day";
 import { lap } from "../clay/things/props";
@@ -3122,7 +3122,8 @@ export class OwlEngine {
     // A large one is waited for; a small one is drawn flat until it has been cast.
     const grain = round && grainOf(round, 100 / (w * scaleOf(ctx)));
     const cast = grain && (w >= 56 ? best(this.figure!, grain) : soon(this.figure!, grain));
-    this.awaits = round && !cast ? this.figure : null;
+    // What is drawn of a rough one meanwhile is drawn again, too.
+    this.awaits = round && !isCast(this.figure!, grain || 1) ? this.figure : null;
     if (round && cast) return this.drawRound(round, this.figure!, cast, framed, ctx, w, h);
     const { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean, heel } = framed;
     const s = w / 100;
@@ -3340,7 +3341,8 @@ export class OwlEngine {
     const scale = scaleOf(ctx);
     const wide = ROUND_W;
     const high = Math.max(ROUND_W, (h / s) * 1.1);
-    const [pw2, ph2] = [Math.max(1, Math.round(wide * scale)), Math.max(1, Math.round(high * scale))];
+    const fine = scale * studio.larger;
+    const [pw2, ph2] = [Math.max(1, Math.round(wide * fine)), Math.max(1, Math.round(high * fine))];
     const lamp = { glow: glowOf(g.glow.color), strong: 1.6 * g.glow.a, day: standsOn() === "light" ? 1 : 0 };
     studio.begin(pw2, ph2, wide, high, lamp);
     // What it wears and holds is in both pictures, the lamp's and ours: a hat throws its shadow on the face.

@@ -34,7 +34,8 @@ function draw(theme: MascotTheme, dpr: number): { canvas: HTMLCanvasElement; til
     engine.setSkin(theme);
     // Let the springs settle into the resting pose before the one drawing.
     for (let i = 0; i < 90; i++) engine.update(1 / 60);
-    const size = 44;
+    // So large that antlers, feelers and a lantern's ring have room over the head.
+    const size = 40;
     still(engine, () => {
       safely(canvas, () => {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

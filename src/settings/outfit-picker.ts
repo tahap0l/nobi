@@ -13,8 +13,8 @@ import { settings, update } from "./store";
 const PORTRAIT = 52;
 /** How wide the whole mascot is in it, and where its lower edge would be, as `OwlEngine.draw` has it: it goes on
  *  below the portrait, but the bow some have at their neck has to be seen as well as the tallest hat. */
-const BODY = 52;
-const LOW = 75;
+const BODY = 45;
+const LOW = 78;
 /** A calendar page: what the season asks for. */
 const SEASON = "M4 6.5h16v13H4zM4 10.5h16M8 4v4M16 4v4";
 

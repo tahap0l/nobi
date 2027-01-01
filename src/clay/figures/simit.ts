@@ -120,10 +120,10 @@ function steam(s: Stage, { aside, lift, headDy, upright }: Flat): void {
       c.quadraticCurveTo(x - curl, y - 4.4, x + 0.3 * curl, y - 8);
     };
     // A soft breath, and a brighter thread in it.
-    ctx.globalAlpha = 0.34 * a * s.d1;
-    s.strokes(color, 8.4 - 2.4 * u, path);
-    ctx.globalAlpha = 0.8 * a * s.d1;
-    s.strokes(color, 3 - 1.3 * u, path);
+    ctx.globalAlpha = 0.17 * a * s.d1;
+    s.strokes(color, 7.4 - 2.2 * u, path);
+    ctx.globalAlpha = 0.46 * a * s.d1;
+    s.strokes(color, 2.6 - 1.2 * u, path);
     ctx.globalAlpha = 1;
   }
   ctx.restore();

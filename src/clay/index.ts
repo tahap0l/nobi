@@ -2,7 +2,7 @@
 
 import type { MascotTheme } from "../core/mascot-theme";
 import type { Delivery, Order } from "./caster";
-import { adopt, castElsewhere, soon, type Figure } from "./figure";
+import { adopt, castElsewhere, casts, soon, type Figure } from "./figure";
 import { FIGURES } from "./figures/index";
 import { Studio } from "./studio";
 
@@ -73,6 +73,11 @@ if (typeof Worker !== "undefined" && typeof document !== "undefined") {
     caster.postMessage([theme, coarse] satisfies Order);
     return true;
   });
+}
+
+/** Resolves once everybody and everything that was asked for has been cast: for whoever takes a picture (scripts/screenshots.mjs). */
+export async function settled(): Promise<void> {
+  for (let calm = 0; calm < 4; calm = asked.size || casts() ? 0 : calm + 1) await new Promise((done) => setTimeout(done, 120));
 }
 
 export const figureOf = (theme: MascotTheme): Figure | null => FIGURES[theme] ?? null;

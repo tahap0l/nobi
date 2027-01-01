@@ -150,7 +150,7 @@ const oar: Part = {
     paint: (_x, y, _z, _nx, _ny, nz) => (y > 25.6 ? mixed(LIT, SHEET, soft(-nz, -0.2, 0.6)) : rgb("#C39A5C")),
   },
   stuff: PAPER,
-  shows: ({ g, arms }, at) => (folded({ g } as Pose)[0] !== 0 ? 0 : clamp(max(2.6 * arms[at < 0 ? 0 : 1].raise, g.holding, g.pointing, 2.4 * abs(g.pace), 2 * arms[at < 0 ? 0 : 1].fore), 0, 1) * (1 - g.asleep)),
+  shows: ({ g, arms }, at) => (folded({ g } as Pose)[0] !== 0 ? 0 : clamp(max(2.6 * arms[at < 0 ? 0 : 1].raise, g.holding, g.pointing, 2.4 * abs(g.pace), 2 * arms[at < 0 ? 0 : 1].fore) * 1.9 - 0.7, 0, 1) * (1 - g.asleep)),
 };
 
 /** The water it lies on: a thin sheet of it, with the rings that go out from the boat. It stays on the floor when the boat is lifted. */

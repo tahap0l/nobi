@@ -329,6 +329,8 @@ export function adopt(f: Figure, coarse: number, { all, ...rest }: Parcel): void
 export function best(f: Figure, coarse: number): Made {
   return kept(f).get(coarse) ?? soon(f, coarse) ?? make(f, Math.max(coarse, ROUGH));
 }
+/** Whether it is there as fine as that. */
+export const isCast = (f: Figure, coarse: number): boolean => kept(f).has(coarse);
 /** The grid of small pictures: that much is cast in a moment. */
 export const ROUGH = 1.8;
 
@@ -344,6 +346,9 @@ export function soon(f: Figure, coarse: number): Made | null {
   });
   return null;
 }
+
+/** Whether something is still being cast on the page itself. */
+export const casts = (): boolean => waiting.length > 0;
 
 const heard = new Set<(of: object) => void>();
 /** Called each time a figure, or a thing, is there that was waited for: pictures that don't move are drawn again then (still.ts). */
