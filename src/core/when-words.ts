@@ -63,7 +63,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   es: {
     at: "a las|a la|sobre las|@", oclock: "en punto|h", from: "en|dentro de|después de", one: "una|un", half: "media", every: "cada|todos los|todas las",
     daily: "a diario|diariamente|todos los días|cada día|una vez al día|una vez por día", weekly: "semanalmente|cada semana|todas las semanas|una vez a la semana|una vez por semana", monthly: "mensualmente|cada mes|todos los meses|una vez al mes|una vez por mes", yearly: "anualmente|cada año|todos los años|una vez al año|una vez por año", workdays: "entre semana|días laborables|de lunes a viernes|lunes a viernes",
-    morning: "por la mañana|de la mañana|temprano", noon: "al mediodía|a mediodía|mediodía", afternoon: "por la tarde|de la tarde|tarde", evening: "al anochecer", night: "por la noche|de la noche|noche",
+    morning: "por la mañana|de la mañana|de la madrugada|de madrugada|madrugada|temprano", noon: "al mediodía|a mediodía|mediodía", afternoon: "por la tarde|de la tarde|tarde", evening: "al anochecer", night: "por la noche|de la noche|noche",
     tonight: "esta noche", loose: "el|la|para|hasta|antes de|antes del|de|del|de las|desde las|próximo|próxima|este|esta|día",
     and: "y|e|&", until: "a las|a la|hasta las|al|a",
   },
@@ -91,7 +91,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   ja: {
     at: "@", oclock: "時", from: "後に|後|以内に", one: "一", half: "半", every: "毎週|毎",
     daily: "毎日|一日一回|1日1回|日に1回|日に一度|日に1度", weekly: "毎週|週に一回|週に1回|週一回|週1回|毎週一回|毎週1回|週に一度|週に1度", monthly: "毎月|月に一回|月に1回|月一回|月1回|月に一度|月に1度", yearly: "毎年|年に一回|年に1回|年一回|年1回|年に一度|年に1度", workdays: "平日毎日|平日|月曜日から金曜日|月曜から金曜|月〜金|月~金",
-    morning: "午前|早朝|明け方|朝", noon: "正午|昼", afternoon: "午後", evening: "夕方", night: "深夜|夜中|夜",
+    morning: "午前|早朝の|早朝|明け方の|明け方|朝の|朝", noon: "正午|昼", afternoon: "午後", evening: "夕方", night: "深夜の|深夜|夜中の|夜中|夜の|夜",
     tonight: "今夜|今晩", loose: "から|までに|まで|ごろに|ごろ|頃に|頃|に|の|は|次の|今週の",
     and: "と|・|、", until: "から",
   },
@@ -119,7 +119,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   "pt-BR": {
     at: "às|as|à|lá pelas|@", oclock: "horas|hora|h", from: "em|daqui a|dentro de|após", one: "uma|um", half: "meia", every: "todo|toda|todos os|todas as|a cada|cada",
     daily: "diariamente|todo dia|todos os dias|uma vez por dia|uma vez ao dia", weekly: "toda semana|semanalmente|uma vez por semana", monthly: "todo mês|mensalmente|uma vez por mês|uma vez ao mês", yearly: "todo ano|anualmente|uma vez por ano|uma vez ao ano", workdays: "em dias úteis|dias úteis|de segunda a sexta|segunda a sexta|seg a sex|seg-sex",
-    morning: "de manhã|da manhã|pela manhã|cedo", noon: "ao meio-dia|meio-dia", afternoon: "à tarde|da tarde|de tarde", evening: "no fim da tarde", night: "à noite|da noite|de noite",
+    morning: "de manhã|da manhã|pela manhã|da madrugada|de madrugada|madrugada|cedo", noon: "ao meio-dia|meio-dia", afternoon: "à tarde|da tarde|de tarde", evening: "no fim da tarde", night: "à noite|da noite|de noite",
     tonight: "hoje à noite|esta noite", loose: "na|no|em|para|de|das|por volta das|por volta de|até|próxima|próximo|esta|este|nesta|neste|dia",
     and: "e|&", until: "até as|até|às|as|ao|a",
   },

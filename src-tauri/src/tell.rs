@@ -385,7 +385,10 @@ mod tests {
         tell(s, "And this.").unwrap();
         assert_eq!(word(s, "Stop", true), Word::Nothing, "a helper's turn is not the session's");
         let Word::Notes(notes) = word(s, "Stop", false) else { panic!() };
-        assert_eq!(notes.iter().map(|note| note.text.as_str()).collect::<Vec<_>>(), ["And this.", "Then run the tests."]);
+        assert_eq!(
+            notes.iter().map(|note| note.text.as_str()).collect::<Vec<_>>(),
+            ["And this.", "Then run the tests."]
+        );
         assert_eq!(word(s, "Stop", false), Word::Nothing, "once");
         // Nobody was there to take it: that turn is over, and it is as good as any other now.
         put_back(s, notes);

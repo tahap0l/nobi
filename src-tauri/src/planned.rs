@@ -15,8 +15,6 @@
 
 mod clock;
 mod list;
-#[cfg(test)]
-mod tests;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -540,3 +538,6 @@ fn notice(app: &AppHandle, title: &str, line: &str) {
         log::line(format!("planned: a notification failed: {err}"));
     }
 }
+
+#[cfg(test)]
+mod tests;

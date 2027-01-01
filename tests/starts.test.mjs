@@ -45,12 +45,26 @@ test("what is typed for a time is read, and a bare number is an hour", () => {
   for (const [lang, lines] of Object.entries(TYPED)) for (const [line, is] of lines) assert.equal(planned(line, lang), is, `${lang}: ${line}`);
 });
 
-test("what can be typed there as an example is read in Turkish and English", async () => {
+test("what can be typed there as an example is read in every language, and the first of them is the small hours", async () => {
   const { p } = await import("../src/i18n/planned.ts");
-  for (const lang of ["tr", "en"]) {
+  const { LANGS } = await import("../src/i18n/core.ts");
+  for (const lang of Object.keys(LANGS)) {
     await setLang(lang);
-    for (const line of p("place").split(", ")) assert.ok(planned(line, lang), `${lang}: ${line}`);
+    const lines = p("place").split(/, |、|，/);
+    assert.deepEqual(lines.map((line) => planned(line, lang)), ["2027-01-02 03:00", "2027-01-02 09:30", "2027-01-01 22:00"], `${lang}: ${lines}`);
   }
+  await setLang("en");
+});
+
+test("the hours most of this is planned for have names of their own", () => {
+  const small = {
+    es: ["a las 3 de la madrugada", "a las 3 de la mañana"], "pt-BR": ["às 3 da madrugada", "3h da madrugada"], ja: ["夜中の3時", "深夜3時", "早朝の3時"],
+    ko: ["새벽 3시"], "zh-Hans": ["凌晨3点"], "zh-Hant": ["凌晨3點"], pl: ["o 3 w nocy"], de: ["um 3 Uhr nachts"], fr: ["à 3 h du matin"], tr: ["gece 3'te"],
+  };
+  for (const [lang, lines] of Object.entries(small)) for (const line of lines) assert.equal(planned(line, lang), "2027-01-02 03:00", `${lang}: ${line}`);
+  assert.equal(planned("朝の9時", "ja"), "2027-01-02 09:00");
+  assert.equal(planned("夜の11時", "ja"), "2027-01-01 23:00");
+  assert.equal(planned("cada día a las 3 de la madrugada", "es"), "again 03:00 day since 2027-01-02");
 });
 
 test("in a whole line the rest stays what it is about", () => {

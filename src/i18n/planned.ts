@@ -37,7 +37,6 @@ const tr = {
   "missed": "{when} başlayamadı",
   "broke": "{name} bitmedi",
   "failed": "Üç kez üst üste başarısız",
-  "last": "Son: {when}",
   // Why it can't be.
   "planned_full": "En çok on tane zamanlanabilir.",
   "planned_past": "O saat geçti.",
@@ -90,7 +89,6 @@ const en: { [K in keyof typeof tr]: string } = {
   "missed": "Didn't start: {when}",
   "broke": "{name} didn't finish",
   "failed": "Failed three times in a row",
-  "last": "Last: {when}",
   "planned_full": "Ten can be scheduled at most.",
   "planned_past": "That time has passed.",
   "planned_gone": "It isn't on the list any more.",
