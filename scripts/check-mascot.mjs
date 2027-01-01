@@ -124,6 +124,22 @@ async function overHead(p, times) {
   return most;
 }
 
+/** How far down in the page the top of what is drawn is, in its pixels: twice the looks there are in a breath, and the middle one. */
+async function topOf(p) {
+  const all = [];
+  for (let i = 0; i < 5; i++) {
+    all.push(await p.run(`(() => {
+      const canvas = document.getElementById("mascot"), at = canvas.getBoundingClientRect(), fine = canvas.width / at.width;
+      const [wide, tall] = [Math.round(innerWidth * fine), Math.round(innerHeight * fine)];
+      const dots = canvas.getContext("2d").getImageData(Math.round(-at.left * fine), Math.round(-at.top * fine), wide, tall).data;
+      for (let y = 0; y < tall; y++) for (let x = Math.round(wide * 0.35); x < wide * 0.65; x++) if (dots[4 * (y * wide + x) + 3] > 120) return y / fine;
+      return tall / fine;
+    })()`));
+    await sleep(130);
+  }
+  return all.sort((a, b) => a - b)[2];
+}
+
 /** Each has a page of its own. \`p\` does what a user or Rust does; \`wants\` throws with what went wrong. */
 const TRIALS = [
   ["the system asks for less movement, and nobody has said a word: it keeps still", async (p, wants) => {
@@ -310,6 +326,68 @@ const TRIALS = [
     await p.mouse("mousePressed", 0, 0, 3);
     await p.mouse("mouseReleased", 0, 0, 3);
     await p.asks("talk_toggle", "the click isn't heard");
+  }],
+  ["held still over something it bends down to it and has no word of its own about that, and stands up again", async (p, wants) => {
+    await p.start();
+    await p.mouse("mousePressed");
+    await p.mouse("mouseMoved", 30, 0);
+    await p.asks("buddy_lift", "it isn't carried");
+    await sleep(900);
+    const hangs = await topOf(p);
+    await p.rust("emit('buddy-stoops', true)");
+    await sleep(1100);
+    const stoops = await topOf(p);
+    wants(stoops > hangs + 4, "it doesn't bend down", `its head is at ${hangs}, then at ${stoops}`);
+    // What it says to the hand that lifts it is as ever: from here on it has somebody to listen to.
+    await p.run("(rust.asked.length = 0, 1)");
+    await p.mouse("mouseReleased", 30, 0);
+    await p.rust("emit('buddy-dropped', { edge: '', past: 0 })");
+    await p.rust("emit('buddy-talks', 'open')");
+    await sleep(900);
+    // On the floor it is less tall than in a hand that has it by the head.
+    const stands = await topOf(p);
+    wants(stands > stoops, "it is up before its bubble is there", `its head was at ${stoops}, and is at ${stands}`);
+    wants((await p.rust("times('chat_thought')")) === 0, "it says something into its bubble");
+    await sleep(2800);
+    const after = await topOf(p);
+    wants(after < stands - 3, "it stays bent down", `its head was at ${stands}, and is at ${after}`);
+  }],
+  ["when it is time it holds a door open: a press on that goes in, and one on the mascot is what it always was", async (p, wants) => {
+    await p.start();
+    await p.rust("emit('buddy-day', { left: 3, next: Date.now() + 30000, quiet: false })");
+    await sleep(2200);
+    await p.mouse("mousePressed", 46, 7);
+    await p.mouse("mouseReleased", 46, 7);
+    await p.asks("buddy_door", "the press on the door isn't heard");
+    wants((await p.rust("times('talk_toggle')")) === 0, "it opens its bubble as well");
+    await sleep(1500);
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("talk_toggle", "a click on the mascot isn't heard any more");
+    wants((await p.rust("times('buddy_door')")) === 1, "the door is still there");
+    // With the switch in Settings there is none of it.
+    await p.rust("choose({ buddySatchel: false })");
+    await p.rust("emit('buddy-day', { left: 3, next: Date.now() + 20000, quiet: false })");
+    await sleep(1500);
+    await p.run("(rust.asked.length = 0, 1)");
+    await p.mouse("mousePressed", 46, 7);
+    await p.mouse("mouseReleased", 46, 7);
+    await sleep(300);
+    wants((await p.rust("times('buddy_door')")) === 0, "there is a door for who wants none");
+  }],
+  ["asleep beside its hourglass it draws only as often as the sand can be seen to go", async (p, wants) => {
+    await p.start();
+    const timer = "{ id: 'tea', text: '', at: Date.now() + 1800000, length: 1800000 }";
+    await p.rust("emit('timers-changed', [])");
+    await p.rust(`emit('timers-changed', [${timer}])`);
+    await sleep(1500);
+    await p.rust("ahead(130000)");
+    await sleep(4500);
+    const drawn = await p.rust("frames(3000)");
+    wants(drawn <= 3, "the sand keeps it drawing", `${drawn} drawings in three seconds`);
+    // It rings: up it gets, and nobody has to wait for that.
+    await p.rust(`emit('timer-rings', ${timer})`);
+    wants((await p.rust("frames(1000)")) > 6, "it sleeps through it");
   }],
   ["a finger leaves it to the system to carry it", async (p, wants) => {
     await p.start();

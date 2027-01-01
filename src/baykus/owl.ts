@@ -16,6 +16,7 @@
 
 import { grainOf, make, pose, soon, type Bones, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
 import { carry, ready, THINGS, type Carried } from "../clay/things/index";
+import { bearing, type OnIt } from "../clay/things/day";
 import { figureOf, lit } from "../clay/index";
 import type { Studio } from "../clay/studio";
 import { rgb as linear } from "../clay/cast";
@@ -1677,7 +1678,8 @@ export class OwlEngine {
   private get free(): boolean {
     return (
       this.mood === "idle" && (this.prop === null || this.asked) && this.emote === null && this.prevEmote === null && this.pokeT < 0 &&
-      this.dizzyT < 0 && this.flight === 0 && this.waveT < 0 && this.walk === 0 && this.tug.settled
+      this.dizzyT < 0 && this.flight === 0 && this.waveT < 0 && this.walk === 0 && this.tug.settled &&
+      !this.carries.door && !this.carries.up
     );
   }
 
@@ -3255,7 +3257,8 @@ export class OwlEngine {
 
     // Both hands on what they hold: brought to the front all the way, they lie before the belly.
     const posed = this.posed({
-      aside: shakeX, lift, lean, heel, sx, sy, roll, headDy, swings: this.swings,
+      // Bent towards you about its heels, its toes would be below the floor.
+      aside: shakeX, lift: lift + (still ? 0 : 7 * this.stoopW.value), lean, heel, sx, sy, roll, headDy, swings: this.swings,
       arms: [
         { raise: wingL, wave: -swing * 0.4 + tap * Math.sin(t * 21), fore: hold * 2 + tug + swing },
         { raise: wingR + 1.15 * g.touch, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 2 - swing) * free + tug + 1.1 * g.touch },
@@ -3274,7 +3277,11 @@ export class OwlEngine {
     const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames }, pastime };
     const how = ready(studio, figure, posed, carried);
     // What is still being cast is there a moment later: a picture that stands still waits for it.
-    const also = (bones: Bones) => void (carry(studio, bones, figure, how, carried, w >= 56) || (this.awaits = THINGS));
+    const onIt: OnIt = { who: this.who, load: this.carries.load(), watch: trick === LOOKS_AT_WATCH ? [trickT, trickW] : null, stoops: prop === "read" ? 0 : this.stoopW.value };
+    const also = (bones: Bones) => {
+      const all = [carry(studio, bones, figure, how, carried, w >= 56), bearing(studio, bones, figure, how, onIt, w >= 56)];
+      if (all.includes(false)) this.awaits = THINGS;
+    };
     studio.shadows(() => pose(studio, figure, how, cast, false, also));
     pose(studio, figure, how, cast, false, also);
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);

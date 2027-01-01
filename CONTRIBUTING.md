@@ -371,7 +371,7 @@ src-tauri/src/
   cinema.rs · cinema/  the window a video plays in: its page, and what each system needs for it
   buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides
   hold.rs · fling.rs   whether a hand has it, and how it flies when it is let go of; perch.rs it sits on a window,
-                       ledge.rs what there is to stand on
+                       ledge.rs what there is to stand on, stoop.rs what it bends down to when it is held still over it
   desk.rs · desk/      whether something fills its screen; hands.rs whether somebody types; beside.rs clicks beside it
   mascot_menu.rs       the right click on a mascot
   me.rs · nudge.rs     what the mascot knows about the user, and when it says something by itself
@@ -400,7 +400,7 @@ src-tauri/src/
   busy.rs              what holds up the thread that draws every window (NOBI_BUSY=1 prints it)
   agenda.rs · agenda/  notes: those that come again, reminders and their answers; calendars.rs · calendars/ those kept
                        elsewhere: fetch.rs asks for them, ics.rs · rules.rs · zones.rs read them, meeting.rs says what
-                       may be joined, holidays.txt the public holidays
+                       may be joined, holidays.txt the public holidays; satchel.rs what the mascot is told of today
   knitted.rs           what the mascot has knitted this month
   assistant.rs · prompts.rs · sounds.rs · speech.rs
   island.rs · zoom.rs · focus.rs · tray.rs · x11.rs · mac_panel.rs · lib.rs
@@ -417,8 +417,9 @@ src/
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
                        birds.ts · beasts.ts · others.ts draw the animals, figures.ts · things.ts the rest,
                        clothes.ts what they wear, props.ts what they hold, tricks.ts what each does when
-                       left alone, dance.ts how each dances, pastimes.ts the knitting and the umbrella, stroke.ts tells when one is
-                       stroked; lantern.ts draws their light
+                       left alone, dance.ts how each dances, pastimes.ts the knitting and the umbrella,
+                       carries.ts the satchel, the hourglass, the door and the watch, stroke.ts tells when
+                       one is stroked; lantern.ts draws their light
   buddy/               the desktop mascot
   talk/                its bubble: the line, what is said, who should answer; live*.ts a talk out loud
   core/                app state, the bridge to Rust, synthesised sounds, voice.ts (each mascot's calls),

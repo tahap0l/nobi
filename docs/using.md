@@ -947,6 +947,13 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
 - **Put it on the upper edge of a window,** and it sits there, rides along when you move that, and drops when
   the window goes. Set to *Lively*, it visits windows by itself and goes home again. Not so in a Wayland
   session, where Nobi doesn't see [the others' windows](install.md#wayland).
+- **It carries your day in a satchel:** as full as what your notes and calendars still have for today, with papers looking
+  out of it, lighter with every appointment that is over, and gone when nothing is left. Ten minutes before an
+  appointment with others it grows restless and looks at its watch; in the last minute it holds a small door open.
+  Press that, and you are in the meeting, or look at your day where there is no link. It does none of that
+  while you want quiet: with *Silent*, in quiet hours, in a call. **Settings → Mascot** has the switch.
+- **A timer stands beside it as an hourglass,** with as much sand in it as there is time. It turns that over when a timer
+  begins and holds it up when one rings; of several it shows the one that rings next.
 - **“Come here”**, said or typed, brings it to the pointer. “Dance” is a dance of some seven seconds, to a
   beat of its own; “do your trick” is for what only its kind can do.
 - **How lively** it is says **Settings → Mascot**, from *Only when needed* to *Lively*. Where your system is told
@@ -1102,6 +1109,11 @@ or give it a shortcut (**Settings → Shortcuts**). The bubble shows the display
 Nobi's own windows, and another one if you have several. Drag a frame round what you mean, or click on it:
 that part is all that is asked about. The questions people have most often are one press away, or type your
 own.
+
+**Or set the mascot down on it:** carry it to what you mean, a window, a button, an error, and hold it still for a
+second. It puts its glasses on and bends down. Let go, and the bubble shows that piece of the screen, already
+marked. Move on instead, and it is only carried. Over the bare desktop and the island it doesn't look, nor in a
+Wayland session.
 
 Nothing is sent before you ask. Look at the picture first, as you would before you send a photo: a chat that is
 open in the background is in it, too, unless you mark a part. The mascot clicks nothing, and may name a button

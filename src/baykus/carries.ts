@@ -138,7 +138,7 @@ function grown(s: Stage, w: number, x: number, y: number, draw: () => void): voi
 
 // ── The satchel ─────────────────────────────────────────────────────────────
 
-const LEATHER = { light: "#C98A52", main: "#A8683A", dark: "#6E3F22", strap: "#8A5330" } as const;
+const LEATHER = { light: "#BE7A44", main: "#96572F", dark: "#552D1A", strap: "#7A4528" } as const;
 const PAPERS = ["#FFF9EA", "#DCEBFF", "#FFF3C9", "#FFE1DC", "#E4F5DF"] as const;
 
 /** Where it hangs: at the hip to the left, as wide as the body is there. */

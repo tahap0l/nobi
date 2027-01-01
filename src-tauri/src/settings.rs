@@ -2079,6 +2079,7 @@ mod tests {
         file["museOften"] = "normal".into();
         file["museKeeps"] = true.into();
         file["mascotShape"] = "round".into();
+        file["buddySatchel"] = true.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);

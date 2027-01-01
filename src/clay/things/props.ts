@@ -165,7 +165,7 @@ function eyes(f: Figure): { x: number; y: number; z: number; r: number } {
   return { x: e.single ? 0 : e.x, y: e.y, z: eyeFront(f), r: e.r * 1.13 };
 }
 
-function spectacles(shown: Shown, f: Figure, p: Pose, w: number, frame: string): void {
+export function spectacles(shown: Shown, f: Figure, p: Pose, w: number, frame: string): void {
   const e = eyes(f);
   const fade = faded(p, w);
   const drop = (1 - clamp(w, 0, 1)) * -8;

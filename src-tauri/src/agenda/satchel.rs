@@ -169,7 +169,7 @@ mod tests {
         assert_eq!(left(&[], &[holiday.clone(), free.clone(), tomorrow.clone()], NOW), 0);
         assert!(with_others(&[holiday, free], NOW).is_none());
         // Just after midnight somebody waits all the same.
-        assert_eq!(with_others(&[tomorrow.clone()], "2027-01-04 23:55"), Some(&tomorrow));
+        assert_eq!(with_others(std::slice::from_ref(&tomorrow), "2027-01-04 23:55"), Some(&tomorrow));
     }
 
     #[test]
