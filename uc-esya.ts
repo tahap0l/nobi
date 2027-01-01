@@ -176,6 +176,10 @@ if (show === "clothes") {
   const shows: [MascotTheme, string, number[]][] = [
     ["kangal", "bone", [1.2, 2.4, 4.2]], ["vancat", "yarn", [0.8, 1.6, 2.6]], ["panda", "bamboo", [1.2, 2.6, 4]], ["penguin", "fish", [0.6, 1.1, 1.5]],
     ["squirrel", "acorns", [1, 2, 3]], ["octopus", "juggle", [1.2, 2.2, 4.1]], ["wolf", "howl", [1, 2.2, 3.4]], [who as MascotTheme, "firefly", [1.2, 3.6, 5]],
+    ["lantern", "moth", [0.8, 2.4, 4]], ["stag", "toss", [1.5, 2.5, 3.4]], ["stork", "balance", [1.8, 2.1, 4.5]], ["chameleon", "tongue", [1, 1.8, 1.88]],
+    ["nazar", "swing", [1, 2.5, 4]], ["cactus", "drink", [0.5, 2.5, 3.8]], ["goldfish", "leap", [1.2, 2, 2.6]], ["canary", "peck", [0.3, 0.6, 1]],
+    ["penguin", "shiver", [0.6, 1.2, 1.8]], ["dragon", "coin", [0.8, 1.3, 2]], ["astronaut", "pen", [0.8, 1.3, 1.9]], ["squirrel", "stash", [0.6, 1.5, 2.1]],
+    ["squirrel", "nibble", [0.5, 1, 1.5]], ["phoenix", "plume", [1.3, 2, 2.6]],
   ];
   const doing = (name: string, secs: number) => (e: OwlEngine) => { e.update(0.2); e.act(name); for (let i = 0; i < secs * 30; i++) e.update(1 / 30); };
   for (const [name, trick, at] of shows) if (!only || trick.startsWith(only)) {
@@ -194,6 +198,14 @@ if (show === "clothes") {
       add(`${name}: head alone, ${label}`, (x, y) => e.drawBust(ctx, x + S / 2, y + S / 2 + 8, S * 0.62));
     }
   }
+} else if (show === "motion") {
+  // A hat in motion, frame by frame: as it hops on, and as the head under it turns and nods.
+  cols = 8;
+  const name = who as MascotTheme;
+  const piece = (q.get("only") ?? "beanie") as Outfit;
+  for (let i = 0; i < 8; i++) add(`${piece} hops on, ${(0.06 * (i + 1)).toFixed(2)} s`, engine(name, (e) => { e.update(0.5); e.setOutfit(piece); }, 0.06 * (i + 1)));
+  for (let i = 0; i < 8; i++) add(`a glad hop, ${(0.1 * (i + 1)).toFixed(1)} s`, engine(name, (e) => { e.setOutfit(piece); for (let k = 0; k < 90; k++) e.update(1 / 60); e.triggerEmote("happy"); }, 0.1 * (i + 1)));
+  for (let i = 0; i < 8; i++) add(`a no, ${(0.12 * (i + 1)).toFixed(2)} s`, engine(name, (e) => { e.setOutfit(piece); for (let k = 0; k < 90; k++) e.update(1 / 60); e.triggerEmote("deny"); }, 0.12 * (i + 1)));
 } else if (show === "engine") {
   cols = 4;
   const name = who as MascotTheme;

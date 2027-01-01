@@ -967,7 +967,7 @@ const drip: Trick = {
   },
 };
 
-const LICK = 1.75;
+export const LICK = 1.75;
 /** A fly's opinion of chameleons is short. */
 const tongue: Trick = {
   name: "tongue",
@@ -1015,7 +1015,7 @@ const tongue: Trick = {
   },
 };
 
-function gnat(sec: number): [x: number, y: number] {
+export function gnat(sec: number): [x: number, y: number] {
   const calm = clamp(sec / LICK, 0, 1);
   const wild = 1 - 0.75 * calm;
   return [38 + 15 * wild * Math.sin(sec * 4.3) + 3 * Math.sin(sec * 11), -24 + 13 * wild * Math.cos(sec * 5.6) + 3 * Math.sin(sec * 13)];
@@ -1024,15 +1024,15 @@ function gnat(sec: number): [x: number, y: number] {
 // ── The lantern's: a moth ───────────────────────────────────────────────────
 
 /** When it bumps into the glass, when it has settled on the hood, and when it leaves. */
-const BUMPS = [1.05, 1.75] as const;
-const SETTLED = 3.1;
-const OFF = 5;
+export const BUMPS = [1.05, 1.75] as const;
+export const SETTLED = 3.1;
+export const OFF = 5;
 const PERCH = [17, -45.6] as const;
 
 const smoothly = (u: number) => u * u * (3 - 2 * u);
 
 /** Where the moth is: twice against the glass, up onto the hood once the flame is low, and away. */
-function mothAt(sec: number): [x: number, y: number] {
+export function mothAt(sec: number): [x: number, y: number] {
   const flutter = (k: number) => 1.5 * Math.sin(sec * 13 * k) + 1.1 * Math.sin(sec * 21 * k + 1);
   if (sec < BUMPS[0]) {
     const u = smoothly(sec / BUMPS[0]);
@@ -1130,14 +1130,14 @@ const moth: Trick = {
 // ── The nazar's: a swing ────────────────────────────────────────────────────
 
 /** The point its cord hangs from, and how far below it the feet are; how far above those the loop is. */
-const HOOK_Y = -84;
-const REACH = 48 - HOOK_Y;
-const LOOP = 110.6;
+export const HOOK_Y = -84;
+export const REACH = 48 - HOOK_Y;
+export const LOOP = 110.6;
 /** How far it is lifted off the ground. */
-const HOIST = 7;
+export const HOIST = 7;
 
 /** The angle it hangs at: it is pushed off, and swings itself out. */
-function swingAt(sec: number): number {
+export function swingAt(sec: number): number {
   const u = clamp((sec - 1) / 3.3, 0, 1);
   return 0.235 * Math.sin((sec - 1) * 5.3) * Math.sin(Math.PI * Math.min(1, u * 1.35 + 0.02) ** 0.8) * (sec > 1 && sec < 4.3 ? 1 : 0);
 }
@@ -1187,8 +1187,8 @@ const swing: Trick = {
 // ── The cactus's: rain, twice ───────────────────────────────────────────────
 
 /** When the first drop lands on its head, and when the second is swallowed. */
-const PLOP = 0.72;
-const GULP = 2.72;
+export const PLOP = 0.72;
+export const GULP = 2.72;
 
 /** A drop of water, its middle at x, y, `r` wide. */
 export function drop(s: Stage, x: number, y: number, r: number): void {
@@ -1391,7 +1391,7 @@ const pour: Trick = {
 
 const LEAF_FORM = shape([0, -5.4, 1], [3.4, -2.4], [3.8, 1.6], [0.8, 5, 1], [-3, 2.4], [-3.6, -1.6]);
 /** Where the leaf lies on the one antler and on the other, and how high it flies between them. */
-const [FROM, TO, HIGH] = [[-36, -55], [35, -54], -70] as const;
+export const [FROM, TO, HIGH] = [[-36, -55], [35, -54], -70] as const;
 
 /** A leaf comes down on one of its antlers. A shake of its head, and it is caught on the other. */
 const toss: Trick = {
@@ -1536,7 +1536,7 @@ const balance: Trick = {
 // ── The goldfish's: through a ring of bubbles ───────────────────────────────
 
 /** Where the ring hangs over the bowl, and how wide it is. */
-const [RING_Y, RING_RX, RING_RY] = [-47, 15, 4.4] as const;
+export const [RING_Y, RING_RX, RING_RY] = [-47, 15, 4.4] as const;
 
 /** One half of the ring: the far side behind the fish, the near side before it. */
 function bubbleRing(s: Stage, sec: number, w: number, near: boolean): void {
