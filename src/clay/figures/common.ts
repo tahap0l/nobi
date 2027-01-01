@@ -1,6 +1,7 @@
 // What more than one figure has: stuffs, arms and paws, ears, a mouth under a nose. Make them your own by what you give them.
 
 import type { Palette } from "../../baykus/cast";
+import type { Shape } from "../../baykus/stage";
 import { fading, mixed, rgb, soft, within, type Paint, type Rgb } from "../cast";
 import type { EyeKind, MouthKind, Part, Pose } from "../figure";
 import { ball, join, limb, rope, type Solid, type V3 } from "../solids";
@@ -72,3 +73,60 @@ export function ear(C: Palette, { at, tip, wide, deep = 0.5, inner = C.inner, ou
 /** What its two hands do together, 0 to 1. */
 export const hands = (p: Pose): number => Math.min(1, Math.max(0, (p.arms[0].fore + p.arms[1].fore) / 2));
 export const both2 = (a: Rgb, b: Rgb): Rgb => mixed(a, b, 0.5);
+
+// ── What the flat ones were drawn with, for those made after them ────────────
+
+/** Half the width of a flat shape (stage.ts `sym`) at every height: blown up, it keeps the silhouette it was drawn with. */
+export function halves(s: Shape): (y: number) => number {
+  const n = s.length / 2;
+  const P: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const [h, j] = [(i + n - 1) % n, (i + 1) % n];
+    const [x, y] = [s[2 * i], s[2 * i + 1]];
+    const [ax, ay, bx, by] = [(s[2 * h] + x) / 2, (s[2 * h + 1] + y) / 2, (x + s[2 * j]) / 2, (y + s[2 * j + 1]) / 2];
+    for (let k = 0; k < 12; k++) {
+      const t = k / 12;
+      const u = 1 - t;
+      P.push([u * u * ax + 2 * u * t * x + t * t * bx, u * u * ay + 2 * u * t * y + t * t * by]);
+    }
+  }
+  return (y) => {
+    let far = 0;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const [ax, ay] = P[j];
+      const [bx, by] = P[i];
+      if (ay > y !== by > y) far = Math.max(far, ax + ((bx - ax) * (y - ay)) / (by - ay));
+    }
+    return far;
+  };
+}
+
+/**
+ * The middle line of what the flat ones draw with `Stage.taper`, a tentacle or a tail, and half its width there: it
+ * leaves x, y heading `angle` (0 is right, a quarter turn down) and bends by `bend(u)` a unit along its length.
+ */
+export function spine(x: number, y: number, length: number, angle: number, wide: number, tip: number, bend: (u: number) => number, n = 16): [x: number, y: number, r: number][] {
+  const out: [number, number, number][] = [];
+  let a = angle;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    out.push([x, y, (wide + (tip - wide) * u ** 0.8) / 2]);
+    a += bend(u) / n;
+    x += (Math.cos(a) * length) / n;
+    y += (Math.sin(a) * length) / n;
+  }
+  return out;
+}
+
+/** Round spots of clay `thick` high on a solid, wherever on it they are: each its middle, on the surface, and its radius. */
+export function studs(of: Solid, at: readonly (readonly [x: number, y: number, z: number, r: number])[], thick = 0.6, melt = 0.5): Solid {
+  return (x, y, z) => {
+    let d = Infinity;
+    for (const [cx, cy, cz, r] of at) d = Math.min(d, Math.hypot(x - cx, y - cy, z - cz) - r);
+    // Far from all of them nothing of the solid is asked.
+    if (d > 4) return d;
+    const e = of(x, y, z) - thick;
+    const h = Math.max(melt - Math.abs(d - e), 0) / melt;
+    return Math.max(d, e) + (h * h * melt) / 4;
+  };
+}
