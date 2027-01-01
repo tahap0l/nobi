@@ -198,6 +198,14 @@ if (show === "clothes") {
       add(`${name}: head alone, ${label}`, (x, y) => e.drawBust(ctx, x + S / 2, y + S / 2 + 8, S * 0.62));
     }
   }
+} else if (show === "motion") {
+  // A hat in motion, frame by frame: as it hops on, and as the head under it turns and nods.
+  cols = 8;
+  const name = who as MascotTheme;
+  const piece = (q.get("only") ?? "beanie") as Outfit;
+  for (let i = 0; i < 8; i++) add(`${piece} hops on, ${(0.06 * (i + 1)).toFixed(2)} s`, engine(name, (e) => { e.update(0.5); e.setOutfit(piece); }, 0.06 * (i + 1)));
+  for (let i = 0; i < 8; i++) add(`a glad hop, ${(0.1 * (i + 1)).toFixed(1)} s`, engine(name, (e) => { e.setOutfit(piece); for (let k = 0; k < 90; k++) e.update(1 / 60); e.triggerEmote("happy"); }, 0.1 * (i + 1)));
+  for (let i = 0; i < 8; i++) add(`a no, ${(0.12 * (i + 1)).toFixed(2)} s`, engine(name, (e) => { e.setOutfit(piece); for (let k = 0; k < 90; k++) e.update(1 / 60); e.triggerEmote("deny"); }, 0.12 * (i + 1)));
 } else if (show === "engine") {
   cols = 4;
   const name = who as MascotTheme;
