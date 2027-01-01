@@ -16,11 +16,13 @@
 import type { OwlEmote, OwlMood } from "../baykus/owl";
 import { Bridge, sorryOf, type Answerer } from "../core/bridge";
 import { Focus } from "../core/focus";
+import type { Planned } from "../core/planned";
 import { State } from "../core/state";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
 import { HEADER_H, VIEW_GAP } from "../island/layout";
 import { ANSWERERS, START, targetsInSight } from "./assistant-targets";
+import { dictateButton } from "./dictate";
 import { h, icon, refocus, rovingKeys } from "./dom";
 import { buildLauncher } from "./launcher";
 import type { ViewHost } from "./views";
@@ -30,6 +32,7 @@ export interface AssistantActions {
   back(): void;
   collapse(): void;
   openAssistant(): void;
+  showSession(id: string): void;
   togglePause(): void;
   toggleDnd(): void;
   openSettings(tab?: string): void;
@@ -196,6 +199,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   /** Set to start an agent, in the project of `folder` and as `agent` when they are given. */
   /** `on`: another agent goes on with the work of this one, in exactly that folder; what it is told stands in the box. */
   startSession(folder?: string, agent?: string, on?: { text: string; at: string }): void;
+  /** Set to one that is planned, to be changed; null: to plan one. */
+  changePlanned(one: Planned | null): void;
   /** Set to that already. */
   starts(): boolean;
 } {
@@ -227,6 +232,9 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       State.notify();
     },
     openSettings: (tab) => actions.openSettings(tab),
+    fill: (text) => insertTemplate(text),
+    send: () => void submit(true),
+    showSession: (id) => actions.showSession(id),
   });
   const sendLabel = h("span");
   const send = h("button", { class: "btn btn-primary asst-send", type: "button" }, icon(SEND_ICON, 14), sendLabel);
@@ -243,16 +251,16 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   const libraryToggle = h("button", {
     type: "button", class: "asst-lib-toggle", "aria-expanded": "false", title: t("as.libraryTitle"),
   }, icon(BOOK_ICON, 13), h("span", { text: t("as.library") }));
-  const mic = h("button", {
-    type: "button", class: "icon-btn asst-mic", title: t("as.dictate"), "aria-label": t("as.dictate"),
-  }, icon(MIC_ICON, 15));
-  // Linux has no system dictation to start: no button.
-  const placeMic = () => {
-    mic.hidden = getPlatform() === "linux";
-  };
-  placeMic();
+  // Speaking instead of typing: whoever the user chose listens (dictate.ts). Where nobody can, there is no button.
+  const speaks = dictateButton(input, "ask", {
+    began: (by) => by === "system" && say(t("as.listening")),
+    failed: (text) => say(text, "error"),
+  });
+  const mic = speaks.el;
+  mic.classList.add("asst-mic");
+  const placeMic = speaks.place;
   // One box to write in, its tools under the text; a press beside them is a press on the text.
-  const tools = h("div", { class: "asst-tools" }, launcher.clip, libraryToggle, mic, send);
+  const tools = h("div", { class: "asst-tools" }, launcher.clip, libraryToggle, mic, h("span", { class: "asst-go" }, launcher.clock, send));
   tools.addEventListener("pointerdown", (e) => {
     if (e.target !== tools) return;
     e.preventDefault();
@@ -307,7 +315,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     input.placeholder = text;
     input.setAttribute("aria-label", text);
     asked.hidden = start;
-    launcher.rows.hidden = launcher.clip.hidden = !start;
+    launcher.rows.hidden = launcher.clip.hidden = launcher.clock.hidden = !start;
     el.classList.toggle("starts", start);
     if (start) answer.hidden = true;
     launcher.open(start && onScreen());
@@ -409,20 +417,6 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     category = tab.dataset.key ?? category;
     paintLibrary();
   }, false);
-
-  let listening: number | undefined;
-  mic.addEventListener("click", async () => {
-    input.focus();
-    try {
-      await Bridge.assistantDictate();
-      mic.classList.add("listening");
-      say(t("as.listening"));
-      window.clearTimeout(listening);
-      listening = window.setTimeout(() => mic.classList.remove("listening"), 15_000);
-    } catch (err) {
-      say(errorText(err), "error");
-    }
-  });
 
   /** Who the Here chip said answers, when it was last painted, and the settings that was asked for. */
   let paintedHere = "";
@@ -664,7 +658,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     draft = input.value;
     // Typing over a recalled prompt makes it a new one.
     historyAt = -1;
-    mic.classList.remove("listening");
+    speaks.rest();
     // What the last send said belongs to the last prompt, not this one; the
     // "fill in the [brackets]" hint stays while there are brackets to fill.
     if (status.dataset.kind === "error" || status.dataset.kind === "ok") say("");
@@ -798,6 +792,10 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       launcher.aim(folder, agent, on?.at);
       chooseTarget(START);
       if (on) setInput(on.text);
+    },
+    changePlanned(one: Planned | null) {
+      chooseTarget(START);
+      launcher.change(one);
     },
     starts,
   };

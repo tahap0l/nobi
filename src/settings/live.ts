@@ -1,20 +1,22 @@
-// Konuşma › Sohbet: talking with the mascot out loud (src-tauri/src/live.rs). Who takes the call, its voice, and how
-// long a silence may last. Signing in happens at OpenAI, in the browser; this page learns only that somebody is.
+// Konuşma › Sohbet: talking with the mascot out loud (src-tauri/src/live.rs). Who takes the call, its voice, what
+// it is heard and hears through (devices.ts), its language, whether it can be talked over, whether what is said
+// stands in the bubble, and how long a silence may last. Signing in happens at OpenAI, in the browser; this page
+// learns only that somebody is. The button that begins a talk is the page's head (voice-head.ts).
 
 import { voiceOf, voicesFor } from "../core/character";
 import { endOf, signsIn, type LiveSigning, type LiveStanding } from "../core/live";
 import { signInName, signInSays, whyNoCall } from "../core/live-said";
 import { TALK_SILENCE, type Settings } from "../core/settings-model";
-import { getLang } from "../i18n/core";
-import { k } from "../i18n/talk";
+import { getLang, isLang, LANGS, type Lang } from "../i18n/core";
 import { canTalk } from "../talk/live-line";
 import { withLogo } from "../ui/app-mark";
 import { h } from "../ui/dom";
 import { api } from "./api";
+import { deviceRows } from "./devices";
 import { t } from "./i18n";
 import { go, rerender, rerenderSoon } from "./nav";
 import { same, update } from "./store";
-import { button, card, fmtDuration, fmtNum, inlineConfirm, notice, pill, row, segmented, select } from "./ui";
+import { button, card, fmtDuration, fmtNum, inlineConfirm, notice, pill, row, segmented, select, toggle } from "./ui";
 
 /** Null until Rust has said how things stand. */
 let standing: LiveStanding | null = null;
@@ -102,8 +104,11 @@ async function forget(program: boolean): Promise<void> {
   await look();
 }
 
+/** The language the talk is held in: Nobi's own, or another one. */
+const tongue = (s: Settings): Lang => (isLang(s.talkLang) ? s.talkLang : getLang());
+
 function voiceRow(s: Settings): HTMLElement {
-  const lang = getLang();
+  const lang = tongue(s);
   const name = (voice: string) => voice.charAt(0).toUpperCase() + voice.slice(1);
   const all = voicesFor(lang);
   if (s.talkVoice && !all.includes(s.talkVoice)) all.push(s.talkVoice);
@@ -119,17 +124,41 @@ function voiceRow(s: Settings): HTMLElement {
   );
 }
 
+function langRow(s: Settings): HTMLElement {
+  const own = getLang();
+  return row(
+    t("live.lang"),
+    null,
+    select<string>(
+      [["", t("live.lang.own", { language: LANGS[own] })] as const, ...(Object.keys(LANGS) as Lang[]).filter((lang) => lang !== own).map((lang) => [lang, LANGS[lang]] as const)],
+      isLang(s.talkLang) && s.talkLang !== own ? s.talkLang : "",
+      (v) => {
+        update((x) => (x.talkLang = v));
+        // The voices to choose from are the language's.
+        rerender("sesli");
+      },
+      { fk: "talkLang", label: t("live.lang") },
+    ),
+  );
+}
+
+const flip = (on: boolean, label: string, fk: string, change: (s: Settings, on: boolean) => void) =>
+  row(label, null, toggle(on, (v) => update((x) => change(x, v)), { label, fk }));
+
 /** Null where the web view can't hold a call: Linux' can't. */
 export function liveCard(s: Settings): HTMLElement | null {
   if (!canTalk()) return null;
   const takes = standing?.takes ?? 0;
-  const begin = button(k("k.live.start"), { kind: "primary", small: true, icon: "wave", fk: "live:begin", onClick: () => void api.liveBegin() });
   return card(
-    { title: t("live.card"), icon: "wave", actions: standing?.way ? [begin] : undefined },
+    { title: t("live.card"), icon: "wave" },
     ...account(),
     stayed ? notice("error", stayed === "program" ? t("live.stayed") : whyNoCall("broken")) : null,
     // Through ChatGPT it is the one the user has chosen there.
     standing?.way === "key" ? voiceRow(s) : null,
+    ...deviceRows(),
+    langRow(s),
+    flip(s.talkOver, t("live.over"), "talkOver", (x, on) => (x.talkOver = on)),
+    flip(s.talkText, t("live.text"), "talkText", (x, on) => (x.talkText = on)),
     row(
       t("live.silence"),
       null,

@@ -17,7 +17,7 @@ use x11rb::protocol::xproto::{ClipOrdering, ConnectionExt as _, ImageFormat, Ima
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
-use super::{Image, Pixels, Trouble};
+use super::{Door, Image, Pixels, Trouble};
 use crate::buddy::Area;
 use crate::x11::{self, Shape};
 use crate::{log, talk};
@@ -42,14 +42,20 @@ fn window_of(win: &WebviewWindow) -> Option<Window> {
     x11::own_window(&win.title().ok()?).and_then(|id| Window::try_from(id).ok())
 }
 
-/// GNOME asks the user only on behalf of the window that has the keyboard: the bubble first, then.
-pub fn with_the_keyboard(app: &AppHandle) {
-    if !talk::is_open() {
+/// GNOME asks the user only on behalf of the window that has the keyboard: the bubble first, then. The island's page has
+/// asked for it by itself before it wants a picture.
+pub fn with_the_keyboard(app: &AppHandle, door: Door) {
+    let on_the_island = matches!(door, Door::Session(_));
+    if !on_the_island && !talk::is_open() {
         talk::say(app, "ask", "");
     }
     let until = Instant::now() + KEYBOARD_BY;
     while Instant::now() < until {
-        let own = talk::window(app).filter(|_| talk::is_open()).and_then(|win| window_of(&win));
+        let own = match on_the_island {
+            true => crate::island::window(app),
+            false => talk::window(app).filter(|_| talk::is_open()),
+        };
+        let own = own.and_then(|win| window_of(&win));
         if own.is_some_and(|own| x11::focus_within(own.into())) {
             return;
         }
@@ -62,9 +68,10 @@ pub fn take(ours: &[WebviewWindow], of: &Area) -> Result<Image, Trouble> {
     let windows: Vec<Window> = ours.iter().filter_map(window_of).collect();
     if on_wayland() {
         let bubble = ours.iter().find(|win| win.label() == talk::LABEL).and_then(window_of);
+        let asks = windows.iter().copied().find(|own| x11::focus_within((*own).into())).or(bubble);
         let unseen = x.map(|(x, _)| Unseen::new(x, windows));
         std::thread::sleep(BEHIND);
-        return by_the_desktop(bubble, unseen).map(Image::File);
+        return by_the_desktop(asks, unseen).map(Image::File);
     }
     let (x, screen) = x.ok_or(Trouble::Failed)?;
     let unseen = Unseen::new(x, windows);
@@ -182,7 +189,7 @@ fn blue_first(mut data: Vec<u8>, masks: [u32; 3]) -> Vec<u8> {
 /// What the desktop answered: how it went (0: well), and where the picture lies.
 type Answer = (u32, String);
 
-fn by_the_desktop(bubble: Option<Window>, unseen: Option<Unseen>) -> Result<Vec<u8>, Trouble> {
+fn by_the_desktop(asks: Option<Window>, unseen: Option<Unseen>) -> Result<Vec<u8>, Trouble> {
     let refused = |err: dbus::Error| {
         log::line(format!("look: the desktop gives no picture: {err}"));
         Trouble::Refused
@@ -203,7 +210,7 @@ fn by_the_desktop(bubble: Option<Window>, unseen: Option<Unseen>) -> Result<Vec<
         bus.with_proxy("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", Duration::from_secs(5));
     let mut options = PropMap::new();
     options.insert("interactive".into(), Variant(Box::new(false)));
-    let window = bubble.map_or_else(String::new, |id| format!("x11:{id:x}"));
+    let window = asks.map_or_else(String::new, |id| format!("x11:{id:x}"));
     let begun = (Instant::now(), SystemTime::now());
     let asked: Result<(dbus::Path<'static>,), dbus::Error> =
         portal.method_call("org.freedesktop.portal.Screenshot", "Screenshot", (window, options));

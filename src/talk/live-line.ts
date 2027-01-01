@@ -1,7 +1,9 @@
 // The line of a talk with the mascot: the microphone, the sound that comes back, and the messages beside them,
 // all on one WebRTC connection between this web view and OpenAI. src/talk/live.ts knows what they mean.
 
+import { NO_DEVICES, openMic, toSpeaker, type Devices } from "../core/audio-devices";
 import type { Levels } from "../core/live";
+import type { AudioDevice } from "../core/settings-model";
 
 /** What the line tells of itself. */
 export interface Tells {
@@ -21,6 +23,8 @@ export interface Line {
   send(message: string): void;
   /** Closes the microphone, or opens it again; throws "mic-…" when it can't be. */
   mute(on: boolean): Promise<void>;
+  /** Whether the other side hears the microphone: off, it is sent silence, and the microphone stays open. A line that can't leaves it out. */
+  hears?(on: boolean): void;
   /** How loud each of the two is just now. */
   levels(): Levels;
   /** Silence at once, and a last message. */
@@ -48,12 +52,12 @@ export function whyNot(name: string): string {
   return name === "NotFoundError" || name === "OverconstrainedError" ? "mic-none" : "mic-busy";
 }
 
-/** Opens the microphone, with the mascot's own voice taken out of what it hears. */
-async function microphone(): Promise<MediaStream> {
+/** Opens the microphone the user chose (the system's where none was, or it is gone), with the mascot's own voice taken out of what it hears. */
+async function microphone(chosen: AudioDevice): Promise<MediaStream> {
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    return await openMic(chosen, { echoCancellation: true, noiseSuppression: true, autoGainControl: true });
   } catch (err) {
-    throw new Error(whyNot(err instanceof Error ? err.name : ""));
+    throw new Error(whyNot((err as { name?: string } | null)?.name ?? ""));
   }
 }
 
@@ -94,9 +98,11 @@ class WebRtcLine implements Line {
   private waits: number | undefined;
   private still: MediaStreamTrack | null = null;
   private readonly tells: Tells;
+  private readonly devices: Devices;
 
-  constructor(mic: MediaStream, tells: Tells) {
+  constructor(mic: MediaStream, tells: Tells, devices: Devices) {
     this.tells = tells;
+    this.devices = devices;
     this.mic = mic;
     this.sender = this.pc.addTrack(mic.getAudioTracks()[0], mic);
     void this.context?.resume();
@@ -105,6 +111,8 @@ class WebRtcLine implements Line {
     this.pc.addEventListener("track", ({ streams, track }) => {
       const stream = streams[0] ?? new MediaStream([track]);
       this.audio.srcObject = stream;
+      // Out of the speaker the user chose, where the web view can choose one.
+      void toSpeaker(this.audio, this.devices.speaker);
       void this.audio.play().catch(() => {});
       this.mascot = this.meter(stream);
     });
@@ -194,10 +202,14 @@ class WebRtcLine implements Line {
       // The model goes by what it hears, and has to hear that it is quiet.
       return this.sender.replaceTrack(this.silent());
     }
-    const mic = await microphone();
+    const mic = await microphone(this.devices.mic);
     if (this.closed) return silence(mic);
     this.follow(mic);
     await this.sender.replaceTrack(mic.getAudioTracks()[0]);
+  }
+
+  hears(on: boolean): void {
+    for (const track of this.mic.getAudioTracks()) track.enabled = on;
   }
 
   levels(): Levels {
@@ -218,7 +230,7 @@ class WebRtcLine implements Line {
   }
 }
 
-/** Opens the microphone and a line for it. Throws "mic-…" when there is none to open. */
-export async function connect(tells: Tells): Promise<Line> {
-  return new WebRtcLine(await microphone(), tells);
+/** Opens the microphone and a line for it, through the devices the user chose. Throws "mic-…" when there is none to open. */
+export async function connect(tells: Tells, devices: Devices = NO_DEVICES): Promise<Line> {
+  return new WebRtcLine(await microphone(devices.mic), tells, devices);
 }

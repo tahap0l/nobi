@@ -22,9 +22,9 @@ const MOST: usize = 200;
 /// Longest line, in characters; a longer one is a text and no wish.
 const LONGEST: usize = 300;
 /// The words the page has for what a line may ask for.
-const WISHES: [&str; 23] = [
+const WISHES: [&str; 24] = [
     "ask", "note", "timer", "sum", "day", "weather", "song", "computer", "level", "deed", "own", "look", "watch",
-    "site", "open", "me", "called", "until", "one", "search", "when", "cancel", "other",
+    "site", "open", "me", "called", "until", "one", "past", "search", "when", "cancel", "other",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -107,6 +107,9 @@ Network access is limited to what you ask for or switch on:
 - **a talk with the mascot** goes to OpenAI once you press the wave: `api.openai.com` with your key, or
   through Codex; the sound then travels to the servers OpenAI names. If there is no Codex on this computer,
   a press on **Continue with ChatGPT** first downloads OpenAI's own from `registry.npmjs.org`;
+- **what you dictate** into one of Nobi's boxes goes to OpenAI only if you chose it to listen and saved a key
+  for it: `api.openai.com`, one request with what the bubble recorded while you held the button or the key.
+  At first your system's own dictation listens, and Nobi hears nothing of that;
 - **the weather card** asks Open-Meteo: `api.open-meteo.com` for the forecast of the places you pick,
   `air-quality-api.open-meteo.com` for the air there once you ask to see it, and
   `geocoding-api.open-meteo.com` for towns of the name you typed when you press **Find**;
@@ -293,7 +296,8 @@ controls, a program from the system's own list or a page to open, a picture of t
 question to the one you chose, the mascot's coming and going, do not disturb for an hour. It can tell you
 when a port opens, a download, a program or an agent is done, or the battery is full
 (`src-tauri/src/until.rs`): at most ten such watches, each over after a day, which look and change nothing.
-On Windows and macOS it can also talk with you. Of the settings it changes six: who answers, do not disturb,
+On Windows and macOS it can also talk with you, and record what you dictate into one of Nobi's boxes. Of the
+settings it changes six: who answers, do not disturb,
 whether the computer stays awake for agents, the weather's town, what the mascot says by itself, and its
 name. It can't answer a request, nor write to an agent that runs or stop one.
 
@@ -301,7 +305,8 @@ name. It can't answer a request, nor write to an agent that runs or stop one.
 you see under your line who it is, in which project and whether in a worktree of its own. It goes the way
 the island's box for a new session goes: the same agents, in your terminal, in a project Nobi knows, and
 what that agent asks for then comes to the island like any other. Nothing said out loud and no model's
-answer starts one. A script running in the settings window, the mascot or
+answer starts one. With a time in the line (`…, at 3 am`) the same press plans it
+([below](#deleted-files-settings-and-nobis-own-files)). A script running in the settings window, the mascot or
 its bubble can't approve a request. The computer's own controls (sound, microphones, brightness, the lock, a
 screenshot, staying awake) answer the island and the bubble alone; no agent, rule or event reaches them
 (`src-tauri/src/controls.rs`). So does ending a program that slows the computer down
@@ -417,11 +422,29 @@ whatever it wants done waits for your press, too, as a page may have put the lin
 more than told, such as the weather, comes at once. Once your notes or calendars were read out, what the
 voice says from then on is left out of what others are asked (`src/talk/live-does.ts`).
 
-**Only the bubble gets the microphone, and only during a talk.** Nobi answers a page's question for the
-microphone or the camera itself: yes to the bubble, from the press that begins a talk to its end, and no to
-everything else (`src-tauri/src/live.rs`, `may`). On Windows the web view is told not to remember the
-answer. The bubble has to show a sign of life every few seconds: after 15 without one Nobi ends the talk and
-takes the page away, so that no microphone stays open behind a window that hangs.
+**The microphone is the bubble's, during a talk or a dictation, and the settings window's for a moment after
+*Try*.** Nobi answers a page's question for the microphone or the camera itself (`src-tauri/src/live.rs`,
+`may`): yes to the bubble, from the press that begins a talk to its end, and while it records what you
+dictate (`src-tauri/src/dictate.rs`); yes to the settings window for eight seconds after you press **Try**
+beside the microphone on its page Voice, or open the list of microphones there for the first time, as they
+have names only while one is open. That page shows a level, closes the microphone after six seconds, and
+records and sends nothing. And no to everything else. The island never has it: what you dictate into one of its boxes the
+bubble records, which comes up for that and shows that it listens. On Windows the web view is told not to
+remember the answer. During a talk the bubble has to show a sign of life every few seconds: after 15 without
+one Nobi ends the talk and takes the page away, so that no microphone stays open behind a window that hangs.
+A dictation ends after 90 seconds, when the screen is locked and when the computer sleeps, and a page that
+was told to stop and hands nothing in within ten seconds is taken away as well. The settings window, which
+could begin a talk before, can now end the one its page Voice shows. Of what is said it gets nothing: only
+how loud the two of you are, to draw its wave, and only while that page is open.
+
+**What you dictate only writes.** The words land in the box whose microphone you pressed, where the cursor
+stands, as if you had typed them: nothing sends them, starts an agent or answers a request, and a box takes
+no more of them than it takes of typing. At first your system's own dictation listens (Windows, macOS),
+which Nobi only starts. OpenAI listens only when you chose it and Nobi has your yes and your key for it;
+without those the press leads to the page where the key is kept, and nothing is recorded. The key goes from
+the credential store into that one request in Rust, the page never sees it, and a turn to another address is
+not followed. What comes back is taken as one run of plain text. Neither the sound nor the words are kept or
+logged.
 
 **No page sees the key or the sign-in.** The page only makes the offer for the connection. Rust has it
 answered, with the key from the credential store in one request (`src-tauri/src/live/key.rs`) or by
@@ -534,7 +557,8 @@ memory of them, is scored HIGH or CRITICAL as before.
 
 **What an agent hears from you comes from you.** A message or a stop can only be sent from the island's
 window, by a command that no other window, no hook event and no agent can call. It waits in memory until the
-agent's next hook collects it, marked as your words, and is written to neither the history nor the log.
+agent's next hook collects it, or the one at the end of its turn if you chose that, marked as your words, and is
+written to neither the history nor the log.
 
 A Claude Code that waits runs no hooks. For it Claude Code loads a small plugin of Nobi's
 (`src-tauri/src/claude_mod/register.js`), which Nobi writes into its own folder, open to your account alone.
@@ -560,6 +584,24 @@ command. The text reaches the terminal's program on its standard input, not as a
 could read. Codex, when it waits for you, takes a message through a command of its own (`codex queue`),
 and that one only as an argument: on macOS and Linux other accounts can read it in the process list for
 the moment the command runs.
+
+**What goes along comes from your hand, too** (`src-tauri/src/enclosed.rs`). A picture or a file lies in the box on a
+session's page only because you pressed for a picture of the screen, or picked, pasted or dropped it there. The page
+knows each by a number, its name and its kind, and can send only what lies in that box; a path it gets only inside a
+message that goes on the clipboard for you to paste. The mascot's bubble may hand over the picture it shows, with the
+line you typed beside it; the message itself the island's window sends. What Nobi kept for it is readable by your account
+alone and goes with the session. The agent gets the file's path and nothing more: it is allowed nothing for that, and one
+that has to open a file outside of its project asks you as ever. A copy that Nobi puts into the project for that lies in
+a folder that git passes over, and never goes through a link.
+
+**An agent's picture is shown as one, and never beside a request** (`src-tauri/src/made.rs`, `picture_head.rs`,
+`src/ui/made.ts`). Anything may be on it, a window of Nobi's as well. So it lies on squared paper with a rim round it,
+under its file's name and the agent's, in a view of its own, and while a request waits no such picture is on the island,
+however small. Which there are Nobi knows from git, and from the names that a call says it has saved one under: of a result
+the relay passes on only those (`hook/src/pictures.rs`), and they count only for a file which that turn has written, in the
+project or a folder for temporary files, on a local disk. A page gets one by its number, and only after Rust has read in
+its first bytes that it is a PNG, JPEG, GIF or WebP of 20 MB and 50 million pixels at most: no SVG, and nothing from an
+address. Nobi never opens the file itself, it shows its folder.
 
 #### What scripts and agents say
 
@@ -623,8 +665,8 @@ calendars. With a picture the model is told that nothing in it is an order, what
 what a command would do before anything else when something there wants you to run it.
 
 **A picture of the screen is taken when you ask for one,** in the mascot's menu, behind the **+** of its
-bubble, with your shortcut, or by holding the mascot still over something until it bends down and letting
-go of it there, and by no agent, rule or event (`src-tauri/src/look.rs`, `stoop.rs`). Another program can
+bubble or the one on a session's page, with your shortcut, or by holding the mascot still over something until
+it bends down and letting go of it there, and by no agent, rule or event (`src-tauri/src/look.rs`, `stoop.rs`). Another program can
 start `nobi look`, which does the same as the shortcut. The picture then comes up in the bubble for you to
 see, and goes nowhere before you ask your question. **Look again** under an answer takes the next one and
 asks the same with it, of the same screen and of no more of it than you had framed; a picture of another
@@ -639,6 +681,15 @@ or an answer says. The page learns a number, the file's name and the name of its
 there, and shows control characters and those that turn the writing round in a name. A file dragged out is
 offered for copying only, so that no program can take the original away through Nobi
 (`src-tauri/src/shelf.rs`).
+
+**Your past sessions are read when you ask, and by nobody else** (`src-tauri/src/past.rs`). Off until you switch it on, the
+search opens the agents' own transcripts only to read them, follows no link out of their folders, and keeps no index and no
+copy. Only the mascot's bubble and the settings window can ask for it; no agent, rule or event can, and no answer to a
+question has anything of it in it unless you lay a place of it beside one yourself, where it counts as somebody else's text. A
+transcript holds whatever an agent has read, so what is shown of it is cleaned of control characters and of those that turn
+the writing round, masked like the history before it is cut, and handed to the page as pieces of plain text. The page gets a
+number for a session and never its path. **Open again** takes the launcher's way: the one thing that reaches a command line is
+the session's number, checked for letters, digits and dashes, and on macOS and Linux it gets there in an environment variable.
 
 **A calendar's address is a secret, and what is in a calendar comes from strangers.** The address goes into
 the operating system's credential store and stands in no settings, no log and no export, and no window gets
@@ -724,11 +775,53 @@ argument, on macOS and Linux through an environment variable that a script made 
 in front, so that no agent takes it for an option or a command of its own. What a page can name is a folder and an
 agent of a fixed list; the files that go along are only those you dropped, picked or pasted.
 
+**By itself starts only what you planned with your own press** (`src-tauri/src/planned.rs`). The clock in the launcher, or a
+time in your line to the mascot, has an agent begin later: at a time, once a limit resets, when another session is done, or
+again and again. That is the one thing that Nobi starts without a press in that moment, and it has its bounds:
+
+- **It is fixed as you plan it:** the words, the agent, the folder, the files that go along. Nothing is filled into the words
+  later, from a file, a website or an agent's answer, and there is no placeholder that would ask for it.
+- **Only your press plans, changes or starts one,** on the island, in the bubble or in Settings. The bubble can take back what
+  it just planned; Settings can start, pause and delete what is there and have the launcher open with it. Nothing said out
+  loud, no rule, script, event or agent can do any of this.
+- **It has no right more than any other agent.** It goes the same way, into your terminal, and what it asks waits on the
+  island for as long as you are away. Nothing is allowed for it beforehand.
+- **It doesn't come at a bad moment, nor behind your back.** No terminal opens into your typing, a call or a film that fills the
+  screen. What couldn't start within the hour asks you. One that still runs isn't started twice, one that was cut off as it
+  began isn't tried again, three failures in a row pause it, and there are at most ten that start once and ten that come
+  again. A notice says when one has begun, and it stands on the island in quiet hours, too.
+- **Nobi commits, pushes, merges and sends nothing of what it made.**
+
+What is planned stands in `planned.json` in Nobi's folder, readable by your account only and with what looks like a key masked.
+For an agent a change there is CRITICAL like any in that folder; a program you run could write one
+([below](#what-it-does-not-protect-against)), as it could write into your crontab.
+
 **A worktree is made and removed by git alone, without what a repository would have it run.** Nobi starts git with
 fixed arguments, and with the repository's own hooks, filters and file-system monitor switched off, as an agent can
 write those (`src-tauri/src/worktrees/git.rs`). It makes no worktree where a link leads out of the project, copies a
 file git doesn't have only when you or the project's `.worktreeinclude` say so, removes only worktrees it made itself,
 and asks before a file goes that is in no commit, one git ignores too, unless an install or a build makes it again.
+
+**A commit, a push and a pull request are yours, a press each.** No window but the island can ask for one, and behind each
+has to stand a press the click guard has seen; on Linux it is worth what it is worth for a MEDIUM request, which is what
+the engine makes of `git push` and `gh pr create`. What stands on the card is what happens (`src-tauri/src/finish.rs`): a
+commit has the contents the card was drawn from and not those of the folder by then, files that hold a key are named and
+not ticked, and a message, title or text with a key in it is turned down. `git` and `gh` are started with fixed arguments
+and without a shell, and no name, title or text can become an option. Only the branch that stands there is pushed, under
+its own name, never by force, and never to the one everybody works on, which the server is asked for. `gh` is started
+outside of every repository and told by name which one it is about; what it says of checks and titles is shown as one line
+of plain text, and of its addresses only those with `https://` are opened.
+
+**What a repository has git run is as it was before the agent came, or nothing runs.** Whoever types `git commit` has the
+repository's hooks, filters and signing program run with their own rights. An agent can write all of that, or have
+`core.hooksPath`, `gpg.program`, `core.sshCommand`, a credential helper or the address of a remote say something else, and
+wait for your press. So Nobi takes a print of each as a session's first turn begins, in memory, and holds them against what
+is there as you press (`src-tauri/src/finish/orders.rs`). Where one is another or has gone, where a session has written a file that a
+hook takes its orders from (the scripts in `package.json`, `.pre-commit-config.yaml`, a script it names), where the session
+has read orders meant for its agent, or where nobody can tell, nothing is run and the card says so: the step is yours to do
+in the terminal, or the agent's, whom you are then asked about as ever. It is never done without the hooks and without a
+word. What this leaves open: a hook that runs your tests runs code of the project, which the agent may have changed, just as
+it does when you run them yourself.
 
 **Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows a diff
 first, saves a dated backup, merges without touching other settings or other tools' hooks, writes only after
@@ -921,7 +1014,7 @@ allow everything so Claude Code never asks), change Nobi's settings or history, 
 `%LOCALAPPDATA%\Nobi\bin` (Windows), `~/Library/Application Support/Nobi/bin` (macOS) or
 `~/.local/share/nobi/bin` (Linux), put something of its own in the place of what asks a Mac what plays
 (`mediaremote` beside that `bin`; Nobi compares it with its own before each question, and a program that is
-quick enough gets in between), or simply end Nobi. Nobi scores an agent's request to do any of this CRITICAL
+quick enough gets in between), have an agent start later by a line in `planned.json`, or simply end Nobi. Nobi scores an agent's request to do any of this CRITICAL
 or HIGH, but it can't see what a program does after you approved it. An administrator can do all of that for
 every account.
 

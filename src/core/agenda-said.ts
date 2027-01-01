@@ -5,7 +5,7 @@ import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { minutesOf, momentOf, ownMoment, rings } from "./agenda-rules";
 import type { AgendaItem } from "./bridge";
-import { dayKey } from "./agenda";
+import { dayKey } from "./day-key";
 import { nextAfter, type Rule } from "./repeat";
 import { dayName, spanName, withTime } from "./when-said";
 

@@ -166,9 +166,12 @@ and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
   gone), `session` (`&turn` ends the turn, so the detail shows its summary, and `&shut=renew`, `reload` or
   `restart` with it what would let a message go straight in; `&deleted` has it list what can be restored;
   `&left` has things still running, `&full` its context nearly full, `&limit=goes`, `resets` or `enter` its
-  plan's limit reached, `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
+  plan's limit reached, `&told` leaves a message waiting, `&files` lays pictures and a file into its box (`&look=one`,
+  `two`, `permission` or `refused`: what its **+** sees of the screen), `&made=10` has it make pictures, `&trap` has it read text that gives orders, `&circle`
   has it going in circles, `&starts` its project run something by itself, `&asks` it ask in its terminal,
-  `&failed` end with an error, `&tree` one done in a worktree of its own), `assistant`, `launch` (starting an
+  `&failed` end with an error, `&tree` one done in a worktree of its own, `&finish=commit`, `held`, `pull`, `new`,
+  `checks`, `failed`, `merged` or `tree` how far its work has come towards a merged pull request, with `&step=` the part
+  that is open; more in `src/demo-finish.ts`), `assistant`, `launch` (starting an
   agent; `&tree` chooses a worktree that is there, `&files` has files go along; more in `src/demo-launch.ts`),
   `compact` (`&edit` runs the live edit ticker), `empty`, `first` (the first start's request; `&asks`, `&next`
   and `&drill` what comes after it), `tour`, `film` (the one at the head of the README), `mascots` (every
@@ -179,7 +182,7 @@ and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
   for an answer), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and
   `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
   `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
-  `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
+  `&outfit=beanie` (or another piece) what it wears on its head and `&garment=scarf` on its body, `&media=art` fills the media card with a song (`1` without
   a cover, `film`, `two` players, `watch` a video in Nobi's own window, `refused` one that doesn't play there,
   `none`, `denied`), `&weather=61` (a WMO code; from 80 on it is summer) the weather card, with `&times` your
   times to go out, `&places` two other places, `&air` the air and `&old` numbers of this morning,
@@ -200,7 +203,8 @@ and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
   `&full` has a full day, `&give=` a file on the line, `&look=whole` (`part`, `mouse`, `two`, `permission`…) a
   screen that nobody has, `&point=changed` (`not`) has the place its answer speaks of not shown, `&first=all`
   asks who should answer, `&live=on` (`opens`, `muted`, `silence`, `refused:404`…) talks with nobody at the
-  other end, and `&wishes=weather|timer 10 minutes tea` is what the voice hands on there. `&press=1` presses the
+  other end, `&wishes=weather|timer 10 minutes tea` is what the voice hands on there, and `&dictate=on`
+  (`done`, `hears`, `key`, `mic-denied`, `offline`) is spoken to instead of typed to. `&press=1` presses the
   first of the offers above the line, so that `&give=` and `&look=` have their answer, and `&under=fox` stands
   that mascot below the bubble. The others are listed at `demo` in `src/talk/main.ts`.
 - `/buddy.html` is the desktop mascot. In its console `nobiBuddy.mood("danger")` and `.emote("approve")` stand
@@ -309,6 +313,7 @@ hook/src/post.rs       waits beside a Claude Code session for what the user writ
 hook/src/say.rs        `nobi notify`, `nobi ask` and `nobi progress`, for scripts: the words, the answers, the exit codes
 hook/src/mcp.rs        the same two for agents, as an MCP server; hook/src/sender.rs who says it, by the programs above
 hook/src/result.rs     what came of a call, read here and dropped: failed, the same as before, orders in it
+hook/src/pictures.rs   the names of the pictures a call says it has saved
 hook/src/trap.rs       finds text that gives an agent orders
 hook/src/win.rs        Windows: our SID, the pipe server's owner, the parent-process chain
 hook/src/mac.rs        macOS: the socket, its owner and peer, the parent-process chain
@@ -329,6 +334,8 @@ src-tauri/src/
   agents.rs            what each agent can be made to do, and for how long it waits
   tell.rs · typing.rs  what the user tells an agent, or that it is to stop; typed into tmux and kitty
   post.rs              a message for a Claude Code that waits, handed to the relay beside it
+  enclosed.rs          the pictures and files that go along with a message, and how its agent is told of them
+  made.rs              the pictures an agent has made; picture_head.rs what a picture says of itself before it is unpacked
   claude_mod.rs · claude_mod/register.js  the plugin of ours that Claude Code loads for that
   said.rs              what scripts and agents say and ask on the island: the limits, who waits for which answer
   command.rs           how `nobi` is called on each system, and the link that makes it a command
@@ -359,7 +366,12 @@ src-tauri/src/
   found.rs             whether an agent is on this computer: its program, or its folder
   launch.rs            an agent started in the user's own terminal, with a first message
   launch/              who.rs (the table of agents) · files.rs (what goes along) · claude.rs (its word on worktrees)
+  past.rs · past/      "Where did we solve that?": the agents' own transcripts, looked through when the user asks: a small
+                       reader for each agent (claude.rs, codex.rs, gemini.rs, qwen.rs), files.rs finds and reads them,
+                       words.rs the words, search.rs which are best, place.rs what is shown, cleaned and masked
   worktrees.rs         a git worktree for each agent: made, and given back (worktrees/: git.rs runs git, name.rs)
+  finish.rs            from a finished turn to a merged pull request (finish/: commit.rs, push.rs, forge.rs for gh, orders.rs
+                       what a repository has git run, ours.rs those opened from here and their checks, words.rs)
   jump.rs · surroundings.rs  the tab or pane a session runs in
   pulse.rs · standing.rs  what Claude Code itself says of its sessions; those that were there before Nobi
   codex.rs             where a Codex session really runs, and a message to one that waits
@@ -387,6 +399,8 @@ src-tauri/src/
   chatgpt.rs           the user's own ChatGPT account: signing in at OpenAI, asking on the plan
   live.rs · live/      a talk with the mascot: who takes the call (own.rs · codex.rs, key.rs), signing in for it (signin.rs),
                        OpenAI's Codex where there is none (fetch.rs), the microphone, when it ends
+  dictate.rs           speaking instead of typing into one of Nobi's boxes: who listens (the system's own dictation, or
+                       OpenAI with the user's key), what the bubble records for it, and that it only writes
   given.rs · given/    a file or a text given to the mascot: what it is, and the words in it; words.rs finds what
                        people write a password behind (passwords.txt, a line for each language's words)
   look.rs · look/      "Look at my screen": a picture of one display, taken on a press; same.rs whether it still is that one
@@ -413,10 +427,13 @@ src/
   ui/views.ts          island views, including the approval card
   ui/interactive.ts    the question and plan cards
   ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
+  ui/enclosed.ts · ui/picture.ts  what lies in that box; a picture on its way, large, with a pen
+  ui/made.ts           the pictures an agent has made, small on its page and large
   ui/pill.ts           the folded island
   ui/asked.ts · ui/said-rows.ts  what a script or an agent asks, on its card, and what they said, under the sessions
   ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens
   ui/who.ts            who can answer, side by side: one row for the settings window and the bubble
+  ui/found.ts          the past sessions that were found, for the same two
   tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on
   island/              state machine, hook event handling, geometry; standing.ts keeps which sessions there were
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
@@ -434,7 +451,8 @@ src/
   core/                app state, the bridge to Rust, synthesised sounds, voice.ts (each mascot's calls),
                        attention.ts (who needs the user first), headline.ts (what a request comes to),
                        review.ts (what to look at first in a change), circles.ts (an agent going in circles),
-                       heard-from.ts (what one read from outside its project), limits.ts, focus.ts, murmur.ts
+                       heard-from.ts (what one read from outside its project), finish.ts (what comes next on the way
+                       to a merged pull request), limits.ts, focus.ts, murmur.ts
                        (sounds to concentrate by), outfit.ts (clothes by the season), pastime.ts · rain.ts (when it
                        knits, when it opens its umbrella), forecast.ts (the weather hour by hour), video.ts (a video by
                        its link), news.ts (the card after an update), wish.ts · when.ts · sum.ts (what a line typed to
@@ -443,7 +461,8 @@ src/
                        done, what is taken off), aloud.ts (what of that may be had out loud), character.ts (how each
                        speaks), mind.ts (what goes along with a question, and what an answer may offer), letter.ts
                        (what came of a long run, sealed), send-off.ts (a line that sends the mascot for an agent: who,
-                       what and where), heads.ts (a mascot for each project)
+                       what and where), past.ts (what a line looks for in past sessions), heads.ts (a mascot for each
+                       project)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters

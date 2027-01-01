@@ -91,8 +91,9 @@ impl Look {
     }
 }
 
-/// During a talk with the mascot. Linux names the microphone and not who listens to it, and a talk goes through a
-/// web view, a program of its own: Nobi would take itself for somebody else.
+/// During a talk with the mascot, while the bubble records a dictation, or the page Voice tries the microphone.
+/// Linux names the microphone and not who listens to it, and all of these go through a web view, a program of its
+/// own: Nobi would take itself for somebody else.
 fn nobi_listens() -> bool {
     live::has_microphone()
 }

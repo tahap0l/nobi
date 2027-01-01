@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use super::remade::{made_again, taken_by_name};
 use super::shell::{self, Dialect, Thrown};
 use super::{expand_braces, glob_matches, is_absolute, leads_to};
+use crate::sys::may_look;
 
 /// Things one command may name, patterns worked out. More is no delete by hand.
 const MOST: usize = 5_000;
@@ -65,15 +66,24 @@ pub(crate) fn deletes(cmd: &str, dialect: Dialect, cwd: &str, home: &str) -> Del
                 more = true;
                 continue;
             }
-            let there = |name: &String| exists(Path::new(&leads_to(name, home)));
-            let at = (PathBuf::from(leads_to(&discard.dir, home)), discard.what);
+            let there = |name: &String| {
+                let path = leads_to(name, home);
+                may_look(&path, cwd) && exists(Path::new(&path))
+            };
+            let dir = leads_to(&discard.dir, home);
+            if !may_look(&dir, cwd) {
+                more = true;
+                continue;
+            }
+            let at = (PathBuf::from(dir), discard.what);
             if (discard.names.is_empty() || discard.names.iter().any(there)) && !discards.contains(&at) {
                 discards.push(at);
             }
         }
         let mut whole: HashSet<String> = HashSet::new();
         for taken in shell::deletes(&here, cwd) {
-            let Some(target) = taken.target.map(|target| leads_to(&target, home)) else {
+            let target = taken.target.map(|target| leads_to(&target, home));
+            let Some(target) = target.filter(|target| may_look(target, cwd)) else {
                 more |= taken.runs;
                 continue;
             };
@@ -107,7 +117,8 @@ pub(crate) fn deletes(cmd: &str, dialect: Dialect, cwd: &str, home: &str) -> Del
             more |= by_name.is_none() && sweep.runs;
             about |= by_name == Some(false);
             if !sweep.names.is_empty() && sweep.paths.is_empty() {
-                for start in &starts {
+                more |= sweep.runs && starts.iter().any(|start| !may_look(start, cwd));
+                for start in starts.iter().filter(|start| may_look(start, cwd)) {
                     let (files, all) = found(Path::new(start), &sweep.names);
                     more |= !all && sweep.runs;
                     files.into_iter().for_each(&mut add);

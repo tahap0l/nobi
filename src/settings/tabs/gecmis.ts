@@ -16,6 +16,7 @@ import { deletesCard, forgetOutcome, loadDeletes } from "../deletes";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { announce, currentTab, devParam, go, rerender, type Tab } from "../nav";
+import { leavePast, loadPast, pastCard } from "../past";
 import { REVEAL_WORDS, revealed } from "../revealed";
 import { ifChanged, settings, update } from "../store";
 import { kindLabel } from "../tester";
@@ -1003,7 +1004,7 @@ function keptCard(): HTMLElement {
 
 function render(): HTMLElement {
   // Deleted files first: whoever looks for one is in a hurry.
-  return h("div", { class: "tab-body" }, deletesCard(), rangeBar(), statsSection(), entriesCard(), keptCard());
+  return h("div", { class: "tab-body" }, deletesCard(), pastCard(settings()), rangeBar(), statsSection(), entriesCard(), keptCard());
 }
 
 export function historyChanged() {
@@ -1022,8 +1023,12 @@ export const gecmisTab: Tab = {
     if (q && !st.stats) st.filter.text = q;
     if (st.stale || !st.stats || statsBehind()) void loadAll();
     void loadDeletes();
+    loadPast(settings());
   },
-  onHide: () => closeDrawer?.(),
+  onHide: () => {
+    closeDrawer?.();
+    leavePast();
+  },
   onAway: () => {
     const had = forgetOutcome() || !!st.exportMsg || !!st.clearMsg;
     st.exportMsg = st.clearMsg = null;

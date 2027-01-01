@@ -79,7 +79,8 @@ struct Place {
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Wish {
     /// "ask": the user wants something, `text` stands in the line; "today": what the day has. "talk": out loud
-    /// (live.rs). "file": they gave the mascot one, `text` says which (`given`); "look": a picture of their
+    /// (live.rs). "dictate": they speak into its line (dictate.rs); "hears": it records for another window's box,
+    /// and takes no keyboard. "file": they gave the mascot one, `text` says which (`given`); "look": a picture of their
     /// screen, which waits for the page (`look`). Anything else is for the mascot to say ("timer", "note", …;
     /// `src/talk/says.ts`), with what it is about in `text`.
     pub how: String,
@@ -96,7 +97,7 @@ pub struct Wish {
 impl Wish {
     /// It came by itself: it must not take the keyboard from whoever is typing.
     fn unasked(&self) -> bool {
-        !matches!(self.how.as_str(), "ask" | "today" | "talk" | "file" | "look")
+        !matches!(self.how.as_str(), "ask" | "today" | "talk" | "dictate" | "file" | "look")
     }
 }
 
@@ -357,7 +358,7 @@ pub fn body_in(at: Pair, size: Pair, hat: bool) -> Rect {
 
 /// Whether there is something on its head. What the season asks for (`src/core/outfit.ts`) may be a hat.
 pub fn wears_a_hat(app: &AppHandle) -> bool {
-    !matches!(crate::current(app).mascot_outfit.as_str(), "none" | "bow" | "shades" | "flower")
+    !matches!(crate::current(app).mascot_outfit.as_str(), "none" | "bow" | "shades" | "flower" | "specs")
 }
 
 /// Place and size in one go, where the system has a call for it: a bubble that grows upwards would jump otherwise.

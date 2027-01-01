@@ -1,4 +1,5 @@
-// What a mascot wears: one thing at a time (src/core/outfit.ts), on any of them.
+// What a mascot wears on its head: one thing at a time (src/core/outfit.ts), on any of them. Here are the eight
+// there were first; those that came after them are drawn in hats.ts, and what is worn on the body in garb.ts.
 //
 // Every piece is drawn once, in a frame of its own: the middle of its lower edge
 // is 0, 0, and up is −y. Where that lies on a head is worked out from the head's
@@ -12,6 +13,7 @@
 import { Spring, clamp, lerp, seg } from "../core/anim";
 import type { Outfit } from "../core/outfit";
 import type { Character } from "./cast";
+import { LATER, laterHat } from "./hats";
 import { YARNS } from "./pastimes";
 import type { Stage } from "./stage";
 
@@ -755,10 +757,18 @@ function shades(s: Stage, who: Character, seat: Seat, up: number, size: number):
 // ── Putting it on ───────────────────────────────────────────────────────────
 
 /** Half as wide as each hat is at its lower edge, how high it is, and half as wide as it is up there. */
-export const HALF: Partial<Record<Outfit, number>> = { beanie: WIDE, party: CONE.W, crown: GOLD.W, cap: WIDE, beret: 19 };
+export const HALF: Partial<Record<Outfit, number>> = {
+  beanie: WIDE, party: CONE.W, crown: GOLD.W, cap: WIDE, beret: 19,
+  ...Object.fromEntries(Object.entries(LATER).map(([piece, [half]]) => [piece, half])),
+};
 export const HIGH: Partial<Record<Outfit, readonly [high: number, broad: number]>> = {
   beanie: [27.6, 5], party: [26, 3], crown: [17, 15], cap: [19.4, 9], beret: [21, 9],
+  ...Object.fromEntries(Object.entries(LATER).map(([piece, [, high, broad]]) => [piece, [high, broad] as const])),
 };
+/** What lies on the top of a head: what grows there lies down under it. */
+export const COVERS: ReadonlySet<Outfit> = new Set<Outfit>(["beanie", "cap", "beret", "fes", "kalpak", "yazma", "toque", "mortar", "nightcap", "helmet", "rainhat"]);
+/** So long (s) reading glasses take to slide down a nose, and a wing to push them up again; so long a drop to fall from a rain hat and the next to gather. */
+const [SLIDES, PUSHES, DRIPS] = [7, 0.7, 1] as const;
 /**
  * Where the room for a mascot ends, in owl units: above the desktop's, and to its
  * sides (`ROOM` in buddy/main.ts); above the `small` one of the folded island the
@@ -805,20 +815,20 @@ export function seatOf({ head, eye, single, wears }: Character, piece: Outfit): 
   const half = HALF[piece];
   const own = { ...(half ? wears?.hat : null), ...wears?.[piece] };
   const size = own.size ?? 1;
-  const x = own.x ?? (piece === "flower" ? 0.82 * head.a : piece === "bow" ? 0.48 * head.a : piece === "crown" ? 4 : 0);
+  const x = own.x ?? (piece === "flower" ? 0.82 * head.a : piece === "bow" ? 0.48 * head.a : piece === "crown" ? 4 : piece === "fes" ? 2 : 0);
   // It hangs as low over the forehead as leaves the eyes free when they open wide.
   const free = eye.y - eye.r * 1.15 - 2.5;
   const usual = (): number => {
     // A visor comes farther down than any other edge.
     if (half) return Math.max(head.topAt(x - half * size), head.topAt(x + half * size)) + (piece === "cap" ? -0.8 : 0.8);
-    if (piece !== "shades") return head.topAt(x) + (piece === "bow" ? 1.4 : -1.4);
+    if (piece !== "shades" && piece !== "specs") return head.topAt(x) + (piece === "bow" ? 1.4 : -1.4);
     // Pushed up they lie where the head is about as wide as they are.
     if (single) return head.top + 0.6;
     const lens = lensOf(eye) * size * PUSHED;
     return Math.min(free - 0.5 * lens, Math.max(head.top + 6.4, head.topAt(0.8 * (eye.x * PUSHED + lens))));
   };
   const y = own.y ?? usual();
-  const tilt = own.tilt ?? (piece === "crown" ? 0.14 : piece === "bow" ? 0.3 : 0);
+  const tilt = own.tilt ?? (piece === "crown" ? 0.14 : piece === "bow" ? 0.3 : piece === "fes" ? 0.1 : 0);
   const [high, broad] = HIGH[piece] ?? [0, 0];
   return {
     x, y, size, tilt,
@@ -827,7 +837,7 @@ export function seatOf({ head, eye, single, wears }: Character, piece: Outfit): 
     side: own.side ?? 1,
     neck: own.neck ?? false,
     stays: own.stays ?? false,
-    far: own.far ?? Math.max(Math.abs(x) / 0.82, halfAt(head, y + (piece === "shades" ? 0 : 8))),
+    far: own.far ?? Math.max(Math.abs(x) / 0.82, halfAt(head, y + (piece === "shades" || piece === "specs" ? 0 : 8))),
     high: size * high,
     broad: size * broad,
   };
@@ -846,6 +856,12 @@ export class Clothes {
   private readonly sway = new Spring(0, 0.46, 0.2);
   /** Dark glasses, pushed up on the head while the eyes have something to say. */
   private readonly brow = new Spring(0, 0.34, 0.8);
+  /** Reading glasses: how far down its nose they have slid, 0 to 1, and seconds into the push that puts them right; −1: none. */
+  private slid = 0;
+  private push = -1;
+  /** A drop that fell off a rain hat: so far through its fall and the next one's gathering, 0 to 1; −1: none. And seconds since the last. */
+  private drip = -1;
+  private dry = 0;
   /** The place of what is on, and what that was worked out for. */
   private seat!: Seat;
   private seated: [who: Character, piece: Outfit] | null = null;
@@ -864,9 +880,20 @@ export class Clothes {
    * What is on just now, for whoever shows it in the round (src/clay/things): the piece and its yarn, how far on it is
    * (it hops into place, and gives as it lands), how far it swings after the head, and how far dark glasses are pushed up.
    */
-  get worn(): { piece: Outfit; yarn: number | null; on: number; sway: number; brow: number } | null {
+  get worn(): { piece: Outfit; yarn: number | null; on: number; sway: number; brow: number; slid: number; drip: number } | null {
     const { piece } = this;
-    return piece === null ? null : { piece, yarn: this.yarn, on: this.on.value, sway: this.sway.value, brow: clamp(this.brow.value, 0, 1) };
+    return piece === null ? null : { piece, yarn: this.yarn, on: this.on.value, sway: this.sway.value, brow: clamp(this.brow.value, 0, 1), slid: this.slid, drip: this.drip };
+  }
+
+  /** Reading glasses it has on: how far on they are, and how far down its nose; null: it has none on. */
+  get specs(): { on: number; slid: number } | null {
+    return this.piece === "specs" ? { on: clamp(this.on.value, 0, 1.1), slid: this.slid } : null;
+  }
+
+  /** How far its wing is up to push its glasses back, 0 to 1. */
+  get pushes(): number {
+    const u = this.push / PUSHES;
+    return this.push < 0 ? 0 : 0.8 * clamp(Math.min(u / 0.35, (1 - u) / 0.35), 0, 1);
   }
 
   /** What is on isn't what is wanted. */
@@ -881,23 +908,32 @@ export class Clothes {
 
   /** Nothing of it moves. */
   get calm(): boolean {
-    return !this.hops && (this.piece === null || (this.sway.settled && this.brow.settled));
+    return !this.hops && (this.piece === null || (this.sway.settled && this.brow.settled && this.push < 0 && this.drip < 0 && (this.slid === 0 || this.slid === this.slides)));
   }
+  /** How far down its glasses are to be: they slide as long as it reads. */
+  private slides = 0;
 
   /** How fast its quickest part goes now, in hundredths of the mascot's width a second (`OwlEngine.pause`). */
   get speed(): number {
     if (this.piece === null) return 0;
-    return Math.max(15 * Math.abs(this.on.velocity), 8 * Math.abs(this.sway.velocity), 24 * Math.abs(this.brow.velocity));
+    return Math.max(15 * Math.abs(this.on.velocity), 8 * Math.abs(this.sway.velocity), 24 * Math.abs(this.brow.velocity), this.push >= 0 ? 12 : 0, this.drip >= 0 && this.drip < 0.7 ? 60 : 0);
   }
 
-  /** `turn`: how fast the head turns and rolls; `eyes`: whether they have something to say. True when a piece has just landed on the head. */
-  step(dt: number, turn: number, eyes: boolean): boolean {
+  /**
+   * `turn`: how fast the head turns and rolls; `eyes`: whether they have something to say; `reads`: it is bent over
+   * something, and its glasses slide; `jolt`: how hard it was shaken just now, 0 to 1. Holding `still`, nothing
+   * slides and nothing falls. True when a piece has just landed on the head.
+   */
+  step(dt: number, turn: number, eyes: boolean, reads = false, jolt = 0, still = false): boolean {
     if (this.changes && this.on.value < 0.04) {
       this.piece = this.wanted;
       this.yarn = this.wantedYarn;
       this.brow.set(eyes ? 1 : 0);
       this.sway.set(0);
+      [this.slid, this.push, this.drip, this.dry] = [0, -1, -1, 0];
     }
+    if (this.piece === "specs") this.slide(dt, reads, still);
+    else if (this.piece === "rainhat") this.drop(dt, jolt, still);
     this.on.target = this.piece !== null && !this.changes ? 1 : 0;
     if (this.piece === null && this.on.settled) return false;
     const was = this.on.value;
@@ -907,6 +943,32 @@ export class Clothes {
     this.brow.target = eyes ? 1 : 0;
     this.brow.step(dt);
     return was < 1 && this.on.value >= 1 && this.on.velocity > 1;
+  }
+
+  /** Reading glasses slide down its nose while it reads; at the end of it, and whenever it looks up, a wing pushes them back. */
+  private slide(dt: number, reads: boolean, still: boolean): void {
+    this.slides = reads ? 1 : 0;
+    if (still) {
+      // Held still they are where they would come to lie: down for a reader, not so far that it looks over them for ever.
+      [this.slid, this.push, this.slides] = [reads ? 0.6 : 0, -1, reads ? 0.6 : 0];
+      return;
+    }
+    if (this.push >= 0) {
+      this.push += dt;
+      if (this.push > 0.3 * PUSHES) this.slid = Math.max(0, this.slid - dt / (0.3 * PUSHES));
+      if (this.push >= PUSHES) this.push = -1;
+    } else if (reads && this.slid < 1) this.slid = Math.min(1, this.slid + dt / SLIDES);
+    else if (this.slid > 0) this.push = 0;
+  }
+
+  /** A drop lets go of a rain hat when it is shaken, and another gathers in its place. */
+  private drop(dt: number, jolt: number, still: boolean): void {
+    this.dry += dt;
+    if (still) this.drip = -1;
+    else if (this.drip >= 0) {
+      this.drip += dt / DRIPS;
+      if (this.drip >= 1) [this.drip, this.dry] = [-1, 0];
+    } else if (this.dry > 1.2 && (jolt > 0.22 || Math.abs(this.sway.value) > 0.3)) this.drip = 0;
   }
 
   /**
@@ -925,7 +987,7 @@ export class Clothes {
   /** How far a hat covers the top of the head: what grows there lies down under it (`Stage.hat`). */
   over(s: Stage): number {
     const { piece } = this;
-    return piece === "beanie" || piece === "cap" || piece === "beret" ? this.seen(s) : 0;
+    return piece !== null && COVERS.has(piece) ? this.seen(s) : 0;
   }
 
   /** What of it is behind the head. */
@@ -941,6 +1003,8 @@ export class Clothes {
     const { under: below = false } = who.wears ?? {};
     if (piece === null || (below === "shades" ? piece === "shades" && this.brow.value < 0.5 : below) === grown) return;
     if (piece === "shades") return this.glasses(s, who);
+    // Reading glasses are the ones it reads with anyway: whoever draws those draws these (`specs`).
+    if (piece === "specs") return;
     if (piece === "flower" || piece === "bow") return this.beside(s, who, piece, false);
     this.placed(s, who, piece, (seat) => {
       const sway = this.sway.value;
@@ -949,7 +1013,8 @@ export class Clothes {
       else if (piece === "party") party(s, seat, sway);
       else if (piece === "crown") crown(s, seat);
       else if (piece === "cap") cap(s, seat);
-      else beret(s, seat);
+      else if (piece === "beret") beret(s, seat);
+      else laterHat(s, piece, seat.sag, s.still ? 0 : sway, this.drip);
     });
   }
 
@@ -967,6 +1032,11 @@ export class Clothes {
       this.seat = seatOf(who, piece);
     }
     return this.seat;
+  }
+
+  /** How much of what it has on shows on a mascot of this size, for whoever draws it elsewhere. */
+  shows(s: Stage): number {
+    return this.seen(s);
   }
 
   /** How much of it shows on a mascot of this size: none on a head by itself. */
