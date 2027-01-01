@@ -803,7 +803,7 @@ değişiklik olarak döner, commit'e hazır (staged) olarak değil.
   bu bilgisayarda duranları. Claude Code ve Gemini CLI, başka türlü ayarlamadıkça kendilerininkini 30 gün sonra siler;
   orada gitmiş olan burada da bulunmaz.
 
-Bilgisayarından hiçbir şey çıkmaz, bir dizin de tutulmaz: dosyalar sen beklerken okunur, bir gigabayt bir iki saniyede.
+Bilgisayarından hiçbir şey çıkmaz, bir dizin de tutulmaz: dosyalar sen beklerken okunur, bir gigabayt birkaç saniye sürer.
 
 ### Ajana yazma ve durdurma
 

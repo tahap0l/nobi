@@ -790,7 +790,7 @@ you. Switch it on in **Settings → History → Past sessions**. Then ask the ma
   Qwen Code that are on this computer. Claude Code and Gemini CLI delete theirs after 30 days unless you tell them
   otherwise, and what is gone there can't be found.
 
-Nothing leaves your computer, and there is no index: the files are read while you wait, a gigabyte in a second or two.
+Nothing leaves your computer, and there is no index: the files are read while you wait, and a gigabyte of them takes a few seconds.
 
 ### Writing to an agent, and stopping it
 
