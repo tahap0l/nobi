@@ -177,7 +177,8 @@ export const isTicked = (file: WorkFile): boolean => file.mine && !file.secret &
 
 /** As much of a first line as git's own lists show. */
 const SUBJECT = 72;
-const BODY = 400;
+/** As much of what the agent said as goes along: whole sentences, one in any case. What it offers to do next comes later. */
+const BODY = 160;
 /** "go on", "yes, do it": fewer words than these say nothing of what it was about. */
 const SAYS = 3;
 /** The same in a writing without spaces. */
@@ -203,6 +204,17 @@ function headline(text: string): string {
   return said.replace(/^\p{Ll}/u, (sign) => sign.toLocaleUpperCase(turkish));
 }
 
+/** The first sentences of a text. */
+function opening(text: string): string {
+  let end = 0;
+  for (const stop of text.matchAll(/[.!?…]+(?=\s|$)|[。！？]+/gu)) {
+    const at = stop.index + stop[0].length;
+    if (end && at > BODY) break;
+    end = at;
+  }
+  return short(end ? text.slice(0, end) : text, 2 * BODY);
+}
+
 const saysSomething = (line: string): boolean =>
   line.split(" ").length >= SAYS || (/[\u3040-\u30ff\u3400-\u9fff]/.test(line) && Array.from(line).length >= SIGNS);
 
@@ -213,7 +225,7 @@ const saysSomething = (line: string): boolean =>
 export function messageFor(prompt: string, said: string, wary: boolean): string {
   const [asked, told] = [headline(prompt), wary ? "" : said.replace(/\s+/g, " ").trim()];
   const subject = saysSomething(asked) ? asked : headline(told) || asked;
-  const body = short(told, BODY);
+  const body = opening(told);
   const same = body.toLowerCase().startsWith(subject.replace(/…$/, "").toLowerCase());
   return [subject, same ? "" : body].filter(Boolean).join("\n\n");
 }

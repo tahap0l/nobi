@@ -826,7 +826,7 @@
   "A branch can't be called that": "ブランチにその名前は使えません",
   "There is a branch of that name already": "その名前のブランチはもうあります",
   "git doesn't know your name and email": "git に名前とメールアドレスが設定されていません",
-  "Hooks that would run may have been changed": "実行されるフックが変更された可能性があります",
+  "What git would run may have been changed": "git が実行するものが変更された可能性があります",
   "A hook said no": "フックが拒否しました",
   "It couldn't be signed": "署名できませんでした",
   "It took too long": "時間がかかりすぎました",

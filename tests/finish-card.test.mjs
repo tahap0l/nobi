@@ -6,6 +6,7 @@ import { beforeEach, test } from "node:test";
 
 const { fire } = await import("./fake-dom.mjs");
 globalThis.HTMLElement ??= class {};
+globalThis.window ??= globalThis;
 Object.getPrototypeOf(document.createElement("div")).getBoundingClientRect = () => ({ left: 10, top: 20, width: 90, height: 32 });
 const { Bridge, IslandBridge } = await import("../src/core/bridge.ts");
 const { State } = await import("../src/core/state.ts");
@@ -110,9 +111,11 @@ test("it is looked at once the turn is over, and only while the page is open", a
   assert.ok(station("pull").disabled);
   await draw();
   assert.equal(calls("finishLook").length, 1, "not with every stroke");
+  // Its agent has gone elsewhere since: the work lies where the turn was taken.
+  s.result = { turned: { root: "/w" } };
   later(7_000);
   await draw();
-  assert.equal(calls("finishLook").length, 2);
+  assert.deepEqual(calls("finishLook")[1].slice(0, 2), ["one", "/w"]);
   State.paused = true;
   later(60_000);
   await draw();
@@ -172,6 +175,9 @@ test("a commit has what stands there: the ticks, the branch and the words", asyn
   fire(button("Commit (2)") ?? button("Commit (1)"), "click");
   await settle();
   assert.equal(calls("finishCommit").length, 1, "one press, one commit");
+  assert.equal(button("Stop"), undefined, "what is done in a moment has no such button");
+  later(2_000);
+  await draw();
   await press(button("Stop"));
   assert.deepEqual(calls("finishStop"), [["/w/src"]]);
 
@@ -222,13 +228,26 @@ test("what comes of a refusal: a sentence, the hook's own words, and the files a
   assert.equal(word(), "It didn't work");
 });
 
+test("a file that is taken back while they are shown has them looked at again", async () => {
+  s.result = { turned: { root: "/w" }, given: new Set(), parts: new Map() };
+  await open("commit");
+  await draw();
+  assert.equal(calls("finishFiles").length, 1);
+  s.result.given.add("src/a.ts");
+  await draw();
+  s.result.parts.set("src/b.ts", new Set([0]));
+  await draw();
+  await draw();
+  assert.equal(calls("finishFiles").length, 3);
+});
+
 test("what may be the agent's doing isn't run from here: the user's terminal, or a message they send", async () => {
   says.finishFiles = { ...says.finishFiles, way: { go: "no", what: ["pre-commit"], changed: [".husky/pre-commit", "package.json"] } };
   await open("commit");
-  assert.equal(word(), "Hooks that would run may have been changed · pre-commit, package.json");
+  assert.equal(word(), "What git would run may have been changed · pre-commit, package.json");
   assert.equal(button("Commit (1)"), undefined);
   await press(button("In the terminal"));
-  assert.deepEqual(calls("finishLine"), [["/w/src", ["src/a.ts"], "nobi/fix-cart", "Fix the cart total"]]);
+  assert.deepEqual(calls("finishLine"), [["/w/src", "/w/src", ["src/a.ts"], "nobi/fix-cart", "Fix the cart total"]]);
   assert.deepEqual([copied, calls("focusSession"), word()], [["git commit …"], [["one"]], "Copied"]);
   await press(button("Have the agent do it"));
   assert.equal(s.draft, "Commit these files on the branch nobi/fix-cart: src/a.ts\n\nMessage:\nFix the cart total");
@@ -327,7 +346,7 @@ test("a push that is refused can be the user's or the agent's", async () => {
   later(1_000);
   await press(button("Push"));
   await press(button("In the terminal"));
-  assert.deepEqual([calls("finishLine"), copied, word()], [[["/w/src", null, null, ""]], [], "That didn't work — try again."]);
+  assert.deepEqual([calls("finishLine"), copied, word()], [[["/w/src", "/w/src", null, null, ""]], [], "That didn't work — try again."]);
 });
 
 test("a check that failed leads to its page, and to the agent as words nobody has sent", async () => {
@@ -373,6 +392,17 @@ test("once it is merged the folder goes back, and a worktree of Nobi's the way i
   assert.ok(card.tidies && button("Remove worktree") && !button("Back to main"));
   await press(station("tidy"));
   assert.equal(button("Remove worktree"), undefined);
+});
+
+test("Escape puts the open part away, and in a field it is the field's", async () => {
+  await open("commit");
+  const event = { key: "Escape", target: { closest: () => ({}) }, left: true, preventDefault() { this.left = false; } };
+  for (const listener of card.el.listeners.get("keydown")) listener(event);
+  assert.ok(event.left && field("fin-text"));
+  event.target = { closest: () => null };
+  for (const listener of card.el.listeners.get("keydown")) listener(event);
+  await draw();
+  assert.ok(!event.left && !field("fin-text"));
 });
 
 test("another session's page begins with nothing open, and what was written comes back with its own", async () => {

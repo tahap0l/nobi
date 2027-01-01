@@ -27,8 +27,11 @@ const lookOf = (s: Session): Look => {
   return look;
 };
 
-/** Nothing is at work in its folder that the user would be taken by surprise by, as far as its session goes. */
-const rests = (s: Session): boolean => s.over && !!s.cwd && !needsUser(s) && !State.paused;
+/** Where its work lies: the work tree that its last turn was taken in, as its agent may have gone elsewhere since. */
+export const placeOf = (s: Session): string => s.result?.turned?.root || s.cwd;
+
+/** Its agent is at nothing, and waits for nobody. */
+const rests = (s: Session): boolean => s.over && !!placeOf(s) && !needsUser(s) && !State.paused;
 
 /** Where its work stands; null while nobody knows, and while its agent is at it. */
 export const standOf = (s: Session): Stand | null => (rests(s) ? looks.get(s)?.stand ?? null : null);
@@ -44,7 +47,7 @@ export async function lookNow(s: Session): Promise<void> {
   if (look.busy || !rests(s)) return;
   look.busy = true;
   const from = performance.now();
-  const stand = await IslandBridge.finishLook(s.id, s.cwd, s.prompt || s.title, s.agent || "claude");
+  const stand = await IslandBridge.finishLook(s.id, placeOf(s), s.prompt || s.title, s.agent || "claude");
   look.busy = false;
   look.at = performance.now();
   look.took = look.at - from;
@@ -57,7 +60,7 @@ export async function lookNow(s: Session): Promise<void> {
 async function askPull(s: Session, atOnce = false): Promise<void> {
   const look = lookOf(s);
   look.pulled = performance.now();
-  const pull = await IslandBridge.finishPull(s.cwd, atOnce);
+  const pull = await IslandBridge.finishPull(placeOf(s), atOnce);
   if (!look.stand || !pull || JSON.stringify(pull) === JSON.stringify(look.stand.pull)) return;
   look.stand = { ...look.stand, pull };
   State.notify();
@@ -111,7 +114,7 @@ async function step<T>(s: Session, does: () => Promise<T>): Promise<Came<T>> {
 
 export const workOf = async (s: Session): Promise<Came<Work>> => {
   try {
-    return { done: await IslandBridge.finishFiles(s.id, s.cwd) };
+    return { done: await IslandBridge.finishFiles(s.id, placeOf(s)) };
   } catch (err) {
     return { sorry: asSorry(err) };
   }
@@ -126,27 +129,27 @@ export const commit = (s: Session, ticked: Ticked, branch: string | null, messag
 
 export const push = (s: Session, head: string, branch: string | null, anchor: Anchor) =>
   step(s, async () => {
-    await IslandBridge.finishPush(s.id, s.cwd, head, branch, anchor);
+    await IslandBridge.finishPush(s.id, placeOf(s), head, branch, anchor);
     State.step(s, `✓ ${t("fin.pushed")}`);
   });
 
 export const openPull = (s: Session, head: string, draft: PullDraft, anchor: Anchor) =>
   step(s, async () => {
-    const pull: Pull = await IslandBridge.finishOpen(s.cwd, head, draft, anchor);
+    const pull: Pull = await IslandBridge.finishOpen(placeOf(s), head, draft, anchor);
     State.step(s, `✓ ${t("fin.opened")} · #${pull.number}`);
     return pull;
   });
 
 export const tidy = (s: Session, anchor: Anchor) =>
   step(s, async () => {
-    const branch = await IslandBridge.finishTidy(s.id, s.cwd, anchor);
+    const branch = await IslandBridge.finishTidy(s.id, placeOf(s), anchor);
     State.step(s, `✓ ${t("fin.tidied")} · ${branch}`);
     return branch;
   });
 
 export const aimOf = async (s: Session): Promise<Came<Aim>> => {
   try {
-    const aim = await IslandBridge.finishTarget(s.cwd);
+    const aim = await IslandBridge.finishTarget(placeOf(s));
     // There is one already: from now on it is looked after.
     if (aim.pull) await lookNow(s);
     return { done: aim };
@@ -157,7 +160,7 @@ export const aimOf = async (s: Session): Promise<Came<Aim>> => {
 
 /** Nobi looks after its pull request no longer. */
 export async function forgetPull(s: Session): Promise<void> {
-  await IslandBridge.finishForget(s.cwd);
+  await IslandBridge.finishForget(placeOf(s));
   lookOf(s).at = -Infinity;
   await lookNow(s);
 }

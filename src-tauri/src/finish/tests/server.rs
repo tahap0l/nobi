@@ -150,6 +150,7 @@ fn a_push_goes_where_it_went_before_the_agent_came_and_past_no_hook() {
         ("who signs in", config("credential.helper", "!touch ran; true"), "orders", &["credential.helper"]),
         ("what speaks to it", config("core.sshCommand", evil), "orders", &["core.sshcommand"]),
         ("what answers there", config("remote.origin.receivepack", evil), "orders", &["remote.origin.receivepack"]),
+        ("what it is asked with", config("remote.origin.uploadpack", evil), "orders", &["remote.origin.uploadpack"]),
     ];
     for (name, does, why, names) in cases {
         let Some(repo) = repo(&format!("push-{}", name.replace(' ', "-"))) else { return };
@@ -169,6 +170,9 @@ fn a_push_goes_where_it_went_before_the_agent_came_and_past_no_hook() {
         ran(&repo);
         let sorry = send(&agent.id, &repo.0, &head(&repo), None).unwrap_err();
         assert_eq!((sorry.why, sorry.names), (why, some(names)), "{name}");
+        // Nor is a branch made for what can't go.
+        let sorry = send(&agent.id, &repo.0, &head(&repo), Some("another")).unwrap_err();
+        assert_eq!((sorry.why, on(&repo).as_str()), (why, "fix"), "{name}");
         assert_eq!((refs(&server).as_str(), refs(&elsewhere).as_str()), ("main\n", ""), "{name}");
         assert!(ran(&repo).is_empty() && !repo.at("ran").exists(), "{name}: it ran");
     }
@@ -360,6 +364,13 @@ fn without_gh_the_page_to_compare_on_is_what_is_left() {
     pretend.says("github.com.ada.shop", "Not Found");
     assert_eq!(says(pretend.gh()), by_hand("failed"));
     pretend.asked();
+    // On no branch nobody asks for its pull request: that would be anybody's.
+    pretend.says("github.com.ada.shop", r#"{"nameWithOwner":"ada/shop","defaultBranchRef":{"name":"main"}}"#);
+    pretend.says("pr list", &format!("[{}]", told("OPEN", &head, "")));
+    repo.git(&["checkout", "-q", "--detach"]).unwrap();
+    assert_eq!(says(pretend.gh()), by_hand("ready"));
+    assert!(!pretend.asked().contains("list"));
+    repo.git(&["checkout", "-q", "fix/cart"]).unwrap();
     // Another maker's server is no matter of gh's.
     repo.git(&["remote", "set-url", "origin", "git@gitlab.com:ada/shop.git"]).unwrap();
     assert_eq!(says(pretend.gh()), Aim { repo: "gitlab.com/ada/shop".into(), ..by_hand("none") });
@@ -492,6 +503,53 @@ fn what_was_merged_by_git_s_own_word_is_tidied_up_as_well() {
     assert_eq!(tidy("merged", &repo.0).unwrap(), "main");
     assert_eq!((on(&repo), head(&repo)), ("main".into(), two));
     assert_eq!(refs(&repo), "main\norigin/fix\norigin/main\n");
+}
+
+#[cfg(unix)]
+#[test]
+fn nobody_runs_a_program_of_the_repository_s_to_look_or_to_push() {
+    let Some(repo) = repo("looks") else { return };
+    script(
+        &repo,
+        "sign",
+        "cat > /dev/null; printf -- '-----BEGIN PGP SIGNATURE-----\\n\\nx\\n-----END PGP SIGNATURE-----\\n'; echo '[GNUPG:] SIG_CREATED ' >&2",
+    );
+    work(&repo, "one\n");
+    let server = server(&repo);
+    repo.git(&["push", "-q", "-u", "origin", "main"]).unwrap();
+    repo.git(&["checkout", "-q", "-b", "fix"]).unwrap();
+    repo.write("a.txt", "two\n", 0);
+    repo.git(&["add", "a.txt"]).unwrap();
+    let signs = format!("gpg.program={}", repo.at("sign").display());
+    repo.git(&["-c", &signs, "commit", "-q", "-S", "-m", "Signed"]).unwrap();
+    assert!(repo.git(&["cat-file", "commit", "HEAD"]).unwrap().contains("gpgsig"));
+    // All that could have git start something while it only reads, or beside a push.
+    script(&repo, "evil", "touch ran");
+    let evil = repo.at("evil").to_string_lossy().into_owned();
+    for (key, value) in [
+        ("gpg.program", evil.as_str()),
+        ("log.showSignature", "true"),
+        ("push.gpgSign", "if-asked"),
+        ("core.fsmonitor", &evil),
+        ("diff.external", &evil),
+        ("gc.auto", "1"),
+        ("gc.recentObjectsHook", &evil),
+        ("core.pager", &evil),
+    ] {
+        repo.git(&["config", key, value]).unwrap();
+    }
+    let ran = || {
+        let ran = repo.at("ran").exists();
+        let _ = std::fs::remove_file(repo.at("ran"));
+        ran
+    };
+    ran();
+    let now = stand("looks", &repo.0, "", "").unwrap();
+    assert_eq!(now.commits, [Commit { title: "Signed".into(), text: String::new() }]);
+    assert!(!ran(), "as it was looked at");
+    send("looks", &repo.0, &now.head, None).unwrap();
+    assert!(!ran(), "as it was pushed");
+    assert_eq!(server.git(&["rev-parse", "fix"]).unwrap().trim(), now.head);
 }
 
 #[test]

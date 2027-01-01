@@ -1613,8 +1613,12 @@ export const IslandBridge = {
     callOrThrow<{ commit: string; files: number }>("finish_commit", { session, ticked, branch, message, anchor }),
   /** The message, by whoever answers (`mindWho`). `diff`: the changes go along, not only their names and lines. Rejects with a `Sorry` of this file. */
   finishWords: (session: string, ticked: Ticked, diff: boolean) => callOrThrow<string>("finish_words", { session, ticked, diff }),
-  /** The same step as a line for the user's terminal: a commit of these files, or with null the push. Null: a name in it doesn't go into one. */
-  finishLine: (cwd: string, ticked: string[] | null, branch: string | null, message: string) => call<string>("finish_line", { cwd, ticked, branch, message }),
+  /**
+   * The same step as a line for the user's terminal, which stands in `cwd`: a commit of these files, or with null the push.
+   * Null: a name in it doesn't go into one.
+   */
+  finishLine: (cwd: string, place: string, ticked: string[] | null, branch: string | null, message: string) =>
+    call<string>("finish_line", { cwd, place, ticked, branch, message }),
   /** Where a pull request of this branch would go: asks the server, through gh. */
   finishTarget: (cwd: string) => callOrThrow<Aim>("finish_target", { cwd }),
   /** `head`: the commit whose history was shown. `branch`: one that is made for it. */

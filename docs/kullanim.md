@@ -215,9 +215,9 @@ Temizle**. Biten işaretlidir, sıradaki düğmedir, her biri olduğu yerde aç�
   (staged) hazır durur. Adın, imzan ve hook'ların her zamanki gibi git'in işidir.
 - **Hook'lar.** Bir depo git'e program çalıştırtabilir, bir ajan da bunları yazabilir. Nobi onlara oturumun ilk turu
   başlarken bakar, sen basınca bir daha bakar. Oldukları gibi durdukça `git commit` yazmışsın gibi çalışırlar ve kartta
-  adları yazar. Biri ya da buyruğunu aldığı bir dosya değişmiş olabilirse hiçbir şey çalışmaz: **Terminalde yap**
-  komutu kopyalar ve terminalini öne getirir, **Ajana yaptır** onu senin göndereceğin bir mesaj olarak kutuya koyar.
-  Nobi bir hook'u söylemeden atlamaz. Adresi değişmiş bir gönderme de aynı biçimde durur.
+  adları yazar. Biri değiştirilmiş ya da kaldırılmış olabilirse ya da buyruğunu aldığı bir dosya değiştiyse hiçbir şey
+  çalışmaz: **Terminalde yap** komutu kopyalar ve terminalini öne getirir, **Ajana yaptır** onu senin göndereceğin bir
+  mesaj olarak kutuya koyar. Nobi bir hook'u söylemeden atlamaz. Adresi değişmiş bir gönderme de aynı biçimde durur.
 - **PR.** İki basış. **Gönder** yalnızca bu dalı, kendi adıyla yollar; hiçbir zaman zorlamaz ve herkesin çalıştığı dala
   göndermez. **PR aç**, orada yazan başlık ve açıklamayla bir PR açar; işareti kaldırmazsan taslak olarak. Nereye
   gideceği üstünde yazar. Nobi bunu senin [`gh`](https://cli.github.com)'ne, onun oturumuyla yaptırır. `gh` yoksa ya da

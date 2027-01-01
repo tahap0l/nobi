@@ -877,7 +877,7 @@
   "A branch can't be called that": "Una rama no se puede llamar así",
   "There is a branch of that name already": "Ya hay una rama con ese nombre",
   "git doesn't know your name and email": "git no sabe tu nombre ni tu correo",
-  "Hooks that would run may have been changed": "Puede que alguien haya cambiado los hooks que se ejecutarían",
+  "What git would run may have been changed": "Puede que alguien haya cambiado lo que git ejecutaría",
   "A hook said no": "Un hook ha dicho que no",
   "It couldn't be signed": "No se pudo firmar",
   "It took too long": "Tardó demasiado",

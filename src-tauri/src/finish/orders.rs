@@ -6,7 +6,8 @@
 //! with the user's own rights and past everything that is asked about. So all of it is looked at as a session's first
 //! turn begins, and again at the press:
 //! - Where nothing of the repository's would run, nothing does. git is started without any hook (`Git::as_own`), so that
-//!   one which has come there this very moment doesn't run either.
+//!   one which has come there this very moment doesn't run either. Unless something would have as a session came: what an
+//!   agent has taken away, a hook that looks for mistakes or the user's signature, isn't left out without a word.
 //! - Where something would, and all of it is what every session that is still there has found, and none of them has
 //!   written a file it takes its orders from, git runs as it does for whoever types it (`Git::as_typed`).
 //! - In every other case nothing runs. The user does it in their terminal, or has the agent do it, which is then asked
@@ -276,7 +277,7 @@ impl Orders {
         let speaks = own().filter(|set| {
             matches!(&*set.name, "core.sshcommand" | "core.askpass" | "core.gitproxy")
                 || set.name.starts_with("credential.") && ends(set, &[".helper"])
-                || set.name.starts_with("remote.") && ends(set, &[".receivepack", ".vcs"])
+                || set.name.starts_with("remote.") && ends(set, &[".receivepack", ".uploadpack", ".vcs"])
         });
         orders.speaks = speaks.map(|set| set.name.clone()).collect();
         orders.hooks_of_settings(&all);
@@ -347,14 +348,11 @@ impl Orders {
         }
     }
 
-    /// Whether what it has to say on this step is the same as `then`. `elsewhere`: that was another work tree of the same
-    /// repository, which has files of its own.
-    fn is_as(&self, then: &Prints, step: Step, elsewhere: bool) -> bool {
-        let of = |all: &Prints| -> Vec<(String, String)> {
-            let all = all.iter().filter(|(name, _)| step.minds(name) && !(elsewhere && name.starts_with("/./")));
-            all.map(|(name, print)| (name.clone(), print.clone())).collect()
-        };
-        of(&self.prints) == of(then)
+    /// What is another than `then` of all that has a say in this step, by its name. `elsewhere`: that was another work tree
+    /// of the same repository, which has files of its own.
+    fn moved(&self, then: &Prints, step: Step, elsewhere: bool) -> BTreeSet<String> {
+        let names = self.prints.keys().chain(then.keys()).filter(|name| self.prints.get(*name) != then.get(*name));
+        names.filter(|name| step.minds(name) && !(elsewhere && name.starts_with("/./"))).cloned().collect()
     }
 }
 
@@ -428,13 +426,13 @@ pub fn forget(session: &str) {
 }
 
 /// Goes through what the sessions that are still there have found in this repository: who, whether it was before they had
-/// done anything, whether it was in this very work tree, and whether it is the same now.
-fn look_back(tree: &Tree, orders: &Orders, step: Step, mut each: impl FnMut(&str, bool, bool, bool)) {
+/// done anything, whether it was in this very work tree, and what is another now.
+fn look_back(tree: &Tree, orders: &Orders, step: Step, mut each: impl FnMut(&str, bool, bool, BTreeSet<String>)) {
     let common = std::fs::canonicalize(tree.common()).unwrap_or_else(|_| tree.common());
     for (id, its) in sessions().iter().flatten() {
         for found in its.found.iter().filter(|found| found.common == common) {
             let here = found.root == tree.root;
-            each(id, found.sure, here, orders.is_as(&found.prints, step, !here));
+            each(id, found.sure, here, orders.moved(&found.prints, step, !here));
         }
     }
 }
@@ -442,18 +440,47 @@ fn look_back(tree: &Tree, orders: &Orders, step: Step, mut each: impl FnMut(&str
 /// Whether all of it is what this session and every other that is still there have found.
 fn is_known(session: &str, tree: &Tree, orders: &Orders, step: Step) -> bool {
     let (mut its_own, mut all) = (false, true);
-    look_back(tree, orders, step, |id, sure, here, same| {
+    look_back(tree, orders, step, |id, sure, here, moved| {
         its_own |= id == session && here;
-        all &= sure && same;
+        all &= sure && moved.is_empty();
     });
     its_own && all
 }
 
-/// Whether any of them has found it otherwise.
-fn is_another(tree: &Tree, orders: &Orders, step: Step) -> bool {
-    let mut another = false;
-    look_back(tree, orders, step, |_, _, _, same| another |= !same);
-    another
+/// What any of them has found otherwise.
+fn moved(tree: &Tree, orders: &Orders, step: Step) -> BTreeSet<String> {
+    let mut all = BTreeSet::new();
+    look_back(tree, orders, step, |_, _, _, moved| all.extend(moved));
+    all
+}
+
+/// Nothing would run, and yet a step may be another one than it was as somebody came. Then it is what has gone, by name: a
+/// hook, or the signature. Or, with no name, it is where a push goes to: that its user reads on the card, but not that it
+/// was elsewhere a while ago.
+fn taken_away(tree: &Tree, orders: &Orders, step: Step) -> Option<Vec<String>> {
+    let moved = moved(tree, orders, step);
+    let gone = |name: &String| match name.strip_prefix('/') {
+        Some(path) => {
+            let last = path.rsplit('/').next().unwrap_or_default();
+            step.events().contains(&last.trim_end_matches(".exe")).then(|| last.to_string())
+        }
+        None => {
+            let signs = matches!(step, Step::Commit { .. }) && matches!(&**name, "commit.gpgsign" | "user.signingkey");
+            (signs || name.starts_with("hook.") || name == "core.hookspath").then(|| name.clone())
+        }
+    };
+    let gone: BTreeSet<String> = moved.iter().filter_map(gone).collect();
+    if !gone.is_empty() {
+        return Some(gone.into_iter().collect());
+    }
+    let leads = |name: &String| match name.split_once('.') {
+        Some(("core", last)) => matches!(last, "sshcommand" | "askpass" | "gitproxy"),
+        Some((section, _)) => {
+            matches!(section, "remote" | "url" | "http" | "https" | "credential" | "protocol" | "ssh" | "push")
+        }
+        None => false,
+    };
+    (step == Step::Push && moved.iter().any(leads)).then(Vec::new)
 }
 
 /// What a `package.json` has its helpers do.
@@ -498,11 +525,9 @@ pub fn go(session: &str, root: &Path, step: Step, filters: &[String]) -> Go {
         return Go::No { what, changed: Vec::new() };
     }
     if what.is_empty() {
-        // A push has somewhere to go as well. That its user sees; but not that it was elsewhere a while ago.
-        return match step == Step::Push && is_another(&tree, &orders, step) {
-            true => Go::No { what, changed: Vec::new() },
-            false => Go::Own,
-        };
+        // Another branch is checked out with or without a hook that looks on.
+        let gone = if step == Step::Switch { None } else { taken_away(&tree, &orders, step) };
+        return gone.map_or(Go::Own, |what| Go::No { what, changed: Vec::new() });
     }
     let changed = taken_from(&tree.root, &snap::all_changed(&tree.root), &orders.says);
     if known() && changed.is_empty() {

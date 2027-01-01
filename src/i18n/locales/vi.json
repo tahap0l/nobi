@@ -816,7 +816,7 @@
   "A branch can't be called that": "Không thể đặt tên nhánh như vậy",
   "There is a branch of that name already": "Đã có nhánh mang tên đó",
   "git doesn't know your name and email": "git chưa biết tên và email của bạn",
-  "Hooks that would run may have been changed": "Các hook sẽ chạy có thể đã bị sửa",
+  "What git would run may have been changed": "Những gì git sẽ chạy có thể đã bị sửa",
   "A hook said no": "Một hook đã từ chối",
   "It couldn't be signed": "Không ký được",
   "It took too long": "Mất quá nhiều thời gian",

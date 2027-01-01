@@ -214,12 +214,12 @@ without a press of yours.
   files' names and the number of their lines, and from the changes themselves only where you tick that.
 - **What is committed is what stands there.** A line that is written while you read stays a change, and what you have
   staged yourself stays staged. Your name, your signature and your hooks are git's, as ever.
-- **Hooks.** A repository can have git run programs, and an agent can write them. Nobi looks at them as a session's first
-  turn begins, and again as you press. As long as they are what they were, they run as if you had typed `git commit`,
-  and the card names them. Where one of them may have been changed, or a file it takes its orders from, nothing runs:
-  **In the terminal** copies the command and brings your terminal up, **Have the agent do it** puts it into the box as a
-  message for you to send. Nobi never leaves a hook out without a word. A push whose address is another one now is held
-  the same way.
+- **Hooks.** A repository can have git run programs, and an agent can write them. Nobi looks at them as a session's
+  first turn begins, and again as you press. As long as they are what they were, they run as if you had typed
+  `git commit`, and the card names them. Where one of them may have been changed or taken away, or a file it takes its
+  orders from is another, nothing runs: **In the terminal** copies the command and brings your terminal up, **Have the
+  agent do it** puts it into the box as a message for you to send. Nobi never leaves a hook out without a word. A push
+  whose address is another one now is held the same way.
 - **PR.** Two presses. **Push** sends this one branch, under its own name; it is never forced, and never the branch
   everybody works on. **Open the PR** opens a pull request with the title and the description that stand there, as a
   draft unless you untick that; above them stands where it goes. Nobi has your own [`gh`](https://cli.github.com) do it,

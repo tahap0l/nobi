@@ -34,8 +34,9 @@ const NOT_FOR_IT: [&str; 10] = [
 ];
 
 /// `core.hooksPath` leads nowhere; the hooks a newer git takes from its settings are named one by one, those that what
-/// is run here could call. git 2.54 knows them only by the names their settings have: `switched_off` names those.
-const QUIET: [&str; 12] = [
+/// is run here could call. git 2.54 knows them only by the names their settings have: `switched_off` names those. And
+/// whoever reads the history doesn't have the repository's program look at its signatures.
+const QUIET: [&str; 13] = [
     "core.hooksPath=/dev/null",
     "core.fsmonitor=false",
     "protocol.ext.allow=never",
@@ -48,7 +49,11 @@ const QUIET: [&str; 12] = [
     "hook.post-commit.enabled=false",
     "hook.pre-push.enabled=false",
     "submodule.recurse=false",
+    "log.showSignature=false",
 ];
+
+/// Putting its store in order is no part of what anybody has asked for here, and calls programs of its own.
+const NO_HOUSEKEEPING: [&str; 2] = ["gc.auto=0", "maintenance.auto=false"];
 
 /// How much of what stands in git's settings may run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -272,6 +277,9 @@ impl Git {
             for set in QUIET {
                 command.args(["-c", set]);
             }
+        }
+        for set in NO_HOUSEKEEPING {
+            command.args(["-c", set]);
         }
         // Paths longer than Windows' 260 characters.
         if cfg!(windows) {

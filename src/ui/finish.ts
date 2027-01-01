@@ -5,7 +5,7 @@
 import { IslandBridge, type Anchor } from "../core/bridge";
 import { pullOf, type Mark, type PullCheck, type Sorry, type Stand, type Station, type Step } from "../core/finish";
 import { State, type FlashTone, type Session } from "../core/state";
-import { lookAtFinish, standOf, stationsOf, tidy, type Came } from "../island/finish";
+import { lookAtFinish, placeOf, standOf, stationsOf, tidy, type Came } from "../island/finish";
 import { t } from "../i18n/island";
 import { h, icon, refocus } from "./dom";
 import { buildCommit } from "./finish-commit";
@@ -19,6 +19,8 @@ const TICK = "M5 12.5l4.5 4.5L19 7.5";
 const DASH = "M7 12h10";
 /** After a step the next button may stand where the last one was: a second press isn't meant for it. */
 const SETTLES_MS = 450;
+/** What is done sooner needs no way to stop it. */
+const SOON_MS = 1_200;
 
 const SIGNS: Record<PullCheck["is"], string> = { failed: CLOSE, running: "", passed: TICK, skipped: DASH };
 const IS = { failed: "res.o.failed", running: "fin.runs", passed: "res.o.passed", skipped: "fin.skipped" } as const;
@@ -50,7 +52,7 @@ export function buildFinish(actions: FinishActions, seen: () => void = () => {})
   let open: Step | null = null;
   let said: Sorry | string | null = null;
   let running: Step | null = null;
-  let settled = 0;
+  let [settled, began] = [0, 0];
   let drawn = "";
 
   const desk: Desk = {
@@ -70,8 +72,9 @@ export function buildFinish(actions: FinishActions, seen: () => void = () => {})
       const s = session;
       if (!s || desk.busy || performance.now() < settled) return null;
       const { left, top, width, height } = from.getBoundingClientRect();
-      [running, said] = [open, null];
+      [running, said, began] = [open, null, performance.now()];
       State.notify();
+      window.setTimeout(() => State.notify(), SOON_MS + 20);
       const came = await does({ x: left, y: top, w: width, h: height });
       [running, settled] = [null, performance.now() + SETTLES_MS];
       // Somebody reads another session's page by now.
@@ -102,7 +105,13 @@ export function buildFinish(actions: FinishActions, seen: () => void = () => {})
   const panels: Record<Step, Panel> = { commit: buildCommit(desk), pull: buildPull(desk), checks, tidy: away };
   const el = h("section", { class: "detail-finish", hidden: true, "aria-label": t("fin.title") },
     h("div", { class: "fin-head" }, track, stop), sorry, output, ...Object.values(panels).map((panel) => panel.el));
-  stop.addEventListener("click", () => session && void IslandBridge.finishStop(session.cwd));
+  stop.addEventListener("click", () => session && void IslandBridge.finishStop(placeOf(session)));
+  // Esc puts the open part away before it leaves the page. A field has its own use for it.
+  el.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !open || (e.target as Element | null)?.closest?.("input[type=text], textarea")) return;
+    e.preventDefault();
+    opens(null);
+  });
 
   function opens(step: Step | null) {
     const [was, s] = [open, session];
@@ -154,7 +163,7 @@ export function buildFinish(actions: FinishActions, seen: () => void = () => {})
         drawn = next;
         paintTrack(stations);
       }
-      stop.hidden = !desk.busy;
+      stop.hidden = !desk.busy || (running !== null && performance.now() - began < SOON_MS);
       const words = typeof said === "object" && said ? sentence(said) : said ?? "";
       sorry.hidden = !words;
       if (sorry.textContent !== words) sorry.replaceChildren(revealed(words));
@@ -179,7 +188,7 @@ function buildChecks(desk: Desk): Panel {
   const el = h("div", { class: "fin-panel fin-checks", hidden: true });
   let drawn = "";
   const toAgent = async (s: Session, number: number, check: PullCheck) => {
-    const url = check.url ? await IslandBridge.finishAddress(s.cwd, check.name) : null;
+    const url = check.url ? await IslandBridge.finishAddress(placeOf(s), check.name) : null;
     desk.toAgent([t("fin.askCheck", { name: check.name, n: number }), url].filter(Boolean).join("\n"));
   };
   return {
@@ -195,7 +204,7 @@ function buildChecks(desk: Desk): Panel {
         const name = h("span", { class: "fin-name" }, revealed(check.name));
         const tell = check.is === "failed" && canTell(s) ? h("button", { class: "res-fold", type: "button", "data-key": `tell ${check.name}`, text: t("fin.toAgent"), onclick: () => void toAgent(s, pull!.number, check) }) : null;
         const page = check.url
-          ? h("button", { class: "change-open", type: "button", title: t("fin.page"), "aria-label": `${t("fin.page")}: ${check.name}`, "data-key": `page ${check.name}`, onclick: () => void IslandBridge.finishPage(s.cwd, "check", check.name) }, icon(OUT, 13))
+          ? h("button", { class: "change-open", type: "button", title: t("fin.page"), "aria-label": `${t("fin.page")}: ${check.name}`, "data-key": `page ${check.name}`, onclick: () => void IslandBridge.finishPage(placeOf(s), "check", check.name) }, icon(OUT, 13))
           : null;
         return h("div", { class: `fin-check is-${check.is}`, title: t(IS[check.is]) },
           h("span", { class: "fin-mark", role: "img", "aria-label": t(IS[check.is]) }, SIGNS[check.is] ? icon(SIGNS[check.is], 10) : null), name, h("span", { class: "grow" }), tell, page);
@@ -222,7 +231,7 @@ function buildTidy(desk: Desk): Panel & { readonly says: boolean } {
       return line.shown;
     },
     opens(s, stand) {
-      if (stand.tree === "nobi") void IslandBridge.worktreeOf(s.cwd).then((its) => !el.hidden && line.show(its));
+      if (stand.tree === "nobi") void IslandBridge.worktreeOf(placeOf(s)).then((its) => !el.hidden && line.show(its));
     },
     shuts: () => line.show(null),
     sync(s, stand) {

@@ -73,7 +73,10 @@ test("a message says what was asked for, then what the agent said first", () => 
   const long = messageFor(`please make ${"a very long wish ".repeat(20)}come true`, "x ".repeat(900), false);
   const [subject, empty, body, ...more] = long.split("\n");
   assert.ok(Array.from(subject).length <= 72 && subject.endsWith("…") && !/\s…$/.test(subject), subject);
-  assert.ok(empty === "" && Array.from(body).length <= 400 && !more.length);
+  assert.ok(empty === "" && Array.from(body).length <= 320 && !more.length);
+  // As far as it speaks of what it did, and not of what it could do next.
+  const offers = "The settings have tabs now. The one that was open last is remembered, in src/settings/tabs/index.ts. The arrow keys move between them, and every test passes. Next I could move the search box.";
+  assert.equal(messageFor("split the settings into tabs", offers, false).split("\n\n")[1], "The settings have tabs now. The one that was open last is remembered, in src/settings/tabs/index.ts. The arrow keys move between them, and every test passes.");
 });
 
 test("a pull request is called after its first commit, and lists them all", () => {

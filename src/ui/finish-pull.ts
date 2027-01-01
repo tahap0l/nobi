@@ -4,7 +4,7 @@
 import { IslandBridge } from "../core/bridge";
 import { LONGEST_TEXT, LONGEST_TITLE, pullFor, pullOf, type Aim, type Stand } from "../core/finish";
 import type { Session } from "../core/state";
-import { aimOf, forgetPull, openPull, push } from "../island/finish";
+import { aimOf, forgetPull, openPull, placeOf, push } from "../island/finish";
 import { t } from "../i18n/island";
 import { h, icon } from "./dom";
 import { branchLine, button, CLOSE, fit, tick, type Desk, type Panel } from "./finish-desk";
@@ -103,7 +103,7 @@ export function buildPull(desk: Desk): Panel {
     });
   });
   const shows = (what: "pull" | "compare") => () => {
-    if (session) void IslandBridge.finishPage(session.cwd, what).then((did) => did || desk.say(t("as.failed")));
+    if (session) void IslandBridge.finishPage(placeOf(session), what).then((did) => did || desk.say(t("as.failed")));
   };
   page.addEventListener("click", shows("pull"));
   byHand.addEventListener("click", shows("compare"));
@@ -113,7 +113,7 @@ export function buildPull(desk: Desk): Panel {
     desk.shut();
   });
   terminal.addEventListener("click", () => {
-    if (session) void IslandBridge.finishLine(session.cwd, null, newBranch(wishOf(session)), "").then(desk.toTerminal);
+    if (session) void IslandBridge.finishLine(session.cwd, placeOf(session), null, newBranch(wishOf(session)), "").then(desk.toTerminal);
   });
   agent.addEventListener("click", () => {
     if (!session || !stand) return;

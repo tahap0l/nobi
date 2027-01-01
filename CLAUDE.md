@@ -38,8 +38,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   made of a picture of the folder (`snap/picture.rs`) through an index of its own, never of what came since, and by `git commit` itself. A push is one
   branch under its own name: never forced, and never the one everybody works on, which the server is asked for. `gh` is started in no repository, with
   `--flag=value` and the text on its standard input. What a repository has git run (hooks, filters, what signs, what signs in) and where it sends is
-  read as a session's first turn begins and again at the press (`finish/orders.rs`): as it was, it runs as typed; touched, or nobody can tell, and
-  nothing runs and the card says so, never `--no-verify`. A new way for a repository to have git run something goes in there, with a line in the test
+  read as a session's first turn begins and again at the press (`finish/orders.rs`): as it was, it runs as typed; touched, taken away, or nobody can
+  tell, and nothing runs and the card says so, never `--no-verify`. A new way for a repository to have git run something goes in there, with a line in the test
   `nothing_runs_that_a_session_has_had_its_hands_on`. Whatever else git or `gh` is to ask a server needs a line in PRIVACY.md.
 - **Two worktrees are held against each other beside the repository** (`clash.rs`, `git merge-tree`): nothing is merged, and “no clash” is never
   worded as “works”. What one of them has comes into the project as changes in no commit (`Turns::bring`), and only over files nobody touched.

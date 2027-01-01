@@ -846,7 +846,7 @@
   "A branch can't be called that": "Zo kan een branch niet heten",
   "There is a branch of that name already": "Er is al een branch met die naam",
   "git doesn't know your name and email": "git kent je naam en e-mailadres niet",
-  "Hooks that would run may have been changed": "Hooks die zouden draaien zijn misschien gewijzigd",
+  "What git would run may have been changed": "Wat git zou uitvoeren is misschien gewijzigd",
   "A hook said no": "Een hook zei nee",
   "It couldn't be signed": "Ondertekenen is niet gelukt",
   "It took too long": "Het duurde te lang",

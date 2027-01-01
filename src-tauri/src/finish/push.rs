@@ -222,7 +222,8 @@ pub fn push(
         return Err(Sorry::word("main"));
     }
     let only = format!("refs/heads/{branch}:refs/heads/{branch}");
-    let plain = ["push", "--porcelain", "--no-follow-tags", "--recurse-submodules=check", "--set-upstream"];
+    let plain =
+        ["push", "--porcelain", "--no-follow-tags", "--no-signed", "--recurse-submodules=check", "--set-upstream"];
     let command = by.command(&[&plain[..], &["--", &remote.name, &only]].concat());
     let ended = checks::to_its_end(command, None, running, PATIENCE)
         .map_err(|why| Sorry { said: why.to_string(), ..Sorry::word("git") })?;

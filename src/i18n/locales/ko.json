@@ -821,7 +821,7 @@
   "A branch can't be called that": "브랜치 이름으로 쓸 수 없습니다",
   "There is a branch of that name already": "같은 이름의 브랜치가 이미 있습니다",
   "git doesn't know your name and email": "git에 이름과 이메일이 설정되어 있지 않습니다",
-  "Hooks that would run may have been changed": "실행될 훅이 바뀌었을 수 있습니다",
+  "What git would run may have been changed": "git이 실행할 항목이 바뀌었을 수 있습니다",
   "A hook said no": "훅이 거부했습니다",
   "It couldn't be signed": "서명하지 못했습니다",
   "It took too long": "너무 오래 걸렸습니다",

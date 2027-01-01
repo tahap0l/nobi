@@ -5,7 +5,7 @@
 import { Bridge, IslandBridge, sorryOf, type Answerer } from "../core/bridge";
 import { LONGEST_MESSAGE, isTicked, messageFor, type Stand, type Ticked, type Work, type WorkFile } from "../core/finish";
 import type { Session } from "../core/state";
-import { commit, workOf } from "../island/finish";
+import { commit, placeOf, workOf } from "../island/finish";
 import { t } from "../i18n/island";
 import { h, icon, refocus } from "./dom";
 import { branchLine, button, CHEVRON, fit, tick, type Desk, type Panel } from "./finish-desk";
@@ -19,12 +19,17 @@ const FEW = 8;
 /** Names in a message to the agent. */
 const MOST_TOLD = 40;
 
+/** What the user has taken back of the turn, on the card above: those files aren't what they were shown as. */
+const takenBack = (s: Session): string => JSON.stringify([[...(s.result?.given ?? [])], [...(s.result?.parts ?? [])].map(([file, parts]) => [file, ...parts])]);
+
 /** What the user has made of it so far; kept while they look elsewhere. */
 interface Wish {
   /** The turn it was begun after. */
   turn: number;
   work: Work | null;
   loads: boolean;
+  /** What the user had taken back of the turn as the files were shown. */
+  back: string;
   ticks: Map<string, boolean>;
   moreMine: boolean;
   moreOthers: boolean;
@@ -42,7 +47,7 @@ export function buildCommit(desk: Desk): Panel {
     const had = wishes.get(s);
     if (had?.turn === s.turn.at) return had;
     const wish: Wish = {
-      turn: s.turn.at, work: null, loads: false, ticks: new Map(), moreMine: true, moreOthers: false, branch: "", stays: false,
+      turn: s.turn.at, work: null, loads: false, back: "", ticks: new Map(), moreMine: true, moreOthers: false, branch: "", stays: false,
       own: !!had?.own, message: had?.own ? had.message : messageFor(s.prompt, s.answer?.line ?? "", s.traps.length > 0),
     };
     wishes.set(s, wish);
@@ -88,7 +93,7 @@ export function buildCommit(desk: Desk): Panel {
   async function load(s: Session) {
     const wish = wishOf(s);
     if (wish.loads) return;
-    wish.loads = true;
+    [wish.loads, wish.back] = [true, takenBack(s)];
     desk.again();
     const came = await workOf(s);
     wish.loads = false;
@@ -139,7 +144,7 @@ export function buildCommit(desk: Desk): Panel {
     if (!s) return;
     const wish = wishOf(s);
     const its = ticked(wish);
-    void (its.moreMine || its.moreOthers ? Promise.resolve(null) : IslandBridge.finishLine(s.cwd, its.files, newBranch(wish), wish.message)).then(desk.toTerminal);
+    void (its.moreMine || its.moreOthers ? Promise.resolve(null) : IslandBridge.finishLine(s.cwd, placeOf(s), its.files, newBranch(wish), wish.message)).then(desk.toTerminal);
   });
   agent.addEventListener("click", () => {
     const s = session;
@@ -245,6 +250,7 @@ export function buildCommit(desk: Desk): Panel {
     sync(s, its) {
       [session, stand] = [s, its];
       const wish = wishOf(s);
+      if (wish.work && wish.back !== takenBack(s)) void load(s);
       branch.sync(its.branch, its.propose, its.branch ? its.main : "", wish.stays);
       const name = wish.branch || its.propose;
       if (branch.input.value !== name && document.activeElement !== branch.input) branch.input.value = name;

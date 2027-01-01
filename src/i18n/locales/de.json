@@ -864,7 +864,7 @@
   "A branch can't be called that": "So kann kein Branch heißen",
   "There is a branch of that name already": "Einen Branch mit diesem Namen gibt es schon",
   "git doesn't know your name and email": "git kennt deinen Namen und deine E-Mail nicht",
-  "Hooks that would run may have been changed": "Hooks, die dabei laufen, wurden vielleicht geändert",
+  "What git would run may have been changed": "Was git dabei ausführt, wurde vielleicht geändert",
   "A hook said no": "Ein Hook hat abgelehnt",
   "It couldn't be signed": "Das Signieren ist fehlgeschlagen",
   "It took too long": "Es hat zu lange gedauert",

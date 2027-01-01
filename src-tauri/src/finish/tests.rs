@@ -287,6 +287,16 @@ fn nothing_runs_that_a_session_has_had_its_hands_on() {
             &["package.json"],
         ),
         ("another signature", config("commit.gpgSign", "true"), config("gpg.program", "./evil"), &["gpg.program"], &[]),
+        // Nothing would run now: but it would have.
+        (
+            "taken away",
+            hook(),
+            Box::new(|repo| std::fs::remove_file(repo.at(".git/hooks/pre-commit")).unwrap()),
+            &["pre-commit"],
+            &[],
+        ),
+        ("led elsewhere", hook(), config("core.hooksPath", "nowhere"), &["core.hookspath", "pre-commit"], &[]),
+        ("no signature", config("commit.gpgSign", "true"), config("commit.gpgSign", "false"), &["commit.gpgsign"], &[]),
         (
             "a filter",
             writes(".gitattributes", "*.ts filter=x\n"),
@@ -313,6 +323,33 @@ fn nothing_runs_that_a_session_has_had_its_hands_on() {
         assert_eq!((repo.git(&["for-each-ref"]), repo.git(&["rev-parse", "HEAD"])), (before, head), "{name}");
         assert!(ran(&repo).is_empty() && !repo.at("ran").exists(), "{name}: it ran");
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn in_a_worktree_it_goes_on_the_worktree_s_own_branch() {
+    let Some(repo) = repo("tree") else { return };
+    let store = Store::new("tree");
+    repo.write("src/a.ts", "one\n", 100);
+    repo.write(".gitignore", "side\n", 100);
+    script(&repo, ".git/hooks/pre-commit", LEAVES_A_MARK);
+    repo.commit_quietly();
+    let side = Repo(repo.at("side"));
+    repo.git(&["worktree", "add", "-q", "-b", "side", &side.0.to_string_lossy()]).unwrap();
+    // The user is at something in the project's own folder.
+    repo.write("src/a.ts", "the user's\n", 0);
+    let agent = agent("tree", &side, &store);
+    a_turn(&agent, || {});
+    let (_, work) = agent.shows();
+    assert_eq!((names(&work.files, |_| true), work.way.go), (vec!["src/a.ts"], "typed"));
+    commits(&agent, None).expect("a commit");
+    assert_eq!(ran(&repo), "pre-commit: src/a.ts \n", "the hooks are the project's");
+    assert_eq!(side.git(&["log", "--format=%s", "side"]).unwrap(), "Two\nc\n");
+    assert_eq!(side.git(&["status", "--porcelain"]).unwrap(), "");
+    assert_eq!(repo.git(&["log", "--format=%s", "main"]).unwrap(), "c\n");
+    assert_eq!(repo.git(&["status", "--porcelain"]).unwrap(), " M src/a.ts\n");
+    let left = std::fs::read_dir(repo.at(".git/worktrees/side")).unwrap().flatten();
+    assert!(!left.into_iter().any(|one| one.file_name().to_string_lossy().starts_with("nobi")));
 }
 
 #[cfg(unix)]
@@ -345,7 +382,9 @@ fn a_session_answers_for_what_another_one_did() {
     repo.write("src/a.ts", "4\n", 0);
     assert_eq!(commits(&unknown, None).unwrap_err().why, "orders");
     std::fs::remove_file(repo.at(".git/hooks/pre-commit")).unwrap();
-    assert!(commits(&unknown, None).is_ok(), "where nothing would run there is nothing to know");
+    assert_eq!(commits(&unknown, None).unwrap_err().names, some(&["pre-commit"]), "somebody has seen one there");
+    drop(one);
+    assert!(commits(&unknown, None).is_ok(), "where nothing would run, and nobody knows of anything, it goes");
 }
 
 #[cfg(unix)]

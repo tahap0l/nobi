@@ -128,10 +128,16 @@ impl Shell {
         }
     }
 
+    /// git, in the work tree that it is about.
+    fn git(&self) -> Option<String> {
+        let Some(root) = &self.root else { return Some("git".into()) };
+        Some(format!("git -C {}", self.quoted(root)?))
+    }
+
     /// Onto a new branch first, where one is named.
     fn onto(&self, branch: Option<&str>) -> Option<String> {
         let Some(name) = branch else { return Some(String::new()) };
-        Some(format!("git switch -c {}{}", self.quoted(name)?, self.then()))
+        Some(format!("{} switch -c {}{}", self.git()?, self.quoted(name)?, self.then()))
     }
 
     /// `git add -- … && git commit -m …`, for these files. Nobody runs it but the user.
@@ -145,10 +151,7 @@ impl Shell {
         if names.is_empty() || parts.is_empty() {
             return None;
         }
-        let git = match &self.root {
-            Some(root) => format!("git -C {} --literal-pathspecs", self.quoted(root)?),
-            None => "git --literal-pathspecs".into(),
-        };
+        let git = format!("{} --literal-pathspecs", self.git()?);
         let (onto, then) = (self.onto(branch)?, self.then());
         let line = format!("{onto}{git} add -- {names}{then}{git} commit {parts} -- {names}");
         (line.len() <= LONGEST).then_some(line)
@@ -157,7 +160,7 @@ impl Shell {
     /// The same for a push: `git push --set-upstream 'origin' 'fix/cart'`.
     pub fn push(&self, remote: &str, on: &str, branch: Option<&str>) -> Option<String> {
         let to = self.quoted(branch.unwrap_or(on)).filter(|_| !on.is_empty() || branch.is_some())?;
-        Some(format!("{}git push --set-upstream {} {to}", self.onto(branch)?, self.quoted(remote)?))
+        Some(format!("{}{} push --set-upstream {} {to}", self.onto(branch)?, self.git()?, self.quoted(remote)?))
     }
 }
 
@@ -188,7 +191,7 @@ mod tests {
         assert_eq!(sh.commit(&some(&["a"]), None, " \n "), None);
         assert_eq!(sh.commit(&[], None, "x"), None);
         assert_eq!(sh.commit(&some(&["x".repeat(7_000).as_str()]), None, "x"), None);
-        // From a folder in the project the names still begin at its top.
+        // From another folder the names still begin at the top of the project.
         let below = Shell { windows: false, root: Some("/src/my shop".into()) };
         assert_eq!(
             below.commit(&some(&["a"]), None, "x").unwrap(),
@@ -200,6 +203,10 @@ mod tests {
             "git switch -c 'it''s'; git push --set-upstream 'origin' 'it''s'"
         );
         assert_eq!(sh.push("origin", "", None), None);
+        assert_eq!(
+            below.push("origin", "main", Some("fix")).unwrap(),
+            "git -C '/src/my shop' switch -c 'fix' && git -C '/src/my shop' push --set-upstream 'origin' 'fix'"
+        );
     }
 
     #[cfg(unix)]

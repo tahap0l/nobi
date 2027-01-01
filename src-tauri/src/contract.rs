@@ -1172,7 +1172,7 @@ fn the_card_knows_what_rust_says_when_the_work_is_finished() {
     let sentences = object_keys(&ts_value(&desk, "WHY", &BTreeMap::new()));
     assert_eq!(sentences.iter().map(String::as_str).collect::<BTreeSet<_>>(), known, "src/ui/finish-desk.ts WHY");
     // And none is made up on the way.
-    let word = Regex::new(r#"(?m)word\("([a-z]+)"\)|=> "([a-z]+)"|^\s+"([a-z]+)"$|Err\("([a-z]+)"\)"#).unwrap();
+    let word = Regex::new(r#"(?m)word\("([a-z]+)"\)|=> "([a-z]+)"|^ {12}"([a-z]+)"$|Err\("([a-z]+)"\)"#).unwrap();
     for file in ["finish.rs", "finish/commit.rs", "finish/push.rs", "snap.rs"] {
         let src = read(&format!("src-tauri/src/{file}"));
         for found in word.captures_iter(src.split("mod tests").next().unwrap_or_default()) {

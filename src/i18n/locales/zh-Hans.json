@@ -823,7 +823,7 @@
   "A branch can't be called that": "分支不能这样命名",
   "There is a branch of that name already": "已经有同名的分支",
   "git doesn't know your name and email": "git 还不知道你的姓名和邮箱",
-  "Hooks that would run may have been changed": "将要运行的钩子可能被改动过",
+  "What git would run may have been changed": "git 将要运行的内容可能被改动过",
   "A hook said no": "有钩子拒绝了",
   "It couldn't be signed": "签名失败",
   "It took too long": "耗时太长",

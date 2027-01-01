@@ -744,7 +744,7 @@ of plain text, and of its addresses only those with `https://` are opened.
 repository's hooks, filters and signing program run with their own rights. An agent can write all of that, or have
 `core.hooksPath`, `gpg.program`, `core.sshCommand`, a credential helper or the address of a remote say something else, and
 wait for your press. So Nobi takes a print of each as a session's first turn begins, in memory, and holds them against what
-is there as you press (`src-tauri/src/finish/orders.rs`). Where one is another, where a session has written a file that a
+is there as you press (`src-tauri/src/finish/orders.rs`). Where one is another or has gone, where a session has written a file that a
 hook takes its orders from (the scripts in `package.json`, `.pre-commit-config.yaml`, a script it names), where the session
 has read orders meant for its agent, or where nobody can tell, nothing is run and the card says so: the step is yours to do
 in the terminal, or the agent's, whom you are then asked about as ever. It is never done without the hooks and without a

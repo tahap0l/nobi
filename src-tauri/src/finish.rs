@@ -202,7 +202,8 @@ fn is_in(git: &Git, commit: &str, other: &str) -> bool {
 /// What a pull request into `base` would have.
 fn commits_since(git: &Git, base: &str) -> Vec<Commit> {
     let most = format!("--max-count={MOST_COMMITS}");
-    let ask = ["log", "-z", "--no-merges", &most, "--format=%s%x1f%b", &format!("{base}..HEAD"), "--"];
+    let since = format!("{base}..HEAD");
+    let ask = ["log", "-z", "--no-merges", "--no-show-signature", &most, "--format=%s%x1f%b", &since, "--"];
     let said = git.list(&ask).unwrap_or_default();
     let commit = |one: &String| {
         let (title, text) = one.split_once('\u{1f}')?;
@@ -388,7 +389,8 @@ fn aim(here: &Here, gh: Result<Gh, No>) -> Result<(Aim, Option<Target>), Sorry> 
     let asked = gh.and_then(|gh| {
         let target = gh.target(&place.for_gh())?;
         let owner = place.path.split('/').next().unwrap_or_default();
-        let pull = gh.of_branch(&target, owner, &here.branch)?;
+        // On no branch there is none, and gh would take that for any.
+        let pull = if here.branch.is_empty() { None } else { gh.of_branch(&target, owner, &here.branch)? };
         Ok((target, pull))
     });
     match asked {
@@ -413,7 +415,7 @@ fn aim(here: &Here, gh: Result<Gh, No>) -> Result<(Aim, Option<Target>), Sorry> 
         Err(No::Missing) => Ok(by_hand("none")),
         Err(No::Slow) => Ok(by_hand("failed")),
         Err(No::Said(why)) => {
-            log::line(format!("finish: gh says nothing of the repository: {}", why.lines().last().unwrap_or_default()));
+            log::line(format!("finish: gh says nothing of the repository{}", forge::code_in(&why)));
             Ok(by_hand("failed"))
         }
     }
@@ -539,17 +541,18 @@ pub async fn finish_words(
     words::ask(&app, &told).await
 }
 
-/// The same step as a line for the user's own terminal: a commit of these files, or with none of them the push. None: a name
-/// in it doesn't go into one.
+/// The same step as a line for the user's own terminal, which stands in `cwd`: a commit of these files, or with none of them
+/// the push. None: a name in it doesn't go into one.
 #[tauri::command]
 pub async fn finish_line(
     cwd: String,
+    place: String,
     ticked: Option<Vec<String>>,
     branch: Option<String>,
     message: String,
 ) -> Option<String> {
     aside(move || {
-        let here = Here::at(Path::new(&cwd)).ok()?;
+        let here = Here::at(Path::new(&place)).ok()?;
         let shell = words::Shell::of(Path::new(&cwd), &here.tree.root);
         match ticked {
             Some(files) => shell.commit(&files, branch.as_deref(), &message),
@@ -569,6 +572,11 @@ pub async fn finish_target(cwd: String) -> Result<Aim, Sorry> {
 fn send(session: &str, cwd: &Path, head: &str, branch: Option<&str>) -> Result<(), Sorry> {
     let mut here = Here::at(cwd)?;
     let turn = Turn::take(&here.tree.root)?;
+    // Before a branch is made for it: where it can't go, nothing has changed.
+    here.remote()?;
+    if let no @ Go::No { .. } = orders::go(session, &here.tree.root, Step::Push, &[]) {
+        return Err(Sorry::orders(no));
+    }
     if let Some(name) = branch.map(str::trim).filter(|name| *name != here.branch) {
         if here.head != head || worktrees::is_under_way(&here.tree.root) {
             return Err(Sorry::word("since"));
@@ -800,7 +808,9 @@ fn tidy(session: &str, cwd: &Path) -> Result<String, Sorry> {
     if worktrees::is_under_way(root) {
         return Err(Sorry::word("underway"));
     }
-    let open = git.list(&["status", "--porcelain=v1", "-z", "--untracked-files=normal", "--ignore-submodules=none"])?;
+    // What is open in another repository in it stays there: git would have to be started in that one, too.
+    let open =
+        git.list(&["status", "--porcelain=v1", "-z", "--untracked-files=normal", "--ignore-submodules=dirty"])?;
     if !open.is_empty() {
         let names = open.iter().filter_map(|line| line.get(3..)).take(12).map(String::from).collect();
         return Err(Sorry { names, ..Sorry::word("uncommitted") });
@@ -818,9 +828,9 @@ fn tidy(session: &str, cwd: &Path) -> Result<String, Sorry> {
     };
     let there = format!("{}/{main}", name.unwrap_or_default());
     if at(git, &format!("refs/heads/{main}")).is_empty() {
-        by.work(&["checkout", "-q", "-b", &main, "--track", &there])?;
+        by.work(&["checkout", "-q", "--no-recurse-submodules", "-b", &main, "--track", &there])?;
     } else {
-        by.work(&["checkout", "-q", &main, "--"])?;
+        by.work(&["checkout", "-q", "--no-recurse-submodules", &main, "--"])?;
     }
     let_branch_go(git, root, &here.branch, &here.head);
     Ok(main)
@@ -869,6 +879,14 @@ pub fn shapes() -> Vec<(&'static str, serde_json::Value)> {
         ("Sorry", of(serde_json::to_value(Sorry::default()))),
         ("ChecksOver", of(serde_json::to_value(over))),
     ]
+}
+
+/// As if GitHub had said that the pull request of `branch` is merged, which ended with `head`.
+#[cfg(test)]
+pub fn is_merged_by_word(home: &Path, branch: &str, head: &str) {
+    let common = common_of(&Tree::around(home).expect("a repository"));
+    let pull = Pull { number: 1, state: "merged".into(), head: head.into(), ..Pull::default() };
+    ours::keep(Ours::new(common, home.to_path_buf(), branch, "github.com/ada/shop", pull));
 }
 
 /// And what both sides keep to.

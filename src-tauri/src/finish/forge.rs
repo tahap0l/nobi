@@ -108,6 +108,13 @@ fn line(text: &str) -> String {
     plain.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(WIDE).collect()
 }
 
+/// What the log may say of gh's words, which name repositories: " (HTTP 404)", or nothing.
+pub fn code_in(said: &str) -> String {
+    let code = said.split("HTTP ").nth(1).and_then(|rest| rest.get(..3));
+    let code = code.filter(|code| code.bytes().all(|b| b.is_ascii_digit()));
+    code.map(|code| format!(" (HTTP {code})")).unwrap_or_default()
+}
+
 fn text(value: &Value) -> String {
     value.as_str().unwrap_or_default().to_string()
 }
@@ -341,5 +348,7 @@ mod tests {
         assert_eq!(checks_in(&Value::Null), []);
         assert_eq!(stands("WAITING", ""), Is::Running);
         assert_eq!(stands("COMPLETED", "SOMETHING_NEW"), Is::Running);
+        assert_eq!(code_in("HTTP 404: Not Found (https://api.github.com/repos/ada/secret-plan)"), " (HTTP 404)");
+        assert_eq!(code_in("Could not resolve to a Repository with the name 'ada/secret-plan'."), "");
     }
 }

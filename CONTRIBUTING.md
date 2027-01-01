@@ -361,6 +361,8 @@ src-tauri/src/
   launch.rs            an agent started in the user's own terminal, with a first message
   launch/              who.rs (the table of agents) · files.rs (what goes along) · claude.rs (its word on worktrees)
   worktrees.rs         a git worktree for each agent: made, and given back (worktrees/: git.rs runs git, name.rs)
+  finish.rs            from a finished turn to a merged pull request (finish/: commit.rs, push.rs, forge.rs for gh, orders.rs
+                       what a repository has git run, ours.rs those opened from here and their checks, words.rs)
   jump.rs · surroundings.rs  the tab or pane a session runs in
   pulse.rs · standing.rs  what Claude Code itself says of its sessions; those that were there before Nobi
   codex.rs             where a Codex session really runs, and a message to one that waits
@@ -435,7 +437,8 @@ src/
   core/                app state, the bridge to Rust, synthesised sounds, voice.ts (each mascot's calls),
                        attention.ts (who needs the user first), headline.ts (what a request comes to),
                        review.ts (what to look at first in a change), circles.ts (an agent going in circles),
-                       heard-from.ts (what one read from outside its project), limits.ts, focus.ts, murmur.ts
+                       heard-from.ts (what one read from outside its project), finish.ts (what comes next on the way
+                       to a merged pull request), limits.ts, focus.ts, murmur.ts
                        (sounds to concentrate by), outfit.ts (clothes by the season), pastime.ts · rain.ts (when it
                        knits, when it opens its umbrella), forecast.ts (the weather hour by hour), video.ts (a video by
                        its link), news.ts (the card after an update), wish.ts · when.ts · sum.ts (what a line typed to

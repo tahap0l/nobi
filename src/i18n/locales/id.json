@@ -783,7 +783,7 @@
   "A branch can't be called that": "Nama branch tidak bisa seperti itu",
   "There is a branch of that name already": "Sudah ada branch dengan nama itu",
   "git doesn't know your name and email": "git belum tahu nama dan email kamu",
-  "Hooks that would run may have been changed": "Hook yang akan berjalan mungkin sudah diubah",
+  "What git would run may have been changed": "Yang akan dijalankan git mungkin sudah diubah",
   "A hook said no": "Sebuah hook menolak",
   "It couldn't be signed": "Tidak bisa ditandatangani",
   "It took too long": "Terlalu lama",

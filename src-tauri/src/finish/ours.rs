@@ -11,7 +11,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
-use super::forge::{Gh, Is, No, Pull};
+use super::forge::{self, Gh, Is, No, Pull};
 use crate::audit::now_ms;
 use crate::{island, log, settings};
 
@@ -232,10 +232,7 @@ fn ask(one: &Ours, now: u64, gh: Result<Gh, No>) -> Option<Over> {
         Err(why) => {
             // Without a line, or a sign-in that has run out: later.
             if let No::Said(why) = &why {
-                log::line(format!(
-                    "finish: gh said nothing of a pull request: {}",
-                    why.lines().last().unwrap_or_default()
-                ));
+                log::line(format!("finish: gh said nothing of a pull request{}", forge::code_in(why)));
             }
             (its.looked, its.tries) = (now, its.tries + 1);
             None

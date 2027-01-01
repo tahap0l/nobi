@@ -1039,7 +1039,7 @@
   "A branch can't be called that": "Гілку не можна так назвати",
   "There is a branch of that name already": "Гілка з такою назвою вже є",
   "git doesn't know your name and email": "git не знає вашого імені та пошти",
-  "Hooks that would run may have been changed": "Хуки, які запустяться, могли змінитися",
+  "What git would run may have been changed": "Те, що запустить git, могло змінитися",
   "A hook said no": "Хук не дозволив",
   "It couldn't be signed": "Не вдалося підписати",
   "It took too long": "Це тривало надто довго",

@@ -241,7 +241,8 @@ impl Shown {
     /// What the last commits here are called.
     pub fn subjects(&self) -> Vec<String> {
         let git = Git::at(&self.picture.root);
-        git.and_then(|git| git.list(&["log", "-z", "-20", "--no-merges", "--format=%s"])).unwrap_or_default()
+        git.and_then(|git| git.list(&["log", "-z", "-20", "--no-merges", "--no-show-signature", "--format=%s"]))
+            .unwrap_or_default()
     }
 
     /// Whether these may be committed from here.
