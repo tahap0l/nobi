@@ -222,6 +222,11 @@ Below that, in a git repository with something to finish, stands how far the wor
 up**. What is done has its mark, what comes next is the button, and each opens in its place. Nothing of it happens
 without a press of yours.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/finish-day.webp"><img src="media/en/finish.webp" width="49%" alt="A session's page after its turn. Commit is open: the branch nobi/split-settings, the message, and the files with their lines added and removed; .env.local is marked secret and not ticked"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/checks-day.webp"><img src="media/en/checks.webp" width="49%" alt="The same page a while later: Commit and PR #128 have their mark, Checks is red. CI / test (windows) has failed, with Send to the agent beside it, and the others have passed"></picture>
+</p>
+
 - **Commit.** The files that this session has changed are ticked; the others are behind a press and are not. One that
   holds a key, like `.env`, is named and not ticked. Press a file to see its changes. On the branch everybody works on a
   new one is proposed, called after the task; press `main` to stay there. The message says what you asked for and what
@@ -681,8 +686,9 @@ HIGH or CRITICAL call for as long as it lives, whatever mode its agent is in and
   file along. An agent starts only in a project the launcher offers, never in a folder you type.
 - **An agent that waits** gets your message where it [would from the island](#writing-to-an-agent-and-stopping-it): in
   Claude Code and in Codex. Any other is written to while it works. The bot says so when nothing can be sent.
-- **Cursor, Amp, Antigravity, Kiro, Devin and Auggie** are shown, and nothing can be written to them from there: nobody
-  can be asked before they act.
+- **Some agents are only shown there:** Cursor, Amp, Antigravity, Kiro, Devin, Auggie, Qoder, Droid, Hermes, Cline, MiniMax
+  Code, Deep Agents Code, Crush, Junie and Trae. Of these it isn't known for sure that each risky step is asked about at the
+  computer first, so nothing can be written to them, and none of them is started from there.
 - **What you do there** shows on the island for a moment, and stands in the session's timeline and in the
   [history](#history) as *From the phone*.
 
@@ -1374,6 +1380,10 @@ answer is kept: the talk is forgotten five minutes after the bubble was closed.
 On Windows and macOS. Press the wave in the mascot's bubble, or choose **Talk to me…** in its menu, wait for
 *Listening*, and speak. It answers out loud, in your language and in character, and lets itself be
 interrupted; what you both said stands in the bubble.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/settings-voice-day.webp"><img src="media/en/settings-voice.webp" width="640" alt="Settings, the page Voice: at its head the mascot, something one might say to it and the large button Talk; below it the card Talking with the account, the microphone and the speaker"></picture>
+</p>
 
 Ask for what you would type: “a timer for ten minutes, for the tea”, “what's on tomorrow”, “turn it down a
 little”, “open Spotify”. That is done at once and stands in the bubble, with a button to undo or stop it. What
