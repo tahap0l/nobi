@@ -14,7 +14,8 @@ const C = flat.colors;
 const { sin, min, max, hypot } = Math;
 const clamp = (v: number, a: number, b: number) => max(a, min(b, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const GLASS: Stuff = { skin: 0, size: 1, depth: 0, gloss: 1, clear: 0.97 };
+/** Glass is seen by the light on its rim and by one highlight, and by nothing else: it has no shade of its own. */
+const GLASS: Stuff = { skin: 0, size: 1, depth: 0, gloss: 1, clear: 0.985, glows: 0.85, thin: true };
 const WET: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.55 };
 /** The fish shines in its water as if it were lit from inside: the glass and the water before it take light away. */
 const SCALY: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.6, glows: 0.45 };
@@ -39,27 +40,31 @@ const room = ball([0, BOWL_Y, 0], INSIDE);
 const water: Part = {
   on: "body", loose: 0, moves: level,
   form: {
-    solid: (x, y, z) => max(room(x, y, z), SURFACE - y), from: [-40, SURFACE - 4, -40], to: [40, 49, 40], fine: 3,
-    paint: (() => {
-      const [top, mid, deep, skin] = [rgb("#7FF0E2"), rgb("#2FD0CC"), rgb("#14A6BC"), rgb("#D4FFF6")];
-      // Its surface is the lightest of it.
-      return (_x, y, _z, _nx, ny) => (ny < -0.6 ? skin : mixed(mixed(top, mid, soft(y, SURFACE, 18)), deep, soft(y, 18, 47)));
-    })(),
+    solid: (x, y, z) => max(room(x, y, z), SURFACE - y), from: [-40, SURFACE - 4, -40], to: [40, 49, 40], fine: 2.8,
+    // Its surface is the lightest of it.
+    paint: (x, y, z, nx, ny, nz) => (ny < -0.6 ? rgb("#D4FFF6") : waterPaint(x, y, z, nx, ny, nz)),
   },
-  stuff: { skin: 0, size: 1, depth: 0, gloss: 0.8, clear: 0.9, glows: 0.3 },
+  stuff: { skin: 0, size: 1, depth: 0, gloss: 0.8, clear: 0.9, glows: 0.75 },
 };
 
 /**
- * What one sees through the water is water: its far side, as a lens of it that always lies behind whatever swims,
- * whichever way the bowl is turned. Bright and turquoise, lighter towards the top.
+ * What one sees through the water is water: its far side, the inner face of the very ball the water is, as a shell
+ * that always lies behind whatever swims, whichever way the bowl is turned. It ends where the near side's outline is,
+ * and has the near side's colours, so that the two meet in one line.
  */
-const lens = ball([0, BOWL_Y, 12], 39);
+const waterPaint: Paint = (() => {
+  const [top, mid, deep] = [rgb("#9FF4E8"), rgb("#3FD4D2"), rgb("#1C9CBC")];
+  return (_x, y) => mixed(mixed(top, mid, soft(y, SURFACE, 14)), deep, soft(y, 14, 46));
+})();
+const shellOf: Solid = (x, y, z) => {
+  const wall = Math.abs(room(x, y, z) + 2.4) - 2;
+  const off = max(SURFACE + 0.4 - y, z - 1.5);
+  const h = max(1.6 - Math.abs(wall - off), 0) / 1.6;
+  return max(wall, off) + h * h * 0.4;
+};
 const depth: Part = {
   on: "body", loose: 0,
-  form: {
-    solid: (x, y, z) => max(room(x, y, z) + 0.6, SURFACE + 0.6 - y, -lens(x, y, z)), from: [-40, SURFACE - 3, -40], to: [40, 49, -6], fine: 3.2,
-    paint: (() => { const [top, mid, deep] = [rgb("#9FF4E8"), rgb("#3FD4D2"), rgb("#1C9CBC")]; return (_x, y) => mixed(mixed(top, mid, soft(y, SURFACE, 14)), deep, soft(y, 14, 46)); })(),
-  },
+  form: { solid: shellOf, from: [-40, SURFACE - 3, -40], to: [40, 49, 5], fine: 2.6, paint: waterPaint },
   stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 0.75 },
   moves: (p) => { const to = level(p); return { ...to, turn: [to.turn![0], -p.faces, to.turn![2]] }; },
 };
@@ -242,7 +247,7 @@ export const goldfish: Figure = {
     bubble(0), bubble(1), bubble(2), bubble(3),
     ribbon,
     // The glass before the water: the far side of either is drawn as if it were looked at from inside, and the water is what is in the bowl.
-    { on: "body", loose: 0, moves: stands, form: { solid: bowl, from: [-43, LIP_Y - 6, -43], to: [43, 52, 43], fine: 2.6, paint: fading(LIP_Y, 48, "#FFFFFF", "#DCEBFA") }, stuff: GLASS },
+    { on: "body", loose: 0, moves: stands, form: { solid: bowl, from: [-43, LIP_Y - 6, -43], to: [43, 52, 43], fine: 2.6, paint: fading(LIP_Y, 48, "#E6F0FC", "#C4D8F0") }, stuff: GLASS },
     water,
   ],
   head: fish,
