@@ -2782,6 +2782,7 @@
   "when {name} is done": "quando {name} terminar",
   "It already is.": "Já está assim.",
   "I can't see any such thing.": "Não vejo nada assim.",
+  "I'm not allowed to look into Downloads.": "Não tenho permissão para olhar em Downloads.",
   "I'm waiting for ten things already.": "Já estou esperando dez coisas.",
   "Port {port} is open": "A porta {port} abriu",
   "Port {port} is free": "A porta {port} está livre",

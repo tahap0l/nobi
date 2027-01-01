@@ -3212,6 +3212,7 @@
   "when {name} is done": "когда закончит {name}",
   "It already is.": "Уже так.",
   "I can't see any such thing.": "Ничего такого не вижу.",
+  "I'm not allowed to look into Downloads.": "Мне нельзя заглядывать в «Загрузки».",
   "I'm waiting for ten things already.": "Я уже жду десять вещей.",
   "Port {port} is open": "Порт {port} открыт",
   "Port {port} is free": "Порт {port} свободен",

@@ -2738,6 +2738,7 @@
   "when {name} is done": "als {name} klaar is",
   "It already is.": "Dat is al zo.",
   "I can't see any such thing.": "Zoiets zie ik niet.",
+  "I'm not allowed to look into Downloads.": "Ik mag niet in Downloads kijken.",
   "I'm waiting for ten things already.": "Ik wacht al op tien dingen.",
   "Port {port} is open": "Poort {port} is open",
   "Port {port} is free": "Poort {port} is vrij",

@@ -123,7 +123,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   today and nothing beside it: no list, file or setting of its own. The folded island steps back into the edge all the same.
 - **Tell me when** (`src-tauri/src/until.rs`, `untils.json`; `src/core/until.ts` has the words, `src/island/untils.ts` tells it what an agent does): a port,
   the battery, a download, a session, a program. Nothing is looked at while nothing is waited for, every watch is over after a day, and it is said once.
-  What can't be seen honestly (a download on macOS) isn't promised.
+  On macOS the system asks before Nobi looks into Downloads, and a no there is said as that (`until_denied`).
 - **Its own mind chooses and phrases; what happened is ours to know** (`muse.rs`, `src/core/muse.ts`, `muse-self.ts`, `src/island/muse.ts`; off until switched
   on). Instinct (touch, card, danger) never waits for it. What it is about (`src/baykus/aim.ts`) the rules choose for everybody, and a thought only begins
   another one of the six. A prompt holds sentences of ours and the user's own words out of `mind.json`, fenced: no name, project, title or song; a new

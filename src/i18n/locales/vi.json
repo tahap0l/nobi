@@ -2703,6 +2703,7 @@
   "when {name} is done": "khi {name} xong",
   "It already is.": "Đã như vậy rồi.",
   "I can't see any such thing.": "Mình không thấy thứ nào như vậy.",
+  "I'm not allowed to look into Downloads.": "Mình không được phép xem thư mục Tải về.",
   "I'm waiting for ten things already.": "Mình đang chờ mười việc rồi.",
   "Port {port} is open": "Cổng {port} đã mở",
   "Port {port} is free": "Cổng {port} đã trống",

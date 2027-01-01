@@ -7,5 +7,5 @@
 "NSAppleEventsUsageDescription" = "Nobi pokazuje utwór odtwarzany w Spotify lub Muzyce i nim steruje. Otwiera też kartę sesji w Terminalu lub iTerm2.";
 "NSDesktopFolderUsageDescription" = "Nobi przechowuje pliki, które agent tu usuwa, aby można je było przywrócić.";
 "NSDocumentsFolderUsageDescription" = "Nobi przechowuje pliki, które agent tu usuwa, aby można je było przywrócić.";
-"NSDownloadsFolderUsageDescription" = "Nobi przechowuje pliki, które agent tu usuwa, aby można je było przywrócić.";
+"NSDownloadsFolderUsageDescription" = "Nobi przechowuje pliki, które agent tu usuwa, aby można je było przywrócić. A jeśli o to poprosisz, powie, kiedy pobieranie się skończy.";
 "NSMicrophoneUsageDescription" = "Nobi słucha tu tylko wtedy, gdy z nim rozmawiasz.";

@@ -2743,6 +2743,7 @@
   "when {name} is done": "{name} が終わったら",
   "It already is.": "もうそうなってるよ。",
   "I can't see any such thing.": "それらしいものは見当たらない。",
+  "I'm not allowed to look into Downloads.": "ダウンロードフォルダを見る許可がないよ。",
   "I'm waiting for ten things already.": "もう十個も待ってる。",
   "Port {port} is open": "ポート {port} が開いた",
   "Port {port} is free": "ポート {port} が空いた",

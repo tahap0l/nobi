@@ -142,7 +142,8 @@ the others: if you touch `#[cfg(windows)]`, `#[cfg(target_os = "macos")]` or `#[
 CI's run on all three. A separate workflow
 ([`.github/workflows/audit.yml`](.github/workflows/audit.yml)) runs `cargo audit` whenever the Rust
 dependencies change and once a week; it fails on a known vulnerability and on a release its authors
-yanked.
+yanked. What it leaves out stands in `.cargo/audit.toml` with its reason: crates that `Cargo.lock` names
+and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
 
 ## Trying changes without Claude Code
 

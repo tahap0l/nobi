@@ -128,11 +128,30 @@ trait World {
     /// Those of these processes ("pid:began") that still run.
     fn run(&self, its: &[String]) -> bool;
     /// The files in the Downloads folder: their names, and whether they were written within the last minute.
-    fn downloads(&self) -> Vec<(String, bool)>;
+    /// None: nobody lets Nobi look in there.
+    fn downloads(&self) -> Option<Vec<(String, bool)>>;
 }
 
 struct Here {
     downloads: Option<PathBuf>,
+}
+
+/// The files of a folder and which of them are new. On macOS the system asks the user at the first look whether Nobi may
+/// see into Downloads, and the answer is waited for here.
+fn seen_in(folder: &Path) -> Option<Vec<(String, bool)>> {
+    let now = SystemTime::now();
+    let fresh = |path: &Path| {
+        // By its path: what a folder on Windows knows of a file that is still being written is older.
+        let written = std::fs::metadata(path).ok()?.modified().ok()?;
+        Some(now.duration_since(written).unwrap_or_default() < Duration::from_secs(60))
+    };
+    // What Safari has so far is a folder, and only what lies in that is written to.
+    let is_new = |path: &Path| {
+        let inside = || std::fs::read_dir(path).ok()?.flatten().take(8).find(|file| fresh(&file.path()) == Some(true));
+        fresh(path) == Some(true) || (path.extension().is_some_and(|end| end == "download") && inside().is_some())
+    };
+    let files = std::fs::read_dir(folder).ok()?.flatten();
+    Some(files.map(|file| (file.file_name().to_string_lossy().into_owned(), is_new(&file.path()))).collect())
 }
 
 impl World for Here {
@@ -159,21 +178,14 @@ impl World for Here {
         system.processes().values().any(|p| its.contains(&format!("{}:{}", p.pid(), p.start_time())))
     }
 
-    fn downloads(&self) -> Vec<(String, bool)> {
-        let now = SystemTime::now();
-        let is_new = |file: &std::fs::DirEntry| {
-            // By its path: what a folder on Windows knows of a file that is still being written is older.
-            let written = std::fs::metadata(file.path()).ok()?.modified().ok()?;
-            Some(now.duration_since(written).unwrap_or_default() < Duration::from_secs(60))
-        };
-        let files = self.downloads.iter().flat_map(std::fs::read_dir).flatten().flatten();
-        files.map(|file| (file.file_name().to_string_lossy().into_owned(), is_new(&file).unwrap_or(false))).collect()
+    fn downloads(&self) -> Option<Vec<(String, bool)>> {
+        seen_in(self.downloads.as_deref()?)
     }
 }
 
 /// The name a file will have once it is whole; None for one that is.
 fn whole(name: &str) -> Option<&str> {
-    ["crdownload", "part", "partial", "opdownload"].iter().find_map(|end| name.strip_suffix(end)?.strip_suffix('.'))
+    ["crdownload", "part", "partial", "opdownload", "download", "wkdownload"].iter().find_map(|end| name.strip_suffix(end)?.strip_suffix('.'))
 }
 
 /// Whether it is so by now, and how: `Came::how` and `name`. None: not yet.
@@ -187,7 +199,7 @@ fn came(one: &Until, world: &impl World) -> Option<(&'static str, String)> {
         }
         What::Program { .. } => yes(!world.run(&one.its)),
         What::Download => {
-            let files = world.downloads();
+            let files = world.downloads()?;
             if one.its.iter().any(|its| files.iter().any(|(name, _)| name == its)) {
                 return None;
             }
@@ -217,7 +229,7 @@ fn pace(what: &What) -> Option<Duration> {
     }
 }
 
-/// What is asked, as it is waited for; or why not: "until_already", it is so, and "until_none", there is no such thing.
+/// What is asked, as it is waited for; or why not: "until_already", it is so, "until_none", there is no such thing, and "until_denied", Nobi may not look.
 fn begin(
     what: What,
     now: u64,
@@ -239,7 +251,7 @@ fn begin(
             one.rises = *level > LOW && (stands < *level || *level >= FULL);
         }
         What::Download => {
-            let parts: Vec<_> = world.downloads().into_iter().filter(|(name, _)| whole(name).is_some()).collect();
+            let parts: Vec<_> = world.downloads().ok_or("until_denied")?.into_iter().filter(|(name, _)| whole(name).is_some()).collect();
             // One that was given up long ago lies there for good. Only where none is being written just now it may be
             // one of those after all: some stand still for a while.
             let lives = parts.iter().any(|(_, is_new)| *is_new);
@@ -292,17 +304,18 @@ fn running(name: &str) -> Vec<String> {
 }
 
 fn here(app: &AppHandle) -> Here {
-    // macOS would ask the user whether Nobi may look in there.
-    let downloads = if cfg!(target_os = "macos") { None } else { app.path().download_dir().ok() };
-    Here { downloads }
+    Here { downloads: app.path().download_dir().ok() }
 }
 
 // ── Commands ─────────────────────────────────────────────────────────────────
 
-/// Waits for that from now on. Answers with all there are, or with one of `until_already`, `until_none`, `until_full`.
+/// Waits for that from now on. Answers with all there are, or with one of `until_already`, `until_none`, `until_denied`, `until_full`.
 #[tauri::command(async)]
-pub fn until_set(app: AppHandle, what: What) -> Result<Vec<Until>, String> {
-    let one = begin(what, now_ms(), &here(&app), running)?;
+pub async fn until_set(app: AppHandle, what: What) -> Result<Vec<Until>, String> {
+    // Not where the windows are drawn: macOS may ask something first, and the user takes their time.
+    let world = here(&app);
+    let one = tauri::async_runtime::spawn_blocking(move || begin(what, now_ms(), &world, running));
+    let one = one.await.map_err(|_| "until_none")??;
     let mut guard = all();
     let all = guard.get_or_insert_default();
     all.retain(|other| other.what != one.what);
@@ -484,6 +497,8 @@ mod tests {
         battery: Option<u8>,
         runs: bool,
         files: Vec<(&'static str, bool)>,
+        /// Nobody lets it look into Downloads.
+        shut: bool,
     }
     impl World for Pretend {
         fn answers(&self, _: u16) -> bool {
@@ -498,8 +513,8 @@ mod tests {
         fn run(&self, _: &[String]) -> bool {
             self.runs
         }
-        fn downloads(&self) -> Vec<(String, bool)> {
-            self.files.iter().map(|(name, new)| (name.to_string(), *new)).collect()
+        fn downloads(&self) -> Option<Vec<(String, bool)>> {
+            (!self.shut).then(|| self.files.iter().map(|(name, new)| (name.to_string(), *new)).collect())
         }
     }
     fn set(what: What, world: &Pretend) -> Result<Until, &'static str> {
@@ -560,6 +575,30 @@ mod tests {
         let there = files(&[("given-up.iso.part", false), ("film.mkv", true)]);
         assert_eq!(came(&one, &there), Some(("", "film.mkv".into())));
         assert_eq!(set(What::Download, &files(&[("slow.iso.part", false)])).unwrap().its, ["slow.iso.part"]);
+        // macOS asks the user first, and they may say no: that is no folder without a download, and nothing that has stopped.
+        let shut = Pretend { shut: true, ..files(&[("film.mkv.part", true)]) };
+        assert_eq!(set(What::Download, &shut), Err("until_denied"));
+        assert_eq!(came(&one, &shut), None);
+    }
+
+    /// What Safari has of a download is a folder by the name it will have, and only the file in it is written to.
+    #[cfg(unix)]
+    #[test]
+    fn a_download_of_safari_s_is_seen_to_live() {
+        let folder = std::env::temp_dir().join(format!("nobi-until-{}", std::process::id()));
+        let old = SystemTime::now() - Duration::from_secs(600);
+        let inside = folder.join("film.mkv.download");
+        std::fs::create_dir_all(&inside).unwrap();
+        std::fs::write(inside.join("film.mkv"), "half of it").unwrap();
+        std::fs::File::open(&inside).unwrap().set_modified(old).unwrap();
+        let seen = seen_in(&folder);
+        std::fs::File::options().append(true).open(inside.join("film.mkv")).unwrap().set_modified(old).unwrap();
+        let later = seen_in(&folder);
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(seen, Some(vec![("film.mkv.download".into(), true)]));
+        assert_eq!(later, Some(vec![("film.mkv.download".into(), false)]));
+        assert_eq!(seen_in(&folder), None, "and a folder that can't be read is no empty one");
+        assert_eq!(whole("film.mkv.download"), Some("film.mkv"));
     }
 
     #[test]

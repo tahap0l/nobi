@@ -3200,6 +3200,7 @@
   "when {name} is done": "коли закінчить {name}",
   "It already is.": "Уже так.",
   "I can't see any such thing.": "Нічого такого не бачу.",
+  "I'm not allowed to look into Downloads.": "Мені не можна заглядати в «Завантаження».",
   "I'm waiting for ten things already.": "Я вже чекаю на десять речей.",
   "Port {port} is open": "Порт {port} відкрито",
   "Port {port} is free": "Порт {port} вільний",

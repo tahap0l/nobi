@@ -2732,6 +2732,7 @@
   "when {name} is done": "{name}이(가) 끝나면",
   "It already is.": "이미 그래.",
   "I can't see any such thing.": "그런 건 안 보여.",
+  "I'm not allowed to look into Downloads.": "다운로드 폴더를 볼 권한이 없어.",
   "I'm waiting for ten things already.": "벌써 열 가지를 기다리는 중이야.",
   "Port {port} is open": "포트 {port} 열림",
   "Port {port} is free": "포트 {port} 비었음",

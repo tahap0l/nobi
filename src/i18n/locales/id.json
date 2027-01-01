@@ -2624,6 +2624,7 @@
   "when {name} is done": "kalau {name} selesai",
   "It already is.": "Sudah begitu.",
   "I can't see any such thing.": "Aku tidak melihat yang seperti itu.",
+  "I'm not allowed to look into Downloads.": "Aku tidak diizinkan melihat folder Unduhan.",
   "I'm waiting for ten things already.": "Aku sudah menunggu sepuluh hal.",
   "Port {port} is open": "Port {port} terbuka",
   "Port {port} is free": "Port {port} kosong",

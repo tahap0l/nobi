@@ -2743,6 +2743,7 @@
   "when {name} is done": "{name} 完成时",
   "It already is.": "已经是这样了。",
   "I can't see any such thing.": "我没看到这样的东西。",
+  "I'm not allowed to look into Downloads.": "我没有权限查看“下载”文件夹。",
   "I'm waiting for ten things already.": "我已经在等十件事了。",
   "Port {port} is open": "端口 {port} 已打开",
   "Port {port} is free": "端口 {port} 空出来了",
