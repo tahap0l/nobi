@@ -44,7 +44,7 @@ const bib: Part = {
 const TAIL: readonly (readonly [number, number, number, number])[] = [[6, 41, -19, 4.6], [17, 43, -25, 9], [30, 38, -27, 12.6], [39, 26, -25, 13], [42.5, 12, -22, 9.4], [41, -1, -19, 2]];
 const brush = rope(TAIL, 7);
 const tail: Part = {
-  on: "body", root: [6, 41, -19],
+  on: "body", root: [6, 41, -19], trails: 1.45,
   form: {
     solid: brush, from: [-2, -7, -44], to: [56, 56, -8], fine: 2.5,
     paint: within(fading(-4, 46, C.headTop, C.wing), (_x, y) => y - 13.5, () => rgb(C.light), 3),

@@ -56,6 +56,11 @@ export interface Part {
    * length), and how soon it is at rest (1: at once). 0: it doesn't.
    */
   loose?: readonly [hz: number, rest: number] | 0;
+  /**
+   * A tail that stands out to one side: so far (rad, about the body's upright middle) it goes round, about its root, to straight behind
+   * the body as that turns to go somewhere, whichever way: it trails, and is seen whole. At rest it stands as it is made.
+   */
+  trails?: number;
   /** So much of it shows, 0..1, where that is not all of it. */
   shows?: (p: Pose, side: number) => number;
 }
@@ -433,6 +438,10 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
       const much = part.shows?.(p, side) ?? 1;
       if (much < 0.01) continue;
       let bone = bones.get(side < 0 ? `${part.on}-` : part.on)!;
+      if (part.trails && !bust) {
+        const k = Math.min(1, Math.abs(Math.sin(p.faces)) / 0.78);
+        bone = times(bone, about(part.root ?? [0, 0, 0], turned([0, side * part.trails * k * k * (3 - 2 * k), 0])));
+      }
       const move = part.moves?.(p, side);
       if (part.moves && !move) continue;
       if (move) bone = moved(bone, move, part.root);

@@ -92,7 +92,7 @@ const CURL = ((): (readonly [number, number, number, number])[] => {
   return all;
 })();
 const tail: Part = {
-  on: "body", root: [24, 35, -21],
+  on: "body", root: [24, 35, -21], trails: 1.5,
   form: {
     solid: rope(CURL, 6), from: [8, -14, -42], to: [52, 46, -10], fine: 2.2,
     paint: fading(-6, 38, C.headBottom, C.wing), gives: (x, y, z) => soft(Math.hypot(x - 24, y - 35, z + 21), 4, 40),
@@ -102,13 +102,14 @@ const tail: Part = {
 };
 
 // Its collar, against wolves: a strap of leather with spikes of steel. With a session it wears that one's colour instead.
-const COLLAR = { y: 20.5, thick: 2.2 };
-const strap = meet(1.4, swell(body, 2.7), (_x, y, z) => Math.abs(y - COLLAR.y - 0.16 * z) - 1.35 * COLLAR.thick);
+// Right under its jaw, level all round; the session's band is a ring of its own there, without a tag among the spikes.
+const COLLAR = { y: 15, thick: 2.3, r: 32.6, deep: 0.86, z: 0.9 };
+const strap = meet(1.4, swell(body, 2.7), (_x, y) => Math.abs(y - COLLAR.y) - 1.25 * COLLAR.thick);
 /** The collar goes with the head a little, as the one of the session does. */
 const worn = (p: Pose) => ({ at: [0, 0.6 * p.headDy, 0] as V3, turn: [0.25 * p.pitch, 0, 0.4 * p.roll] as V3, about: [0, COLLAR.y, 0] as V3 });
 const leather: Part = {
   on: "body",
-  form: { solid: strap, under: body, from: [-40, 8, -36], to: [40, 34, 40], fine: 1.5, paint: plain("#8A3B2A") },
+  form: { solid: strap, under: body, from: [-40, 7, -36], to: [40, 23, 40], fine: 1.5, paint: plain("#8A3B2A") },
   stuff: { ...CLAY, gloss: 0.3 },
   moves: (p) => (p.accent ? null : worn(p)),
 };
@@ -128,11 +129,11 @@ const spikes: Part = {
     // They stand out of the strap and down, so that one sees them as spikes from the front too.
     solid: join(0, ...[-3, -2, -1, 0, 1, 2, 3].map((k): Solid => {
       const turn = 0.36 * k;
-      const y = COLLAR.y + 0.16 * round(turn, COLLAR.y + 3) * Math.cos(turn);
+      const y = COLLAR.y;
       const [r, s, c] = [round(turn, y), Math.sin(turn), Math.cos(turn)];
-      return limb([(r + 1.6) * s, y, (r + 1.6) * c], [(r + 7) * s, y + 6.4, (r + 7) * c], 2.7, 0.75);
+      return limb([(r + 1.6) * s, y, (r + 1.6) * c], [(r + 5.6) * s, y + 4, (r + 5.6) * c], 2.1, 0.7);
     })),
-    from: [-37, 13, 6], to: [37, 38, 46], fine: 1, paint: (_x, y, z) => mixed(rgb("#9AA3B6"), rgb("#F4F6FB"), soft(y - 0.16 * z, 18, 24)),
+    from: [-39, 9, 6], to: [39, 24, 44], fine: 0.9, paint: (_x, y) => mixed(rgb("#9AA3B6"), rgb("#F4F6FB"), soft(y, 14, 18)),
   },
   stuff: { ...HORN, gloss: 0.8 },
   moves: worn,

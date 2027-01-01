@@ -158,7 +158,7 @@ function lock(mid: readonly [number, number], a: number, { from, long, thick, fa
 /** No two of them alike. */
 const rough = (i: number): number => 1 + 0.13 * Math.sin(i * 2.4);
 /** Longer on top, where they stand up, and at the sides, where they hang; short and broad under the chin, where they lie on the chest. */
-const grown = (a: number): number => 1 + 0.12 * Math.max(0, -Math.sin(a)) + (Math.sin(a) > 0.8 ? -0.16 : 0.2 * Math.max(0, Math.sin(a)));
+const grown = (a: number): number => 1 + 0.12 * Math.max(0, -Math.sin(a)) + (Math.sin(a) > 0.8 ? 0.06 : 0.2 * Math.max(0, Math.sin(a)));
 type Which = (a: number) => boolean;
 /** The ring round its face: shorter and lighter, one of its locks on top. */
 const inner = (only: Which): Solid =>
@@ -217,7 +217,7 @@ const belly: Part = {
 const TAIL = [[8, 42, -21, 2.7], [22, 47.5, -28, 2.5], [35, 44.5, -30, 2.4], [42, 34, -28, 2.4], [43.6, 24, -26.5, 2.5]] as const;
 const tuft = rope([[43.6, 25, -26.5, 3.4], [44.2, 17, -25.6, 6.4], [45, 5.5, -24, 1.7]], 3);
 const tail: Part = {
-  on: "body", root: [8, 42, -21],
+  on: "body", root: [8, 42, -21], trails: 1.45,
   form: {
     solid: join(2, rope(TAIL, 2), tuft), from: [2, 0, -40], to: [56, 54, -15], fine: 1.7,
     paint: within(plain(C.bodyTop), (x, y) => Math.max(y - 27.5, 36 - x), plain(C.mark), 2.5),

@@ -146,7 +146,7 @@ const stripes: Part = {
 const TAIL = spine(20, 39, 92, 0.5, 13, 3, (u) => -(3.2 + 10.9 * u), 22).map(([x, y, r], i, all): [number, number, number, number] => [x, y, -15 + 9 * (i / (all.length - 1)) ** 1.4, r]);
 const ROOT: V3 = [13, 39.5, -12];
 const tail: Part = {
-  on: "body", root: ROOT, changes: true, loose: [2.2, 0.25],
+  on: "body", root: ROOT, trails: 1.4, changes: true, loose: [2.2, 0.25],
   form: {
     solid: rope([[ROOT[0], ROOT[1], ROOT[2], 6.6], ...TAIL], 1.2), from: [4, 6, -26], to: [56, 52, 2], fine: 1.65,
     paint: fading(0, 50, C.headBottom, C.bodyTop),
