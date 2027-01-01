@@ -15,7 +15,7 @@ use serde_json::{json, Value};
 
 use crate::hooks::{self, Change, Sum};
 use crate::i18n::say;
-use crate::settings;
+use crate::{settings, whose};
 
 mod lines;
 mod table;
@@ -94,7 +94,7 @@ impl Tool {
     /// The file, also as people write it: `~/.my-tool/settings.json`.
     fn path(&self) -> PathBuf {
         match self.file.strip_prefix("~/").or_else(|| self.file.strip_prefix("~\\")) {
-            Some(below) => crate::sys::home().join(below),
+            Some(below) => whose::home().join(below),
             None => PathBuf::from(&self.file),
         }
     }
@@ -210,10 +210,15 @@ impl Provider {
     }
 
     fn settings_path(self) -> PathBuf {
-        match self {
+        whose::spelled(match self {
             Self::Other(tool) => tool.path(),
             _ => (self.row().file)(),
-        }
+        })
+    }
+
+    /// The file, as a page names it.
+    pub(crate) fn file_text(self) -> String {
+        self.settings_path().to_string_lossy().into_owned()
     }
 
     /// Where in the file the events are: a word for each step down to them.
@@ -244,11 +249,6 @@ impl Provider {
     }
 }
 
-/// The folder an environment variable moves an agent's own to.
-fn moved(var: &str) -> Option<PathBuf> {
-    std::env::var_os(var).filter(|path| Path::new(path).is_absolute()).map(PathBuf::from)
-}
-
 /// The folder an agent keeps its own things in, beside its settings.
 pub fn folder_of(provider: Provider) -> PathBuf {
     provider.settings_path().parent().map(PathBuf::from).unwrap_or_default()
@@ -256,7 +256,7 @@ pub fn folder_of(provider: Provider) -> PathBuf {
 
 /// Codex's folder.
 pub fn codex_home() -> PathBuf {
-    moved("CODEX_HOME").unwrap_or_else(|| crate::sys::home().join(".codex"))
+    whose::moved("CODEX_HOME").unwrap_or_else(|| whose::home().join(".codex"))
 }
 
 #[derive(Serialize)]
@@ -285,7 +285,7 @@ fn command(provider: Provider, event: &str) -> String {
     // Copilot CLI takes a hook that fails for a no. A relay that is gone — Nobi
     // removed without its connection — must not refuse every call.
     match provider {
-        Provider::Copilot if cfg!(windows) => format!("try {{ {run} }} catch {{ }}; exit 0"),
+        Provider::Copilot if whose::is_windows() => format!("try {{ {run} }} catch {{ }}; exit 0"),
         Provider::Copilot => format!("{run} || true"),
         _ => run,
     }
@@ -293,10 +293,10 @@ fn command(provider: Provider, event: &str) -> String {
 
 /// The relay, for this agent and event.
 fn relay_command(provider: Provider, event: &str) -> String {
-    let path = settings::hook_exe_path();
+    let path = whose::relay();
     let exe = path.to_string_lossy();
-    #[cfg(windows)]
     let quoted = match provider {
+        _ if !whose::is_windows() => format!("'{}'", exe.replace('\'', r"'\''")),
         // Codex and Gemini CLI execute hooks through PowerShell on native
         // Windows, and Qwen Code is told to (`shell` in its entry). A quoted
         // path by itself is a string expression, not a command.
@@ -308,8 +308,6 @@ fn relay_command(provider: Provider, event: &str) -> String {
         // program of it in PowerShell. The plugins never use it.
         _ => format!("\"{}\"", exe.replace('\\', "/")),
     };
-    #[cfg(not(windows))]
-    let quoted = format!("'{}'", exe.replace('\'', r"'\''"));
     format!("{quoted} {} {event}", provider.told_by().join(" "))
 }
 
@@ -338,7 +336,7 @@ fn hook_is_stale(provider: Provider, event: &str, hook: &Value) -> bool {
             || hook[provider.time_key()].as_u64()
                 != provider.events().iter().find_map(|(name, timeout)| (*name == event).then_some(*timeout))
             // Without it Qwen Code would run the PowerShell command in its default shell.
-            || (cfg!(windows) && provider == Provider::Qwen && hook["shell"].as_str() != Some("powershell")))
+            || (whose::is_windows() && provider == Provider::Qwen && hook["shell"].as_str() != Some("powershell")))
 }
 
 /// `list` without Nobi's commands; None when none was there. A Codex, Gemini or Qwen
@@ -460,7 +458,7 @@ fn merged_in(provider: Provider, existing: &Value, key: &str, install: bool) -> 
                         "timeout": timeout
                     });
                     // The command is written for PowerShell there (`command`).
-                    if cfg!(windows) {
+                    if whose::is_windows() {
                         hook["shell"] = json!("powershell");
                     }
                     let mut group = json!({ "hooks": [hook] });
@@ -556,7 +554,7 @@ fn installed_events(provider: Provider, settings: &Value) -> (Vec<String>, bool)
 /// OpenCode and those made from it load. The relay's path is part of it, so a moved
 /// relay shows as out of date.
 fn owned_file(provider: Provider) -> Vec<u8> {
-    let relay = settings::hook_exe_path();
+    let relay = whose::relay();
     // A JSON string is a JavaScript string: the path can't end the literal.
     let relay_js = Value::String(relay.to_string_lossy().into_owned()).to_string();
     match provider {
@@ -585,7 +583,7 @@ fn owned_file(provider: Provider) -> Vec<u8> {
             file_of(&json!({ "hooks": groups.collect::<serde_json::Map<_, _>>() }))
         }
         _ => {
-            let shell = if cfg!(windows) { "powershell" } else { "bash" };
+            let shell = if whose::is_windows() { "powershell" } else { "bash" };
             let mut hooks = serde_json::Map::new();
             for (event, timeout) in provider.events() {
                 let mut hook = serde_json::Map::new();
@@ -708,12 +706,20 @@ fn named_events(entry: &Value) -> Vec<String> {
     entry.as_object().map(|map| map.keys().cloned().collect()).unwrap_or_default()
 }
 
-/// What is on disk for an agent whose connection isn't merged entries: the
-/// events connected, whether they are out of date, and a read error.
-fn other_state(provider: Provider) -> (Vec<String>, bool, Option<String>) {
+/// What an agent's file has of Nobi's: the events connected, whether they are out of date, and a read error.
+pub(crate) fn state(provider: Provider) -> (Vec<String>, bool, Option<String>) {
     let path = provider.settings_path();
     let all = || provider.events().iter().map(|(event, _)| (*event).to_string()).collect::<Vec<_>>();
     match provider.shape() {
+        Shape::Merged => match snapshot(&path) {
+            Ok((current, _)) => {
+                let (events, stale) = installed_events(provider, &current);
+                let lacks = |(event, _): &(&str, u64)| !events.iter().any(|installed| installed == event);
+                let stale = stale || !events.is_empty() && provider.events().iter().any(lacks);
+                (events, stale, None)
+            }
+            Err(err) => (Vec::new(), false, Some(err)),
+        },
         Shape::Owned => match hooks::settings_bytes(&path) {
             Ok(Some(bytes)) if owned_is_ours(provider, &bytes) => (all(), bytes != owned_file(provider), None),
             Ok(_) => (Vec::new(), false, None),
@@ -727,7 +733,7 @@ fn other_state(provider: Provider) -> (Vec<String>, bool, Option<String>) {
             }
             Err(err) => (Vec::new(), false, Some(err)),
         },
-        _ => match snapshot(&path) {
+        Shape::Named => match snapshot(&path) {
             Ok((current, _)) => match current.get(NAMED_KEY).filter(|entry| named_is_ours(provider, entry)) {
                 Some(entry) => (named_events(entry), *entry != named_entry(provider), None),
                 None => (Vec::new(), false, None),
@@ -845,36 +851,12 @@ fn mentions_us(provider: Provider, read_error: Option<&String>) -> bool {
 }
 
 pub fn status(provider: Provider) -> Status {
-    if provider.shape() != Shape::Merged {
-        let (events, stale, read_error) = other_state(provider);
-        let hook_path = settings::hook_exe_path();
-        return Status {
-            provider,
-            installed: !events.is_empty(),
-            settings_path: provider.settings_path().to_string_lossy().to_string(),
-            hook_path: hook_path.to_string_lossy().to_string(),
-            hook_ready: hook_path.exists(),
-            events,
-            stale,
-            mentions_us: mentions_us(provider, read_error.as_ref()),
-            found: found(provider),
-            read_error,
-        };
-    }
-    let (current, read_error) = match snapshot(&provider.settings_path()) {
-        Ok((value, _)) => (value, None),
-        Err(err) => (json!({}), Some(err)),
-    };
-    let (events, mut stale) = installed_events(provider, &current);
-    if !events.is_empty() {
-        stale |=
-            provider.events().iter().any(|(event, _)| !events.iter().any(|installed| installed.as_str() == *event));
-    }
+    let (events, stale, read_error) = state(provider);
     let hook_path = settings::hook_exe_path();
     Status {
         provider,
         installed: !events.is_empty(),
-        settings_path: provider.settings_path().to_string_lossy().to_string(),
+        settings_path: provider.file_text(),
         hook_path: hook_path.to_string_lossy().to_string(),
         hook_ready: hook_path.exists(),
         events,
@@ -892,7 +874,7 @@ fn found(provider: Provider) -> bool {
     }
 }
 
-fn prepare(provider: Provider, install: bool) -> Result<Change, String> {
+pub(crate) fn prepare(provider: Provider, install: bool) -> Result<Change, String> {
     if provider.shape() != Shape::Merged {
         return prepare_other(provider, install);
     }

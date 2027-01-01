@@ -5,8 +5,8 @@
 
 use std::path::PathBuf;
 
-use super::{codex_home, moved, Provider, Shape};
-use crate::sys::home;
+use super::{codex_home, Provider, Shape};
+use crate::whose::{home, moved};
 
 pub(super) struct Row {
     pub provider: Provider,

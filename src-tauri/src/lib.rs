@@ -144,6 +144,8 @@ mod undo;
 mod until;
 mod update;
 mod way;
+#[cfg_attr(not(test), allow(dead_code))]
+mod whose;
 mod widgets;
 #[cfg(windows)]
 mod win_user;
