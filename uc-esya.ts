@@ -19,6 +19,7 @@ import type { Activity } from "./src/baykus/props";
 import { weigh, type Bit } from "./src/clay/things/kit";
 import type { MascotTheme } from "./src/core/mascot-theme";
 import { OUTFITS, type Outfit } from "./src/core/outfit";
+import { SIGNS } from "./src/baykus/aim";
 
 const q = new URLSearchParams(location.search);
 if (!q.has("bare")) { const was = WebGLRenderingContext.prototype.getParameter; WebGLRenderingContext.prototype.getParameter = function (k: number) { return k === 0x9246 ? "a card" : was.call(this, k); }; }
@@ -149,6 +150,23 @@ if (show === "clothes") {
   const arms: Pose["arms"] = [{ raise: 0, wave: 0, fore }, { raise: 0, wave: 0, fore }];
   for (const name of names) for (const [view, turn] of [["front", 0], ["three quarters", 0.7], ["side", -1.5], ["three quarters, other", -0.7], ["from above", 0], ["half way", 0]] as const) {
     add(`${name}: ${view}`, still(name, turn, {}, view === "half way" ? { arms: [{ raise: 0, wave: 0, fore: 0.5 }, { raise: 0, wave: 0, fore: 0.5 }] } : view === "from above" ? { arms, dip: 0.6 } : { arms }));
+  }
+} else if (show === "signs") {
+  // What stands in the air about it: as it was drawn, and in the round beside it.
+  cols = 6;
+  const name = who as MascotTheme;
+  const only = q.get("only");
+  const shows: [string, (e: OwlEngine) => void, number][] = [
+    ...SIGNS.map((sign): [string, (e: OwlEngine) => void, number] => [sign, (e) => e.sign(sign, 4), 1.2]),
+    ["dream", (e) => { e.setMood("sleeping"); e.update(3); e.dream("moon", 8); }, 3],
+    ["z's", (e) => e.setMood("sleeping"), 4.3], ["danger", (e) => e.setMood("danger"), 1.5], ["question", (e) => e.setMood("question"), 1.5],
+    ["thinking", (e) => e.setMood("thinking"), 2.2], ["error", (e) => e.setMood("error"), 2.4], ["listening", (e) => e.setMood("listening"), 1.5],
+    ["love", (e) => e.triggerEmote("love"), 1.1], ["approve", (e) => e.triggerEmote("approve"), 0.75], ["deny", (e) => e.triggerEmote("deny"), 0.7], ["dizzy", (e) => e.setMood("dizzy"), 1.5],
+  ];
+  for (const [label, f, secs] of shows) if (!only || label.startsWith(only)) {
+    add(`${label}, as it was drawn`, engine(name, f as (e: OwlEngine) => void, secs, true));
+    add(`${label}, in the round`, engine(name, f as (e: OwlEngine) => void, secs));
+    add(`${label}, a moment later`, engine(name, f as (e: OwlEngine) => void, secs + 0.45));
   }
 } else if (show === "engine") {
   cols = 4;

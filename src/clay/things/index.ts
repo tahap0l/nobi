@@ -7,6 +7,7 @@ import { lookOf, type Bones, type Figure, type Pose } from "../figure";
 import type { Studio } from "../studio";
 import { wearing, type Worn } from "./clothes";
 import { Shown, THINGS } from "./kit";
+import { Air } from "./signs";
 import { knitting, umbrella } from "./pastimes";
 import { armsAt, lightOf, working, type Work } from "./props";
 
@@ -21,6 +22,8 @@ export interface Carried {
   /** What it works with and how much of it is there (0..1.1), and headphones, so far on (0..1). */
   work: Work;
   /** What it does with its own hands while it is calm, by the same weight: a hat on its needles, so far done and of that yarn, or an umbrella. */
+  /** What is in the air about it: its signs. */
+  air?: Air;
   pastime?: { knit: { done: number; yarn: number } } | "umbrella" | null;
 }
 
@@ -49,10 +52,11 @@ export function carry(studio: Studio, bones: Bones, f: Figure, p: Pose, has: Car
   if (bones.limbs && has.pastime === "umbrella") umbrella(shown, f, p, has.work.w);
   else if (bones.limbs && has.pastime && has.pastime !== "umbrella") knitting(shown, f, p, has.work.w, has.pastime.knit.done, has.pastime.knit.yarn);
   if (has.worn && bones.limbs) wearing(shown, f, p, has.who, has.worn, has.work.music, has.accent);
+  has.air?.show(shown);
   shown.end();
   return !shown.lacks;
 }
 
 export { covers } from "./clothes";
-export { THINGS };
+export { Air, THINGS };
 export type { Work, Worn };

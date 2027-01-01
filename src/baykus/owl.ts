@@ -15,7 +15,7 @@
 // changes of expression and badges that fade in place.
 
 import { grainOf, make, pose, soon, type Bones, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
-import { carry, ready, THINGS, type Carried } from "../clay/things/index";
+import { Air, carry, ready, THINGS, type Carried } from "../clay/things/index";
 import { figureOf, lit } from "../clay/index";
 import type { Studio } from "../clay/studio";
 import { rgb as linear } from "../clay/cast";
@@ -3208,7 +3208,10 @@ export class OwlEngine {
     // What it wears and holds is in both pictures, the lamp's and ours: a hat throws its shadow on the face.
     const work = prop === "knit" || prop === "umbrella" ? null : prop;
     const pastime = prop === "umbrella" ? prop : prop === "knit" && this.piece ? { knit: { done: doneOf(this.piece), yarn: this.piece.yarn } } : null;
-    const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames }, pastime };
+    // Its signs are things in that picture too; what of them is only drawn comes once it lies on the canvas.
+    const air = new Air(t, still);
+    this.drawParticles(ctx, s, h / s, d1, air);
+    const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames }, pastime, air };
     const how = ready(studio, figure, posed, carried);
     // What is still being cast is there a moment later: a picture that stands still waits for it.
     const also = (bones: Bones) => void (carry(studio, bones, figure, how, carried, w >= 56) || (this.awaits = THINGS));
@@ -3217,7 +3220,8 @@ export class OwlEngine {
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);
 
     if (d1 > 0.01 && trick?.front) mirrored(trick.front);
-    this.drawParticles(ctx, s, h / s, d1);
+    air.done();
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
 
@@ -3671,7 +3675,8 @@ export class OwlEngine {
 
   // ── Particles ───────────────────────────────────────────────────────────
 
-  private drawParticles(ctx: CanvasRenderingContext2D, s: number, hUnits: number, d1: number): void {
+  /** `air`: in the round, where a sign is a thing: it is put there, and what is only drawn waits until the figure's picture lies on the canvas. */
+  private drawParticles(ctx: CanvasRenderingContext2D, s: number, hUnits: number, d1: number, air: Air | null = null): void {
     const FX = signColors();
     const at = this.signs;
     const W = this.moodW;
@@ -3702,6 +3707,7 @@ export class OwlEngine {
         const sz = (3.4 + 3.6 * q) * k;
         const x = at.z[0] + out + q * drift + (still ? 0 : Math.sin(q * 5 + i) * 2);
         const y = at.z[1] - q * rise;
+        if (air) { air.put("z", x, y, sz, a, FX.z, edge); continue; }
         ctx.globalAlpha = a;
         ctx.beginPath();
         ctx.moveTo(x - sz / 2, y - sz / 2);
@@ -3710,7 +3716,7 @@ export class OwlEngine {
         ctx.lineTo(x + sz / 2, y + sz / 2);
         lineSign(ctx, FX.z, lw, edge);
       }
-      if (dream !== null) this.drawDream(ctx, dream, zw, k, top);
+      if (dream !== null) this.drawDream(ctx, dream, zw, k, top, air);
     }
 
     // Danger: a bold red "!" to the right of the head, beating with the shake.
@@ -3721,6 +3727,8 @@ export class OwlEngine {
       const sz = 17 * k * beat;
       const x = at.bang[0] + out;
       const y = at.bang[1] - out;
+      if (air) air.put("bang", x, y + sz * 0.02, sz, dw, FX.bang, edge);
+      else {
       ctx.globalAlpha = dw;
       ctx.beginPath();
       ctx.moveTo(x - sz * 0.13, y - sz * 0.46);
@@ -3731,6 +3739,7 @@ export class OwlEngine {
       ctx.moveTo(x + sz * 0.1, y + sz * 0.36);
       ctx.arc(x, y + sz * 0.36, sz * 0.1, 0, TAU);
       solidSign(ctx, FX.bang, edge);
+      }
     }
 
     // Question: a "?" bobbing above the raised side of the tilted head.
@@ -3739,6 +3748,8 @@ export class OwlEngine {
       const sz = 15 * k;
       const x = at.question[0] - out;
       const y = at.question[1] + (still ? 0 : Math.sin(t * 2.4) * 1.6) - out;
+      if (air) air.put("question", x, y, sz, qw, FX.question, edge, (still ? 0 : Math.sin(t * 1.7) * 0.12) - 0.12);
+      else {
       ctx.globalAlpha = qw;
       ctx.save();
       ctx.translate(x, y);
@@ -3751,6 +3762,7 @@ export class OwlEngine {
       ctx.arc(0, sz * 0.4, sz * 0.085 + 0.25 / s, 0, TAU);
       solidSign(ctx, FX.question, edge);
       ctx.restore();
+      }
     }
 
     // Thinking: a trail of thought dots lighting up in turn.
@@ -3759,8 +3771,9 @@ export class OwlEngine {
       const q = (t / 1.6) % 1;
       for (let i = 0; i < 3; i++) {
         const on = still ? 0.6 : clamp((q - i * 0.22) * 6, 0, 1) * (1 - seg(q, 0.86, 1));
-        ctx.globalAlpha = tw * (0.45 + 0.55 * on);
         const rr = (1.6 + i * 0.7) * k;
+        if (air) { air.put("dot", at.dots[0] + i * 6.5, at.dots[1] - i * 6 - out, 2 * rr, tw * (0.45 + 0.55 * on), FX.dots, edge); continue; }
+        ctx.globalAlpha = tw * (0.45 + 0.55 * on);
         ctx.beginPath();
         ctx.arc(at.dots[0] + i * 6.5, at.dots[1] - i * 6 - out, rr, 0, TAU);
         solidSign(ctx, FX.dots, edge);
@@ -3769,7 +3782,7 @@ export class OwlEngine {
 
     // Listening: the voice comes in from the side of the raised wing, louder with more of it. None does while it speaks.
     const hw = W[M_LISTEN] * (1 - this.stage.speaks);
-    if (hw > 0.02) {
+    const voice = () => {
       for (let i = 0; i < 3; i++) {
         const on = still ? 0.5 : clamp(this.heard * 3.4 - i * 0.8, 0, 1);
         ctx.globalAlpha = hw * (0.28 + 0.72 * on);
@@ -3777,7 +3790,8 @@ export class OwlEngine {
         ctx.arc(at.voice[0], at.voice[1], (13 + i * 6) * k, -0.62, 0.5);
         lineSign(ctx, FX.sound, lw * 1.2, edge);
       }
-    }
+    };
+    if (hw > 0.02) air ? air.after(voice) : voice();
 
     // Error: a sweat drop sliding down the side of the head.
     const ew = W[M_ERROR];
@@ -3788,6 +3802,8 @@ export class OwlEngine {
         const sz = 7.5 * k;
         const x = at.drop[0] + out;
         const y = at.drop[1] + q * 9;
+        if (air) air.put("drop", x, y, sz, a, FX.sweat, edge);
+        else {
         ctx.globalAlpha = a;
         ctx.beginPath();
         ctx.moveTo(x, y - sz * 0.55);
@@ -3795,6 +3811,7 @@ export class OwlEngine {
         ctx.arc(x, y + sz * 0.18, sz * 0.36, 0, Math.PI);
         ctx.bezierCurveTo(x - sz * 0.36, y - sz * 0.02, x - sz * 0.12, y - sz * 0.25, x, y - sz * 0.55);
         solidSign(ctx, FX.sweat, edge);
+        }
       }
     }
 
@@ -3807,6 +3824,7 @@ export class OwlEngine {
         const x = Math.cos(a) * 25;
         const y = this.badgeY + 8 + front * 5 - (k - 1) * 3;
         const sz = (3.6 + 0.9 * front) * k;
+        if (air) { air.put("star", x, y, 2 * sz, dz * (0.75 + 0.25 * front), FX.star, edge * 0.7, 0, { z: Air.round(front) }); continue; }
         ctx.globalAlpha = dz * (0.75 + 0.25 * front);
         ctx.beginPath();
         ctx.moveTo(x, y - sz);
@@ -3818,14 +3836,14 @@ export class OwlEngine {
       }
     }
 
-    if (this.signed !== null && !this.signed.dream) this.drawSign(ctx, this.signed, k, top);
+    if (this.signed !== null && !this.signed.dream) this.drawSign(ctx, this.signed, k, top, air);
 
     // Reaction particles. The one being replaced keeps playing while it fades.
     if (this.prevEmote !== null) {
       const fade = 1 - smooth(this.xfadeT, 0, XFADE);
-      if (fade > 0.01) this.drawEmoteFx(ctx, this.prevEmote, this.prevEmoteT, fade, k, lw, d1);
+      if (fade > 0.01) this.drawEmoteFx(ctx, this.prevEmote, this.prevEmoteT, fade, k, lw, d1, air);
     }
-    if (this.emote !== null) this.drawEmoteFx(ctx, this.emote, this.emoteT, 1, k, lw, d1);
+    if (this.emote !== null) this.drawEmoteFx(ctx, this.emote, this.emoteT, 1, k, lw, d1, air);
     ctx.globalAlpha = 1;
   }
 
@@ -3833,7 +3851,7 @@ export class OwlEngine {
    * What it has in mind, over its head, where the badge of a decision would stand (the two are never there together):
    * it pops up, rises a little, stands and fades. With reduced motion it only fades in and out.
    */
-  private drawSign(ctx: CanvasRenderingContext2D, { what, t, dur, at }: NonNullable<OwlEngine["signed"]>, k: number, top: number): void {
+  private drawSign(ctx: CanvasRenderingContext2D, { what, t, dur, at }: NonNullable<OwlEngine["signed"]>, k: number, top: number, air: Air | null = null): void {
     const still = this.fStill;
     const alpha = seg(t, 0, still ? 0.3 : 0.08) * (1 - seg(t, dur - 0.4, dur));
     const pop = still ? 1 : t < 0.34 ? Ease.back(seg(t, 0, 0.34)) : 1;
@@ -3844,6 +3862,7 @@ export class OwlEngine {
     const rise = still ? 0 : SIGN_RISES * (Ease.out(seg(t, 0, 0.5)) - 1) + 0.8 * Math.sin(3 * (t - 0.5)) * seg(t, 0.5, 0.9);
     // Where it found room; and never out of the room above it.
     const y = Math.max((at?.y ?? this.badgeY - (k - 1) * 4) - rise, top + size / 2 + edge + 0.5);
+    if (air) return air.sign(what, at?.x ?? 0, y, size * pop, alpha, this.signInks(), edge * Math.min(1, pop));
     ctx.globalAlpha = alpha;
     drawSign(ctx, what, at?.x ?? 0, y, size * pop, this.signInks(), edge * Math.min(1, pop));
   }
@@ -3853,7 +3872,7 @@ export class OwlEngine {
    * the side as its window goes. It grows there, sways a little and is gone again; with reduced motion it only fades
    * in and out.
    */
-  private drawDream(ctx: CanvasRenderingContext2D, { what, t, dur }: { what: Sign; t: number; dur: number }, zw: number, k: number, top: number): void {
+  private drawDream(ctx: CanvasRenderingContext2D, { what, t, dur }: { what: Sign; t: number; dur: number }, zw: number, k: number, top: number, air: Air | null = null): void {
     const still = this.fStill;
     const at = this.signs.z;
     const FX = signColors();
@@ -3871,6 +3890,7 @@ export class OwlEngine {
     for (const [i, far] of [0.2, 0.52].entries()) {
       const grown = grows(0.24 * i, 0.2 * (1 - i));
       if (grown < 0.03 || fade < 0.02) continue;
+      if (air) { air.bubble(lerp(at[0], cx - 0.2 * w, far), lerp(at[1], cy + 0.5 * h, far), (1.5 + 1.1 * i) * k * grown, zw * fade, FX.edge, FX.z, 0.8 * rim); continue; }
       ctx.globalAlpha = zw * fade;
       drawBubble(ctx, lerp(at[0], cx - 0.2 * w, far), lerp(at[1], cy + 0.5 * h, far), (1.5 + 1.1 * i) * k * grown, FX.edge, FX.z, 0.8 * rim);
     }
@@ -3879,6 +3899,10 @@ export class OwlEngine {
     ctx.globalAlpha = zw * fade;
     const sway = still ? 0 : seg(t, 1, 1.8);
     const [x, y] = [cx + 0.9 * sway * Math.sin(0.9 * t), cy + 0.7 * sway * Math.sin(1.4 * t)];
+    if (air) {
+      air.cloud(x, y, w * grown, h * grown, zw * fade, FX.edge, FX.z, rim);
+      return air.sign(what, x + 0.02 * w, y + 0.01 * h, DREAMT * k * grown, zw * fade, inks, 0);
+    }
     drawCloud(ctx, x, y, w * grown, h * grown, FX.edge, FX.z, rim);
     drawSign(ctx, what, x + 0.02 * w, y + 0.01 * h, DREAMT * k * grown, inks, 0);
   }
@@ -3894,7 +3918,7 @@ export class OwlEngine {
   }
 
   private drawEmoteFx(
-    ctx: CanvasRenderingContext2D, e: OwlEmote, u: number, alpha: number, k: number, lw: number, d1: number,
+    ctx: CanvasRenderingContext2D, e: OwlEmote, u: number, alpha: number, k: number, lw: number, d1: number, air: Air | null = null,
   ): void {
     const FX = signColors();
     const still = this.fStill;
@@ -3905,14 +3929,17 @@ export class OwlEngine {
         const x = (i - 1) * 22 + (still ? 0 : Math.sin(q * 6 + i * 2) * 3);
         const y = this.badgeY + (still ? 15 : 25 - q * 26) - (k - 1) * 3;
         const sz = 11 * k * (still ? 1 : 0.6 + 0.4 * Ease.out(Math.min(1, q * 3)));
+        if (air) { air.put("heart", x, y - 0.06 * sz, sz * 0.96, alpha * seg(q, 0, 0.12) * (1 - seg(q, 0.65, 1)), FX.heart, SIGN_EDGE * k); continue; }
         ctx.globalAlpha = alpha * seg(q, 0, 0.12) * (1 - seg(q, 0.65, 1));
         this.stage.heart(x, y, sz);
         solidSign(ctx, FX.heart, SIGN_EDGE * k);
       }
     } else if (e === "approve") {
-      this.drawApproveFx(ctx, u, alpha, k, lw, d1);
+      this.drawApproveFx(ctx, u, alpha, k, lw, d1, air);
     } else if (e === "deny") {
-      this.drawDenyFx(ctx, u, alpha, k, lw, d1);
+      this.drawDenyFx(ctx, u, alpha, k, lw, d1, air);
+    } else if (e === "hoot" && air) {
+      air.after(() => this.drawEmoteFx(ctx, e, u, alpha, k, lw, d1));
     } else if (e === "hoot") {
       // Rings off both sides of the head, whatever stands out there.
       const near = this.beside;
@@ -3938,7 +3965,7 @@ export class OwlEngine {
 
   /** A green badge with a tick that draws itself, and sparkles bursting outwards. */
   private drawApproveFx(
-    ctx: CanvasRenderingContext2D, u: number, alpha: number, k: number, lw: number, d1: number,
+    ctx: CanvasRenderingContext2D, u: number, alpha: number, k: number, lw: number, d1: number, air: Air | null = null,
   ): void {
     const FX = signColors();
     const still = this.fStill;
@@ -3947,7 +3974,8 @@ export class OwlEngine {
     const r = 9.5 * k * pop;
     const x = 0;
     const y = this.badgeY - (k - 1) * 4 - (still ? 0 : 4 * Ease.out(seg(u, 0, 0.5)));
-    if (r > 0.1) {
+    if (r > 0.1 && air) air.badge(x, y, r, fade, true, seg(u, 0.12, 0.5), SIGN_EDGE * k);
+    else if (r > 0.1) {
       ctx.globalAlpha = fade;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
@@ -3982,6 +4010,7 @@ export class OwlEngine {
       const sx = x + Math.cos(ang) * dist;
       const sy = y + sn * dist * (sn < 0 ? 0.5 : 0.8) + 8 * q * q;
       const sz = (i % 2 ? 2.6 : 3.6) * k * (1 - q) * (0.7 + 0.3 * Math.sin(u * 30 + i));
+      if (air) { air.put("star", sx, sy, 2 * sz, fade * d1 * (1 - q * 0.6), FX.star); continue; }
       ctx.globalAlpha = fade * d1 * (1 - q * 0.6);
       ctx.beginPath();
       ctx.moveTo(sx, sy - sz);
@@ -3994,7 +4023,7 @@ export class OwlEngine {
   }
 
   /** A red badge with a cross that shakes along with the head, and huffs of steam. */
-  private drawDenyFx(ctx: CanvasRenderingContext2D, u: number, alpha: number, k: number, lw: number, d1: number): void {
+  private drawDenyFx(ctx: CanvasRenderingContext2D, u: number, alpha: number, k: number, lw: number, d1: number, air: Air | null = null): void {
     const FX = signColors();
     const still = this.fStill;
     const fade = alpha * (1 - seg(u, DENY_DUR - 0.4, DENY_DUR)) * (still ? seg(u, 0, 0.15) : 1);
@@ -4003,7 +4032,8 @@ export class OwlEngine {
     const shake = u < SHAKE_DUR && !still ? Math.sin(u * 16) * 3 * envelope(u, SHAKE_DUR, 0.1, 0.4) : 0;
     const x = shake;
     const y = this.badgeY - (k - 1) * 4;
-    if (r > 0.1) {
+    if (r > 0.1 && air) air.badge(x, y, r, fade, false, seg(u, 0.1, 0.42), SIGN_EDGE * k);
+    else if (r > 0.1) {
       ctx.globalAlpha = fade;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
@@ -4025,6 +4055,12 @@ export class OwlEngine {
     }
     if (d1 <= 0.01 || still) return;
     // Two huffs puffing out from either side of the head.
+    if (air) return air.after(() => this.huffs(ctx, u, fade, k, d1));
+    this.huffs(ctx, u, fade, k, d1);
+  }
+
+  private huffs(ctx: CanvasRenderingContext2D, u: number, fade: number, k: number, d1: number): void {
+    const FX = signColors();
     ctx.fillStyle = FX.huff;
     for (let side = -1; side <= 1; side += 2) {
       for (let j = 0; j < 3; j++) {
