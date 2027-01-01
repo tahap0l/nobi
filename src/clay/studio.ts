@@ -211,6 +211,8 @@ void main() {
     float away = 1.0 - max(dot(n, v), 0.0);
     float shine = pow(max(dot(n, normalize(KEY + v)), 0.0), 160.0) + 0.5 * pow(max(dot(n, normalize(FILL + v)), 0.0), 60.0);
     a = clamp(1.0 - clear + clear * (0.9 * away * away + shine), 0.0, 1.0);
+    // Its far side is seen through its near one: much weaker, or it would stand before what is in it.
+    if (!gl_FrontFacing) a *= 0.3;
     l += vec3(1.0) * shine * 0.9;
   }
   gl_FragColor = vec4(shown(l), 1.0) * uFade * a;
@@ -703,8 +705,9 @@ export class Studio {
     gl.uniform2f(clay.at("uGlass"), stuff.clear ?? 0, stuff.glows ?? 0);
     gl.uniform2f(clay.at("uFades"), stuff.fades?.[0] ?? 0, stuff.fades?.[1] ?? 0);
     if (!stuff.clear) return gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
-    // Its far side first, then the near one; and it hides nothing.
-    gl.depthMask(false);
+    // Its far side first, then the near one. Glass hides nothing; what only lets a little light through (a fin, a veil)
+    // does, or the far side of the glass it is in, which comes after it, would be drawn over it.
+    gl.depthMask(stuff.clear < 0.5);
     gl.cullFace(gl.FRONT);
     gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
     gl.cullFace(gl.BACK);

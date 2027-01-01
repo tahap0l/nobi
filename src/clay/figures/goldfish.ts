@@ -14,10 +14,12 @@ const C = flat.colors;
 const { sin, min, max, hypot } = Math;
 const clamp = (v: number, a: number, b: number) => max(a, min(b, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const GLASS: Stuff = { skin: 0, size: 1, depth: 0, gloss: 1, clear: 0.95 };
+const GLASS: Stuff = { skin: 0, size: 1, depth: 0, gloss: 1, clear: 0.97 };
 const WET: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.55 };
+/** The fish shines in its water as if it were lit from inside: the glass and the water before it take light away. */
+const SCALY: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.6, glows: 0.45 };
 /** A fin: thin, and light at its edge. */
-const VEIL: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.3 };
+const VEIL: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.3, clear: 0.22, glows: 0.4 };
 
 // ── The bowl, and what stands in it ──────────────────────────────────────────
 
@@ -38,12 +40,27 @@ const water: Part = {
   form: {
     solid: (x, y, z) => max(room(x, y, z), SURFACE - y), from: [-40, SURFACE - 4, -40], to: [40, 49, 40], fine: 3,
     paint: (() => {
-      const [top, mid, deep, skin] = [rgb("#2FC4C0"), rgb("#1499B4"), rgb("#0B6F9C"), rgb("#9FEDE4")];
+      const [top, mid, deep, skin] = [rgb("#7FF0E2"), rgb("#2FD0CC"), rgb("#14A6BC"), rgb("#D4FFF6")];
       // Its surface is the lightest of it.
       return (_x, y, _z, _nx, ny) => (ny < -0.6 ? skin : mixed(mixed(top, mid, soft(y, SURFACE, 18)), deep, soft(y, 18, 47)));
     })(),
   },
-  stuff: { skin: 0, size: 1, depth: 0, gloss: 0.8, clear: 0.86 },
+  stuff: { skin: 0, size: 1, depth: 0, gloss: 0.8, clear: 0.9, glows: 0.3 },
+};
+
+/**
+ * What one sees through the water is water: its far side, as a lens of it that always lies behind whatever swims,
+ * whichever way the bowl is turned. Bright and turquoise, lighter towards the top.
+ */
+const lens = ball([0, BOWL_Y, 12], 39);
+const depth: Part = {
+  on: "body", loose: 0,
+  form: {
+    solid: (x, y, z) => max(room(x, y, z) + 0.6, SURFACE + 0.6 - y, -lens(x, y, z)), from: [-40, SURFACE - 3, -40], to: [40, 49, -6], fine: 3.2,
+    paint: (() => { const [top, mid, deep] = [rgb("#9FF4E8"), rgb("#3FD4D2"), rgb("#1C9CBC")]; return (_x, y) => mixed(mixed(top, mid, soft(y, SURFACE, 14)), deep, soft(y, 14, 46)); })(),
+  },
+  stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 0.75 },
+  moves: (p) => { const to = level(p); return { ...to, turn: [0, -p.faces, to.turn![2]] }; },
 };
 
 /** In the session's colour: a ribbon round the neck of its bowl. It stays with the bowl. */
@@ -106,10 +123,11 @@ function swims(p: Pose, at = 1): Move {
 }
 
 const fishPaint: Paint = (() => {
-  const coat = fading(-13, 13, C.headTop, C.headBottom);
+  const coat = fading(-13, 16, "#FFB82E", "#FF7A14");
   const [belly, scale] = [rgb(C.belly), rgb(C.light)];
   return (x, y, z, nx, ny, nz) => {
-    let c = mixed(coat(x, y, z, nx, ny, nz), belly, 0.85 * soft(y, 3, 11) * soft(z, -4, 6) * soft(-Math.abs(x), -10.5, -5));
+    let c = mixed(coat(x, y, z, nx, ny, nz), rgb("#FFF6E0"), 0.92 * soft(y, 2.5, 9) * soft(z, -4, 6) * soft(-Math.abs(x), -11, -6));
+    void belly;
     // Scales: a few small arcs on each cheek.
     for (const [sx, sy] of [[9.4, 3.6], [11, -1], [8.4, -6.6]] as const) c = mixed(c, scale, 0.45 * soft(-Math.abs(hypot(Math.abs(x) - sx + 1.6, y - sy) - 2), -0.55, -0.1) * (Math.abs(x) > sx - 1.2 ? 1 : 0) * (z > 0 ? 1 : 0));
     return c;
@@ -127,8 +145,14 @@ const fin = (mid: V3, along: V3, up: V3, long: number, high: number, thick = 0.9
   return (x, y, z) => { const [dx, dy, dz] = [x - mid[0], y - mid[1], z - mid[2]]; return leaf(dx * a[0] + dy * a[1] + dz * a[2], dx * u[0] + dy * u[1] + dz * u[2], dx * n[0] + dy * n[1] + dz * n[2]); };
 };
 const veilPaint = (root: V3, far: number): Paint => {
-  const [deep, gold, pale] = [rgb("#F4621A"), rgb("#FFA62B"), rgb("#FFE0A0")];
-  return (x, y, z) => { const u = hypot(x - root[0], y - root[1], z - root[2]) / far; return mixed(mixed(deep, gold, soft(u, 0.1, 0.55)), pale, soft(u, 0.55, 1.05)); };
+  const [deep, gold, pale] = [rgb("#FF7A1A"), rgb("#FFB43A"), rgb("#FFE9B4")];
+  return (x, y, z) => {
+    const u = hypot(x - root[0], y - root[1], z - root[2]) / far;
+    const c = mixed(mixed(deep, gold, soft(u, 0.1, 0.6)), pale, 0.7 * soft(u, 0.7, 1.05));
+    // Rays: they run out from where it grows.
+    const ray = Math.cos(9 * Math.atan2(y - root[1], hypot(x - root[0], z - root[2])) * 2);
+    return mixed(c, rgb("#FFE9B4"), 0.45 * soft(ray, 0.6, 0.95) * soft(u, 0.3, 0.55));
+  };
 };
 const away = (root: V3, far: number) => (x: number, y: number, z: number) => soft(hypot(x - root[0], y - root[1], z - root[2]) / far, 0.12, 1);
 const waves = (phase: number) => ({ g }: Pose, at: number): V3 => {
@@ -163,21 +187,35 @@ const sideFin: Part = {
   bend: ({ g, arms }, at) => [0, 0, -(g.still ? 0 : 0.14 * sin(g.t * 2.3) * g.live * (1 - g.asleep)) - 0.7 * min(1, arms[at < 0 ? 0 : 1].raise) - 0.4 * arms[at < 0 ? 0 : 1].wave],
 };
 
-/** No lips: a small round mouth, which opens and shuts. */
-const MOUTH_AT: V3 = [0, 7.4, 9.9];
+/** No lips: a small smile, which opens to a round mouth; and a blush to either side of it. They go with the fish. */
+const MOUTH_AT: V3 = [0, 7.2, 9.6];
 const lips: Part = {
   on: "head", loose: 0,
-  form: { solid: ball(MOUTH_AT, 2.2, 1, 1.5), from: [-4, 4.5, 7], to: [4, 10.5, 13], fine: 0.7, paint: plain(C.mouth) },
+  form: {
+    // A bow whose ends are up: a ring's lower part.
+    solid: (x, y, z) => max(ring([0, 4.4, 9.9], 3.3, 0.62, "z")(x, y, z), 6.1 - y), from: [-5, 4.5, 7.5], to: [5, 10, 12.5], fine: 0.55, paint: plain(C.line),
+  },
+  stuff: WET,
+  moves: (p) => (p.g.mouth > 0.12 ? null : swims(p)),
+};
+const gape: Part = {
+  on: "head", loose: 0,
+  form: { solid: ball(MOUTH_AT, 2, 2.4, 1.5), from: [-4, 3.5, 7], to: [4, 11, 13], fine: 0.7, paint: plain(C.mouth) },
   stuff: WET,
   moves: (p) => {
-    const fishy = swims(p);
-    const [x, y, z] = fishy.at!;
-    const k = fishy.size as number;
     const o = p.g.mouth;
-    // Scaled about its own middle, and carried with the fish.
-    const [sx, sy] = [0.8 + 0.5 * o, 0.55 + 2.6 * o + 0.25 * p.g.happy];
-    return { at: [x + MOUTH_AT[0] * k * (1 - sx), y + MOUTH_AT[1] * k * (1 - sy), z], size: [k * sx, k * sy, k], about: [0, 0, 0] };
+    if (o <= 0.12) return null;
+    const to = swims(p);
+    const k = to.size as number;
+    const [sx, sy] = [0.7 + 0.4 * o, 0.3 + 0.8 * o];
+    return { at: [to.at![0], to.at![1] + MOUTH_AT[1] * k * (1 - sy), to.at![2]], size: [k * sx, k * sy, k], about: [0, 0, 0] };
   },
+};
+const blush: Part = {
+  on: "head", both: true, loose: 0, moves: swims,
+  form: { solid: ball([10.6, 4.6, 6.1], 2.9, 1.8, 1.6), from: [6, 1.5, 3], to: [15, 8, 9.5], fine: 0.8, paint: plain("#FF6F7E") },
+  stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 0.5 },
+  shows: ({ g }) => min(1, 0.45 + g.blush),
 };
 
 /** Bubbles: what it thinks, and what it says. They go up from its mouth to the surface, one after the other. */
@@ -197,13 +235,13 @@ const bubble = (i: number): Part => ({
 
 export const goldfish: Figure = {
   parts: [
-    { on: "head", form: { solid: fish, from: [-18, -17, -15], to: [18, 17, 15], fine: 1.35, paint: fishPaint }, stuff: WET, moves: swims },
-    lips, tail, backFin, sideFin,
-    gravel, ...FRONDS.map(frond),
+    { on: "head", form: { solid: fish, from: [-18, -17, -15], to: [18, 17, 15], fine: 1.35, paint: fishPaint }, stuff: SCALY, moves: swims },
+    lips, gape, blush, tail, backFin, sideFin,
+    depth, gravel, ...FRONDS.map(frond),
     bubble(0), bubble(1), bubble(2), bubble(3),
     ribbon,
     // The glass before the water: the far side of either is drawn as if it were looked at from inside, and the water is what is in the bowl.
-    { on: "body", loose: 0, moves: stands, form: { solid: bowl, from: [-43, LIP_Y - 6, -43], to: [43, 52, 43], fine: 2.6, paint: fading(LIP_Y, 48, "#EAF4FF", "#BFD9F2") }, stuff: GLASS },
+    { on: "body", loose: 0, moves: stands, form: { solid: bowl, from: [-43, LIP_Y - 6, -43], to: [43, 52, 43], fine: 2.6, paint: fading(LIP_Y, 48, "#FFFFFF", "#DCEBFA") }, stuff: GLASS },
     water,
   ],
   head: fish,
