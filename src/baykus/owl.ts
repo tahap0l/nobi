@@ -3214,7 +3214,7 @@ export class OwlEngine {
       aside: shakeX, lift, lean, heel, sx, sy, roll, headDy, swings: this.swings,
       arms: [
         { raise: wingL, wave: -swing * 0.4 + tap * Math.sin(t * 21), fore: hold * 2 + tug + swing },
-        { raise: wingR + 1.15 * g.touch, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 2 - swing) * free + tug + 1.1 * g.touch },
+        { raise: wingR, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 2 - swing) * free + tug },
       ],
     });
     // As many pixels as the canvas has for it, whatever it is scaled by.
@@ -3309,11 +3309,20 @@ export class OwlEngine {
     const cast = round && soon(this.figure!, grainOf(round, 1 / (s * scaleOf(ctx))));
     if (round && cast) {
       // Twice as many pixels as it takes: so small a head is all edges.
-      const wide = 1.3 * Math.max(2 * half, bottom - top);
+      // With a hat on it the picture is larger about the same middle: the hat is over the head's own square.
+      const hat = this.clothes.worn !== null && this.clothes.worn.piece !== "bow" && this.clothes.worn.piece !== "shades";
+      const wide = (hat ? 1.75 : 1.3) * Math.max(2 * half, bottom - top);
       const px = Math.max(8, Math.min(512, Math.round(wide * s * scaleOf(ctx) * (size < 48 ? 2 : 1))));
       const lamp = { glow: glowOf(g.glow.color), strong: 1.2 * g.glow.a, day: standsOn() === "light" ? 1 : 0 };
       round.begin(px, px, wide, wide, lamp, (top + bottom) / 2);
-      pose(round, this.figure!, this.posed({ roll, pitch: -0.1 * this.pitch.value, faces: 0 }), cast, true);
+      // A head by itself has its hat on, its glasses and what it hears music with.
+      g.hat = this.clothes.over(g);
+      const work = this.prop === "knit" || this.prop === "umbrella" ? null : this.prop;
+      const carried: Carried = { who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: clamp(this.propW.value, 0, 1.1), music: this.musicW.value, frames: who.frames } };
+      const posed = this.posed({ roll, pitch: -0.1 * this.pitch.value, faces: 0 });
+      this.awaits = null;
+      const also = (bones: Bones) => void (carry(round, bones, this.figure!, posed, carried, size >= 40) || (this.awaits = THINGS));
+      pose(round, this.figure!, posed, cast, true, also);
       const far = (wide * s) / 2;
       ctx.drawImage(round.canvas, 0, 0, px, px, cx - far, cy - far, 2 * far, 2 * far);
       return;

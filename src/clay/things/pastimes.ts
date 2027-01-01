@@ -8,8 +8,9 @@ import { fading, mixed, rgb, soft } from "../cast";
 import { at, chain, size, turned, type Figure, type Pose } from "../figure";
 import { ball, block, cut, join, limb, rope, type Solid, type V3 } from "../solids";
 import { handAt } from "./hands";
+import { crownOf } from "./seat";
 import { MATT, tintOf, VINYL, WOOL, type Bit, type Shown } from "./kit";
-import { lap } from "./props";
+import { held, lap, lowered, type Held } from "./props";
 
 const { sin, cos, abs, atan2, hypot, max, PI } = Math;
 
@@ -53,10 +54,9 @@ export function knitting(shown: Shown, f: Figure, p: Pose, w: number, done: numb
   const fade = seen(p, w);
   if (fade < 0.01) return;
   const C = YARNS[yarn % YARNS.length];
-  const here = lap(f);
-  const k = (0.5 + 0.5 * clamp(w, 0, 1)) * (1 + 0.2 * g.small) * lerp(1, here.size, 0.5);
-  // Where the needles cross: between its hands, a little before them.
-  const o: V3 = [0, here.at[1] - 1, max(here.at[2] + 2.5, here.belly + 3)];
+  // Where the needles cross: between its hands, a little before them, and under its chin.
+  const { o, size: small } = knitAt(f);
+  const k = (0.5 + 0.5 * clamp(w, 0, 1)) * (1 + 0.2 * g.small) * small;
   const bone = chain(shown.bones.body, at(o[0], o[1], o[2]), size(k, k, k));
   const beat = g.still ? 0 : dip(g.t);
   shown.bones.shade("limb");
@@ -94,8 +94,22 @@ export function knitting(shown: Shown, f: Figure, p: Pose, w: number, done: numb
 
 // ── The umbrella ────────────────────────────────────────────────────────────
 
+/** Where its knitting is held: the needles' ends stand up from there, and the face stays free of them. */
+function knitAt(f: Figure): Held {
+  const here = lap(f);
+  return held(f, "knit", [0, here.at[1] - 1, max(here.at[2] + 2.5, here.belly + 3)], lerp(1, here.size, 0.5), { rise: 9, back: -3 });
+}
+/** Its arms while it knits: with the needles, wherever those had to go. */
+export function knitArms(f: Figure, p: Pose): Pose["arms"] {
+  const place = knitAt(f);
+  if (place.down < 0.5 && place.out < 0.5) return p.arms;
+  const arms = lowered(f, p, "knit", place);
+  const part = (i: 0 | 1) => { const k = clamp(p.arms[i].fore, 0, 1); return { raise: lerp(p.arms[i].raise, arms[i].raise, k), wave: p.arms[i].wave, fore: lerp(p.arms[i].fore, arms[i].fore, k) }; };
+  return [part(0), part(1)];
+}
+
 /** Half its width, how high it arches, how thick it is (a toy's), and its panels. */
-const [SPAN, ARCH, THICK, PANELS] = [38, 21, 6.6, 8] as const;
+const [SPAN, ARCH, THICK, PANELS] = [50, 29, 7.8, 8] as const;
 const LEAN = 0.34;
 /** Where its cloth hangs lowest between two ribs, round it. */
 const scallop = (x: number, z: number): number => 0.6 + 2.2 * abs(sin((PANELS / 2) * atan2(x, z)));
@@ -107,7 +121,7 @@ const canopy: Solid = ((): Solid => {
 })();
 const umbrellaTop: Bit = {
   form: {
-    solid: join(1, canopy, limb([0, -ARCH + 1, 0], [0, -ARCH - 3.4, 0], 1.8, 1.3)), from: [-SPAN - 4, -ARCH - 8, -SPAN - 4], to: [SPAN + 4, 4, SPAN + 4], fine: 3.7,
+    solid: join(1, canopy, limb([0, -ARCH + 1, 0], [0, -ARCH - 3.4, 0], 1.8, 1.3)), from: [-SPAN - 5, -ARCH - 8, -SPAN - 5], to: [SPAN + 5, 5, SPAN + 5], fine: 4.75,
     paint: (() => {
       const light = fading(-ARCH, 0, "#FFCF5C", "#F0A32E");
       const [shade, under] = [rgb("#E08A2C"), rgb("#B96A1E")];
@@ -131,7 +145,9 @@ export function umbrella(shown: Shown, f: Figure, p: Pose, w: number): void {
   const hand = handAt(f, p, 1) ?? [Math.min(f.shoulder[0] + 13, 47), f.shoulder[1] + 19, f.shoulder[2]];
   // The middle of its rim, as high as the arch, leaning, has room for under the window's upper edge.
   const up = hypot(SPAN * sin(LEAN), ARCH * cos(LEAN));
-  const rim = ceiling(g.small) + p.lift + up + 2;
+  // And over its eyes and its head, whatever the window says: it is held to keep the rain off, not worn.
+  const brow = f.eye.y - f.eye.r * (f.eye.tall ?? 1) - 7;
+  const rim = Math.min(ceiling(g.small) + p.lift + up + 2, brow, crownOf(f.head).top - 13);
   const long = Math.max(12, (hand[1] - rim) / cos(LEAN));
   const bone = chain(shown.bones.body, at(hand[0], hand[1], hand[2]), turned([0.06, 0, -LEAN - (1 - k) * 0.5]));
   shown.bones.shade("limb");
