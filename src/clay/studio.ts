@@ -213,6 +213,8 @@ void main() {
     a = clamp(1.0 - clear + clear * (0.9 * away * away + shine), 0.0, 1.0);
     // Its far side is seen through its near one: much weaker, or it would stand before what is in it.
     if (!gl_FrontFacing) a *= 0.3;
+    // What is all light and clear is light in the air: most where one looks through the middle of it, nothing at its edge.
+    if (uGlass.y > 0.99) { a = clear * pow(1.0 - away, 2.2) * (gl_FrontFacing ? 1.0 : 0.0); l = c; }
     l += vec3(1.0) * shine * 0.9;
   }
   gl_FragColor = vec4(shown(l), 1.0) * uFade * a;
@@ -410,7 +412,7 @@ export interface Stuff {
   marks?: number;
   /** Glass and water: how much of what is behind it shows, 0 to 1. It is drawn after everything else. */
   clear?: number;
-  /** It gives light of its own, 0 to 1. */
+  /** It gives light of its own, 0 to 1. All of that and `clear`: a light in the air, as strong in its middle as it is clear. */
   glows?: number;
   /** What is clear is so towards one end only: not at all at the first height, all the way at the second (in its own frame). */
   fades?: readonly [number, number];

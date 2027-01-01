@@ -15,7 +15,7 @@ const { sin, cos, min, max, abs, atan2, hypot, acos, PI } = Math;
 const clamp = (v: number, a: number, b: number) => max(a, min(b, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (x: number) => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
-const HORN: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.34 };
+const HORN: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.12 };
 const HIDE: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.08 };
 const [HORN_LIGHT, SEAM, SKIN_DARK] = ["#E4B850", "#3A3C1C", "#8E7A48"] as const;
 
@@ -63,14 +63,14 @@ function seam(x: number, y: number, z: number): number {
 /** Each plate is raised in its middle, and the seams lie between them. */
 const shell: Solid = (x, y, z) => { const d = dome(x, y, z); return d > 4 || d < -4 ? d : d - (1.7 * (1 - Math.exp(-((seam(x, y, z) / 4.2) ** 2))) - 0.6) * soft(-y, 1 - RIM, 7 - RIM); };
 const shellPaint: Paint = (() => {
-  const base = fading(TOP - 34, RIM - 8, C.bodyTop, C.bodyBottom);
+  const base = fading(TOP - 10, RIM, "#7E7C34", C.bodyBottom);
   const [dark, light, under] = [rgb(SEAM), rgb(HORN_LIGHT), rgb(C.belly)];
   return (x, y, z, nx, ny, nz) => {
     if (ny > 0.6 && y > RIM - 2) return under;
     const s = seam(x, y, z);
     // Dark in the seams, and a dry light on the middle of every plate.
-    const c = mixed(base(x, y, z, nx, ny, nz), light, 0.13 * soft(s, 4, 10));
-    return mixed(c, dark, 0.9 * soft(-s, -3.4, -1.2));
+    const c = mixed(base(x, y, z, nx, ny, nz), light, 0.62 * soft(s, 4.5, 11.5));
+    return mixed(c, dark, 0.92 * soft(-s, -2.6, -0.9));
   };
 })();
 const shellPart: Part = {
@@ -135,6 +135,7 @@ const tail: Part = {
 const HEAD = sym([0, -11], [6.6, -10.4], [11.4, -5], [12, 1.6], [9, 7.6], [3.8, 9.8], [0, 10]);
 const head = blown(halves(HEAD), -11, 10, 0.98, 2.1);
 
+const BIG = 1.36;
 /** Where the middle of its head is, and how large: out beside its shell, up on its neck, or in under the front of it. */
 function headAt(p: Pose): readonly [at: V3, size: number] {
   const { g } = p;
@@ -143,7 +144,8 @@ function headAt(p: Pose): readonly [at: V3, size: number] {
   const x = lerp(lerp(40.6, 38, up), 20, inn) + 3 * g.gazeX * (1 - inn);
   // Inside, it neither nods nor breathes where anybody could see it.
   const y = lerp(lerp(4, -22, up), 21.6, inn) - 2.4 * g.gazeY * (1 - inn) + 0.5 * g.breath * g.live * (1 - inn) - p.headDy * inn;
-  return [[x, y, lerp(9, 1, inn)], lerp(1, 0.74, inn)];
+  // A third larger than it was drawn: in the round a head this small would be all shell.
+  return [[x + 3 * (1 - inn), y - 2 * (1 - inn), lerp(11, 1, inn)], BIG * lerp(1, 0.6, inn)];
 }
 /** What is on its head goes where that is. Made for its middle; an eye to either side of it goes along. */
 const carried = (p: Pose, side = 1): Move => {
@@ -164,38 +166,39 @@ const BEAK: V3 = [0, 5.4, 9.2];
 const beak: Part = {
   on: "head", loose: 0,
   form: {
-    solid: join(0, ball(BEAK, 5.4, 0.62, 1.5), ...[-1, 1].map((k) => ball([1.7 * k, 2, 10.6], 0.75, 0.6, 0.8))),
-    from: [-7, 0, 6], to: [7, 8, 13], fine: 0.6, paint: plain(C.line),
+    // A closed smile: the lower part of a wide ring; and two small nostrils over it.
+    solid: join(0, (x, y, z) => max(ring([0, -3.2, 9.6], 9.4, 0.5, "z")(x, y, z + 0.05 * x * x), 4.4 - y), ...[-1, 1].map((k) => ball([1.7 * k, 2, 10.7], 0.7, 0.55, 0.8))),
+    from: [-8, 0, 5], to: [8, 8.5, 13], fine: 0.55, paint: plain(C.line),
   },
   stuff: HIDE,
   moves: (p) => {
     const to = carried(p);
     const k = to.size as number;
     // It opens downwards from its own line.
-    const tall = 1 + 4.2 * p.g.mouth;
+    const tall = 1 + 1.6 * p.g.mouth;
     return { ...to, at: [to.at![0], to.at![1] + BEAK[1] * k * (1 - tall) + 0.8 * k * p.g.mouth, to.at![2]], size: [k * (1 - 0.12 * p.g.mouth), k * tall, k] };
   },
 };
 
 /** The neck: wrinkled, and as long as it has to be. It is made a unit long, and laid from under the front of the shell to the head. */
-const NECK_AT: V3 = [21, 25, 1];
+const NECK_AT: V3 = [24, 24, 3];
 const NECK = 20;
 const neck: Part = {
   on: "head", loose: 0,
   form: {
     solid: ((): Solid => {
-      const tube = limb([0, 0, 0], [NECK, 0, 0], 6.2, 4.9);
+      const tube = limb([0, 0, 0], [NECK, 0, 0], 7.4, 6.2);
       // Three folds round it.
       return (x, y, z) => tube(x, y, z) - 0.45 * cos((x / NECK) * 2 * PI * 3.2);
     })(),
-    from: [-9, -9, -9], to: [NECK + 8, 9, 9], fine: 1.6, paint: (x) => mixed(rgb(SKIN_DARK), rgb(C.headBottom), soft(x, 2, NECK)),
+    from: [-11, -11, -11], to: [NECK + 10, 11, 11], fine: 1.7, paint: (x) => mixed(rgb(SKIN_DARK), rgb(C.headBottom), soft(x, 2, NECK)),
   },
   stuff: HIDE,
   moves: (p) => {
     const [at, size] = headAt(p);
     if (p.g.alone) return null;
     const from = sideOn(p, NECK_AT, 0.55);
-    const to = sideOn(p, [at[0] - 2 * size, at[1] + 5.5 * size, at[2] - 3 * size], 0.55);
+    const to = sideOn(p, [at[0] - 1 * size, at[1] + 4 * size, at[2] - 3 * size], 0.55);
     const [dx, dy, dz] = [to.at[0] - from.at[0], to.at[1] - from.at[1], to.at[2] - from.at[2]];
     const far = hypot(dx, dy, dz);
     return { at: from.at, turn: [0, -atan2(dz, hypot(dx, dy)), atan2(dy, dx)], size: [max(0.2, far / NECK), 1, 1], about: [0, 0, 0] };
@@ -208,14 +211,17 @@ const lit = ({ g }: Pose): number => g.night * (1 - smooth(g.asleep)) * (1 - cla
 const onCrown = (p: Pose): Move => ({ ...sideOn(p, [SHELL_X, TOP - 0.4, 0], 1.05), about: [0, 0, 0] });
 const candle: Part = {
   on: "body", loose: 0, moves: onCrown, shows: lit,
-  form: { solid: join(0.6, ball([0, 0.4, 0], 6, 1.6, 6), limb([0, 0, 0], [0, -5.2, 0], 3.1, 3), limb([0, -6, 0], [0.3, -8.6, 0], 0.55, 0.45)), from: [-9, -12, -9], to: [9, 5, 9], fine: 1.1, paint: (_x, y) => (y < -7.6 ? rgb("#5A4A2A") : mixed(rgb("#FFF8E4"), rgb("#D9CFAE"), soft(y, -7, 0))) },
+  form: { // A saucer, a stump of wax with a drip down its side, and a wick.
+    solid: join(0.6, ball([0, 0.4, 0], 6.4, 1.7, 6.4), limb([0, 0, 0], [0, -5.6, 0], 3.3, 3.2), limb([2.6, -5.4, 2], [2.9, -1.6, 2.2], 1.1, 1.4), limb([0, -6.4, 0], [0.3, -8.8, 0], 0.5, 0.4)), from: [-9, -12, -9], to: [9, 5, 9], fine: 1.1, paint: (_x, y) => (y < -7.6 ? rgb("#5A4A2A") : mixed(rgb("#FFF8E4"), rgb("#D9CFAE"), soft(y, -7, 0))) },
   stuff: HIDE,
 };
 const flame: Part = {
   on: "body", root: [0.3, -8.4, 0], shows: lit,
   form: {
-    solid: ((): Solid => { const drop = ball([0.3, -12, 0], 2.6, 4.8, 2.6); return (x, y, z) => drop(x, y, z) + 0.12 * (y + 8) ; })(),
-    from: [-4, -20, -4], to: [5, -5, 4], fine: 0.8, paint: fading(-17, -8, "#FFF3B0", "#FF9A2E"), gives: (_x, y) => clamp((-8.4 - y) / 8, 0, 1),
+    solid: ((): Solid => { const drop = ball([0.3, -12.6, 0], 3.1, 5.4, 3.1); return (x, y, z) => drop(x, y, z) + 0.13 * (-8 - y); })(),
+    from: [-5, -22, -5], to: [6, -5, 5], fine: 0.8,
+    // A bright yellow core, orange at its edge.
+    paint: (_x, y) => mixed([2.8, 2.5, 1.3], [2.2, 0.75, 0.1], soft(-y, 11.5, 17)), gives: (_x, y) => clamp((-8.4 - y) / 8, 0, 1),
   },
   stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 1 },
   loose: [5, 0.3],
@@ -224,13 +230,29 @@ const flame: Part = {
   moves: onCrown,
 };
 
+/** Warm cheeks, under its eyes: they go with its head. */
+const cheek: Part = {
+  on: "head", both: true, loose: 0,
+  form: { solid: ball([8.6, 3.4, 6.6], 2.7, 1.7, 1.5), from: [4, 0.5, 3.5], to: [13, 7, 10], fine: 0.8, paint: plain(C.blush) },
+  stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 0.35 },
+  moves: (p, side) => carried(p, side),
+  shows: ({ g }) => min(1, 0.55 + g.blush),
+};
+/** The light of its candle: a ball of it round the flame, strong at night. */
+const halo: Part = {
+  on: "body", loose: 0, moves: onCrown,
+  form: { solid: ball([0.3, -12, 0], 19), from: [-23, -35, -23], to: [24, 11, 23], fine: 3.4, paint: plain("#FFB84A") },
+  stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 1, clear: 0.62 },
+  shows: lit,
+};
+
 export const tortoise: Figure = {
   parts: [
     { on: "head", form: { solid: head, from: [-15, -15, -14], to: [15, 14, 14], fine: 1.3, paint: headPaint }, stuff: HIDE, moves: (p) => carried(p) },
     beak, neck,
     shellPart, edge, tail,
     leg(-25, 15, 0.5), leg(15, 15, 0), leg(-18, -15, 0), leg(22, -15, 0.5),
-    candle, flame,
+    candle, flame, cheek, halo,
   ],
   head,
   eye: eyeOf(C, { x: 5.6, y: -2.4, r: 4.1, tall: 1.04, sunk: 0.24, ahead: 0.35, rides: carried, face: rgb(C.headTop) }),
