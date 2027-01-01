@@ -60,6 +60,7 @@ import { Doer, hearAnswers } from "./live-does";
 import { canTalk, connect } from "./live-line";
 import { signingNews } from "./live-signin";
 import { plusButton } from "./plus";
+import { forgetPast, hearPast, pastHost, pretendPast } from "./past";
 import { allDue, asksFirst, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
 import { sourcesRow } from "./sources";
@@ -279,7 +280,7 @@ function place(p: Place): void {
 
 // ── What is said ─────────────────────────────────────────────────────────────
 
-const { atEnd, toEnd, grown } = endInSight(log);
+const { atEnd, toEnd, toTop, grown } = endInSight(log);
 /** What is drawn into it: if the end was in sight, it stays so. */
 function drawn(what: () => void): void {
   const stays = atEnd();
@@ -601,6 +602,18 @@ async function sendsOff(off: Off): Promise<void> {
   toEnd();
 }
 
+/** What was found in past sessions stands in the talk, and a place of it can be laid on the line. */
+pastHost({
+  ask: () => (mind ? (name, text) => { gift.excerpt(name, text); box.focus(); } : null),
+  drawn(el, what) {
+    const looks = !!el.querySelector(".found-looks");
+    what();
+    const its = el.closest<HTMLElement>(".turn");
+    if (looks && its && its === log.lastElementChild) toTop(its);
+  },
+  settings: () => aside(() => void Bridge.openSettingsWindow("gecmis/pastSessions")),
+});
+
 /** What is typed, understood anew at every key; with nothing typed, what "+" has or what was given is good for. */
 function typed(): void {
   const text = box.value;
@@ -646,6 +659,9 @@ function wishesIn(text: string): Row[] {
     if (programs.get(wish.name) === null) unknown = wish.name;
     return [];
   });
+  // Switched off, it is a way to switch it on, behind all that can be done, unless the line speaks of sessions.
+  const later = (w: Wish) => Number(w.do === "past" && !w.sure && !State.settings.pastSessions);
+  wishes = [...wishes].sort((a, b) => later(a) - later(b));
   // Several lines are a text for somebody to read, not a wish of three words.
   if (text.includes("\n")) wishes = [...wishes].sort((a, b) => Number(b.do === "ask") - Number(a.do === "ask"));
   const all: Row[] = wishes.slice(0, unknown ? OFFERS - 1 : OFFERS).map((wish) => ({
@@ -1137,6 +1153,7 @@ function forget(): void {
   gift.away();
   vault.empty();
   forgetChat();
+  forgetPast();
 }
 
 function forgetLater(): void {
@@ -1210,6 +1227,7 @@ async function main(): Promise<void> {
   await onEvent("point-over", () => { [points, pointed] = [false, performance.now()]; });
   await hearAnswers();
   await hearFacts();
+  await hearPast();
   await sendOffs.hear();
   await hearMind();
   await learn();
@@ -1226,6 +1244,9 @@ async function main(): Promise<void> {
       (await import("../demo-media")).fakePlayers(Bridge, asks.get("media") ?? (asks.has("full") ? "1" : "none"));
       (await import("../demo-weather")).pretendWeather(asks);
       (await import("./who-demo")).pretendMinds(Bridge, asks);
+      // `&past`: searching past sessions is switched on, with made-up ones.
+      State.settings.pastSessions = asks.has("past");
+      pretendPast((await import("../demo-past")).pretendSessions(getLang()));
       await settled();
     } else if (import.meta.env.VITE_WEB_DEMO === "1") {
       (await import("./site-demo")).onThePage(asks, box, send);
@@ -1240,7 +1261,7 @@ async function main(): Promise<void> {
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
  * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|some|all>` nobody was asked before (who-demo.ts), `&fails=<help>` no
  * answer, with `&half` in the middle of one, `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts),
- * `&sends` agents and projects a line can send it off for (send-demo.ts),
+ * `&sends` agents and projects a line can send it off for (send-demo.ts), `&past` past sessions to search (demo-past.ts),
  * `&press=2` presses the second of the offers above the line, for the answer to what `&give=` or `&look=` brings, `&under=fox` that mascot below.
  */
 function demo(asks: URLSearchParams): void {
