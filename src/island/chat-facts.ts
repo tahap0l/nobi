@@ -7,6 +7,7 @@ import type { IslandFacts } from "../core/chat-facts";
 import { workday } from "../core/long-day";
 import { LONG_TURN_MS } from "../core/letter";
 import { State } from "../core/state";
+import { sendsNow } from "../ui/launcher";
 import { happens } from "./muse";
 import { waiting } from "./nudges";
 
@@ -49,9 +50,10 @@ export function hearChat(): void {
     const now = new Date();
     const facts = factsNow();
     // The bubble doesn't wait for the history: it hears of the rest at once, and of that when it has come.
-    void Bridge.chatFacts(JSON.stringify(facts));
+    const sends = sendsNow();
+    void Bridge.chatFacts(JSON.stringify({ ...facts, sends }));
     const week = await IslandBridge.recap(aWeekUpTo(now), now.getTimezoneOffset()).catch(() => null);
     const today = week?.days[6];
-    if (today && today.allow + today.deny) void Bridge.chatFacts(JSON.stringify({ ...facts, decided: { allowed: today.allow, denied: today.deny } }));
+    if (today && today.allow + today.deny) void Bridge.chatFacts(JSON.stringify({ ...facts, sends, decided: { allowed: today.allow, denied: today.deny } }));
   });
 }

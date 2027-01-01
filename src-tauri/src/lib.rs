@@ -2397,6 +2397,7 @@ pub fn run() {
             launch::launch_look,
             launch::launch_get,
             launch::launch_session,
+            launch::launch_note,
             launch::launch_pick_folder,
             launch::files::launch_files,
             launch::files::launch_files_pick,
@@ -2986,6 +2987,9 @@ mod tests {
             }
             // What another agent is told goes through it as well.
             "given_masked" => ISLAND_AND_TALK,
+            // An agent the mascot is sent off for, once its user has pressed for that, and what a copy of the project begins with.
+            "launch_note" => TALK,
+            "launch_place" => ISLAND_AND_TALK,
             "turn_begins" | "turn_ends" | "turn_now" | "turn_mark" | "turn_restore" | "turn_restore_part"
             | "turn_forget" | "tree_bring" | "tree_clashes" | "checks_of" | "check_add" | "check_remove"
             | "checks_wait" | "check_run" | "check_stop" => ISLAND,
@@ -3016,7 +3020,6 @@ mod tests {
             | "launch_agents"
             | "launch_look"
             | "launch_get"
-            | "launch_place"
             | "launch_session"
             | "launch_pick_folder"
             | "launch_files"

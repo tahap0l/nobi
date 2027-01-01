@@ -1,6 +1,7 @@
 // The letter a mascot brings when a long run has ended (core/letter.ts): an envelope in its hand, whose seal says how
-// sure the result is, in its colour and in its sign, for whoever can't tell the colours apart. The engine (owl.ts) says
-// where the hand is and how far the letter is out; nothing else of the drawing stands anywhere else.
+// sure the result is, in its colour and in its sign, for whoever can't tell the colours apart. And the note it runs off
+// with, when it is sent to put an agent to work. The engine (owl.ts) says where the hand is and how far what it holds is
+// out; nothing else of the drawing stands anywhere else.
 
 import type { Seal } from "../core/letter";
 import { roundRect } from "../core/round-rect";
@@ -104,6 +105,49 @@ export function envelope(s: Stage, w: number, seal: Seal, x: number, y: number, 
       return wax;
     }));
     s.strokes(mark, 1.9, (c) => sign(c, seal));
+    ctx.restore();
+  });
+}
+
+/** The note: a sheet with a few lines on it and a corner turned down. The same place, and the same way out. */
+export function note(s: Stage, w: number, x: number, y: number, turn: number): void {
+  const { ctx } = s;
+  const [a, b] = [11, 13.5];
+  const ear = 6;
+  s.fade(Math.min(1, w * 1.7) * s.d1, () => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(turn);
+    const k = 0.4 + 0.6 * w;
+    ctx.scale(k, k);
+    const sheet = (dx: number, dy: number) => {
+      ctx.beginPath();
+      ctx.moveTo(-a + dx, -b + dy);
+      ctx.lineTo(a - ear + dx, -b + dy);
+      ctx.lineTo(a + dx, -b + ear + dy);
+      ctx.lineTo(a + dx, b + dy);
+      ctx.lineTo(-a + dx, b + dy);
+      ctx.closePath();
+    };
+    sheet(0.6, 1.5);
+    ctx.fillStyle = "#1A14103A";
+    ctx.fill();
+    sheet(0, 0);
+    ctx.fillStyle = s.down2("note/paper", -b, b, "#FFFDF6", "#EFE6D2");
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(a - ear, -b);
+    ctx.lineTo(a - ear, -b + ear);
+    ctx.lineTo(a, -b + ear);
+    ctx.closePath();
+    ctx.fillStyle = "#D9CBAC";
+    ctx.fill();
+    s.strokes("#8C98B4", 1.7, (c) => {
+      for (const [line, long] of [[-3.5, 14], [1, 14], [5.5, 8]] as const) {
+        c.moveTo(-7, line);
+        c.lineTo(-7 + long, line);
+      }
+    });
     ctx.restore();
   });
 }

@@ -6,13 +6,44 @@
 // Pure: who can be sent, and where, comes with the call (chat-facts.ts).
 
 import type { Lang } from "../i18n/core";
-import type { LaunchAgent } from "./launcher";
+import { plausibleFolder } from "./launch-folders";
+import { readHabits, type Habit, type LaunchAgent } from "./launcher";
 import { SEND_WORDS, type SendWords } from "./send-off-words";
 
 /** A project an agent can start in: its folder, and the names it goes by. */
 export interface SendPlace {
   folder: string;
   name: string;
+}
+
+/** What the island's page knows of it, and tells the bubble as that opens. */
+export interface Sends {
+  /** On this computer, and connected. */
+  agents: LaunchAgent[];
+  /** The id of the one that was started last. */
+  last: string;
+  /** The one that was worked in last comes first. */
+  places: SendPlace[];
+  /** What was chosen for these projects, by their own folders. */
+  habits: [home: string, habit: Habit][];
+}
+export const NO_SENDS: Sends = { agents: [], last: "", places: [], habits: [] };
+
+/** From the message with the facts for small talk (chat-facts.ts), if it is of that shape. */
+export function readSends(raw: string): Sends {
+  try {
+    const { sends } = JSON.parse(raw) as { sends?: Partial<Record<keyof Sends, unknown>> };
+    const list = (v: unknown) => (Array.isArray(v) ? v.slice(0, 20) : []);
+    const words = (one: unknown, ...keys: string[]) => keys.every((key) => typeof (one as Record<string, unknown> | null)?.[key] === "string");
+    return {
+      agents: list(sends?.agents).filter((one): one is LaunchAgent => words(one, "id", "name")),
+      last: typeof sends?.last === "string" ? sends.last : "",
+      places: list(sends?.places).filter((one): one is SendPlace => words(one, "folder", "name") && plausibleFolder((one as SendPlace).folder)),
+      habits: [...readHabits(JSON.stringify(sends?.habits ?? []))],
+    };
+  } catch {
+    return NO_SENDS;
+  }
 }
 
 export interface SendOff {
@@ -27,6 +58,28 @@ export interface SendOff {
 
 /** Nobody types so much (signs); what the launcher takes is its own matter (launch.rs). */
 const MOST = 4000;
+
+/** One the mascot was sent off for (launch.rs `Sent`). */
+export interface Sent {
+  /** The agent, as in Settings and as its sessions are called. */
+  agent: string;
+  name: string;
+  /** The project, and the folder it starts in. */
+  home: string;
+  folder: string;
+  tree: string | null;
+}
+
+/** So long a session of it may take to be heard of: a large worktree, or a sign-in, comes first. */
+const COMES_MS = 10 * 60_000;
+
+/** Whether `s` is the session that was started for it, `at` that moment. Claude Code's sessions have no name of an agent, and a worktree it makes itself is known by its name alone. */
+export function isFrom({ agent, name, folder, tree }: Sent, at: number, s: { agent: string; cwd: string; startedAt: number }): boolean {
+  if ((s.agent || "Claude Code") !== name && s.agent !== agent) return false;
+  if (s.startedAt < at - 5_000 || s.startedAt > at + COMES_MS) return false;
+  const parts = (path: string) => path.replace(/\\/g, "/").replace(/\/+$/, "");
+  return parts(s.cwd) === parts(folder) || (!!tree && parts(s.cwd).split("/").includes(tree));
+}
 
 const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 

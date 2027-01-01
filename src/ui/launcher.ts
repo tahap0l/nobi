@@ -3,12 +3,13 @@
 // one press or one key away. Rust starts it in the user's terminal (src-tauri/src/launch.rs).
 
 import { NEVER_HELD } from "../core/agents-can";
-import { IslandBridge, onEvent } from "../core/bridge";
+import { Bridge, IslandBridge, onEvent } from "../core/bridge";
 import { First } from "../core/first";
 import { folderLabels, offeredFolders, plausibleFolder, readFolders, rememberFolder } from "../core/launch-folders";
 import {
   comesAlong, idleTrees, readHabits, showsHere, withHabit, type LaunchAgent, type LaunchFile, type LaunchPlace, type Where, type Worktree,
 } from "../core/launcher";
+import type { Sends } from "../core/send-off";
 import { State } from "../core/state";
 import { began as raceBegan } from "../island/races";
 import { getLang, getPlatform } from "../i18n/core";
@@ -128,6 +129,34 @@ void refreshAgents();
 export const startable = (name: string): LaunchAgent | undefined =>
   (agents.length || nobody ? agents : [CLAUDE]).find((a) => (name ? a.name === name : a.id === CLAUDE.id));
 
+/** So many projects can be named in a line to the mascot. */
+const MOST_NAMED = 8;
+
+/** Whom the mascot can be sent off for, and where (core/send-off.ts): those on this computer that are known to be connected. */
+export function sendsNow(): Sends {
+  const list = offeredFolders(folders, State.sessions, null, MOST_NAMED);
+  const names = folderLabels(list);
+  return {
+    agents: State.hooks && !nobody ? agents.filter(({ id }) => showsHere(id, State.hooks)) : [],
+    last: agentId,
+    places: list.map((at) => ({ folder: at, name: names.get(at) ?? at })),
+    habits: [...habits].filter(([home]) => list.some((at) => at.startsWith(home))).slice(0, MOST_NAMED),
+  };
+}
+
+/** It was sent off for this one: what was chosen for it is what was chosen last, here as well. */
+export function wasSent(id: string, to: string, tree: boolean): void {
+  agentId = id;
+  folders = rememberFolder(folders, to);
+  store(KEYS.agent, id);
+  store(KEYS.folders, JSON.stringify(folders));
+  void Bridge.launchPlace(to).then((at) => {
+    if (!at) return;
+    habits = withHabit(habits, at.home, { here: !tree });
+    store(KEYS.habits, JSON.stringify([...habits]));
+  });
+}
+
 let listens = false;
 /** Whoever shows them now. */
 let filesChanged = () => {};
@@ -197,7 +226,7 @@ export function buildLauncher(host: LaunchHost): Launcher {
   };
 
   const askPlace = (of: string): Promise<void> => {
-    looking = IslandBridge.launchPlace(of).then((its) => {
+    looking = Bridge.launchPlace(of).then((its) => {
       places.set(of, its);
       if (of === folder) paint();
     });

@@ -7,18 +7,18 @@ import assert from "node:assert/strict";
 const { fire } = await import("./fake-dom.mjs");
 await import("./fake-window.mjs");
 const { setLang } = await import("../src/i18n/core.ts");
-const { IslandBridge } = await import("../src/core/bridge.ts");
+const { Bridge, IslandBridge } = await import("../src/core/bridge.ts");
 setLang("en");
 
 let here = [];
 let closely = [];
 const did = [];
+Bridge.launchPlace = async () => null;
 Object.assign(IslandBridge, {
   launchAgents: async () => here,
   launchLook: async () => (did.push("looks"), closely),
   launchGet: async (id) => (did.push(id), true),
   launchFiles: async () => [],
-  launchPlace: async () => null,
   launchSession: async () => (did.push("starts"), { tree: null }),
   launchPickFolder: async () => null,
 });

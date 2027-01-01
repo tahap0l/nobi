@@ -530,6 +530,23 @@ const TRIALS = [
     await p.mouse("mouseReleased");
     await p.asks("talk_toggle", "its hand is empty, and a press is still for the letter");
   }],
+  ["sent off for an agent it runs away with the note, is out of sight for a moment, and comes back without", async (p, wants) => {
+    await p.start({ buddyRoam: "near" });
+    await p.rust("stroll.ms = 900");
+    await p.rust("emit('buddy-do', 'errand')");
+    await p.asks("buddy_stroll", "it stays where it is");
+    wants(JSON.stringify((await p.rust("ways()"))[0]) === '["run","away"]', "it goes about it in another way", JSON.stringify(await p.rust("ways()")));
+    const seen = () => p.run("(() => { const c = document.getElementById('mascot'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n; })()");
+    const whole = await seen();
+    await sleep(2600);
+    const least = Math.min(...await p.run("(async () => { const all = []; for (let i = 0; i < 8; i++) { const c = document.getElementById('mascot'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let j = 3; j < d.length; j += 4) if (d[j] > 200) n++; all.push(n); await new Promise((r) => setTimeout(r, 200)); } return all; })()"));
+    wants(least < 0.25 * whole, "it stands there all the while", `${least} of ${whole} dots`);
+    await sleep(3500);
+    wants((await seen()) > 0.6 * whole, "it doesn't come back");
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("talk_toggle", "a press is still for the note");
+  }],
   ["told to keep to its place, or to sleep, it has the letter where it is", async (p, wants) => {
     await p.start({ buddyRoam: "still" });
     await p.rust("emit('buddy-letter', 'asks')");

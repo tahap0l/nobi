@@ -21,7 +21,7 @@ pub mod who;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 use crate::i18n::{pick, say};
 use crate::worktree::Tree;
@@ -561,13 +561,22 @@ fn prepare(wish: &Wish, files: &[files::Given]) -> Result<Ready, Failure> {
     Ok(Ready { line, tree, made })
 }
 
-/// Says in which terminal it runs, and the name of its work tree.
-fn launch(wish: &Wish, files: &[files::Given]) -> Result<(String, Option<String>), Failure> {
+/// An agent is on its way.
+#[derive(Debug)]
+struct Started {
+    /// The terminal it runs in, for the log.
+    terminal: String,
+    /// The folder it starts in, and the name of its own work tree.
+    folder: String,
+    tree: Option<String>,
+}
+
+fn launch(wish: &Wish, files: &[files::Given]) -> Result<Started, Failure> {
     let Ready { line, tree, made } = prepare(wish, files)?;
     // Before it runs: its first word may come at once.
     crate::bounds::begins(&line.folder, wish.bounds.clone());
     match start(&line) {
-        Ok(terminal) => Ok((terminal, tree)),
+        Ok(terminal) => Ok(Started { terminal, folder: line.folder, tree }),
         Err(failure) => {
             crate::bounds::never_began(&line.folder);
             // Nobody will work in it.
@@ -620,22 +629,53 @@ pub struct Began {
 /// sentence to show.
 #[tauri::command]
 pub async fn launch_session(app: AppHandle, wish: Wish) -> Result<Began, String> {
+    begin(&app, wish, true).await.map(|(began, _)| began)
+}
+
+/// What the island is told of an agent the mascot was sent off for.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+struct Sent {
+    /// The agent, as in Settings and as its sessions are called.
+    agent: String,
+    name: &'static str,
+    /// The project it was sent to, and the folder it starts in.
+    home: String,
+    folder: String,
+    tree: Option<String>,
+}
+
+/// The same for a line typed to the mascot (`src/talk/send-off.ts`), once its user has pressed for it. What lies in the
+/// island's launcher stays there. The island knows from here whose end is a letter (`src/island/letters.ts`), and the
+/// mascot takes the note and runs off with it.
+#[tauri::command]
+pub async fn launch_note(app: AppHandle, wish: Wish) -> Result<Began, String> {
+    let (began, sent) = begin(&app, wish, false).await?;
+    let _ = app.emit_to(crate::island::WINDOW_LABEL, "sent-off", sent);
+    crate::talk::close(&app);
+    let _ = app.emit_to(crate::buddy::LABEL, "buddy-do", "errand");
+    Ok(began)
+}
+
+async fn begin(app: &AppHandle, wish: Wish, with_files: bool) -> Result<(Began, Sent), String> {
     // The log gets the folder's name: never its whole path, never the message.
     let name = crate::pipe::folder_name(&wish.folder);
     let agent = who::by_id(&wish.agent).map_or("?", |agent| agent.name());
+    let (id, home) = (wish.agent.clone(), wish.folder.clone());
     // Making a work tree writes all of the project's files once more.
     let work = tauri::async_runtime::spawn_blocking(move || {
-        let files = files::all().map_err(Failure::NoFile)?;
+        let files = if with_files { files::all().map_err(Failure::NoFile)? } else { Vec::new() };
         launch(&wish, &files)
     });
     match work.await.map_err(|err| err.to_string())? {
-        Ok((terminal, tree)) => {
+        Ok(Started { terminal, folder, tree }) => {
             let of_its_own = if tree.is_some() { ", in a worktree" } else { "" };
             crate::log::line(format!("launch: {agent} in {name} with {terminal}{of_its_own}"));
-            files::gone(&app);
+            if with_files {
+                files::gone(app);
+            }
             // Those of before that nothing came of: once this one is on its way.
             std::thread::spawn(worktrees::clear_away);
-            Ok(Began { tree })
+            Ok((Began { tree: tree.clone() }, Sent { agent: id, name: agent, home, folder, tree }))
         }
         Err(failure) => {
             crate::log::line(format!("launch: no {agent} in {name}: {}", failure.log_text()));

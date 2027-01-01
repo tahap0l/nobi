@@ -36,6 +36,8 @@ export interface Row {
   /** Who does it, where that isn't Nobi. */
   by?: string;
   press(): void;
+  /** What there is to choose about it, while it is the one that Enter means. */
+  under?: HTMLElement;
 }
 
 /** One line for a wish, as it stands before Enter does it. */

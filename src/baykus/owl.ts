@@ -29,7 +29,7 @@ import { Answers } from "./answers";
 import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
 import { Clothes, ceiling } from "./clothes";
 import { dance } from "./dance";
-import { HALF, envelope as letterAt } from "./envelope";
+import { HALF, envelope as letterAt, note as noteAt } from "./envelope";
 import { Gaze } from "./gaze";
 import { signColors, standsOn, type Ground } from "./ground";
 import { dip, knitting, umbrella, untilDip } from "./pastimes";
@@ -735,8 +735,8 @@ export class OwlEngine {
   private pastime: Pastime | null = null;
   private piece: Piece | null = null;
   private readonly propW = new Spring(0, 0.32, 0.72);
-  /** The letter in its hand, or that it has just given away: what its seal says. */
-  private letter: Seal | null = null;
+  /** The letter in its hand, or that it has just given away: what its seal says; "note": what it runs off with. */
+  private letter: Seal | "note" | null = null;
   private readonly letterW = new Spring(0, 0.36, 0.66);
   private readonly clothes = new Clothes();
   /** Headphones on while music plays. */
@@ -1255,8 +1255,8 @@ export class OwlEngine {
     if (p !== null && p !== "umbrella") this.piece = p;
   }
 
-  /** It has a letter in its hand from now on, or none. Whatever else it holds, and whatever its mood is: that one waits for its user. */
-  setLetter(seal: Seal | null): void {
+  /** It has a letter in its hand from now on, or the note it was sent off with, or none. Whatever else it holds, and whatever its mood is: that one waits for somebody. */
+  setLetter(seal: Seal | "note" | null): void {
     if (seal !== null) this.letter = seal;
     this.letterW.target = seal === null ? 0 : 1;
     if (this.stillNow()) this.letterW.set(this.letterW.target);
@@ -3336,7 +3336,9 @@ export class OwlEngine {
     const turn = LIMB_REST + clamp(raise, 0, 1.5) * LIMB_TURN;
     const at = this.who.grip?.(g) ?? [shoulder.x + 21 * Math.sin(turn), shoulder.y + 21 * Math.cos(turn)];
     const sways = this.fStill ? 0 : 0.03 * Math.sin(1.7 * this.t) * this.live;
-    letterAt(g, clamp(this.letterW.value, 0, 1.1), this.letter, Math.min(at[0], ROOM_BESIDE - HALF[0]), Math.min(at[1], GROUND - HALF[1]), -0.1 + sways);
+    const [x, y, out] = [Math.min(at[0], ROOM_BESIDE - HALF[0]), Math.min(at[1], GROUND - HALF[1] - 1), clamp(this.letterW.value, 0, 1.1)];
+    if (this.letter === "note") noteAt(g, out, x, y, 0.08 + sways);
+    else letterAt(g, out, this.letter, x, y, -0.1 + sways);
   }
 
   private drawLimb(g: Stage, side: number, raise: number, wiggle: number): void {

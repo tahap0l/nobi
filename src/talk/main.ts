@@ -41,7 +41,7 @@ import { h, icon } from "../ui/dom";
 import "../ui/marks";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
-import { actButton, button, calendarsForMind, copy, dayForMind, dayView, fulfil, offerOf, ownDeed, programOf, say, wordOf, type Row } from "./does";
+import { actButton, button, calendarsForMind, copy, dayForMind, dayView, fulfil, offerOf, ownDeed, programOf, say, trouble, wordOf, type Row } from "./does";
 import { dropOf, type Drop } from "./drop";
 import { company, forgetChat, hearFacts, hush, isLow, learn, gestures, lineOf, names, pause, persona, pretendFacts, says as saysTo, stops, takes, wonder } from "./chat";
 import { hearMind, isItsOwn, listens, minded, minds, musing, pretendBook, said as itSaid, spokenOf } from "./muse";
@@ -57,6 +57,7 @@ import { plusButton } from "./plus";
 import { allDue, asksFirst, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
 import { sourcesRow } from "./sources";
+import { SendOffs, type Off } from "./send-off";
 import { stepsView, type StepsView } from "./steps";
 import { Vault } from "./vault";
 import { refresh, welcome } from "./welcome";
@@ -568,9 +569,31 @@ function copies(text: string): HTMLElement {
 
 // ── The line ─────────────────────────────────────────────────────────────────
 
+/** Somebody else is to do what the line says: an agent, whom the mascot is sent off for. */
+const sendOffs = new SendOffs(() => { if (box.value) typed(); });
+
+/** The row for that. Where the line can mean nothing else it is what Enter does. */
+const offRow = (off: Off): Row => ({ icon: ICONS.agent, text: off.task, under: off.under, press: () => void sendsOff(off) });
+
+async function sendsOff(off: Off): Promise<void> {
+  const asked = box.value.trim();
+  const starts = off.start();
+  box.value = "";
+  typed();
+  const el = turn(asked);
+  const wait = dots();
+  const late = window.setTimeout(() => { el.append(wait); toEnd(); }, 250);
+  const went = await starts.catch((err: unknown) => { box.value = asked; typed(); return trouble(err); });
+  window.clearTimeout(late);
+  wait.remove();
+  el.append(typeof went === "string" ? say(went) : went);
+  toEnd();
+}
+
 /** What is typed, understood anew at every key; with nothing typed, what "+" has or what was given is good for. */
 function typed(): void {
   const text = box.value;
+  if (!text) sendOffs.forget();
   box.style.height = "";
   if (text) box.style.height = `${Math.min(120, Math.max(36, box.scrollHeight))}px`;
   rows = plus.open ? plus.rows() : text ? (meaning ? programsIn(text, meaning) : wishesIn(text)) : gift.rows();
@@ -615,6 +638,13 @@ function wishesIn(text: string): Row[] {
     // A time that there is none of is typed anew where it stands: the line stays as it is.
     press: () => (wish.do === "when" ? marks(wish.said) : go(wish)),
   }));
+  const off = gift.there || unknown ? null : sendOffs.of(text);
+  // Who has somebody to ask may still mean them.
+  if (off?.sure) return [offRow(off), ...all.filter((_, i) => wishes[i]?.do === "ask").slice(0, 1)];
+  if (off) {
+    all.splice(1, 0, offRow(off));
+    all.length = Math.min(all.length, OFFERS);
+  }
   // What is said to the mascot itself it answers, whoever else is there; where one word of the line only may mean
   // that, or where it is no question and nobody is there to ask, it is one way to take it.
   const [likely] = wishes;
@@ -731,14 +761,14 @@ function means(word: string | null): void {
 function drawOffers(): void {
   offers.hidden = !rows.length;
   arrange();
-  offers.replaceChildren(...rows.map(({ icon: path, text, by, press }, i) => {
+  offers.replaceChildren(...rows.flatMap(({ icon: path, text, by, under, press }, i) => {
     const el = h("button", { type: "button", id: `offer-${i}`, class: i === at ? "offer on" : "offer", role: "option", "aria-selected": String(i === at), tabindex: -1 },
       h("span", { class: "art" }, icon(path, 17)), h("span", { class: "what", text }),
       by ? h("span", { class: "by", text: by }) : null,
       h("span", { class: "enter" }, icon(ICONS.enter, 15)));
     el.addEventListener("pointermove", () => { if (at !== i) { at = i; drawOffers(); } });
     el.addEventListener("click", press);
-    return el;
+    return under && i === at ? [el, under] : [el];
   }));
   if (rows.length) box.setAttribute("aria-activedescendant", `offer-${at}`);
   else box.removeAttribute("aria-activedescendant");
@@ -1133,6 +1163,7 @@ async function main(): Promise<void> {
   await onEvent("point-over", () => { [points, pointed] = [false, performance.now()]; });
   await hearAnswers();
   await hearFacts();
+  await sendOffs.hear();
   await hearMind();
   await learn();
   await onEvent<LiveSigning>("live-signing", signingNews);
@@ -1162,6 +1193,7 @@ async function main(): Promise<void> {
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
  * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|some|all>` nobody was asked before (who-demo.ts), `&fails=<help>` no
  * answer, with `&half` in the middle of one, `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts),
+ * `&sends` agents and projects a line can send it off for (send-demo.ts),
  * `&press=2` presses the second of the offers above the line, for the answer to what `&give=` or `&look=` brings, `&under=fox` that mascot below.
  */
 function demo(asks: URLSearchParams): void {
@@ -1175,6 +1207,8 @@ function demo(asks: URLSearchParams): void {
   // &bg=none: a transparent page, for the website's frame, and no taller than that.
   const framed = asks.get("bg") === "none";
   document.body.style.background = framed ? "transparent" : "linear-gradient(135deg, #38507a, #7a5a86)";
+  const sends = asks.get("sends");
+  if (sends !== null) void import("./send-demo").then(({ pretendSends }) => sendOffs.knows(pretendSends(sends)));
   place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: framed ? window.innerHeight : Math.max(460, window.innerHeight) });
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   // `&chat=<line>|<line>`: said to the mascot, one after the other; `&works=`, `&done=` (`!name` failed) what goes on.

@@ -554,7 +554,7 @@ function halfway(there: boolean) {
   stir(true);
 }
 
-/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, its trick, or a dance. The island needs its place: "aside". It hangs in the air: "fall". Something is to be seen on the screen: "show", and "back" from there. Somebody waits in a window nobody looks at: "knock", and off it once that is "answered". */
+/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, its trick, or a dance. The island needs its place: "aside". It hangs in the air: "fall". Something is to be seen on the screen: "show", and "back" from there. Somebody waits in a window nobody looks at: "knock", and off it once that is "answered". It is sent off for an agent: "errand". */
 function told(what: string) {
   if (what === "trick" || what === "dance") {
     byHand = true;
@@ -591,6 +591,7 @@ function told(what: string) {
   }
   // Not out of somebody's hand.
   if (carried || dragging || down) return;
+  if (what === "errand") return runsOff();
   if (what === "fall") return void Bridge.buddyFall();
   const knocking = what === "knock" || what === "answered";
   if (what !== "edge" && what !== "home" && what !== "come" && what !== "aside" && what !== "show" && what !== "back" && !knocking) return;
@@ -703,6 +704,50 @@ function comesOver() {
     setsOut("walk", way);
     if (stroll) stroll.errand = true;
   });
+}
+
+/** So long it looks at the note first (ms), and so long it is out of sight with it (s). */
+const READS_IT_MS = 700;
+const IS_AWAY_S = 3.5;
+/** Enter was a key as well, and beside somebody who types nothing runs about: it asks again after so long, so often. */
+const AGAIN_MS = 900;
+const TRIES = 6;
+
+/** Its user has sent it off for an agent (launch.rs): it takes the note, runs off with it, and is back without. Where it is to keep to its place, the note goes by itself. */
+function runsOff() {
+  if (gone || letter !== null) return;
+  const given = () => { if (letter === null) owl.setLetter(null); };
+  byHand = true;
+  stir(true);
+  owl.setLetter("note");
+  owl.attend(0.6, 0.5, 1, 0.9);
+  const ducks = () => {
+    if (carried || down || thrown || scene || letter !== null) return given();
+    void Bridge.buddyStroll("peek").then((may) => {
+      if (!may || carried || down || thrown || scene) return given();
+      scene = { kind: "peek", at: performance.now(), away: IS_AWAY_S };
+      wake();
+      window.setTimeout(given, (1000 * IS_AWAY_S) / 2);
+    });
+  };
+  const runs = (left: number) => {
+    if (letter !== null) return;
+    if (carried || down || thrown || scene || stroll) return given();
+    void Bridge.buddyStroll("run", "away").then((way) => {
+      if (!way) return left > 0 ? void window.setTimeout(() => runs(left - 1), AGAIN_MS) : ducks();
+      if (carried || down || thrown || scene) return thrown ? undefined : void Bridge.buddyHalt();
+      toWork = true;
+      owl.setMood(moodNow());
+      setsOut("run", way);
+      if (stroll) stroll.errand = true;
+      window.setTimeout(ducks, way.ms + 120);
+    });
+  };
+  window.setTimeout(() => {
+    owl.triggerEmote("happy");
+    if (still() || roam === "still" || edge) window.setTimeout(given, READS_IT_MS);
+    else runs(TRIES);
+  }, READS_IT_MS);
 }
 
 /** Pressed: the letter is theirs. Where it has none after all, its bubble opens. */

@@ -26,7 +26,7 @@ export function pretendLaunch(params: URLSearchParams, web: string): void {
     await new Promise((done) => window.setTimeout(done, 600));
     return AGENTS.slice(0, 1);
   };
-  IslandBridge.launchPlace = async (folder): Promise<LaunchPlace | null> =>
+  Bridge.launchPlace = async (folder): Promise<LaunchPlace | null> =>
     params.has("plain") ? null : { home: folder, from: "main", changes: folder === web ? 3 : 0, settings: [".env"], left: folder === web ? left : [] };
   // `&files`: a picture and a file go along.
   const files: LaunchFile[] = params.has("files")

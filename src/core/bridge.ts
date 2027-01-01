@@ -936,6 +936,10 @@ export const Bridge = {
   knockWaits: (waits: { session: string; since: number }[], pressing: boolean) => call<void>("knock_waits", { waits, pressing }),
   /** What a long run came to, sealed, for the mascot to bring at the next pause (letter.rs); null: nothing any more. */
   letterHas: (letter: { seal: Seal; sessions: string[]; since: number; about: string } | null) => call<void>("letter_has", { letter }),
+  /** What a worktree of the project in `folder` would begin with; null where there can be none. */
+  launchPlace: (folder: string) => call<LaunchPlace>("launch_place", { folder }),
+  /** Starts an agent with a line that was typed to the mascot, as `launchSession` does: only ever at its user's press. Rejects with a sentence to show. */
+  launchNote: (wish: LaunchWish) => callOrThrow<{ tree: string | null }>("launch_note", { wish }),
   /** That session's page, on the island. */
   sessionShow: (session: string) => call<void>("session_show", { session }),
   /** Whether the user has read it, or it ran out. */
@@ -1513,8 +1517,6 @@ export const IslandBridge = {
   launchLook: () => call<LaunchAgent[]>("launch_look"),
   /** Opens its maker's page on how it is installed. */
   launchGet: (agent: string) => call<boolean>("launch_get", { agent }),
-  /** What a worktree of the project in `folder` would begin with; null where there can be none. */
-  launchPlace: (folder: string) => call<LaunchPlace>("launch_place", { folder }),
   /**
    * Opens the user's terminal with an agent, the prompt its first message when there is one, and says the name of
    * the worktree it got. Rejects with a sentence to show.

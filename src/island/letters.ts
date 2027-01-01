@@ -1,5 +1,5 @@
-// Which runs the mascot is to bring a letter about: the long ones that ended by themselves while nobody had them before
-// their eyes, for as long as nobody looks. When it comes is Rust's to say (src-tauri/src/letter.rs). It is the mascot's word
+// Which runs the mascot is to bring a letter about: the long ones, and those it was sent off for (core/send-off.ts), that
+// ended by themselves while nobody had them before their eyes, for as long as nobody looks. When it comes is Rust's to say (src-tauri/src/letter.rs). It is the mascot's word
 // on a long run; the notice, the row and the pill say what they say anyway.
 
 import { asksYou } from "../core/attention";
@@ -7,8 +7,10 @@ import { Bridge, onEvent } from "../core/bridge";
 import { Focus } from "../core/focus";
 import { LONG_TURN_MS, letterOf, oneSentence, sealOf, sealOfAll, type LetterRow } from "../core/letter";
 import { verdictOf } from "../core/result";
+import { isFrom, type Sent } from "../core/send-off";
 import { State, type Session } from "../core/state";
 import { t } from "../i18n/island";
+import { wasSent } from "../ui/launcher";
 import { hasOutcome, outcomeOf } from "./phone-line";
 
 /** The sessions whose end has yet to be told, and when that was. */
@@ -17,9 +19,20 @@ const due = new Map<string, number>();
 /** Its user wants letters, and has a mascot to bring them. */
 const isWanted = (): boolean => State.settings.buddy && State.settings.saysBack && State.settings.talkLevel !== "silent";
 
+/** Those the mascot was sent off for, and when: what comes of them it brings back, however long that took. */
+let sent: { to: Sent; at: number }[] = [];
+
+export function sentOff(to: Sent, at = Date.now()): void {
+  sent = [{ to, at }, ...sent].slice(0, 20);
+  wasSent(to.agent, to.home, to.tree !== null);
+}
+
 /** A turn has ended by itself, after `ms`, and the session says how. */
 export function runOver(s: Session, ms: number): void {
-  if (ms >= LONG_TURN_MS && s.fresh && !s.inView && isWanted()) due.set(s.id, s.stateSince);
+  const its = sent.find(({ to, at }) => isFrom(to, at, s));
+  // With a question it isn't back yet: what it does with the answer is part of it.
+  if (its && asksYou(s) === null) sent = sent.filter((one) => one !== its);
+  if ((its || ms >= LONG_TURN_MS) && s.fresh && !s.inView && isWanted()) due.set(s.id, s.stateSince);
 }
 
 /** It is still as it ended, and nobody has looked at it. */
@@ -82,4 +95,5 @@ export function hearLetters(): void {
   void Bridge.letterHas(null);
   State.subscribe(tellLetter);
   void onEvent<string[]>("letter-read", letterRead);
+  void onEvent<Sent>("sent-off", (to) => sentOff(to));
 }
