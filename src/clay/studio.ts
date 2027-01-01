@@ -20,6 +20,8 @@ uniform float uDay;
 uniform sampler2D uShade;
 uniform mat4 uSun;
 uniform float uCast;
+uniform vec4 uSpot;
+uniform vec3 uSpotLight;
 varying vec3 vAt;
 varying vec3 vN;
 const vec3 KEY = vec3(-0.48, -0.66, 0.58);
@@ -93,6 +95,13 @@ vec3 lit(vec3 base, vec3 n, float sky, float gloss, float sheen) {
   c += vec3(0.7, 0.82, 1.0) * rim * gloss * 0.5 * up;
   float side = smoothstep(0.35, 1.0, away) * smoothstep(-0.55, 0.9, dot(n, normalize(vec3(0.62, 0.42, -0.1))));
   c += uGlow * side * uEdge.x;
+  // A small light of its own near by: a screen, a flame, a firefly.
+  if (uSpot.w > 0.0) {
+    vec3 to = uSpot.xyz - vAt;
+    float far = length(to);
+    float near = max(0.0, 1.0 - far / uSpot.w);
+    c += (base * 0.85 + 0.05) * uSpotLight * near * near * (0.3 + 0.7 * max(dot(n, to / max(far, 0.001)), 0.0));
+  }
   return c;
 }
 `;
@@ -466,6 +475,9 @@ export class Studio {
   private units = 1;
   /** What takes light away from the part that comes next: x, y, z and how large, four of them. */
   readonly near = new Float32Array(16);
+  /** A small light of its own in the picture: where, how far it reaches, and its colour. */
+  private readonly spotAt = new Float32Array(4);
+  private readonly spotLight = new Float32Array(3);
 
   private constructor(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, bare: boolean) {
     this.canvas = canvas;
@@ -583,6 +595,7 @@ export class Studio {
     this.lamp = lamp;
     this.now = null;
     this.cast = false;
+    this.spotAt.fill(0);
     this.units = wide / w;
   }
 
@@ -626,6 +639,18 @@ export class Studio {
     }
     gl.uniform3fv(p.at("uGlow"), lamp!.glow as unknown as number[]);
     gl.uniform1f(p.at("uDay"), lamp!.day);
+    gl.uniform4fv(p.at("uSpot"), this.spotAt);
+    gl.uniform3fv(p.at("uSpotLight"), this.spotLight);
+  }
+
+  /**
+   * A small light of its own for this picture, which everything near it takes: what a screen throws on whoever sits
+   * before it. `reach` is how far it goes; its colour is as the studio reckons with light, and may be brighter than 1.
+   */
+  spot(at: readonly [number, number, number], light: readonly [number, number, number], reach: number): void {
+    this.spotAt.set([at[0], at[1], at[2], reach]);
+    this.spotLight.set(light);
+    this.now = null;
   }
 
   private bind(mesh: Mesh): Kept {

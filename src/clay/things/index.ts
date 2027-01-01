@@ -3,10 +3,11 @@
 // on the figure's bones, in the same picture and under the same light.
 
 import type { Character } from "../../baykus/cast";
-import type { Bones, Figure, Pose } from "../figure";
+import { lookOf, type Bones, type Figure, type Pose } from "../figure";
 import type { Studio } from "../studio";
 import { wearing, type Worn } from "./clothes";
 import { Shown } from "./kit";
+import { armsAt, lightOf, working, type Work } from "./props";
 
 /** What a figure has with it this frame. */
 export interface Carried {
@@ -16,8 +17,22 @@ export interface Carried {
   worn: Worn | null;
   /** The session's colour: a bow at the neck is that ribbon. */
   accent: string | null;
-  /** Headphones, so far on (0..1). */
-  music: number;
+  /** What it works with and how much of it is there (0..1.1), and headphones, so far on (0..1). */
+  work: Work;
+}
+
+/** Nothing in its hands, nothing on its ears. */
+export const IDLE: Work = { prop: null, w: 0, music: 0 };
+
+/**
+ * What its arms do about what it has: as the engine has them, but for a hand that holds something up. And the light
+ * that falls on it from what it holds, which the studio has to know of before the figure is drawn.
+ */
+export function ready(studio: Studio, f: Figure, p: Pose, has: Carried): Pose {
+  const light = lightOf(f, p, has.work);
+  if (light) studio.spot(light.at, light.light, light.reach);
+  const arms = armsAt(f, p, has.work);
+  return arms === p.arms ? p : { ...p, arms };
 }
 
 /**
@@ -26,9 +41,11 @@ export interface Carried {
  */
 export function carry(studio: Studio, bones: Bones, f: Figure, p: Pose, has: Carried, wait = false): void {
   const shown = new Shown(studio, bones, p, wait);
-  if (has.worn && bones.limbs) wearing(shown, f, p, has.who, has.worn, has.music, has.accent);
+  // In the lamp's picture an eye is no eye: nothing shows it again there.
+  working(shown, f, p, has.work, studio.shading ? null : lookOf(f, p, 1));
+  if (has.worn && bones.limbs) wearing(shown, f, p, has.who, has.worn, has.work.music, has.accent);
   shown.end();
 }
 
 export { covers } from "./clothes";
-export type { Worn };
+export type { Work, Worn };

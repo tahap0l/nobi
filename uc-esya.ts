@@ -12,7 +12,9 @@ import { figureOf, inTheRound, lit } from "./src/clay/index";
 import { profile } from "./src/clay/relief";
 import { blown } from "./src/clay/solids";
 import { wardrobe } from "./src/clay/things/clothes";
-import { carry, type Carried } from "./src/clay/things/index";
+import { carry, IDLE, ready, type Carried } from "./src/clay/things/index";
+import { workshop } from "./src/clay/things/props";
+import type { Activity } from "./src/baykus/props";
 import { weigh, type Bit } from "./src/clay/things/kit";
 import type { MascotTheme } from "./src/core/mascot-theme";
 import { OUTFITS, type Outfit } from "./src/core/outfit";
@@ -73,10 +75,11 @@ function still(name: string, turn: number, has: Partial<Carried>, po: Partial<Po
     const g = Object.assign(new Stage(), { ctx, glow: { color: "#DCE6FF", a: 0.3 } }, st);
     studio.begin(S, S, zoom, zoom, lamp, middle);
     const P = { g, aside: 0, lift: 0, spin: 0, flip: 0, lean: 0, heel: 0, sx: 1, sy: 1, dip: 0, sit: 0, dangle: 0, beat: 0, faces: turn, yaw: turn, pitch: 0, roll: 0, headDy: 0, arms: [{ raise: 0, wave: 0, fore: 0 }, { raise: 0, wave: 0, fore: 0 }], eyes: { size: 1, shut: [1, 1], wide: 1, spiral: 0 }, accent: null, swings: null, tint: [0, 0, 0, 0] as const, ...po } as Pose;
-    const carried: Carried = { who: flat(name), worn: null, accent: null, music: 0, ...has };
-    const also = (bones: Bones) => carry(studio, bones, fig, P, carried, true);
-    studio.shadows(() => pose(studio, fig, P, cast, false, also));
-    pose(studio, fig, P, cast, false, also);
+    const carried: Carried = { who: flat(name), worn: null, accent: null, work: IDLE, ...has };
+    const how = ready(studio, fig, P, carried);
+    const also = (bones: Bones) => carry(studio, bones, fig, how, carried, true);
+    studio.shadows(() => pose(studio, fig, how, cast, false, also));
+    pose(studio, fig, how, cast, false, also);
     ctx.drawImage(studio.canvas, 0, 0, S, S, x, y, S, S);
   };
 }
@@ -109,6 +112,23 @@ if (show === "clothes") {
     else add("", () => {});
     for (const [view, turn] of VIEWS) add(`${name}: ${label}, ${view}`, still(name, turn, has, {}, {}, Number(q.get("zoom") ?? 124), Number(q.get("mid") ?? -24)));
   }
+} else if (show === "props") {
+  // What it holds for its work, with its hands on it.
+  cols = 5;
+  const names = who.split(",");
+  const only = q.get("only");
+  const held = [{ raise: 0, wave: 0, fore: 1 }, { raise: 0, wave: 0, fore: 1 }] as const;
+  const works: [string, Activity | null, Partial<Pose>, Partial<Stage>, number][] = [
+    ["write", "write", { arms: held }, { gazeY: -0.8 }, 0], ["run", "run", { arms: held }, { gazeY: -0.8 }, 0], ["read", "read", { arms: [{ raise: 0, wave: 0, fore: 0.8 }, { raise: 0, wave: 0, fore: 0.8 }] }, { gazeY: -0.85 }, 0],
+    ["web", "web", { arms: [{ raise: 0, wave: 0, fore: 0.8 }, { raise: 0, wave: 0, fore: 0.8 }] }, { gazeY: -0.9 }, 0], ["search", "search", {}, { gazeX: 0.5 }, 0],
+    ["agents", "agents", { arms: [{ raise: 0.6, wave: 0, fore: 0 }, { raise: 0.5, wave: 0, fore: 0 }] }, { gazeY: 0.9 }, 0], ["music", null, {}, {}, 1],
+  ];
+  const act: Record<string, string> = { write: "write", run: "run", read: "read", web: "web", search: "search", agents: "agents" };
+  for (const name of names) for (const [label, prop, po, st, music] of works) if (!only || label.startsWith(only)) {
+    if (flat(name)) add(`${label}, as it was drawn`, engine(name as MascotTheme, (e) => { if (prop) { e.setMood("working"); e.setActivity(act[label] as Activity); } else e.setMusic(true); }, 2.2, true));
+    else add("", () => {});
+    for (const [view, turn] of VIEWS) add(`${name}: ${label}, ${view}`, still(name, turn, { work: { prop, w: 1, music } }, po, { t: 1.3, ...st }, Number(q.get("zoom") ?? 150), Number(q.get("mid") ?? 0)));
+  }
 } else if (show === "seats") {
   // Every hat on every head, from the front and at three quarters.
   cols = 8;
@@ -133,7 +153,7 @@ if (show === "clothes") {
 // What each thing weighs: its corners and how long it took to cast.
 const weights: Record<string, string> = {};
 const weighed = (all: Record<string, Bit[]>) => { for (const [name, bits] of Object.entries(all)) { const w = bits.map((bit) => weigh(bit)); weights[name] = `${w.reduce((n, one) => n + one.corners, 0)} (${w.map((one) => one.corners).join("+")}) ${Math.round(w.reduce((n, one) => n + one.ms, 0))} ms`; } };
-if (show === "weigh") weighed(wardrobe());
+if (show === "weigh") { weighed(wardrobe()); weighed(workshop(figure("owl"))); }
 const rows = Math.ceil(cells.length / cols);
 c.width = cols * S; c.height = rows * S;
 const paint = () => {
