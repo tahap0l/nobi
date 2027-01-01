@@ -20,6 +20,13 @@ export function endInSight(log: HTMLElement) {
     settle();
   }
 
+  /** What came last is read from its beginning, as it may be longer than the bubble. */
+  function toTop(el: HTMLElement): void {
+    sticks = false;
+    size = sizeNow();
+    log.scrollTop = el.offsetTop - log.offsetTop - parseFloat(getComputedStyle(log).paddingTop);
+  }
+
   // What is offered or lies on the line takes its room from the log, and a picture of the screen makes the bubble
   // wider for a while. The log scrolls at that as well, which says nothing about what the user wants to read.
   log.addEventListener("scroll", () => {
@@ -29,5 +36,5 @@ export function endInSight(log: HTMLElement) {
   new ResizeObserver(settle).observe(log);
 
   /** `grown`: something has come to what was said a moment after it. */
-  return { atEnd, toEnd, grown: settle };
+  return { atEnd, toEnd, toTop, grown: settle };
 }

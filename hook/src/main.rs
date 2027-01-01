@@ -102,6 +102,7 @@ mod mac;
 mod mcp;
 mod mode;
 mod patch;
+mod pictures;
 mod post;
 mod result;
 mod say;

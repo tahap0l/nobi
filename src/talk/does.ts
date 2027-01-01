@@ -30,6 +30,7 @@ import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
 import { computerView } from "./machine";
 import { tradeText, tradeView } from "./money";
+import { pastView } from "./past";
 import { deed, songView, watchView } from "./song";
 import { weatherView } from "./weather";
 
@@ -70,6 +71,7 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
     case "me": return { icon: ICONS.me, text: wish.what === "name" ? kName("k.do.name", capital(wish.value)) : k("k.do.birthday", { day: dayOfYear(wish.value) }) };
     case "until": return { icon: ICONS.bell, text: k("k.do.until", { what: untilName(wish.what) }) };
+    case "past": return { icon: ICONS.past, text: State.settings.pastSessions ? k("k.do.past", { words: wish.said }) : k("k.do.pastOff") };
     case "one": return { icon: ICONS.star, text: wish.said.is === "set" ? k("k.do.one", { text: [wish.said.time, wish.said.text].filter(Boolean).join(" ") }) : k(wish.said.is === "done" ? "k.do.one.done" : "k.do.one.ask") };
     case "called": return { icon: ICONS.chat, text: wish.name ? k("k.do.called", { name: capital(wish.name) }) : k("k.do.uncalled") };
     case "when": return wish.of === "time" ? { icon: ICONS.timer, text: k("k.do.noTime", { time: wish.said }) } : { icon: ICONS.day, text: k("k.do.noDay", { day: wish.said }) };
@@ -287,6 +289,7 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
     }
     case "called": return calls(capital(wish.name));
     case "until": return waitsFor(wish.what);
+    case "past": return pastView(wish);
     case "one": return one(wish.said);
     case "search": {
       await Bridge.openSearch(wish.text);

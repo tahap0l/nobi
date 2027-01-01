@@ -1,0 +1,73 @@
+/* The pictures an agent has made (made.ts). Each lies on paper with a rim round it, small as large: whatever it shows, it
+   is seen to be a picture of that. */
+.detail-made { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 12px; }
+.detail-made[hidden] { display: none; }
+.made-tile, .made-tiny {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.made-tile .made-print, .made-tiny .made-print {
+  display: flex;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #fdfdfc;
+  box-shadow: 0 0 0 1px rgba(20, 20, 24, 0.16), 0 1px 3px rgba(var(--shadow), 0.3);
+  transition: transform var(--d-state) var(--ease-out), box-shadow var(--d-state) var(--ease-out);
+}
+.made-tile .made-print { width: 74px; height: 57px; padding: 3px; gap: 1px; border-radius: var(--r-mark); }
+.made-tiny .made-print { width: 32px; height: 24px; padding: 2px; border-radius: var(--r-mark); }
+.made-tile:hover .made-print { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(20, 20, 24, 0.16), 0 3px 8px rgba(var(--shadow), 0.4); }
+.made-half { position: relative; display: grid; place-items: center; flex: 1; min-width: 0; overflow: hidden; background: #ecebe8; color: #77746c; }
+/* One picture in two halves: what was to its left, what is to its right. */
+.made-half img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.changed .made-half img { width: calc(200% + 1px); max-width: none; }
+.changed .made-half.is img { left: auto; right: 0; }
+.changed .made-half.was img { filter: saturate(0.35) opacity(0.72); }
+.made-more { min-width: 57px; height: 57px; padding: 0 12px; border: 0; border-radius: var(--r-mark); background: var(--raised); color: var(--text); font: var(--w-bold) var(--t-body)/1 var(--ui, inherit); cursor: pointer; }
+.made-more:hover { background: var(--raised-hover); }
+.made-tile:focus-visible, .made-tiny:focus-visible, .made-more:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: var(--r-mark); }
+.row-made { display: inline-flex; flex: none; margin: 0 10px 0 -2px; }
+.row-made[hidden] { display: none; }
+.session-row.has-made .row-tools { right: 51px; }
+
+/* One of them, large. */
+.view-made { padding: 2px 26px 18px; }
+.view-made .detail-head { margin-bottom: 8px; }
+.view-made .btn:disabled { opacity: 0.35; cursor: default; }
+.made-name { flex: 0 1 auto; min-width: 48px; overflow: hidden; color: var(--strong); font: var(--w-medium) var(--t-lead)/1.3 var(--mono); font-variant-ligatures: none; text-overflow: ellipsis; white-space: nowrap; }
+.made-whose { flex: none; color: var(--muted); font-size: var(--t-small); }
+.made-at { color: var(--muted); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+.made-mat {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 628px;
+  height: 372px;
+  border-radius: var(--r-small);
+  background-color: #d9d7d1;
+  /* Squared paper: nothing of Nobi's own looks like it, in either tone. */
+  background-image: linear-gradient(rgba(70, 66, 54, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(70, 66, 54, 0.1) 1px, transparent 1px);
+  background-position: 9px 9px;
+  background-size: 18px 18px;
+}
+:root[data-tone="night"] .made-mat { background-color: #3a3935; background-image: linear-gradient(rgba(255, 250, 235, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 250, 235, 0.07) 1px, transparent 1px); }
+.made-sheet { display: flex; box-sizing: border-box; width: 100%; height: 100%; padding: 16px; overflow: auto; overscroll-behavior: contain; border-radius: inherit; }
+.made-mat .made-print { position: relative; flex: none; margin: auto; background: #fdfdfc; box-shadow: 0 0 0 7px #fdfdfc, 0 0 0 8px rgba(20, 20, 24, 0.2), 0 6px 22px rgba(0, 0, 0, 0.3); }
+.made-mat img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.made-mat[data-state="comes"] .made-print, .made-mat[data-state="none"] .made-print { visibility: hidden; }
+/* Left of the line it is as it was. */
+.made-mat[data-state="both"] img.is { clip-path: inset(0 0 0 var(--at, 50%)); }
+.made-mat[data-state="both"] img.was { clip-path: inset(0 calc(100% - var(--at, 50%)) 0 0); }
+.made-line { position: absolute; top: -7px; bottom: -7px; left: var(--at, 50%); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(20, 20, 24, 0.45); pointer-events: none; }
+.made-line::after { content: ""; position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(20, 20, 24, 0.35), 0 1px 4px rgba(0, 0, 0, 0.35); }
+.made-slide { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.made-print:has(.made-slide:focus-visible) .made-line::after { outline: 2px solid var(--blue); outline-offset: 2px; }
+.made-mat:not([data-state="both"]) :is(.made-line, .made-slide, .made-word) { display: none; }
+.made-word { position: absolute; bottom: 9px; left: 12px; padding: 2px 9px; border-radius: var(--r-full); background: rgba(18, 19, 22, 0.72); color: #fff; font-size: var(--t-small); }
+.made-word.is { right: 12px; left: auto; }
+.made-sign { display: none; flex-direction: column; align-items: center; gap: var(--s-2); color: #55524a; font-size: var(--t-body); }
+:root[data-tone="night"] .made-sign { color: #c9c5b8; }
+.made-mat[data-state="none"] .made-sign { position: absolute; display: flex; }

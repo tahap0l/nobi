@@ -10,6 +10,7 @@ import type { Rule } from "../../core/repeat";
 import { capital, dayName } from "../../core/when-said";
 import { getLang } from "../../i18n/core";
 import { t } from "../../i18n/island";
+import { dictateButton } from "../dictate";
 import { h, icon } from "../dom";
 import { LINE_ICONS } from "./shared";
 
@@ -65,7 +66,9 @@ export function buildDayLine(hooks: LineHooks): DayLine {
     placeholder: t("w.day.type"), "aria-label": t("w.agenda.placeholder"),
   });
   const save = h("button", { type: "submit", class: "day-save", title: t("w.agenda.saveTitle"), text: "Enter", "data-typing": "" });
-  const form = h("form", { class: "day-form", "data-typing": "" }, input, save);
+  // A note can be said instead of typed: it stands in the line until Enter keeps it.
+  const speaks = dictateButton(input, "note");
+  const form = h("form", { class: "day-form", "data-typing": "" }, input, speaks.el, save);
   const pieces = h("div", { class: "day-pieces", hidden: true });
 
   function read(): NoteLine | null {
@@ -101,6 +104,8 @@ export function buildDayLine(hooks: LineHooks): DayLine {
 
   let shown = "";
   function draw(line: NoteLine | null) {
+    // Where somebody can listen is known only once Nobi has started.
+    speaks.place();
     save.hidden = !line;
     form.classList.toggle("editing", !!editing);
     const key = line ? JSON.stringify([getLang(), hooks.day(), { ...line, text: "" }, early, momentOf(new Date())]) : "";

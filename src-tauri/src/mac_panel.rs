@@ -192,7 +192,7 @@ pub fn make_panel(win: &WebviewWindow, keyboard: bool) {
 /// Edit menu's "Start Dictation…" does. False when nothing took the action.
 pub fn start_dictation() -> bool {
     let Some(class) = AnyClass::get(c"NSApplication") else { return false };
-    // SAFETY: called on the main thread (see assistant_dictate); both messages
+    // SAFETY: called on the main thread (see dictate::by_the_system); both messages
     // are standard NSApplication API with these exact types.
     unsafe {
         let app: *mut AnyObject = msg_send![class, sharedApplication];

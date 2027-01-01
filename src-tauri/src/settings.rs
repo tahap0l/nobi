@@ -122,6 +122,8 @@ pub struct Hotkeys {
     pub look: String,
     /// Begin a talk with the mascot out loud, or end it (`live`).
     pub talk: String,
+    /// Speak instead of typing, for as long as it is held (`dictate`).
+    pub dictate: String,
     /// Stop every agent that is working.
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
@@ -141,6 +143,7 @@ impl Default for Hotkeys {
             assistant: "Ctrl+Alt+Space".into(),
             look: String::new(),
             talk: String::new(),
+            dictate: String::new(),
             stop: String::new(),
             mascot: String::new(),
             launch: "Ctrl+Alt+Shift+Space".into(),
@@ -168,6 +171,37 @@ pub const OTHER_AGENTS: usize = 12;
 pub const FOCUS_MINUTES: (u32, u32) = (5, 180);
 /// After how many seconds of silence a talk with the mascot may end (settings-model.ts TALK_SILENCE).
 pub const TALK_SILENCE: &[u32] = &[30, 60, 180, 300];
+/// The news that can be said in words (settings-model.ts SPEAK_NEWS); the first four were always said.
+pub const SPEAK_NEWS: &[&str] = &["request", "question", "done", "failed", "timer", "meeting", "morning"];
+/// How fast it is said, as a factor of the voice's own pace, lowest and highest (settings-model.ts SPEAK_RATE).
+pub const SPEAK_RATE: (f64, f64) = (0.5, 2.0);
+/// How it sounds: as high and as fast as the mascot is, or as the voice is (settings-model.ts SPEAK_TONES).
+pub const SPEAK_TONES: &[&str] = &["mascot", "plain"];
+/// Who listens when somebody speaks instead of typing (`dictate`; settings-model.ts DICTATE_BY).
+pub const DICTATE_BY: &[&str] = &["system", "openai"];
+/// A device's id or name isn't longer than this: the web view's ids are 64 letters.
+const DEVICE_LETTERS: usize = 200;
+
+/// A microphone or a speaker the user has chosen, as the web view knows it: by its id there, and by its name for
+/// the day the id has changed. Both empty: the system's own choice.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AudioDevice {
+    pub id: String,
+    pub name: String,
+}
+
+impl AudioDevice {
+    /// One line each, of a length a device can have. A name without an id is still a choice; an id without a
+    /// name would be shown as nothing.
+    fn cleaned(self) -> Self {
+        let plain =
+            |text: String| -> String { text.trim().chars().filter(|c| !c.is_control()).take(DEVICE_LETTERS).collect() };
+        let name = plain(self.name);
+        let id = if name.is_empty() { String::new() } else { plain(self.id) };
+        Self { id, name }
+    }
+}
 /// The desktop mascot's size, percent of the default, lowest and highest: the
 /// settings slider and Ctrl + wheel on the mascot keep to it.
 pub const BUDDY_SIZE: (u32, u32) = (60, 200);
@@ -416,6 +450,9 @@ pub struct Settings {
     pub undo_days: u32,
     /// What the user wants remembered of a project may be kept (`project_notes`).
     pub project_notes: bool,
+    /// The files in which the agents keep their sessions may be looked through when the user asks (`past`). Off until
+    /// they switch it on: nobody else reads them.
+    pub past_sessions: bool,
     /// Approvals must come from a physical mouse click; synthesised input
     /// (SendInput, UI Automation) is refused. Off only for accessibility tools.
     pub input_guard: bool,
@@ -458,6 +495,25 @@ pub struct Settings {
     pub talk_silence: u32,
     /// Its voice then, by OpenAI's name for it, where that can be chosen; "" = the mascot's own.
     pub talk_voice: String,
+    /// The microphone it hears the user through, and the speaker it is heard from; empty: the system's.
+    pub talk_mic: AudioDevice,
+    pub talk_speaker: AudioDevice,
+    /// The language it talks in; "" = the one Nobi speaks.
+    pub talk_lang: String,
+    /// It stops when the user begins to speak. Off, it hears nothing while it speaks itself.
+    pub talk_over: bool,
+    /// What the two say stands in the bubble as text.
+    pub talk_text: bool,
+    /// The news that is said in words (`SPEAK_NEWS`).
+    pub speak_news: Vec<String>,
+    /// How fast, as a factor of the voice's own pace (`SPEAK_RATE`).
+    pub speak_rate: f64,
+    /// How loud, 0 to 1: its own loudness, beside the tones'.
+    pub speak_volume: f64,
+    /// How it sounds (`SPEAK_TONES`).
+    pub speak_tone: String,
+    /// Who listens when somebody speaks instead of typing (`DICTATE_BY`).
+    pub dictate_by: String,
     pub toast_enabled: bool,
     /// Which moments raise a desktop notification: approval, finished, error, waiting.
     pub toast_events: Vec<String>,
@@ -580,6 +636,7 @@ impl Default for Settings {
             brake_bypass: "critical".into(),
             undo_days: 7,
             project_notes: true,
+            past_sessions: false,
             input_guard: true,
             update_notify: false,
             package_check: false,
@@ -600,6 +657,17 @@ impl Default for Settings {
             speak_voice: String::new(),
             talk_silence: 60,
             talk_voice: String::new(),
+            talk_mic: AudioDevice::default(),
+            talk_speaker: AudioDevice::default(),
+            talk_lang: String::new(),
+            talk_over: true,
+            talk_text: true,
+            speak_news: SPEAK_NEWS[..4].iter().map(|news| news.to_string()).collect(),
+            speak_rate: 1.0,
+            // What it was while it went by the tones' loudness, at the loudness those have at first.
+            speak_volume: 0.65,
+            speak_tone: "mascot".into(),
+            dictate_by: "system".into(),
             toast_enabled: true,
             toast_events: vec!["approval".into(), "error".into(), "waiting".into()],
             toast_only_when_hidden: true,
@@ -714,6 +782,26 @@ impl Settings {
         self.focus_minutes = self.focus_minutes.clamp(FOCUS_MINUTES.0, FOCUS_MINUTES.1);
         if !TALK_SILENCE.contains(&self.talk_silence) {
             self.talk_silence = 60;
+        }
+        self.talk_mic = std::mem::take(&mut self.talk_mic).cleaned();
+        self.talk_speaker = std::mem::take(&mut self.talk_speaker).cleaned();
+        if !crate::i18n::codes().any(|code| code == self.talk_lang) {
+            self.talk_lang.clear();
+        }
+        // In the order of the list, each once: what this version doesn't know is said by none.
+        self.speak_news = SPEAK_NEWS
+            .iter()
+            .filter(|news| self.speak_news.iter().any(|on| on == *news))
+            .map(|news| news.to_string())
+            .collect();
+        self.speak_rate =
+            if self.speak_rate.is_finite() { self.speak_rate.clamp(SPEAK_RATE.0, SPEAK_RATE.1) } else { 1.0 };
+        self.speak_volume = if self.speak_volume.is_finite() { self.speak_volume.clamp(0.0, 1.0) } else { 0.65 };
+        if !SPEAK_TONES.contains(&self.speak_tone.as_str()) {
+            self.speak_tone = SPEAK_TONES[0].into();
+        }
+        if !DICTATE_BY.contains(&self.dictate_by.as_str()) {
+            self.dictate_by = DICTATE_BY[0].into();
         }
         self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);
         // Agenda and calendar are one card since 4.6: away only for who had put both away.
@@ -2105,6 +2193,7 @@ mod tests {
         // What has come since the file was written, as on a new install.
         file["otherAgents"] = serde_json::json!([]);
         file["projectNotes"] = true.into();
+        file["pastSessions"] = false.into();
         file["purpose"] = "".into();
         file["phoneDone"] = false.into();
         file["talkLevel"] = "normal".into();
@@ -2117,6 +2206,23 @@ mod tests {
         file["projectHeads"] = false.into();
         file["buddySatchel"] = true.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
+        // The page Voice: a talk's devices, language and turns, which news is said and how, and who is dictated to.
+        let new = serde_json::to_value(Settings::default()).unwrap();
+        for field in [
+            "talkMic",
+            "talkSpeaker",
+            "talkLang",
+            "talkOver",
+            "talkText",
+            "speakNews",
+            "speakRate",
+            "speakVolume",
+            "speakTone",
+            "dictateBy",
+        ] {
+            file[field] = new[field].clone();
+        }
+        file["hotkeys"]["dictate"] = "".into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);
         assert_eq!(loaded.problem, None);
@@ -2154,6 +2260,40 @@ mod tests {
         assert_eq!(s.position, "center");
         assert_eq!(s.edge, "top");
         assert_eq!(s.hook_events, vec!["Stop".to_string()]);
+    }
+
+    #[test]
+    fn what_is_spoken_keeps_to_what_there_is() {
+        let s = Settings {
+            talk_lang: "klingon".into(),
+            talk_mic: AudioDevice { id: "a1".into(), name: " Desk\u{7} mic ".into() },
+            talk_speaker: AudioDevice { id: "b2".into(), name: String::new() },
+            speak_news: vec!["morning".into(), "done".into(), "done".into(), "gossip".into()],
+            speak_rate: 9.0,
+            speak_volume: f64::NAN,
+            speak_tone: "opera".into(),
+            dictate_by: "anybody".into(),
+            ..Settings::default()
+        }
+        .sanitized();
+        assert_eq!(s.talk_lang, "", "a language Nobi doesn't speak is Nobi's own");
+        assert_eq!(s.talk_mic, AudioDevice { id: "a1".into(), name: "Desk mic".into() });
+        assert_eq!(s.talk_speaker, AudioDevice::default(), "nobody could be shown what that is");
+        assert_eq!(s.speak_news, ["done", "morning"], "in the list's order, each once, none that isn't there");
+        assert_eq!((s.speak_rate, s.speak_volume), (2.0, 0.65));
+        assert_eq!(
+            (s.speak_tone.as_str(), s.dictate_by.as_str()),
+            ("mascot", "system"),
+            "nobody listens whom nobody chose"
+        );
+        let long = AudioDevice { id: "i".repeat(999), name: "n".repeat(999) }.cleaned();
+        assert_eq!((long.id.len(), long.name.len()), (DEVICE_LETTERS, DEVICE_LETTERS));
+        // What was said before there was a choice is what is said at first.
+        let first = Settings::default();
+        assert_eq!(first.speak_news, ["request", "question", "done", "failed"]);
+        assert!(first.talk_over && first.talk_text && !first.speak);
+        let kept = Settings { talk_lang: "de".into(), speak_rate: 0.7, ..Settings::default() }.sanitized();
+        assert_eq!((kept.talk_lang.as_str(), kept.speak_rate), ("de", 0.7));
     }
 
     /// The window's sliders reach these ends (HOLD_MAX_MS and

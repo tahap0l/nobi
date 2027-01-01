@@ -370,8 +370,11 @@ export function endOf(why: string, way: Way | null): End | "" {
 /** So much of what the two wrote before goes along. */
 const MOST_BEFORE = 4_000;
 
-/** What the voice is told before the first word. `before`: what the two wrote in the bubble just now. */
-export function prompt(theme: MascotTheme, lang: Lang, now: Date, before: readonly Turn[] = []): string {
+/**
+ * What the voice is told before the first word. `before`: what the two wrote in the bubble just now. `over`: the
+ * user can talk over it; without, it isn't sent what the microphone hears while it speaks itself.
+ */
+export function prompt(theme: MascotTheme, lang: Lang, now: Date, before: readonly Turn[] = [], over = true): string {
   const tongue = new Intl.DisplayNames("en", { type: "language" }).of(lang) ?? lang;
   const when = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(now);
   // What was about something of the user's own stays where he gave it.
@@ -389,7 +392,7 @@ export function prompt(theme: MascotTheme, lang: Lang, now: Date, before: readon
 Listen more than you talk. While the user thinks or searches for a word, wait. In a longer story a small sound now and then is enough.
 
 # Interruption policy
-When the user begins to speak, stop at once and answer what is said now; don't finish the old sentence and don't mention it. Pay no attention to music, a film or people who aren't talking to you.
+${over ? "When the user begins to speak, stop at once and answer what is said now; don't finish the old sentence and don't mention it." : "The user isn't heard while you speak, and can only answer once you have finished: say it in one or two sentences, and stop."} Pay no attention to music, a film or people who aren't talking to you.
 
 # Delegation policy
 - Answer by yourself, at once: small talk, what you know for certain, thinking something through together.

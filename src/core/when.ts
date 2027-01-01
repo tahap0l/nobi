@@ -263,7 +263,8 @@ function reader(lang: Lang): Reader {
         for (const n of [1, 2, 5]) {
           const parts = ask(() => new Intl.NumberFormat(tongue, { style: "unit", unit, unitDisplay }).formatToParts(n), []);
           const name = bare(parts.filter((p) => p.type === "unit").map((p) => p.value).join(""));
-          if (name && !units.has(name)) units.set(name, unit);
+          // English has "3 w" for weeks, and Polish "o 3 w nocy" for three in the night.
+          if (name && !units.has(name) && !(lang === "pl" && name === "w")) units.set(name, unit);
         }
       }
     }
@@ -577,12 +578,16 @@ function besides(line: string, folded: string, taken: [number, number][], loose:
     }
     const behind = loose[1].exec(folded.slice(b));
     if (behind) gone.fill(true, b, b + behind[0].length);
+    if (line[b] === ":") gone[b] = true;
   }
   let out = "";
   for (let i = 0; i < line.length; i++) out += gone[i] ? (i && gone[i - 1] ? "" : " ") : line[i];
   // "Tee in 4 Min." leaves no dot behind.
   return out.replace(/\s+/g, " ").replace(/(^| )\.(?= |$)/g, "$1").replace(/^[\s,;:·–—-]+|[\s,;:·–—-]+$/gu, "").trim();
 }
+
+/** "Every weekday at 9: stand-up": the colon is none of the time's once words follow it. */
+const AFTER_TIME = /(\d):(?= +\p{L})/gu;
 
 /** `text` folded; but "tôi" (me) and "bây giờ" (now) keep their marks, or they would be the evening, "tối", and seven o'clock, "bảy giờ". */
 const foldLine = (text: string, lang: Lang) =>
@@ -938,7 +943,7 @@ function withColons(folded: string, text: string, r: Reader, lang: Lang, now: Da
 function readIn(line: string, now: Date, lang: Lang, once = false): When | null {
   const text = line.replace(/\s/g, " ");
   const r = reader(lang);
-  const { line: whole, dates } = withColons(foldLine(text, lang), text, r, lang, now);
+  const { line: whole, dates } = withColons(foldLine(text, lang).replace(AFTER_TIME, "$1 "), text, r, lang, now);
   const several = once ? null : apart(whole, dates, r, lang);
   const plain = several ?? withoutEnd(whole, r);
   const folded = plain?.folded ?? whole;

@@ -281,6 +281,11 @@ fn moved(var: &str) -> Option<PathBuf> {
     std::env::var_os(var).filter(|path| Path::new(path).is_absolute()).map(PathBuf::from)
 }
 
+/// The folder an agent keeps its own things in, beside its settings.
+pub fn folder_of(provider: Provider) -> PathBuf {
+    provider.settings_path().parent().map(PathBuf::from).unwrap_or_default()
+}
+
 /// Codex's folder.
 pub fn codex_home() -> PathBuf {
     moved("CODEX_HOME").unwrap_or_else(|| crate::sys::home().join(".codex"))

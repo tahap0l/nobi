@@ -50,7 +50,10 @@
 // __mockRemoveHooks() removes every hook connection behind the window's back.
 
 import { aims } from "../baykus/aim-link";
+import { pretendSessions } from "../demo-past";
 import { born, dayName, dayNumber, type Became } from "../core/muse-self";
+import { Plans } from "../core/planned";
+import { pretendPlanned } from "../demo-planned";
 import type { MuseBook } from "../core/bridge";
 import type {
   AuditFilter,
@@ -1703,6 +1706,7 @@ export async function createMockApi(): Promise<Api> {
   // window starts in — like a real user's would be.
   const lang0: Lang = pref === "auto" ? systemLang : pref;
   await readRustTexts(lang0);
+  const past = pretendSessions(lang0);
   const U = (p: Pair) => ofRust(p[0], p[1], lang0);
   // Failure switches (see the header).
   const relayMissing = q.get("relay") === "missing";
@@ -2112,7 +2116,7 @@ export async function createMockApi(): Promise<Api> {
       { path: P.nobi, mode: "trusted", note: U(["Kendi projem", "My own project"]) },
       { path: P.infra, mode: "strict", note: U(["Üretim betikleri", "Production scripts"]) },
     ],
-    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
+    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", look: "", talk: q.get("talkKey") ?? "", dictate: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
     disabledCategories: ["network", "file_delete"],
   });
   let history = makeHistory(settings, lang0);
@@ -2272,8 +2276,12 @@ export async function createMockApi(): Promise<Api> {
     aims().begin({ aim: "company", minutes: 30, act: "nod" }, "thought");
   } else localStorage.removeItem("nobi.became");
 
+  const src = "C:\\Users\\dev\\src";
   const api: Api = {
     mock: true,
+    // ?planned=1|asks|one: what starts later, and again (demo-planned.ts).
+    ...pretendPlanned(q, { web: `${src}\\shop-web`, ml: `${src}\\ml-pipeline`, app: `${src}\\nobi` }, Plans.heard),
+    plannedShow: async () => null,
     undoList: async () => {
       await delay(30);
       return clone(deletes);
@@ -2299,6 +2307,11 @@ export async function createMockApi(): Promise<Api> {
     misreadCount: async () => 2,
     misreadExport: async () => "/home/you/nobi-misread.json",
     misreadForget: async () => {},
+    pastAgents: async () => past.agents,
+    pastSearch: (words) => past.search(words),
+    pastMore: (id) => past.more(id),
+    pastOpen: (id) => past.open(id),
+    pastStop: async () => null,
     projectNotesCount: async () => 3,
     projectNotesForget: async () => {},
     undoForget: async (id: string | null) => {

@@ -12,7 +12,11 @@ import "./ui/weather.css";
 import "./ui/day.css";
 import "./ui/shelf.css";
 import "./ui/session.css";
+import "./ui/finish.css";
+import "./ui/picture.css";
+import "./ui/made.css";
 import "./ui/said.css";
+import "./ui/planned.css";
 import { Bridge, follow, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { LiveNews } from "./core/live";
 import { Lows } from "./core/low";
@@ -30,8 +34,11 @@ import { t } from "./i18n/island";
 import type { IslandAt } from "./island/carry";
 import { Island } from "./island/island";
 import type { Below } from "./island/way";
+import { hearEnclosed } from "./island/enclosed";
+import { hearMade } from "./island/made";
 import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
 import { hearSaid } from "./island/said";
+import { watchPlans } from "./island/planned";
 import { restoreSessions } from "./island/standing";
 import { room } from "./ui/cards/system-parts";
 
@@ -202,6 +209,12 @@ async function main() {
   // Claude Code had taken a message in, and threw it out after all.
   await onEvent<{ session: string; text: string }>("session-lost", ({ session, text }) => island.lost(session, text));
 
+  // What lies in the box on a session's page, and the picture of the screen that was asked for there.
+  await hearEnclosed((news) => void island.looked(news));
+  await hearMade();
+  // The picture on the mascot's line is for one of them.
+  await onEvent<{ session: string; id: string; line: string }>("session-given", (given) => void island.given(given));
+
   // Global shortcuts (registered in Rust).
   await onEvent<string>("hotkey", (action) => island.onHotkey(action));
 
@@ -219,7 +232,8 @@ async function main() {
   // of Nobi does not blank them for the hours they still hold.
   if (IS_TAURI) restoreLimits();
   registerHookHandlers(island);
-  if (IS_TAURI) void restoreSessions();
+  // What was planned looks for its sessions among them.
+  if (IS_TAURI) void restoreSessions().finally(watchPlans);
   // What scripts and agents say and ask (`nobi notify`, `nobi ask`).
   await hearSaid(island);
 
