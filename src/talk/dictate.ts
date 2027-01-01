@@ -48,11 +48,10 @@ export interface Ear {
 /** The kinds a web view records in, as OpenAI takes them: the first one this web view can make. */
 const KINDS = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
-/** Whether this web view can record at all. WebKitGTK's can't: then there is no button for it. */
-export const canRecord = recordsSound;
-
 /** Opens the chosen microphone and records it. Throws "mic-…" when there is none to open. */
 export async function listen(): Promise<Ear> {
+  // A web view that can't record (macOS before 11.3): as where there is no microphone.
+  if (!recordsSound()) throw new Error("mic-none");
   let stream: MediaStream;
   try {
     stream = await openMic(State.settings.talkMic, { echoCancellation: true, noiseSuppression: true, autoGainControl: true });
@@ -129,6 +128,8 @@ export interface Dictating {
   stop(id: number, keep: boolean): void;
   /** Rust says what came of it. */
   done(news: Dictated): void;
+  /** Escape: what was said goes unwritten, and a bubble that came only to listen goes again. */
+  cancel(): void;
   /** The bubble closes, a talk begins: whatever runs is let go of. */
   drop(): void;
 }
@@ -148,6 +149,8 @@ export function dictating(host: DictateHost, open: typeof listen = listen): Dict
   /** The dictation that runs: which one, whose box, its recorder once the microphone is open, and how far it is. */
   interface Run { id: number; mine: boolean; ear: Ear | null; writes: boolean; gone: boolean }
   let now: Run | null = null;
+  /** Those whose sound Rust has, and whose words are still to come, while the next one is recorded already. */
+  const written = new Map<number, Run>();
   /** The press that began one has not been answered yet. */
   let asks = false;
   let ticks: number | undefined;
@@ -179,10 +182,14 @@ export function dictating(host: DictateHost, open: typeof listen = listen): Dict
 
   /** Opens the microphone for the dictation `id`. */
   async function record(id: number, mine: boolean): Promise<void> {
-    now?.ear?.drop();
+    const before = now;
+    // One that is being written down keeps its claim to the words; its bar makes room for the next.
+    if (before?.writes) written.set(before.id, before);
+    else before?.ear?.drop();
+    window.clearInterval(ticks);
     const run: Run = { id, mine, ear: null, writes: false, gone: false };
     now = run;
-    if (mine) host.records(true);
+    if (mine !== !!before?.mine) host.records(mine);
     draw();
     try {
       const ear = await open();
@@ -267,15 +274,19 @@ export function dictating(host: DictateHost, open: typeof listen = listen): Dict
     hears: (id) => void record(id, false),
     stop: (id, keep) => void (now?.id === id && finish(keep)),
     done({ id, text, why }) {
-      const mine = now;
-      if (!mine || mine.id !== id) return;
+      const mine = now?.id === id ? now : written.get(id);
+      if (!mine) return;
+      // The next one is recorded already: the words go where they belong, and what shows that it records stays.
+      if (written.delete(id)) return void (!why && mine.mine && text && host.write(text));
       clear();
       if (why) says(why);
       else if (mine.mine && text) host.write(text);
       if (!mine.mine && !why) host.leave();
       else if (mine.mine) host.focus();
     },
+    cancel: () => void finish(false),
     drop() {
+      written.clear();
       if (!now) return;
       now.gone = true;
       now.ear?.drop();

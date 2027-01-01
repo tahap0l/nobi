@@ -126,6 +126,17 @@ export function dictateButton(box: Box, into: string, hears: Hears = {}): Dictat
   });
   listen();
   el.addEventListener("click", () => void press());
+  // Escape while the bubble records for this box lets go of that, and of nothing else: what was said goes unwritten.
+  box.addEventListener(
+    "keydown",
+    (e) => {
+      if ((e as KeyboardEvent).key !== "Escape" || !id) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      void Bridge.dictateEnd(id, false);
+    },
+    { capture: true },
+  );
   // The shortcut dictates into the box that has the keyboard: Rust hears which one that is.
   box.addEventListener("focus", () => void Bridge.dictateAt(into));
   box.addEventListener("blur", () => void Bridge.dictateAt(""));

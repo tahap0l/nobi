@@ -14,24 +14,25 @@ import { keyChip } from "./voice-head";
 
 type By = (typeof DICTATE_BY)[number];
 
-/** Whether the system has a dictation of its own that Nobi can start. */
-const hasSystem = (): boolean => getPlatform() !== "linux";
-
-/** Whether somebody can be spoken to instead of typing here: where nobody can, there is neither card, button nor key. */
-export const hearsDictation = (): boolean => hasSystem() || recordsSound();
+/**
+ * Whether somebody can be spoken to instead of typing here. Linux has no dictation of its own that Nobi could
+ * start, and its web view records nothing: there is neither card, button nor key (as `HEARS_DICTATION` in
+ * hotkeys.rs and `dictates` in src/ui/dictate.ts say).
+ */
+export const hearsDictation = (): boolean => getPlatform() !== "linux";
 
 /** The user has a key at OpenAI and has said yes to it (`mindTold`): only then may what is said go there. */
 const hasOpenAi = (s: Settings): boolean => s.mindTold.includes("openai");
 
-/** Who listens as things stand: OpenAI only with its key, the system's own only where there is one. */
+/** Who listens as things stand: OpenAI only with its key, and only where the bubble can record for it. */
 export function listensNow(s: Settings): By {
-  return (s.dictateBy === "openai" && hasOpenAi(s) && recordsSound()) || !hasSystem() ? "openai" : "system";
+  return s.dictateBy === "openai" && hasOpenAi(s) && recordsSound() ? "openai" : "system";
 }
 
 /** Null where nobody can listen. */
 export function dictateCard(s: Settings): HTMLElement | null {
   if (!hearsDictation()) return null;
-  const ways = DICTATE_BY.filter((by) => (by === "system" ? hasSystem() : recordsSound()));
+  const ways = DICTATE_BY.filter((by) => by === "system" || recordsSound());
   const name = (by: By) => (by === "system" ? t("dictate.by.system") : "OpenAI");
   return card(
     { title: t("dictate.card"), icon: "mic", actions: [keyChip(s, "dictate")] },

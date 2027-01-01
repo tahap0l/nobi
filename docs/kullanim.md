@@ -21,7 +21,7 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
   sorma](#ajan-başlatma-ve-yapay-zekâya-sorma), [Kendi betiklerinden bildirim ve
   soru](#kendi-betiklerinden-bildirim-ve-soru)
 - [Maskot](#maskot): [Masaüstündeki maskot](#masaüstündeki-maskot), [Maskota sorma](#maskota-sorma), [Maskotla
-  konuşma](#maskotla-konuşma)
+  konuşma](#maskotla-konuşma), [Sözle haber](#sözle-haber), [Yazmak yerine konuşmak](#yazmak-yerine-konuşmak)
 - [Günün ve bilgisayarın](#günün-ve-bilgisayarın): [Oturumların altındaki
   kartlar](#oturumların-altındaki-kartlar), [Bilgisayarını ne yavaşlatıyor](#bilgisayarını-ne-yavaşlatıyor),
   [Öteki takvimlerin](#öteki-takvimlerin), [Ajan çalışırken bilgisayarı uyanık
@@ -874,8 +874,8 @@ açılır; mesajın panoya da kopyalanır. Hangisinin mesajı hemen aldığını
 [gizlilik politikası](../PRIVACY.md#ada-asistanı) söyler.
 
 - **Burada sor**'u adada, **Ayarlar → Yapay zekâ**'da kimi seçtiysen o yanıtlar.
-- **Hazır promptlar**'da yirmiye yakın doldur-gönder kalıbı vardır, 🎙 sisteminin diktesini başlatır (Windows
-  ve macOS).
+- **Hazır promptlar**'da yirmiye yakın doldur-gönder kalıbı vardır, 🎙 söylediklerini kutuya yazar (Windows
+  ve macOS; [yazmak yerine konuşmak](#yazmak-yerine-konuşmak)).
 - `/duraklat`, `/sessiz`, `/odak 25`, `/müzik`, `/sonraki`, `/önceki` ve `/ayarlar` Nobi'yi yönetir; ↑ ve ↓
   önceki mesajları geri getirir. Kutuyu Esc ya da ✕ kapatır.
 
@@ -1234,10 +1234,20 @@ kazandı?”, balonda sana kim yanıt veriyorsa ona sorulur.
 Sistem ilk seferinde Nobi'nin mikrofonu kullanıp kullanamayacağını sorar. Mikrofon konuşma bitene kadar
 açıktır, balon da ada da bunu hep söyler; balondaki mikrofon düğmesi onu kapatır ve yeniden açar.
 
-**Ayarlar → Konuşma**'daki *Sohbet* kartı konuşmanın hangi hesaptan gittiğini söyler. Sessizliğin ne kadar
-sürebileceğini, anahtarla konuşuyorsan maskotun sesini de orada seçersin; ChatGPT hesabıyla ses, ChatGPT'de
-seçtiğindir. İndirilen program da oradan silinir. Konuşmayı başlatıp bitiren kısayol **Ayarlar →
-Kısayollar**'dadır, sen atayana kadar kapalıdır.
+Konuşmayı **Ayarlar → Konuşma** da başlatır ve bitirir, sürerken de gösterir. Oradaki *Sohbet* kartı
+konuşmanın hangi hesaptan gittiğini söyler. Sessizliğin ne kadar sürebileceğini, anahtarla konuşuyorsan
+maskotun sesini de orada seçersin; ChatGPT hesabıyla ses, ChatGPT'de seçtiğindir. İndirilen program da
+oradan silinir. Konuşmayı başlatıp bitiren kısayol **Ayarlar → Kısayollar**'dadır, sen atayana kadar
+kapalıdır.
+
+Konuşmanın neyle yapılacağı da aynı karttadır:
+
+- **Mikrofon** ve, Windows'ta, **Hoparlör:** sistemin seçtiği ya da senin seçtiğin. **Dene**, mikrofonun seni
+  ne kadar duyduğunu altı saniye gösterir, hoparlörde de iki nota çalar. Takılı olmayan bir aygıtın yerine,
+  geri gelene kadar, sistemin seçtiği kullanılır.
+- **Dili:** Nobi'nin dili ya da yalnız konuşma için başka bir dil.
+- **Araya girince sussun:** kapalıyken maskot önce cümlesini bitirir, o zamana kadar da bir şey duymaz.
+- **Söylenenler yazılsın:** kapalıyken balonda dalga ve yapılanlar görünür, sözler görünmez.
 
 - **Kapatmak için** aynı düğmeye ya da Esc'ye bas veya vedalaş. Bir dakika ses çıkmazsa, ekran kilitlenirse,
   bilgisayar uyursa ve bir saat dolunca maskot kendisi kapatır.
@@ -1246,6 +1256,47 @@ Kısayollar**'dadır, sen atayana kadar kapalıdır.
 - **Olmuyor mu?** Balon nedenini söyler. Yardım edebilmemiz için bize Nobi'nin kayıt dosyasındaki (**Ayarlar →
   Hakkında**) `live:` ile başlayan son satırlar yeter; içlerinde konuştuklarından tek söz yoktur.
 - **Balonda dalga yok mu?** Linux'ta Nobi'nin kullandığı web görünümü böyle bir görüşme yapamıyor.
+
+### Sözle haber
+
+Nobi haberlerini ses çıkarmanın yanında sözle de söyleyebilir: “shop-web seni bekliyor”, “Süre doldu!”.
+**Ayarlar → Konuşma**'daki *Sözle haber* kartından açılır; **Ayarlar → Bildirimler**'de *Nasıl haber versin*
+satırındaki **Sözle** de oraya götürür.
+
+- **Hangi haberler:** baştan istek, soru, biten ve hata veren oturum. Sayaç ve hatırlatmaların, başlamak
+  üzere olan toplantıların ve günaydının da söylenmesini istiyorsan onları işaretle.
+- **Sesi, hızı ve ses yüksekliği** kendine aittir; yüksekliği öteki seslerinkinden ayrıdır. *Maskot gibi*
+  seçiliyken her maskot kendi tonunda ve hızında konuşur, *Düz* sesi sisteminde olduğu gibi bırakır.
+  **Dinle**, işaretlediğin türlerden bir cümle söyler; her basışta başka birini.
+- **Dilini konuşan ses yok mu?** Sesler bilgisayarının kendi sesleridir, bunun için internete hiçbir şey
+  gitmez. **Ses ekle**, Windows'ta ya da macOS'ta ses eklenen sayfayı açar; Linux'ta ses getiren iki paketin
+  adı, kopyalanmak üzere, orada yazar.
+
+Her ses gibi [Sessizlik](#sessizlik)'e uyar; sesler kapalıyken de hiçbir şey söylemez.
+
+### Yazmak yerine konuşmak
+
+Windows'ta ve macOS'ta Nobi'nin yazı kutularında bir mikrofon vardır: maskotun satırında, bir oturumun
+sayfasında ajana yazdığın mesajda, ajan başlatan ya da yapay zekâya soran kutuda ve gününe yazdığın notta.
+Ona bas ve konuş; söylediklerin kutuda, imlecin durduğu yere yazılır. Kendiliğinden hiç gönderilmez: okursun,
+yazdığın her şeyde olduğu gibi Enter'a basarsın.
+
+Kimin dinleyeceğini **Ayarlar → Konuşma**'daki *Sesle yazma* kartında sen seçersin:
+
+- **Windows** ya da **macOS:** sisteminin kendi diktesi; Nobi onu yalnızca başlatır. Windows'ta sesle yazma,
+  Mac'te Dikte'dir (Sistem Ayarları → Klavye'den açılmış olmalı). Sözleri kendisi yazar, Nobi ondan hiçbir
+  şey duymaz.
+- **OpenAI,** **Ayarlar → Yapay zekâ**'da kaydettiğin anahtarla; anahtar yoksa bu seçenek seni oraya götürür.
+  Maskotun balonu, çubuğunda *Dinliyorum* yazdığı sürece kaydeder. Söyleyeceğini bitirince bir daha bas,
+  vazgeçtiysen Esc'ye; 90 saniye dolunca kendisi bitirir. Kaydı OpenAI yazıya döker, ücreti anahtarına
+  yazılır.
+
+Kısayolu **Ayarlar → Kısayollar**'dadır, sen atayana kadar kapalıdır. İçinde olduğun kutuya, Nobi'nin
+kutularından birinde değilsen maskotun satırına yazar. OpenAI ile konuşurken basılı tut, bitince bırak; kısa
+bir basış başlatır, bir sonraki bitirir.
+
+Böyle söylenen hiçbir şey komut olmaz; ne kayıt ne de sözler saklanır ([gizlilik
+politikası](../PRIVACY.md#yazmak-yerine-konuşmak)).
 
 ## Günün ve bilgisayarın
 
@@ -1437,6 +1488,7 @@ Her pencerede çalışırlar, **Ayarlar → Kısayollar** onları değiştirir. 
 | Maskota sor | `Ctrl+Alt+Space` |
 | Ekranıma bak: maskota ekranını sor | Atanmamış |
 | Maskotla konuş, bitince kapat | Atanmamış (Windows, macOS) |
+| Sesle yaz: yazmak yerine konuş | Atanmamış (Windows, macOS) |
 | Maskotu gizle/çağır | Atanmamış |
 | Ajanları durdur | Atanmamış |
 | Rahatsız etmeyi aç/kapat | Atanmamış |

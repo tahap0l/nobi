@@ -56,7 +56,7 @@ import { notMeant } from "./misread";
 import { endInSight } from "./end";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
-import { canRecord, dictating, LINE, listen as listenNow, type Dictated } from "./dictate";
+import { dictating, LINE, listen as listenNow, type Dictated } from "./dictate";
 import { talking } from "./live";
 import { Doer, hearAnswers } from "./live-does";
 import { canTalk, connect } from "./live-line";
@@ -168,9 +168,9 @@ let hears: Parameters<typeof dictating>[1];
 let lent: HTMLElement | null = null;
 /**
  * Speaking instead of typing (dictate.ts): a microphone in the line. Where nobody could listen there is none:
- * a system without a dictation of its own, in a web view that can't record.
+ * Linux has no dictation of its own, and its web view records nothing.
  */
-const dictation = getPlatform() !== "linux" || canRecord() ? dictating({
+const dictation = getPlatform() !== "linux" ? dictating({
   write(text) {
     const before = box.value.slice(0, box.selectionStart);
     // A word goes beside the one before it, not into it.
@@ -990,6 +990,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   e.preventDefault();
   if (live?.on()) return live.end();
+  // What is being dictated goes unwritten, and what stands in the line stays.
+  if (dictation?.on()) return dictation.cancel();
   if (takesRing()) return;
   if (plus.open) plus.close();
   else if (gift.back()) return;

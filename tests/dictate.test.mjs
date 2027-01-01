@@ -16,7 +16,7 @@ const { State } = await import("../src/core/state.ts");
 const { setLang, setPlatform } = await import("../src/i18n/core.ts");
 const { dictateButton, dictated, dictates, keyAt, withSaid } = await import("../src/ui/dictate.ts");
 const { buildTell } = await import("../src/ui/tell.ts");
-const { dictating, inBase64, LINE } = await import("../src/talk/dictate.ts");
+const { dictating, inBase64, LINE, listen } = await import("../src/talk/dictate.ts");
 const { setNav } = await import("../src/settings/nav.ts");
 const { initSettings, settings } = await import("../src/settings/store.ts");
 const { dictateCard, hearsDictation, listensNow } = await import("../src/settings/dictate-card.ts");
@@ -136,6 +136,23 @@ test("the shortcut dictates into the box that has the keyboard", async () => {
   assert.equal(asked.at(-1), "begin tell");
 });
 
+test("Escape lets go of what the bubble records for the box, and of nothing else", async () => {
+  const { box, mic } = tellBox();
+  const stopped = [];
+  const escape = () => fire(box, "keydown", { key: "Escape", preventDefault: () => stopped.push("default"), stopImmediatePropagation: () => stopped.push("others") });
+  escape();
+  assert.deepEqual([asked, stopped], [[], []], "nothing is recorded: the key is the island's");
+  box.value = "run the";
+  fire(mic, "click");
+  await wait();
+  escape();
+  assert.deepEqual([asked.at(-1), stopped], ["end 5 false", ["default", "others"]]);
+  dictated({ id: 5, into: "tell", text: "", why: "" });
+  assert.equal(box.value, "run the", "what was typed stays");
+  escape();
+  assert.equal(stopped.length, 2, "and the next Escape is the island's again");
+});
+
 test("where nobody can listen there is no microphone in the box", () => {
   setPlatform("linux");
   assert.equal(dictates(), false);
@@ -213,6 +230,22 @@ test("let go of without keeping, nothing of it goes anywhere", async () => {
   assert.deepEqual([other.came.dropped, other.talk.on(), asked.at(-1)], [1, false, "end 5 false"]);
 });
 
+test("Escape in the bubble throws away what is being recorded; once it is written down there is nothing to take back", async () => {
+  const { talk, came } = bubble();
+  talk.hears(8);
+  await wait();
+  talk.cancel();
+  assert.deepEqual([came.dropped, came.stopped, came.left, talk.on(), asked.at(-1)], [1, 0, 1, false, "end 8 false"]);
+  fire(talk.button, "click");
+  await wait();
+  fire(talk.button, "click");
+  await wait(20);
+  talk.cancel();
+  assert.equal(talk.on(), true, "Rust has the sound already");
+  talk.done({ id: 5, into: LINE, text: "kept", why: "" });
+  assert.deepEqual(came.wrote, ["kept"]);
+});
+
 test("what went wrong is said in a sentence: no microphone, no key, nobody reached", async () => {
   const none = bubble();
   const failing = dictating({ write() {}, records() {}, focus() {}, failed: (text, key) => void none.came.failed.push([text, key]), leave() {} }, async () => {
@@ -240,11 +273,48 @@ test("what went wrong is said in a sentence: no microphone, no key, nobody reach
   assert.deepEqual(came.wrote, [], "what comes after the end is nobody's");
 });
 
+test("one that is being written down keeps its words while the next is recorded, and the sign of that stays", async () => {
+  const { talk, came } = bubble();
+  fire(talk.button, "click");
+  await wait();
+  fire(talk.button, "click");
+  await wait(20);
+  assert.match(asked.at(-1), /^heard 5 /);
+  // The island's box asks before the words of the line have come.
+  talk.hears(9);
+  await wait();
+  assert.deepEqual([talk.on(), talk.bar.hidden, came.records], [true, false, [true, false]], "the line is back, and it records for the box");
+  assert.equal(talk.bar.byTag("span")[0].textContent, "Listening");
+  talk.done({ id: 5, into: LINE, text: "first sentence", why: "" });
+  assert.deepEqual([came.wrote, talk.on(), talk.bar.hidden, came.left], [["first sentence"], true, false, 0]);
+  // What went wrong with the one before is not said over the one that records.
+  talk.done({ id: 5, into: LINE, text: "again", why: "" });
+  assert.deepEqual(came.wrote, ["first sentence"], "and it comes once");
+  talk.stop(9, true);
+  await wait(20);
+  talk.done({ id: 9, into: "tell", text: "second", why: "" });
+  assert.deepEqual([came.wrote, came.left, talk.on()], [["first sentence"], 1, false]);
+});
+
 test("a sound goes to Rust as it was recorded, however long", async () => {
   const bytes = Uint8Array.from({ length: 70_000 }, (_, i) => i % 251);
   const text = await inBase64(new Blob([bytes]));
   assert.deepEqual(new Uint8Array(Buffer.from(text, "base64")), bytes);
   assert.equal(await inBase64(new Blob([])), "");
+});
+
+test("a web view that can't record says there is no microphone, and opens none", async () => {
+  let opened = 0;
+  const had = Object.getOwnPropertyDescriptor(globalThis.navigator, "mediaDevices");
+  Object.defineProperty(globalThis.navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => (opened++, null), enumerateDevices: async () => [] } });
+  delete globalThis.MediaRecorder;
+  try {
+    await assert.rejects(listen(), /^Error: mic-none$/);
+    assert.equal(opened, 0);
+  } finally {
+    if (had) Object.defineProperty(globalThis.navigator, "mediaDevices", had);
+    else delete globalThis.navigator.mediaDevices;
+  }
 });
 
 // ── Who listens ───────────────────────────────────────────────────────────────
@@ -258,12 +328,14 @@ test("OpenAI listens only for whoever has said yes to it with a key, and the sys
     assert.equal(listensNow({ ...DEFAULT_SETTINGS, dictateBy: "openai" }), "system", "chosen once, and the key is gone since");
     assert.equal(listensNow({ ...told, dictateBy: "openai" }), "openai");
     assert.equal(listensNow(told), "system", "a key alone chooses nobody");
+    // Linux has no dictation of its own, and nothing there gives the bubble a microphone: Rust registers no key
+    // for it either, so a web view that could record changes nothing.
+    setPlatform("linux");
+    assert.equal(hearsDictation(), false);
+    assert.equal(dictateCard({ ...told, dictateBy: "openai" }), null);
   } finally {
     delete globalThis.MediaRecorder;
   }
-  setPlatform("linux");
-  assert.equal(hearsDictation(), false, "no dictation of its own, and a web view that records nothing");
-  assert.equal(dictateCard(DEFAULT_SETTINGS), null);
 });
 
 test("the card chooses who listens; OpenAI without a key is a way to the key, and its shortcut a way to Shortcuts", () => {
