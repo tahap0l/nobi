@@ -185,7 +185,9 @@ impl World for Here {
 
 /// The name a file will have once it is whole; None for one that is.
 fn whole(name: &str) -> Option<&str> {
-    ["crdownload", "part", "partial", "opdownload", "download", "wkdownload"].iter().find_map(|end| name.strip_suffix(end)?.strip_suffix('.'))
+    ["crdownload", "part", "partial", "opdownload", "download", "wkdownload"]
+        .iter()
+        .find_map(|end| name.strip_suffix(end)?.strip_suffix('.'))
 }
 
 /// Whether it is so by now, and how: `Came::how` and `name`. None: not yet.
@@ -251,7 +253,12 @@ fn begin(
             one.rises = *level > LOW && (stands < *level || *level >= FULL);
         }
         What::Download => {
-            let parts: Vec<_> = world.downloads().ok_or("until_denied")?.into_iter().filter(|(name, _)| whole(name).is_some()).collect();
+            let parts: Vec<_> = world
+                .downloads()
+                .ok_or("until_denied")?
+                .into_iter()
+                .filter(|(name, _)| whole(name).is_some())
+                .collect();
             // One that was given up long ago lies there for good. Only where none is being written just now it may be
             // one of those after all: some stand still for a while.
             let lives = parts.iter().any(|(_, is_new)| *is_new);
