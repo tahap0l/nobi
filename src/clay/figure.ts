@@ -159,7 +159,7 @@ function* casting(f: Figure, coarse: number): Generator<void, Made> {
     parts: all.filter((one) => !one.part.stuff.clear),
     clear: all.filter((one) => one.part.stuff.clear),
     eyeAt: [x, y, z - sunk * r],
-    eyeTurn: [-Math.asin(Math.max(-1, Math.min(1, n[1]))) * (1 - ahead), Math.atan2(n[0], n[2]) * (1 - ahead), 0],
+    eyeTurn: [Math.asin(Math.max(-1, Math.min(1, n[1]))) * (1 - ahead), Math.atan2(n[0], n[2]) * (1 - ahead), 0],
     mouth: mouth ? patch(f.head, 0, mouth.y + 1.5, mouth.wide + 2, (mouth.tall ?? 6) + 2.5) : null,
     cheek: cheeks ? patch(f.head, cheeks.x, cheeks.y, cheeks.r, cheeks.r * 0.66) : null,
     collar: collar ? castForm({
