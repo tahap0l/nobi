@@ -18,6 +18,7 @@ import { lantern } from "./lantern";
 import { lion } from "./lion";
 import { balloon } from "./balloon";
 import { lokum } from "./lokum";
+import { simit } from "./simit";
 import { mushroom } from "./mushroom";
 import { nazar } from "./nazar";
 import { octopus } from "./octopus";
@@ -41,4 +42,5 @@ export const FIGURES: Partial<Record<MascotTheme, Figure | null>> = {
   penguin, phoenix, robot, squirrel, stag, stork, tea, tortoise, vancat, wolf,
   lokum,
   balloon,
+  simit,
 };

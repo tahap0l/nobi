@@ -5,7 +5,7 @@
 
 import { lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
-import { bump, settle, there } from "./fidgets";
+import { bump, there } from "./fidgets";
 import type { Stage } from "./stage";
 import { hangs } from "./treats";
 import { hump, type Trick } from "./tricks";
@@ -170,10 +170,117 @@ const wind: Trick = {
   beats: [[1.25, (k) => k.blink()], [4.2, (k) => k.blink()]],
 };
 
-export const TREATS: Pick<Record<MascotTheme, readonly Trick[]>, "lokum" | "balloon"> = {
-  lokum: [jiggle, sugar, pistachio],
-  balloon: [burn, sand, wind],
+// ── The simit ───────────────────────────────────────────────────────────────
+
+/** Where the sesame it shakes off goes: which way, how fast, how large. The first is the one it catches. */
+const SHAKEN = [[0.5, 30, 1], [-1.1, 34, 0.9], [-0.5, 40, 1], [1.2, 36, 0.8], [-1.5, 28, 1], [1.6, 30, 0.9], [0.1, 44, 0.8]] as const;
+
+/** It shakes itself like a wet dog; some of its sesame flies off, and it catches one of them. */
+const sesame: Trick = {
+  name: "sesame",
+  dur: 3.2,
+  small: true,
+  suits: "lively",
+  look(to, sec) {
+    to("open", 1 - 0.9 * hump(sec, 0.2, 0.35, 0.95, 1.1));
+    to("gazeX", 0.8 * there(sec, 1.1, 1.4, 2.2, 2.5, 0.05, 0.05));
+    to("gazeY", 0.8 * hump(sec, 1.05, 1.3, 1.5, 1.8) - 0.3 * hump(sec, 1.8, 2, 2.3, 2.6));
+    to("wingR", 0.8 * hump(sec, 1.2, 1.55, 2.2, 2.6));
+    to("happy", hump(sec, 2.5, 2.7, 3.05, 3.2));
+  },
+  move(m, sec) {
+    m.roll = 0.16 * Math.sin(sec * 38) * hump(sec, 0.25, 0.35, 0.85, 1.05);
+    m.x = 1.6 * Math.sin(sec * 38 + 1) * hump(sec, 0.25, 0.35, 0.85, 1.05);
+    m.tall = -0.03 * bump(sec, 1.9, 2.15);
+  },
+  beats: [[0.3, (k) => k.ruffle(2.4)], [1.92, (k) => k.squash(0.7)], [2.7, (k) => k.blink()]],
+  front(s, sec, w) {
+    const age = sec - 0.45;
+    if (age <= 0) return;
+    SHAKEN.forEach(([aim, fast, size], i) => {
+      // They fly up and out and fall; the first is caught in its right hand, and stays there until it is eaten.
+      const caught = i === 0 && age > 1.45;
+      const u = caught ? 1.45 : age;
+      if (!caught && u > 1.5) return;
+      const x = s.aside + Math.sin(aim) * fast * u * (i === 0 ? 0.87 : 1);
+      const y = (i === 0 ? -10 : -6) - Math.cos(aim) * fast * u * 1.5 + 0.5 * 62 * u * u;
+      if (y > 50) return;
+      s.fade(w * (caught ? 1 - seg(sec, 2.2, 2.5) : 1 - seg(u, 1.1, 1.5)), () => s.dot(x, caught ? y - 4 * seg(sec, 2, 2.3) : y, 1.7 * size, 1 * size, "#F6E4B2", aim + 5 * u));
+    });
+  },
 };
 
-// Kept for the two that follow.
-void settle;
+/** It rolls a hand's width to the one side and to the other on its rim, and back to where it stood. */
+const teeter: Trick = {
+  name: "teeter",
+  dur: 3.4,
+  small: true,
+  sided: true,
+  look(to, sec) {
+    const sways = hump(sec, 0.2, 0.5, 2.6, 3);
+    to("gazeX", 0.7 * sways * Math.sin((sec - 0.3) * 3.4));
+    to("happy", 0.8 * hump(sec, 2.8, 3, 3.25, 3.4));
+    to("wingL", 0.3 * sways);
+    to("wingR", 0.3 * sways);
+  },
+  move(m, sec) {
+    // To and fro, each time a little less far.
+    const to = Math.sin((sec - 0.3) * 3.4) * hump(sec, 0.3, 0.5, 1.2, 3.1);
+    m.own = to;
+    m.x = 0.26 * 35.5 * to;
+  },
+  beats: [[3.05, (k) => k.blink()]],
+};
+
+/** The outline of a gull from below, to the right of its middle: wing, and half its tail. */
+const GULL = [[0, -3], [5, -5.4], [13, -4.4], [22, -0.6], [13, -1.4], [5.6, 0.4], [2.4, 2.6], [3.4, 7.4], [0, 6.2]] as const;
+
+/** The shadow of a seagull goes over it. It ducks, and looks after it, offended. */
+const gull: Trick = {
+  name: "gull",
+  dur: 4,
+  small: true,
+  look(to, sec) {
+    to("gazeY", 0.9 * hump(sec, 0.3, 0.5, 0.8, 1));
+    to("open", 1 - 0.8 * hump(sec, 0.85, 1, 1.4, 1.6));
+    const after = there(sec, 1.6, 1.9, 3.1, 3.5, 0.05, 0.05);
+    to("gazeX", 0.95 * after);
+    to("gazeY", 0.55 * after);
+    to("slant", 0.9 * hump(sec, 1.7, 2, 3.2, 3.7));
+    to("squint", 0.5 * hump(sec, 1.9, 2.2, 3.1, 3.5));
+    to("puff", 0.6 * hump(sec, 2, 2.3, 3, 3.5));
+  },
+  move(m, sec) {
+    m.tall = -0.11 * hump(sec, 0.85, 1, 1.45, 1.8);
+    m.roll = 0.12 * hump(sec, 1.7, 2, 3.1, 3.6);
+    m.x = -1.5 * hump(sec, 0.85, 1, 1.5, 1.9);
+  },
+  beats: [[0.88, (k) => (k.squash(1), k.ruffle(1.6))], [1.55, (k) => k.blink()], [3.6, (k) => k.blink()]],
+  front(s, sec, w) {
+    // It comes from the left and is gone to the right, quickly, and gets larger as it comes low.
+    const u = seg(sec, 0.55, 1.75);
+    if (u <= 0 || u >= 1) return;
+    const { ctx } = s;
+    const [x, y, size] = [s.aside + lerp(-78, 84, u), 8 - 26 * Math.sin(u * Math.PI) + 18 * u, 1.5 + 0.5 * Math.sin(u * Math.PI)];
+    const flap = 0.75 + 0.25 * Math.sin(sec * 15);
+    s.fade(0.34 * w * Math.sin(u * Math.PI) ** 0.5, () => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(0.24);
+      ctx.scale(size, size * flap);
+      ctx.beginPath();
+      GULL.forEach(([gx, gy], i) => ctx[i ? "lineTo" : "moveTo"](gx, gy));
+      for (let i = GULL.length - 1; i >= 0; i--) ctx.lineTo(-GULL[i][0], GULL[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = "#05070c";
+      ctx.fill();
+      ctx.restore();
+    });
+  },
+};
+
+export const TREATS: Pick<Record<MascotTheme, readonly Trick[]>, "lokum" | "balloon" | "simit"> = {
+  lokum: [jiggle, sugar, pistachio],
+  balloon: [burn, sand, wind],
+  simit: [sesame, teeter, gull],
+};

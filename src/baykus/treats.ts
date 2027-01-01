@@ -379,7 +379,7 @@ export const bowOf = (s: Stage): number => clamp(-s.other, 0, 1);
 export const swingOf = (s: Stage): number => clamp(0.9 * s.slosh - 0.55 * s.roll - 0.5 * s.lag * Math.sign(s.pace || 1), -0.6, 0.6);
 /** How high it hangs in the air. Asleep it has come down. */
 export const hangs = (s: Stage): number =>
-  (7 + 1.5 * s.live * Math.sin(s.t * 1.1) + 3 * s.happy + 2 * s.surprise - 2 * s.error) * (1 - s.asleep) + 8 * Math.max(0, s.own) + 6 * sandOf(s);
+  (7 + 1.5 * s.live * Math.sin(s.t * 1.1) + 3 * s.happy + 2 * s.surprise - 2 * s.error) * (1 - s.asleep) + 8 * Math.max(0, s.own) + 8 * sandOf(s);
 /** How much it has sagged, 0..1. */
 const sagOf = (s: Stage): number => clamp(s.asleep + 0.35 * s.error, 0, 1);
 
@@ -598,5 +598,226 @@ export const balloon: Character = {
     ctx.closePath();
     ctx.fillStyle = accent;
     ctx.fill();
+  },
+};
+
+// ── The simit ───────────────────────────────────────────────────────────────
+// A sesame simit from a street cart in Istanbul: two strands of dough twisted into a ring, thick with sesame, darker
+// where the oven was hotter. It stands on its rim and has no feet: it rolls. At a walk only the twist of the dough
+// turns and its face stays upright; at a run all of it rolls. Spun like a coin it goes lower and faster, and lies flat.
+
+/** The ring: how far its middle line is from its middle, how thick the dough is, and how high its middle stands. */
+export const RING = { mid: 26.5, thick: 9, y: 15.5, out: 35.5 } as const;
+/** How many times the two strands go round each other. */
+export const TWISTS = 6;
+const SIMIT = new Outline(sym(...Array.from({ length: 13 }, (_, i) => [RING.out * Math.sin((i / 12) * Math.PI), RING.y - RING.out * Math.cos((i / 12) * Math.PI)] as [number, number])));
+export const CRUST = { pale: "#E9B468", mid: "#CF8234", dark: "#A85C22", burnt: "#7E3E14", seed: "#F6E4B2", seedEdge: "#C99A54", paper: "#FFF8EC" } as const;
+const SIMIT_HAND = shape([-4.6, 11.6], [-0.6, 9.8], [3.8, 11.4], [4.8, 15.6], [1.4, 19.2], [-3, 18.8], [-5.4, 15.6]);
+
+/** Chance that is the same every time. */
+export const chance = (n: number): number => {
+  const v = Math.sin(n * 12.9898 + 4.1) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+const rolled = kept(() => ({ t: 0, stride: 0, far: 0, face: 0, psi: 0, low: 0 }));
+/** Keeps count of its way: how far it has rolled, how much of that its face went along with, and how far it has spun. */
+function rolling(s: Stage): { far: number; face: number; psi: number } {
+  const r = rolled(s);
+  const dt = clamp(s.t - r.t, 0, 0.1);
+  r.t = s.t;
+  let step = (((s.stride - r.stride) % 1) + 1) % 1;
+  if (step > 0.5) step -= 1;
+  r.stride = s.stride;
+  if (s.still) return r;
+  const went = Math.abs(s.pace) > 0.004 && s.hold > 0 ? (s.pace * s.reach * step) / s.hold : 0;
+  r.far += went;
+  // At a run its feet hold the ground for less of the stride: then all of it rolls, and afterwards it rights itself the short way.
+  const runs = Math.abs(s.pace) > 0.004 ? clamp((0.47 - s.hold) / 0.05, 0, 1) : 0;
+  r.face += (runs * went) / RING.out;
+  if (runs < 0.5) r.face -= (r.face - Math.round(r.face / TAU) * TAU) * (1 - Math.exp(-dt * 5));
+  // Spun like a coin: the lower, the faster. Up again it comes round to the front.
+  const low = clamp(s.other, 0, 1);
+  if (low > 0.02 && low < 0.995 && low >= r.low) r.psi += (5 + 17 * low) * dt;
+  else if (low < 0.995) {
+    const front = Math.round(r.psi / TAU) * TAU;
+    r.psi += (front - r.psi) * (1 - Math.exp(-dt * 16));
+    if (low === 0 && Math.abs(r.psi - front) < 0.01) r.psi = 0;
+  }
+  r.low = low;
+  return r;
+}
+/** How far the twist of its dough has turned (rad, clockwise): it rolls on the floor without slipping. */
+export const doughOf = (s: Stage): number => (rolling(s).far + s.aside) / RING.out;
+/** How far its face has turned with it: at a run, and as far as it teeters (`Moves.own`). */
+export const faceOf = (s: Stage): number => rolling(s).face + 0.26 * s.own;
+/** Spun like a coin (`Moves.other`): how far it has come down, from upright to flat (rad), and how far round it is. */
+export const spinOf = (s: Stage): readonly [low: number, round: number] => [clamp(s.other, 0, 1) * DOWN, rolling(s).psi];
+/** Fresh from the oven in the morning, 0..1: it steams. */
+export const steamOf = (s: Stage): number => smooth((s.hour - 4.5) / 1.5) * smooth((10.5 - s.hour) / 1.5) * (1 - s.asleep) * (s.still ? 0 : 1);
+
+/** The sesame on it, seen from the front: where round the ring, how far from its middle line, which way it lies. */
+const SEEDS = Array.from({ length: 84 }, (_, i) => [chance(i) * TAU, (chance(i + 100) - 0.5) * 2 * (RING.thick - 1.6), chance(i + 200) * Math.PI] as const);
+
+export const simit: Character = {
+  colors: {
+    ...COMMON,
+    headTop: CRUST.pale, headBottom: CRUST.mid, bodyTop: CRUST.pale, bodyBottom: CRUST.mid,
+    belly: CRUST.seed, bellyMark: CRUST.seedEdge, wing: CRUST.mid, wingTip: CRUST.pale, wingEdge: CRUST.seed,
+    shadow: "#6B3210", line: "#5A2A0E", lid: "#D9924A", irisRim: "#2E1405", iris: "#7A4A1E", pupil: "#1A0A03",
+    beak: "#5A2A0E", beakDark: "#3E1A06", nose: "#5A2A0E", mouth: "#5A1C10", tongue: "#F59A7A", feet: CRUST.dark, crease: CRUST.burnt,
+    blush: "#F07A3C", mark: CRUST.dark, light: "#FFF3D6", inner: CRUST.seed,
+  },
+  head: SIMIT,
+  eye: { x: 16.4, y: -5.4, r: 7.4 },
+  shoulder: { x: 34, y: 24 },
+  bust: [37, -22, 52],
+  signs: { bang: [46, -34], question: [-46, -34], z: [34, -30], dots: [36, -34], drop: [42, -18], voice: [44, -10], badge: -52, ring: 42 },
+  // On the top of its ring.
+  wears: {
+    hat: { y: -17, size: 0.8, sag: 0.6 }, party: { x: -9, y: -17.6, tilt: -0.22, size: 0.85 }, crown: { x: 0, y: -18, size: 0.8 }, cap: { y: -16.4, size: 0.84 }, beret: { y: -16.8, size: 0.84 },
+    flower: { x: 27, y: -9 }, bow: { x: -24, y: -12, tilt: -0.5 }, shades: { y: -14 }, arms: 37,
+  },
+  limbsInFront: true,
+  fluff: 0,
+  blush: 0.45,
+  neck: 0,
+  hasTail: false,
+  nape: () => {},
+  glides: true,
+  // No feet, but a stride all the same: so far it rolls in so long, and `rolling` tells a run by how short it holds.
+  gait: { stride: 0.8, hold: 0.5, up: 0, bob: 0 },
+  // A crust: it neither gives nor swells.
+  stiff: 0.85,
+  round: 36,
+  flows: (s) => 24 * steamOf(s) + 60 * Math.min(1, Math.abs(s.pace)) + (s.other > 0.02 && s.other < 0.99 ? 200 : 0),
+  torso() {},
+  limb(s, C, raise) {
+    // A short arm of the same dough, and a round hand.
+    const { ctx } = s;
+    ctx.rotate(-0.14 * s.holding);
+    s.taper(0, -1, 9 + 3 * s.holding + 2.4 * Math.min(1, raise), DOWN + 0.14, 6.4, 5, (u) => 0.3 * u + 0.8 * s.lag * u);
+    ctx.fillStyle = s.down2("simit/arm", -2, 16, C.wing, CRUST.dark);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(s.spine[32], s.spine[33] - 14);
+    s.fill(SIMIT_HAND, C.wingTip);
+    s.solid("simit/hand", 0, 14, 6, C.shadow, 0.4, 0.8);
+    ctx.restore();
+  },
+  behind(s) {
+    const { ctx } = s;
+    // It turns about its own middle, with all of it when it runs or teeters; spun like a coin it is seen edge on and comes down.
+    const [low, round] = spinOf(s);
+    ctx.translate(0, RING.y + RING.mid * (1 - Math.cos(low)));
+    if (low > 0.001 || round !== 0) ctx.scale(Math.max(0.25, Math.sqrt(Math.cos(round) ** 2 + (Math.sin(round) * Math.sin(low)) ** 2)), Math.max(0.25, Math.cos(low)));
+    ctx.rotate(faceOf(s));
+    ctx.translate(0, -RING.y);
+  },
+  skin(s, C) {
+    const { ctx } = s;
+    const [y0, R, T] = [RING.y, RING.mid, RING.thick];
+    const ring = () => {
+      ctx.beginPath();
+      ctx.arc(0, y0, RING.out, 0, TAU);
+      ctx.arc(0, y0, R - T, 0, TAU, true);
+    };
+    const dough = doughOf(s) - faceOf(s);
+    ctx.save();
+    ring();
+    ctx.clip("evenodd");
+    ctx.fillStyle = s.grad("simit/crust", (c) => {
+      const g = c.createRadialGradient(0, y0, R - T, 0, y0, RING.out);
+      g.addColorStop(0, CRUST.dark);
+      g.addColorStop(0.22, CRUST.mid);
+      g.addColorStop(0.55, CRUST.pale);
+      g.addColorStop(0.85, CRUST.mid);
+      g.addColorStop(1, CRUST.dark);
+      return g;
+    });
+    ctx.fillRect(-40, y0 - 40, 80, 80);
+    ctx.save();
+    ctx.translate(0, y0);
+    ctx.rotate(dough);
+    // Where the oven was hotter.
+    s.fade(0.34, () => {
+      for (const [a, far, r] of [[0.5, 4, 9], [2.3, -3, 7], [3.6, 5, 10], [5.2, 2, 8]] as const) s.dot((R + far) * Math.sin(a), -(R + far) * Math.cos(a), r, r * 0.7, CRUST.burnt, a);
+    });
+    // The two strands, where the one goes under the other.
+    for (let k = 0; k < 2 * TWISTS; k++) {
+      const a = (k / (2 * TWISTS)) * TAU;
+      ctx.save();
+      ctx.rotate(a);
+      s.strokes(`${CRUST.burnt}b0`, 1.7, (c) => {
+        c.moveTo(-4.6, -(R - T + 0.6));
+        c.bezierCurveTo(-3, -(R - 3), 3, -(R + 3), 4.6, -(R + T - 0.6));
+      });
+      s.fade(0.5 * s.d1, () => s.strokes("#FFE2A8", 1.3, (c) => {
+        c.moveTo(-2.4, -(R - T + 1.6));
+        c.bezierCurveTo(-0.8, -(R - 3), 5, -(R + 2.4), 6.6, -(R + T - 1.6));
+      }));
+      ctx.restore();
+    }
+    // Sesame, thick on it.
+    s.fade(s.d1, () => {
+      for (const [a, far, lies] of SEEDS) {
+        const [x, y] = [(R + far) * Math.sin(a), -(R + far) * Math.cos(a)];
+        s.dot(x, y + 0.3, 1.5, 0.9, CRUST.seedEdge, lies);
+        s.dot(x, y, 1.3, 0.72, CRUST.seed, lies);
+      }
+    });
+    ctx.restore();
+    s.solid("simit", 0, y0, 44, C.shadow, 0.4, 0.7);
+    ctx.restore();
+    s.fade(0.5, () => {
+      ring();
+      ctx.strokeStyle = CRUST.burnt;
+      ctx.lineWidth = Math.max(0.9, 0.5 * s.px);
+      ctx.stroke();
+    });
+  },
+  out: 0,
+  muzzle(s, C) {
+    const o = s.mouth;
+    const y = RING.y + RING.mid + s.headDy * 0.3;
+    if (o > 0.02) {
+      s.dot(0, y + 0.8 * o, 3.2 + 1.4 * o, 1.2 + 3 * o, C.mouth);
+      s.dot(0, y + 0.8 + 2.4 * o, 1.9 + 0.7 * o, 1.4 * o, C.tongue);
+      return;
+    }
+    // A street seller's mouth: up at one corner.
+    const curl = 3 + 2.2 * s.happy - 5.6 * Math.min(1, Math.max(0, -s.slant)) - 3.4 * Math.max(0, s.slant);
+    s.strokes(C.line, 1.9, (c) => {
+      c.moveTo(-5, y - 1);
+      c.quadraticCurveTo(0.8, y - 1 + curl, 5, y - 2.2);
+    });
+  },
+  neckwear(s, _C, accent) {
+    if (accent === null) return;
+    // The paper it is handed over in, in the session's colour: under it, folded up at both ends.
+    const { ctx } = s;
+    ctx.beginPath();
+    ctx.moveTo(-17, 44.4);
+    ctx.lineTo(-13.6, 47.6);
+    ctx.quadraticCurveTo(0, 53.4, 13.6, 47.6);
+    ctx.lineTo(17, 44.4);
+    ctx.lineTo(19.4, 48.4);
+    ctx.quadraticCurveTo(0, 56.4, -19.4, 48.4);
+    ctx.closePath();
+    ctx.fillStyle = accent;
+    ctx.fill();
+  },
+  cap(s) {
+    // Fresh from the oven: three threads of steam, which go up and are gone.
+    const much = steamOf(s);
+    if (much < 0.02 || s.d1 <= 0.01) return;
+    for (let i = 0; i < 3; i++) {
+      const u = (s.t * 0.32 + i / 3) % 1;
+      const x = -12 + 12 * i;
+      s.fade(0.5 * much * s.d1 * Math.sin(u * Math.PI), () => s.strokes("#FFFFFF", 1.8, (c) => {
+        c.moveTo(x, -23 - 14 * u);
+        c.bezierCurveTo(x + 4, -27 - 14 * u, x - 4, -31 - 14 * u, x + 1.6 * Math.sin(s.t + i), -36 - 14 * u);
+      }));
+    }
   },
 };

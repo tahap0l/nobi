@@ -73,6 +73,8 @@ fn build(theme: &str) -> Build {
         "lokum" => (1.15, 0.4, 0.008),
         // Hot air: it hardly falls at all, and drifts on where it touches.
         "balloon" => (0.11, 0.12, 0.06),
+        // A ring of crust: light, it bounces on its rim and rolls a good way on.
+        "simit" => (0.7, 0.3, 0.35),
         _ => (1.0, 0.28, 0.03),
     };
     Build { weight, spring, slide }

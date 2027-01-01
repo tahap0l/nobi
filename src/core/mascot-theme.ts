@@ -32,6 +32,7 @@ export const MASCOT_THEMES = {
   phoenix: { tr: "Zümrüdüanka", en: "Phoenix", bg: "#2a0a0c", accent: "#ffb648" },
   lokum: { tr: "Lokum", en: "Turkish delight", bg: "#2b0f1e", accent: "#ff9ec4" },
   balloon: { tr: "Kapadokya balonu", en: "Hot-air balloon", bg: "#2b1408", accent: "#ffa24d" },
+  simit: { tr: "Simit", en: "Simit", bg: "#2a1808", accent: "#f0ab5c" },
 } as const;
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;

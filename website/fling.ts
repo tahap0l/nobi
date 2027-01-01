@@ -18,6 +18,7 @@ export const BUILDS: Record<MascotTheme, Build> = {
   tortoise: [1.7, 0.03, 0.015], squirrel: [0.6, 0.42, 0.01], phoenix: [0.4, 0.16, 0.03],
   lokum: [1.15, 0.4, 0.008],
   balloon: [0.11, 0.12, 0.06],
+  simit: [0.7, 0.3, 0.35],
 };
 
 /** A step of the way, and the longest way, in seconds. */

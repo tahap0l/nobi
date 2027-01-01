@@ -66,6 +66,7 @@ const STYLES: Record<MascotTheme, Style> = {
   paperboat: { bpm: 110, hop: 4, lean: 0.1, roll: 0.1, arms: 0.7, finish: "round", leap: 8 },
   lokum: { bpm: 92, hop: 5, lean: 0.13, roll: 0.14, arms: 0.9, leap: 9 },
   balloon: { bpm: 76, hop: 4, lean: 0.12, roll: 0.1, arms: 0.8, finish: "round", leap: 9 },
+  simit: { bpm: 138, hop: 6, lean: 0.12, roll: 0.16, arms: 0.95, finish: "over", leap: 10 },
 };
 
 /** Swaying it turns about its middle, so high over its feet: there is little room beside it in its window. */

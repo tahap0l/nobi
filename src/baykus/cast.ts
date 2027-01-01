@@ -14,7 +14,7 @@ import { chameleon, dragon, octopus } from "./others";
 import type { Wears } from "./clothes";
 import type { Outline, Stage } from "./stage";
 import { cactus, lantern, mushroom, nazar } from "./things";
-import { balloon, lokum } from "./treats";
+import { balloon, lokum, simit } from "./treats";
 import { goldfish, paperboat, tea } from "./wares";
 import { phoenix, squirrel, stag, stork, tortoise } from "./wild";
 
@@ -241,4 +241,5 @@ export const CAST: Record<MascotTheme, Character> = {
   tea, stag, paperboat, stork, goldfish, tortoise, squirrel, phoenix,
   lokum,
   balloon,
+  simit,
 };

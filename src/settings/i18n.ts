@@ -59,6 +59,7 @@ const M = {
   "genel.trait.phoenix": ["Her hatadan sonra küllerinden doğar.", "After every error, up from the ashes."],
   "genel.trait.lokum": ["Tatlı dili yılanı deliğinden çıkarır.", "Its sweet tongue charms the snake out of its hole."],
   "genel.trait.balloon": ["Güneşten önce kalkar, bütün vadiyi görür.", "Up before the sun, and sees the whole valley."],
+  "genel.trait.simit": ["Sabahın dördünden beri ayakta; martıya da kaptırmaz.", "Up since four, and no gull gets past it."],
   "genel.buddy.title": ["Masaüstünde", "On the desktop"],
   "genel.buddy.lively": ["Ne kadar hareketli", "How lively"],
   "genel.buddy.lively.needed": ["Yalnızca gerekince", "Only when needed"],

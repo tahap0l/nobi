@@ -1743,6 +1743,38 @@ const sunrise: Trick = {
   beats: [[0.32, (k) => k.jolt(0.8)], [1.6, (k) => k.blink()], [5.5, (k) => k.squash(0.8)], [6.6, (k) => k.blink()]],
 };
 
+// ── The simit's: spun like a coin ───────────────────────────────────────────
+
+/** When it lies flat, and when it is up again. */
+const FLAT = [3.7, 4.5] as const;
+
+/** It spins on its rim like a coin, faster and lower and lower, lies flat for a moment, and springs up again. */
+const spindle: Trick = {
+  name: "spindle",
+  dur: 6.2,
+  look(to, sec) {
+    const giddy = hump(sec, FLAT[1] + 0.3, FLAT[1] + 0.5, 5.4, 5.8);
+    to("eye", 1 + 0.12 * hump(sec, 0.1, 0.3, 0.5, 0.7) + 0.08 * giddy);
+    to("open", 1 - 0.85 * hump(sec, 0.7, 1.1, FLAT[0], FLAT[0] + 0.2));
+    to("gazeX", 0.8 * Math.sin((sec - FLAT[1]) * 7) * giddy);
+    to("gazeY", 0.9 * hump(sec, FLAT[0] + 0.1, FLAT[0] + 0.3, FLAT[1] - 0.2, FLAT[1]) + 0.3 * Math.cos((sec - FLAT[1]) * 7) * giddy);
+    to("happy", hump(sec, 5.6, 5.8, 6.05, 6.2));
+    to("wingL", 0.5 * hump(sec, 0.2, 0.45, 0.6, 0.8));
+    to("wingR", 0.5 * hump(sec, 0.2, 0.45, 0.6, 0.8));
+  },
+  move(m, sec) {
+    // It sets itself going, and comes down as a coin does: slowly at first, and at the end all at once.
+    m.other = sec < FLAT[1] ? seg(sec, 0.6, FLAT[0]) ** 1.7 : 1 - seg(sec, FLAT[1], FLAT[1] + 0.28) ** 0.7;
+    m.lift = 9 * hump(sec, FLAT[1], FLAT[1] + 0.22, FLAT[1] + 0.3, FLAT[1] + 0.6);
+    m.roll = 0.1 * Math.sin((sec - FLAT[1]) * 7) * hump(sec, FLAT[1] + 0.5, FLAT[1] + 0.7, 5.3, 5.8);
+    m.lean = -0.06 * hump(sec, 0.2, 0.4, 0.5, 0.65);
+  },
+  beats: [[FLAT[0], (k) => (k.squash(1.2), k.jolt(0.6))], [FLAT[1] + 0.55, (k) => k.squash(1.4)], [5.5, (k) => k.blink()]],
+  back(s, sec) {
+    puffs(s, s.aside, 49, sec - FLAT[0], 0.5, "#F6E4B2", -Math.PI / 2, 3);
+  },
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1776,4 +1808,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   phoenix: rebirth,
   lokum: dice,
   balloon: sunrise,
+  simit: spindle,
 };

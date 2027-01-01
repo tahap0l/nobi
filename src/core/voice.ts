@@ -798,6 +798,14 @@ const VOICES: Record<MascotTheme, Voice> = {
     sad: [hum(0, 0.7, [494, 440, 370, 294], "mo"), gust(0.32, 0.5, 900, 300, 0.24)],
     poke: [flare(0, 0.14, 620, 1350, 0.45), hum(0.05, 0.17, [587, 784], "mo")],
   },
+  simit: {
+    // A crust that cracks, and a street seller's call: short, sung through the nose, up at the end.
+    ask: [rustle(0, 0.05, 0.5, 4200), murmur(0.06, 0.16, [392, 440]), murmur(0.24, 0.26, [440, 587, 659])],
+    done: [rustle(0, 0.05, 0.5, 4200), murmur(0.06, 0.13, [440, 494]), murmur(0.2, 0.13, [494, 587]), murmur(0.35, 0.4, [740, 880, 784])],
+    alarm: [...again(4, 0.16, chk(0, 1900, 0.9), 1.05), murmur(0.1, 0.5, [784, 587, 784, 587])],
+    sad: [murmur(0, 0.66, [440, 415, 349, 294]), rustle(0.5, 0.09, 0.3, 3000)],
+    poke: [rustle(0, 0.06, 0.7, 4600), chk(0.05, 2100, 0.7), murmur(0.09, 0.14, [523, 698])],
+  },
 };
 
 // ── The arithmetic ────────────────────────────────────────────────────────────
