@@ -68,7 +68,7 @@ fn paths(line: &str, all: &mut Found) {
         // No further back than a name is long: a line may be a whole file.
         let first = (end.saturating_sub(LONGEST)..end).find(|at| line.is_char_boundary(*at)).unwrap_or(end);
         let before = &line[first..end];
-        let breaks = |c: char| c.is_whitespace() || "\"'`()[]{}<>|;,=".contains(c);
+        let breaks = |c: char| c.is_whitespace() || "\"'`()[]{}<>|;,=“”‘’«»「」".contains(c);
         let word = before.rfind(breaks).map_or(0, |at| at + before[at..].chars().next().map_or(1, char::len_utf8));
         // In quotation marks, or from the top of a drive, a name may have spaces in it.
         let quoted =
@@ -82,13 +82,13 @@ fn paths(line: &str, all: &mut Found) {
 
 /// Where the last path from the top of a drive begins: `/`, `C:\` or `~/`, behind a space or at the line's beginning.
 fn top(line: &str) -> Option<usize> {
-    let begins = |at: &usize| {
-        let rest = &line[*at..];
-        let drive = rest.len() > 2 && rest.as_bytes()[0].is_ascii_alphabetic() && matches!(&rest[1..3], ":\\" | ":/");
-        rest.starts_with('/') || rest.starts_with("~/") || drive
+    let begins = |at: &usize| match line[*at..].as_bytes() {
+        [b'/', ..] | [b'~', b'/', ..] => true,
+        [drive, b':', b'\\' | b'/', ..] => drive.is_ascii_alphabetic(),
+        _ => false,
     };
     let starts = line.char_indices().filter(|(at, _)| line[..*at].chars().next_back().is_none_or(char::is_whitespace));
-    starts.map(|(at, _)| at).filter(|at| line.is_char_boundary(at + 1)).filter(begins).last()
+    starts.map(|(at, _)| at).filter(begins).next_back()
 }
 
 fn keep(path: &str, all: &mut Found) {
@@ -162,14 +162,25 @@ mod tests {
         assert!(all.names.is_empty() && begun.elapsed().as_millis() < 1_000, "{:?}", begun.elapsed());
     }
 
+    /// The relay ends where something in it does, and its agent hears of a hook that failed.
     #[test]
     fn a_line_in_any_writing_is_gone_through() {
-        for line in ["ekran görüntüsü: çıktı.png", "截图.png", "“önce.jpg”", "é.é.png é", "/é", "C:"]
-        {
+        let of = |line: &str| {
             let mut all = Found::default();
             paths(line, &mut all);
-            let all = all.names;
-            assert!(all.iter().all(|path| path.ends_with("png") || path.ends_with("jpg")), "{line}: {all:?}");
+            all.names
+        };
+        assert_eq!(of("Değişti: /tmp/çıktı.png"), ["/tmp/çıktı.png"]);
+        assert_eq!(of("ekran görüntüsü “önce.jpg”"), ["önce.jpg"]);
+        assert_eq!(of("截图 D:/图/一.webp 好"), ["D:/图/一.webp"]);
+        // Any of these beside any other.
+        let pieces =
+            ["a", "ab", "é", "ğ", "图", "😀", "\u{202e}", ":", "/", "\\", "~", " ", "\"", ".png", ".jpeg", "."];
+        for n in 0..pieces.len().pow(4) {
+            let line: String = (0..4).map(|at| pieces[n / pieces.len().pow(at) % pieces.len()]).collect();
+            for name in of(&line) {
+                assert!(name.ends_with("png") || name.ends_with("jpeg"), "{line}: {name}");
+            }
         }
     }
 }
