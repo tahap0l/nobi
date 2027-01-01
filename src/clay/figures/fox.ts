@@ -56,9 +56,9 @@ const tail: Part = {
 
 export const fox: Figure = {
   parts: [
-    { on: "head", form: { solid: head, under: white.form.solid, from: [-47, -46, -37], to: [47, 23, 52], fine: 2.4, paint: (x, y, z, nx, ny, nz) => mixed(coat(x, y, z, nx, ny, nz), rgb(C.headTop), 0.35 * soft(-nz, -0.1, 0.9)) }, stuff: FUR },
+    { on: "head", form: { solid: head, under: white.form.solid, from: [-47, -46, -37], to: [47, 23, 52], fine: 2.4, paint: (x, y, z, nx, ny, nz) => mixed(mixed(coat(x, y, z, nx, ny, nz), rgb(C.headTop), 0.35 * soft(-nz, -0.1, 0.9)), rgb(C.light), soft(Math.abs(x), 36.5, 38.5)) }, stuff: FUR },
     white, nose,
-    ear(C, { at: [22, -33, 4], tip: [32.5, -62, 1], wide: 12.5, deep: 0.5, outer: [C.mark, C.headTop] }),
+    ear(C, { at: [22, -33, 4], tip: [32.5, -62, 1], wide: 12.5, outer: [C.mark, C.headTop] }),
     { on: "body", form: { solid: body, under: bib.form.solid, from: [-33, -16, -30], to: [33, 55, 33], fine: 2.6, paint: fading(-12, 50, C.bodyTop, C.bodyBottom) }, stuff: FUR },
     bib, tail, arm(C, { long: 23, thick: 6.4, paw: 6.4 }), paw(C),
   ],

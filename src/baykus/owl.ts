@@ -14,7 +14,7 @@
 // setting nothing travels, shakes or spins: moods and reactions still show, as
 // changes of expression and badges that fade in place.
 
-import { grainOf, make, pose, soon, type Figure, type Made, type Pose } from "../clay/figure";
+import { grainOf, make, pose, soon, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
 import { figureOf, lit } from "../clay/index";
 import type { Studio } from "../clay/studio";
 import { rgb as linear } from "../clay/cast";
@@ -943,6 +943,8 @@ export class OwlEngine {
   private drawn = 0;
   /** What it is in the round, where there is one of it (src/clay). */
   private figure: Figure | null = figureOf("owl");
+  /** What is loose on it, and how it swings just now. */
+  private readonly swings: Swings = { t: 0, ends: new Map(), bent: new Map() };
   /** Whether it was in the round when it last learnt what to do with itself. */
   private round = false;
   private drawnTall = 0;
@@ -1019,6 +1021,8 @@ export class OwlEngine {
     this.inks = {};
     this.theme = who === CAST[theme] ? theme : "owl";
     this.figure = figureOf(this.theme);
+    this.swings.ends.clear();
+    this.swings.bent.clear();
     this.trick = this.pending = null;
     this.learn();
     this.cacheCtx = null; // gradients are per palette
@@ -3181,7 +3185,7 @@ export class OwlEngine {
     if (d1 > 0.01 && trick?.back) mirrored(trick.back);
 
     const how = this.posed({
-      aside: shakeX, lift, lean, heel, sx, sy, roll, headDy,
+      aside: shakeX, lift, lean, heel, sx, sy, roll, headDy, swings: this.swings,
       arms: [
         { raise: wingL, wave: -swing * 0.4 + tap * Math.sin(t * 21), fore: hold * 1.7 + tug + swing },
         { raise: wingR + 1.15 * g.touch, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 1.7 - swing) * free + tug + 1.1 * g.touch },
@@ -3194,6 +3198,7 @@ export class OwlEngine {
     const [pw2, ph2] = [Math.max(1, Math.round(wide * scale)), Math.max(1, Math.round(high * scale))];
     const lamp = { glow: glowOf(g.glow.color), strong: 1.6 * g.glow.a, day: standsOn() === "light" ? 1 : 0 };
     studio.begin(pw2, ph2, wide, high, lamp);
+    studio.shadows(() => pose(studio, figure, how, cast));
     pose(studio, figure, how, cast);
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);
 
@@ -3216,7 +3221,7 @@ export class OwlEngine {
     const lids = (side: number) => (side < 0 ? 1 - clamp(sp[P.squint].value, 0, 1) : 1) * (1 - this.blinkClose(side));
     const tint = glowOf(g.glow.color);
     return {
-      g, aside: 0, lift: 0, spin: g.spin, flip: own(moves.flip), lean: 0, dip: moves.dip * trickW, sit: clamp(moves.sit * trickW, 0, 1.2), dangle: moves.dangle * trickW, beat: moves.beat, heel: 0, sx: 1, sy: 1, roll: 0, headDy: 0, arms: [STILL, STILL],
+      g, aside: 0, lift: 0, spin: g.spin, flip: own(moves.flip), lean: 0, dip: moves.dip * trickW, sit: clamp(moves.sit * trickW, 0, 1.2), dangle: moves.dangle * trickW, beat: moves.beat, heel: 0, sx: 1, sy: 1, roll: 0, headDy: 0, arms: [STILL, STILL], swings: null,
       faces, yaw: g.yaw + 0.55 * way + face, pitch: -0.16 * this.pitch.value,
       eyes: {
         size: clamp(sp[P.eye].value, 0.6, 1.5), shut: [lids(-1), lids(1)], wide: clamp(sp[P.pupil].value, 0.4, 1.5),
