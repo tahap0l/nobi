@@ -4,6 +4,9 @@ Tray / menu bar app for Windows, macOS and Linux (Tauri 2: Rust + TypeScript, no
 island at the top of the screen shows the sessions of AI coding agents and lets the user
 approve permission requests, each scored by a risk engine. On the desktop it is an assistant that is typed to.
 
+What it is for: `docs/PRODUCT.md`. How it looks: `docs/DESIGN.md`. What it defends against: the threat model
+in `SECURITY.md`. What a review looks for: `REVIEW.md`. Before calling a change done: the `verify` skill.
+
 ## Build & test
 - `npm test` — Rust unit tests (risk engine, rules, history, relay, decision rules, quiet hours). Run after any change to `src-tauri/src/*.rs` or `hook/`. It also runs `contract.rs`, which reads the TypeScript: run it after changing a command or its wrapper (`src/core/bridge.ts`, `src/settings/api.ts`), the window that calls it, or a value both sides keep (settings fields and defaults, limits, event/city/mascot lists, error codes), or a format in `tests/fixtures/` (the reviewed diff, the rule tester's inputs, the history's day boundaries). Builds on all three OSes; on Linux it needs the WebKitGTK, libxi and libdbus dev packages (see CONTRIBUTING.md).
 - `npx tsc --noEmit` — typecheck the front end.
