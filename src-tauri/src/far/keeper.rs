@@ -165,6 +165,13 @@ pub fn call(machine: &Machine) {
     }
 }
 
+/// The user has looked there, and got in: whoever waits with the next call, or was refused, needn't any more.
+pub fn gets_in(machine: &Machine) {
+    if matches!(stands(machine), Stands::Not(_)) {
+        call(machine);
+    }
+}
+
 /// How a line came to its end.
 enum End {
     Lost,

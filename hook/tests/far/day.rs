@@ -28,14 +28,30 @@ fn a_look_leaves_everything_as_it_is() {
     std::fs::create_dir_all(world.home.join(".codex")).unwrap();
     std::fs::create_dir_all(world.home.join(".gemini/settings.json")).unwrap();
     let before = world.all();
-    let files =
-        [".claude/settings.json", ".codex/hooks.json", ".cursor/hooks.json", ".gemini/settings.json", ".kiro/a.json"];
+    // A folder is asked for like a file (setup.rs in the app).
+    let files = [
+        ".claude/settings.json",
+        ".codex/hooks.json",
+        ".cursor/hooks.json",
+        ".gemini/settings.json",
+        ".kiro/a.json",
+        ".codex/.",
+        ".kiro/.",
+    ];
     let number = number();
     let done = child::ask(world.command(&Order::look(&number, &files).unwrap()), Vec::new(), Duration::from_secs(20));
     let look = there::looked(&done.said, &number, &files).unwrap();
     assert_eq!(
         look.files,
-        [There::Text(settings.into()), There::Missing, There::Strange, There::Strange, There::Nobody]
+        [
+            There::Text(settings.into()),
+            There::Missing,
+            There::Strange,
+            There::Strange,
+            There::Nobody,
+            There::Strange,
+            There::Nobody
+        ]
     );
     assert_eq!((look.home.as_str(), look.system.as_str()), (&*world.home.to_string_lossy(), "Linux"));
     assert!(look.relay.is_none() && !look.own);

@@ -108,11 +108,19 @@ fn files() -> Vec<(Agent, String)> {
     })
 }
 
+/// The agents' own folders, to be asked for like a file: the one that Nobi writes may lie in one of its own, which isn't
+/// there before (`plugins`, `hooks`). `Look` has a folder for something that is no file.
+fn folders(agents: &[Agent]) -> Vec<String> {
+    agents.iter().map(|agent| format!("{}/.", crate::found::folder_on_linux(agent.id()))).collect()
+}
+
 /// What was seen there last.
 struct Seen {
     look: Look,
     /// Each agent's file, as `look` has them.
     agents: Vec<Agent>,
+    /// Whether the agent has a folder there.
+    lives: Vec<bool>,
 }
 
 impl Seen {
@@ -136,7 +144,7 @@ impl Seen {
 
     fn is_there(&self, agent: Agent) -> bool {
         let at = self.agents.iter().position(|one| *one == agent);
-        at.is_some_and(|at| self.look.files[at] != There::Nobody)
+        at.is_some_and(|at| self.lives[at] || matches!(self.look.files[at], There::Text(_) | There::Strange))
     }
 
     /// What is written there now.
@@ -194,6 +202,13 @@ pub struct Looked {
     agents: Vec<Found>,
 }
 
+impl Looked {
+    /// Somebody of Nobi's can be called there.
+    pub fn got_in(&self) -> bool {
+        self.why.is_none() && !self.own
+    }
+}
+
 fn way_to(machine: &Machine, container: Option<&(String, Option<String>)>) -> Result<Way, Why> {
     match container {
         Some((id, user)) => ways::into(id.clone(), user.clone()),
@@ -215,16 +230,18 @@ pub fn look(machine: &Machine, container: Option<(String, Option<String>)>) -> L
 
 fn looks(machine: &Machine, container: Option<&(String, Option<String>)>) -> Result<Seen, Why> {
     let (agents, files): (Vec<Agent>, Vec<String>) = files().into_iter().unzip();
-    let files: Vec<&str> = files.iter().map(String::as_str).collect();
+    let folders = folders(&agents);
+    let files: Vec<&str> = files.iter().chain(&folders).map(String::as_str).collect();
     let number = super::number();
     let order = Order::look(&number, &files).ok_or(Why::Settings)?;
     let way = way_to(machine, container)?;
     let done = way.asks(&order, Vec::new(), LOOKS_WITHIN)?;
-    let look = there::looked(&done.said, &number, &files).ok_or_else(|| way.why(&done.ended))?;
+    let mut look = there::looked(&done.said, &number, &files).ok_or_else(|| way.why(&done.ended))?;
     if look.system != "Linux" {
         return Err(Why::NotLinux);
     }
-    Ok(Seen { look, agents })
+    let lives = look.files.split_off(agents.len()).iter().map(|folder| *folder == There::Strange).collect();
+    Ok(Seen { look, agents, lives })
 }
 
 fn told(seen: &Seen) -> Looked {
@@ -539,7 +556,8 @@ mod tests {
             own: false,
             files: agents.iter().map(text).collect(),
         };
-        Seen { look, agents }
+        let lives = agents.iter().map(|agent| files.iter().any(|(id, _)| *id == agent.id())).collect();
+        Seen { look, agents, lives }
     }
 
     /// What goes is said, all of it: the lines in each agent's file, and the relay.
@@ -580,6 +598,19 @@ mod tests {
         let of = |id: &str| looked.agents.iter().find(|agent| agent.id == id).unwrap();
         assert!(of("claude").found && !of("claude").installed && of("claude").read_error.is_none());
         assert!(of("codex").found && of("codex").read_error.is_some());
+        // Without a file of its own yet, and without a place for one.
+        let mut bare = prod(&[]);
+        bare.lives[bare.agents.iter().position(|agent| agent.id() == "opencode").unwrap()] = true;
+        assert_eq!(
+            told(&bare).agents.iter().filter(|agent| agent.found).map(|agent| agent.id).collect::<Vec<_>>(),
+            ["opencode"]
+        );
+        let folders = folders(&bare.agents);
+        assert!(
+            folders.contains(&".config/opencode/.".into()) && folders.contains(&".config/goose/.".into()),
+            "{folders:?}"
+        );
+        assert!(folders.iter().all(|folder| folder.len() > 3), "every agent has one: {folders:?}");
         assert!(!of("gemini").found && of("gemini").settings_path == "/home/uzak/.gemini/settings.json");
         assert!(looked.can && !looked.own && looked.why.is_none());
     }

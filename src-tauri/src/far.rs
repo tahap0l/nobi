@@ -180,6 +180,9 @@ pub async fn far_look(app: AppHandle, kind: String, name: String) -> Result<Look
         let looked = setup::look(&machine, container);
         setup::notes(&machine, &looked);
         keeper::settle(&app);
+        if looked.got_in() {
+            keeper::gets_in(&machine);
+        }
         Ok(looked)
     })
     .await?

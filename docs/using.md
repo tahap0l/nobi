@@ -20,7 +20,8 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   orders](#when-something-an-agent-read-gives-it-orders), [when a project starts a program by
   itself](#when-a-project-starts-a-program-by-itself), [packages and MCP servers](#packages-and-mcp-servers),
   [starting an agent, and asking an AI](#starting-an-agent-and-asking-an-ai), [an agent that starts later, or
-  again and again](#an-agent-that-starts-later-or-again-and-again), [notices and questions from your
+  again and again](#an-agent-that-starts-later-or-again-and-again), [agents on other machines, and in
+  containers](#agents-on-other-machines-and-in-containers), [notices and questions from your
   scripts](#notices-and-questions-from-your-scripts)
 - [The mascot](#the-mascot): [the mascot on your desktop](#the-mascot-on-your-desktop), [asking the
   mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot), [news in
@@ -1016,6 +1017,37 @@ answer. What looks like a key is masked as you save it. The agent asks for its p
 the night waits on the island, and in the morning the mascot says whose question it is. What it made waits for you, too:
 Nobi commits, pushes, merges and sends none of it. Ten can wait to start once, and ten can come again.
 
+### Agents on other machines, and in containers
+
+An agent on a server you work on over SSH, or in a container on this computer, shows on the island like one from here:
+what it does, what it asks, how its turn ended. **Settings → Agents → Machines → Add** lists the names in your
+`~/.ssh/config` and the containers that are running. Pick one, and Nobi looks which agents are there. **Connect** then
+shows what it would write into that agent's settings on that machine, and where its relay would go. Nothing is written
+before you approve it, and a dated backup stays there.
+
+- **The machine's name stands on the card,** in a frame of its own beside the risk level, and on the button:
+  *Allow · prod*. Nobi puts it there. Whatever an agent calls itself, it can't change it.
+- **A request is judged as it would run there,** by the same engine and with that machine's folders. HIGH and CRITICAL
+  are held as ever. Of your rules, those that ask or deny everywhere hold there, too. Those that allow, and the projects
+  you trust, hold on this computer alone. **Don't ask again this session** works as it does here.
+- **You can write to it while it works,** and stop it. What needs the files or windows of this computer is missing on its
+  page: getting back what was deleted, worktrees, checks, pictures, finishing the work, **Go to window**.
+- **The way there is your own `ssh`,** with your settings, keys, agent and jump hosts. Nobi never gets to see a password
+  and opens no port, here or there. Where ssh has something to ask you, such as whether a new host is the right one,
+  the machine's line says so, and **Open in a terminal** lets it ask.
+- **When the line breaks, or Nobi is closed,** the agent there goes on as it would without Nobi and asks in its own
+  window. Nobi calls again by itself: after a few seconds at first, later every quarter of an hour, and at once when you
+  open the page. A machine that refused you isn't called again before you press **Look again**, or Nobi starts on another
+  day: some lock an account that knocks too often.
+- **A container** gets the relay into itself; its image stays as it is. When it is built anew, it has to be connected
+  again. One that shares an agent's settings file with this computer can't be connected.
+- **There it takes Linux** on an x86-64 or ARM64 processor, and nothing to install. DeepSeek Harness and Hermes can't be
+  connected there. Up to sixteen machines fit in the list. One where a Nobi of its own runs is left to that one.
+- **Remove** shows what of Nobi's is there, and after your yes takes it all out, the relay too.
+
+If a machine isn't connected, its line says why in a word or two:
+[what each means](install.md#a-machine-or-a-container-isnt-connected).
+
 ### Notices and questions from your scripts
 
 <p align="center">
@@ -1701,6 +1733,10 @@ folder on macOS and in `~/.local/state/nobi` on Linux.
 
 The other agents use the same relay through their own hooks, some of them through a small plugin.
 
+On [another machine](#agents-on-other-machines-and-in-containers) a relay of its own does the same. It hands the events to
+the `ssh` that Nobi has started from here, over a socket that only your account there can open, and passes the answer
+back. For a container that is `docker exec`.
+
 ### When nobody answers
 
 Every wait has an end. After it, the agent asks in its own window or goes on, as it would without Nobi; where
@@ -1714,6 +1750,7 @@ that is different, the table says so.
 | It has run something, or its turn ends | The relay asks for a message from you, or a stop: a few milliseconds, **1.5 s** at most. |
 | Any other event | Connect, write, exit, within **2 s**. |
 | Nobi is frozen | The same ends hold, and a permission request waits the relay's full **113 s** before the terminal asks. |
+| The line to another machine is down | The relay there finds nobody and exits at once, and the agent asks as usual. When your computer falls asleep with the line open, that costs the agent there one call, for less than three seconds. |
 | The island can't show the card | It has **800 ms** to confirm that the card is on screen or queued. After that the request goes back to the terminal, and a card confirmed too late leaves the island. |
 | Nobody answers | Twenty seconds before the end the island says so once more. Nobi lets go after **108 s** and the relay after **113 s** (the hook is registered with 120 s). Claude Code then asks in the terminal. |
 | The request ends elsewhere | You answer in the terminal, interrupt the turn or close the session: the card leaves the island at once, and the history says **Answered elsewhere**. |
@@ -1757,6 +1794,10 @@ details.
 goes out is what you ask for or switch on: a question to whoever you chose to answer it, your voice to OpenAI
 while you talk with the mascot, the places of your weather card to Open-Meteo, a look for a new version to
 GitHub. The [privacy policy](../PRIVACY.md) names every address, when it is asked and what goes along.
+
+**Do my agents on a server or in a dev container show up, too?** Yes, once you have
+[added the machine](#agents-on-other-machines-and-in-containers). It takes nothing but the `ssh` you already use, or the
+running container.
 
 **Does it work with VS Code, Cursor, Windows Terminal, Terminal.app or iTerm2?** Yes. Nobi hooks into Claude
 Code itself, so it doesn't matter where a session runs. **Go to window** opens the session's own tab or pane

@@ -312,6 +312,13 @@ echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserProm
 To have a script put a notice on the island or ask you something, see [notices and questions from your
 scripts](using.md#notices-and-questions-from-your-scripts).
 
+### Another machine, or a container
+
+Agents you work with over SSH, and those in a container on this computer, are connected under **Settings → Agents →
+Machines**, with the same reviewed diff. What it takes: Linux there, on x86-64 or ARM64, and an `ssh prod` that gets in
+without asking you anything; for a container, a running one and Docker on this computer.
+[How it works](using.md#agents-on-other-machines-and-in-containers).
+
 ## 6. Try it
 
 1. Start a new Claude Code session. The island briefly says the session started; move the mouse to
@@ -450,6 +457,11 @@ calendars stay in Windows Credential Manager (`Nobi`) either way: before you uni
 To review each change instead, remove the connections first: **Settings → Agents**, and **Details → Remove
 connection…** on each agent's card.
 
+[Other machines and containers](using.md#agents-on-other-machines-and-in-containers) aren't called by the uninstaller.
+Take Nobi out there first, with **Remove** in **Settings → Agents → Machines**. What stays does nothing: the relay there
+finds nobody and ends at once. By hand it is the lines with `nobi-hook` in that agent's settings, and then the folder
+`~/.local/share/nobi/far`.
+
 If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensions` or
 `edge://extensions` too. An agent that you gave [Nobi's MCP
 server](using.md#notices-and-questions-from-your-scripts) keeps its entry until you take it out there: `claude mcp
@@ -468,6 +480,7 @@ remove --scope user nobi`, `codex mcp remove nobi`.
 | Where the files on the island's shelf lie | `%LOCALAPPDATA%\Nobi\shelf.json` |
 | The worktrees Nobi made for agents, and what you pasted for one, for a day | `%LOCALAPPDATA%\Nobi\worktrees.json`, `launch` |
 | The agents that start later, or again and again | `%LOCALAPPDATA%\Nobi\planned.json` |
+| Your other machines and containers (there: the relay in `~/.local/share/nobi/far`, backups beside the agents' files) | `%LOCALAPPDATA%\Nobi\far.json` |
 | Your other calendars and the last copy of each | `%APPDATA%\Nobi\calendars.json`, `%APPDATA%\Nobi\calendars` |
 | Where the window for videos stood | `%LOCALAPPDATA%\Nobi\cinema.json` |
 | How much room your disk had, one number a day for 30 days | `%LOCALAPPDATA%\Nobi\machine.json` |
@@ -629,6 +642,30 @@ empty and on the screen: it would rather not type than type into the wrong place
 
 If this happens while the agent works, its hooks aren't there: look at **Settings → Agents**, and restart the
 session. An agent Nobi has not heard from since it started can be written to from its next step on.
+
+### A machine, or a container, isn't connected
+
+Its line in **Settings → Agents → Machines** says why. `ssh prod true` in a terminal, with your machine's name for
+`prod`, is what Nobi does at first, too: it has to end without asking and without an error.
+
+| It says | What it means, and what helps |
+| --- | --- |
+| **Out of reach** | Nobody answers under that name: it is switched off, or your VPN is. Nobi goes on calling, less and less often, and at once when you open the page. |
+| **Identity unknown** | Your ssh has never been there. **Open in a terminal** lets it ask; compare the fingerprint before you say yes. |
+| **Identity changed** | It shows another key than it always did. It was set up anew, or somebody else answers in its place. Find out which before you take the old key out with `ssh-keygen -R`. |
+| **Login refused** | It takes none of your keys. Nobi can't type a password or a code for you: put your key there, and one with a passphrase into your agent (`ssh-add`). A connection that your `ControlMaster` keeps open lends its way, too. |
+| **No answer** | You are let in, and nothing comes: your key waits for a touch, or the shell there starts something else. |
+| **Error in the ssh config** | ssh doesn't understand its own settings. `ssh prod` names the line. |
+| **No relay** | Nobi has none for its processor, or no program may be started from the home folder there. |
+| **Old relay** | An older Nobi put it there. **Update the relay** puts the new one in its place. |
+| **With another Nobi** | Another computer of yours has called it since. Switch it off and on here, and it comes back. |
+| **Has a Nobi of its own** | One runs there, and shows its agents itself. |
+| **Too busy** | It sent more than agents do, for longer than they do, so Nobi hung up. Switch it off and on to call it again. |
+| **Not running**, **No Docker** | The container has stopped, or there is no Docker on this computer that answers. |
+| **Not Linux** | There is no relay for that system yet. |
+
+"That file is one of this computer's" stands under a container that has an agent's settings folder from this computer.
+Connected there, your agents here would look for a relay that is only in the container.
 
 ### In the Claude desktop app, commands wait for the island
 
@@ -941,6 +978,7 @@ fail-closed — blocks every shell and MCP command.
 | Where the files on the island's shelf lie | `shelf.json` in the same folder |
 | The worktrees Nobi made for agents, and what you pasted for one, for a day | `worktrees.json` and `launch` in the same folder |
 | The agents that start later, or again and again | `planned.json` in the same folder |
+| Your other machines and containers | `far.json` in the same folder |
 | Your other calendars and the last copy of each | `calendars.json` and `calendars` in the same folder |
 | Where the window for videos stood | `cinema.json` in the same folder |
 | How much room your disk had, one number a day for 30 days | `machine.json` in the same folder |
@@ -1172,7 +1210,7 @@ and MCP command.
 | | |
 | --- | --- |
 | Settings (and copies of them made before an import or a reset: `settings.bak-*.json`), the day card's notes (`agenda.json`), what the mascot knows about you (`me.json`), your other calendars and the last copy of each (`calendars.json`, `calendars`), who is signed in to ChatGPT (`chatgpt.json`) and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), the worktrees Nobi made for agents (`worktrees.json`), what you pasted for one, for a day (`launch`), the agents that start later (`planned.json`), where the window for videos stood (`cinema.json`), and how much room your disk had, one number a day (`machine.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), the worktrees Nobi made for agents (`worktrees.json`), what you pasted for one, for a day (`launch`), the agents that start later (`planned.json`), your other machines and containers (`far.json`), where the window for videos stood (`cinema.json`), and how much room your disk had, one number a day (`machine.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The windows' WebView data and cache, with the list of sessions and the plan limits the island had last | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |

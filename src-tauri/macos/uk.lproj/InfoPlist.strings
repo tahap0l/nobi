@@ -9,4 +9,4 @@
 "NSDocumentsFolderUsageDescription" = "Nobi зберігає файли, які агент видаляє тут, щоб ви могли їх відновити.";
 "NSDownloadsFolderUsageDescription" = "Nobi зберігає файли, які агент видаляє тут, щоб ви могли їх відновити. А якщо попросите, скаже, коли завантаження завершиться.";
 "NSMicrophoneUsageDescription" = "Nobi слухає тут, лише поки ви розмовляєте з ним, диктуєте йому або перевіряєте мікрофон.";
-"NSLocalNetworkUsageDescription" = "Nobi підключається до машин, які ти додаси в його налаштуваннях, через твій власний ssh.";
+"NSLocalNetworkUsageDescription" = "Nobi підключається до машин, які ви додасте в його налаштуваннях, через ваш власний ssh.";

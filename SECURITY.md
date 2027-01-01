@@ -123,6 +123,8 @@ Network access is limited to what you ask for or switch on:
 - **the package check** asks the npm, PyPI and crates.io registries and `api.osv.dev` about packages by
   name;
 - **approvals on your phone** go through `api.telegram.org`;
+- **the other machines you add** in Settings → Agents are called by your own `ssh`, each under the name you picked from your
+  `~/.ssh/config`; containers by `docker exec`, on this computer's engine alone;
 - **GitHub** is asked for a newer version of Nobi (its API, or this repository's releases page when that
   refuses).
 
@@ -147,6 +149,7 @@ It assumes the following can be hostile:
   screen, the page a video comes with;
 - **other accounts on the same machine**, and remote machines, that try to talk to your pipe or
   socket, or pose as Nobi;
+- **a machine or a container you have added**, which may say anything in the place of Nobi's relay there;
 - **files that leave Nobi**, such as a CSV export opened in a spreadsheet program.
 
 ### What it helps with
@@ -768,6 +771,49 @@ fails for a refusal, so the command Nobi gives it can't fail, not even when the 
 registers its Cursor permission hooks fail-closed, so a relay that crashes or can't be started makes
 Cursor refuse the command rather than run it unreviewed.
 
+#### Agents on other machines
+
+What is added under **Settings → Agents → Machines** (`src-tauri/src/far.rs`) is no part of this computer, and is treated as
+somebody else's.
+
+**The way there is yours.** Nobi starts the `ssh` on your `PATH` with the name you picked. Your config, keys, agent, jump
+hosts and known hosts decide, and it adds only what keeps the connection to its purpose: no terminal, no agent or X11
+forwarding, no forwarded ports, no command of the config's own, and never a question (`BatchMode`). So no password and no
+passphrase passes through Nobi, and a host key that is new or has changed is yours to accept, in a terminal. Nothing
+listens on a network for this, here or there: both ends speak through the pipes of that one `ssh`. A config is read for its
+`Host` names alone; nothing in it is run to offer them. For a container it is `docker exec` into the one you picked, by its
+full ID. An engine at another address than this computer's own is not used.
+
+**Nothing is put there without your yes.** A look writes nothing. What connecting would change is shown line by line with
+the place of the relay, under the same rules as [here](#deleted-files-settings-and-nobis-own-files): written only if the
+file is still the one you saw, with a dated backup beside it, whole or not at all. The relay that goes there came with your
+Nobi, which was built knowing its SHA-256 and sends nothing else. An older one is replaced when you press for it.
+
+**The relay there** opens a socket that only your account on that machine can reach, mode 0600 in a folder of its own, and
+checks who knocks. It is there only while your Nobi is connected. Whoever else runs as you on that machine can speak to
+it, or stand in its place. An agent that tries (`nobi-hook serve`) is scored CRITICAL.
+
+**What comes back is not believed.** From each line a new event is made, out of a closed list of fields with a type and a
+size each (`far/said.rs`). Anything else is dropped: a level, a grant, an answer, a process, a window, a path to one of your
+files. Sessions and folders get names that begin with the machine (`ssh://prod#…`), which Nobi makes and nothing on this
+computer can have; what a local program claims to be from such a machine is refused. So a machine can't speak for a session
+here or on another one, and everything that reads, writes or runs something on this computer for a session takes none of its
+(`far::Here`; a test holds each command to it). The machine's name on the card comes from the name you picked. What a
+session calls itself stands beside it, in other letters and without the frame.
+
+**A request is scored as what it would do there:** by Linux's rules and that machine's home folder, without a look at
+this computer's disk. HIGH and CRITICAL need the same hold, or on Linux the terminal there. Only rules that tighten hold:
+one that asks or denies everywhere, and a project that is strict everywhere. A rule that allows, and a folder you trust
+here, say nothing about a folder of the same name elsewhere.
+
+**It can't crowd you out.** One machine gets three cards at a time and all of them four, 32 sessions, a share of the scoring
+and of the history's lines, and six sounds or notices a minute. A request of this computer's stands before those from
+elsewhere. What is too long or no line of Nobi's ends the connection, and who takes more than their share for a minute is let
+go of until you call again.
+
+**The agent there is never held up by it.** With no connection the relay ends at once without an answer. A computer that
+fell asleep with the line open costs one call less than three seconds.
+
 #### Practice
 
 **The first request is practice, and runs nothing.** At the very first start Nobi shows a made-up request. It
@@ -998,6 +1044,10 @@ own, a path that comes out of a variable or another command, what goes on anothe
 dropped stash or a deleted branch, more than 50,000 files or 512 MB at once, what the next install makes
 again (`node_modules`, caches), and what is shredded aren't kept; nor is what Cursor deletes without
 asking Nobi. The card says so when it knows of a delete it couldn't keep, whole or in part. It is no backup.
+
+**Another machine is in the hands of whoever runs it.** Somebody with your account there, or with root, can make up what its
+agents ask, keep a request from reaching you, or run something else after your yes. Nobi shows you where a request comes
+from and keeps that machine away from this one. It can't vouch for what happens over there.
 
 **What the voice says.** In a talk it is a model that speaks: it can be wrong, and somebody else in the room
 can talk with it while the microphone is open, and have it set a timer or open a program.
