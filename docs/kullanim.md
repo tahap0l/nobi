@@ -965,6 +965,13 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
     başka yere koyarsan aynı soru için bir daha gitmez.
   - *Sakin* ya da *Sessiz* iken yerinden kıpırdamaz; Nobi'nin pencereyi bilemediği yerde, yani Wayland
     oturumunda ve ekranı kaplayan pencerede de öyle. **Ayarlar → Maskot → Kendiliğinden söyledikleri → Bekleyen ajan** ile kapanır.
+- **Uzun bir iş bitince mektup getirir.** Ajan on dakika ya da daha uzun çalıştı, sen de başka bir işteydin: ilk duraklamanda
+  maskot elinde bir zarfla yanına gelir. Mühür, sonucun ne kadar kesin olduğunu söyler: yeşil tik *Doğrulandı*, soluk tik
+  *Kısmen doğrulandı*, çizgi *Test edilmedi*, çarpı *Başarısız*; ajan sana bir şey soruyorsa soru işareti, yalnızca
+  konuştuysa düz bir halka. Tıkla, ajanın kendi ilk cümlesini ve o oturuma giden düğmeyi görürsün.
+  - Art arda biten işler tek mektupta gelir; on dakikada birden çok mektup gelmez. Bu arada adada baktığın işler içinde
+    olmaz, kısa iş mektup getirmez.
+  - Sen yazarken, görüşmedeyken, sessiz saatlerde ya da film izlerken bekler. *Sakin* iken mektubu durduğu yerde tutar.
 - **“Buraya gel”**, söylesen de yazsan da, onu imlecin yanına getirir. “Dans et” yedi saniye kadar süren bir
   danstır, her birinin ritmi kendine; “numaranı yap” yalnızca onun türünün yapabildiği içindir.
 - **Ne kadar hareketli** olacağını **Ayarlar → Maskot** belirler, *Yalnızca gerekince*'den *Hareketli*'ye.
@@ -983,8 +990,8 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
     sorar.
   - Bitenin sonucunu da söyler, bakıldığı kadarıyla: *Doğrulandı · 14 geçti · 3 dosya*.
   - Bunların ne kadar olacağını aynı sayfadaki **Konuşkanlık** belirler. *Sessiz*: sorana cevap verir, kendiliğinden
-    hiçbir şey söylemez. *Az*: yukarıdakiler. *Normal*: günün boşsa bir günaydın, bir de ona dokununca, sen dönünce ya da
-    uzun bir iş bitince yanında, balonsuz iki üç kelime. *Konuşkan*: ikisinden de daha çok. `az konuş` bir basamak indirir.
+    hiçbir şey söylemez. *Az*: yukarıdakiler. *Normal*: günün boşsa bir günaydın, bir de ona dokununca ya da sen dönünce
+    yanında, balonsuz iki üç kelime. *Konuşkan*: ikisinden de daha çok. `az konuş` bir basamak indirir.
   - **Bunu bir daha söyleme** o türünü bitirir, **Ayarlar → Maskot → Kendiliğinden söyledikleri** de. Üst üste
     iki kez okumadan bıraktığın bir hafta susar.
 - **Ona söylediğini bilir.** `bana Ada de`, seni adınla karşılasın; `doğum günüm 5 Mayıs`, mevsime göre

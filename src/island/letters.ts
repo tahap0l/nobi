@@ -5,7 +5,7 @@
 import { asksYou } from "../core/attention";
 import { Bridge, onEvent } from "../core/bridge";
 import { Focus } from "../core/focus";
-import { LONG_TURN_MS, letterOf, sealOf, sealOfAll, type LetterRow } from "../core/letter";
+import { LONG_TURN_MS, letterOf, oneSentence, sealOf, sealOfAll, type LetterRow } from "../core/letter";
 import { verdictOf } from "../core/result";
 import { State, type Session } from "../core/state";
 import { t } from "../i18n/island";
@@ -15,7 +15,7 @@ import { hasOutcome, outcomeOf } from "./phone-line";
 const due = new Map<string, number>();
 
 /** Its user wants letters, and has a mascot to bring them. */
-const isWanted = (): boolean => State.settings.buddy && State.settings.saysLetter && State.settings.talkLevel !== "silent";
+const isWanted = (): boolean => State.settings.buddy && State.settings.saysBack && State.settings.talkLevel !== "silent";
 
 /** A turn has ended by itself, after `ms`, and the session says how. */
 export function runOver(s: Session, ms: number): void {
@@ -32,7 +32,7 @@ function rowOf(s: Session): LetterRow {
     session: s.id,
     name: s.name,
     seal: sealOf(asks !== null, failed, hasOutcome(s) ? verdictOf(s.result!) : null),
-    says: (failed ? s.failure : asks ?? s.answer?.line) ?? "",
+    says: (failed ? s.failure : asks ?? (s.answer && oneSentence(s.answer.line))) ?? "",
     is: failed ? t("state.error") : asks !== null ? t("state.asks") : hasOutcome(s) ? outcomeOf(s) : "",
   };
 }
@@ -71,13 +71,15 @@ export function tellLetter(): void {
   void Bridge.letterHas(letter);
 }
 
+/** It has been opened, or the mascot has gone to that one's window: of these there is nothing left to tell. */
+export function letterRead(sessions: readonly string[]): void {
+  for (const id of sessions) due.delete(id);
+  tellLetter();
+}
+
 export function hearLetters(): void {
   // What the mascot had in its hand when this page was loaded anew is about sessions it doesn't know any more.
   void Bridge.letterHas(null);
   State.subscribe(tellLetter);
-  // It has been opened, or the mascot has gone to that one's window.
-  void onEvent<string[]>("letter-read", (sessions) => {
-    for (const id of sessions) due.delete(id);
-    tellLetter();
-  });
+  void onEvent<string[]>("letter-read", letterRead);
 }

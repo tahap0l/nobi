@@ -958,6 +958,14 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
     doesn't come again for the same one.
   - Set to *Calm* or *Silent* it stays where it is, and so it does where Nobi can't tell which window it is: in a
     Wayland session, and for one that fills the screen. Off with **Settings → Mascot → What it says by itself → An agent that waits**.
+- **It brings a letter when a long run is over.** An agent has worked for ten minutes or more and you were at something else:
+  in your next pause the mascot comes over with an envelope. Its seal says how sure the result is: a green tick for
+  *Verified*, a pale one for *Partly verified*, a dash for *Not tested*, a cross for *Failed*, a question mark if the agent
+  asks you something, and a plain ring if it only talked. Click it, and you read the agent's own first sentence, with the way
+  to that session.
+  - Runs that end one after the other come as one letter, and there is one in ten minutes at most. What you have looked at
+    on the island meanwhile isn't in it, and a short run brings none.
+  - It waits while you type, in a call, in quiet hours and in front of a film. *Calm*, it holds the letter where it stands.
 - **“Come here”**, said or typed, brings it to the pointer. “Dance” is a dance of some seven seconds, to a
   beat of its own; “do your trick” is for what only its kind can do.
 - **How lively** it is says **Settings → Mascot**, from *Only when needed* to *Lively*. Where your system is told
@@ -977,7 +985,7 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   - Of what ended it says what came of it, as far as anybody looked: *Verified · 14 passed · 3 files*.
   - **How talkative**, on the same page, sets how much there is of all that. *Silent*: it answers and says nothing of
     its own accord. *A little*: what stands above. *Normal*: a hello on a morning with nothing in it as well, and two or
-    three words beside it, without a bubble, when you touch it, when you come back or when a long run is over. *Chatty*:
+    three words beside it, without a bubble, when you touch it or when you come back. *Chatty*:
     more of both. `talk less` turns it down a step.
   - **Not this again** ends one of them, and so does **Settings → Mascot → What it says by itself**. One you
     leave unread twice in a row rests for a week.

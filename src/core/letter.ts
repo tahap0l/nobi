@@ -30,6 +30,9 @@ export interface Letter {
   more: number;
 }
 
+/** Its first sentence; "Done." says too little to stand alone, and takes the next one along. No end is one before a small letter ("e.g. the"). */
+export const oneSentence = (line: string): string => /^.{12,}?(?:[.!?…؟](?=\s+[^\p{Ll}\s])|[。！？])/u.exec(line)?.[0] ?? line;
+
 /** What can be said of one. `verdict`: of a turn that changed or ran something; null: it only talked. */
 export function sealOf(asks: boolean, failed: boolean, verdict: Verdict | null): Seal {
   if (failed) return "failed";

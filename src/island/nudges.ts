@@ -101,8 +101,8 @@ export function factsFor(reason: Nudge, since: number, now = new Date()): Facts 
     case "morning": return day(now) ?? ended(since);
     case "back": return ended(since);
     case "waits": return whoWaits(now.getTime());
-    // Rust never asks for these: a morning with nothing in it becomes a hello (`hearNudges`), and a letter comes its own way.
-    case "hello": case "letter": return null;
+    // Rust never asks for that: a morning with nothing in it becomes one (`hearNudges`).
+    case "hello": return null;
     case "rain": {
       const says = weather();
       return says ? facts([], { weather: says }) : null;

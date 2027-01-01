@@ -64,7 +64,7 @@ test("what ends with a question isn't done: its news says that it asks, and what
 test("a polite ending is no question: what is done stays done", () => {
   turn("I've fixed the parser. Anything else?", { minutes: 30 });
   assert.deepEqual([s1().state, asksYou(s1()), needsUser(s1()), State.mood], ["finished", null, false, "finished"]);
-  assert.deepEqual(news.map(([what, how]) => [what, how]), [["thought", "done"], ["react", "happy"], ["sound", "finish"], ["toast", "finished"], ["flash", "✓ app finished"]]);
+  assert.deepEqual(news.map(([what, how]) => [what, how]), [["react", "happy"], ["sound", "finish"], ["toast", "finished"], ["flash", "✓ app finished"]]);
 });
 
 test("once it has been read it goes on asking, and calls nobody any more", () => {

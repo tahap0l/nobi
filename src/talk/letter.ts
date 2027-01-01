@@ -21,8 +21,9 @@ export function letterView({ rows, more }: Letter, hands: Hands): HTMLElement | 
     hands.over(el);
     void Bridge.buddyOpenIsland();
   };
+  // The switch for whatever ended meanwhile, in a letter or not.
   const never = button(k("k.nudge.never"), () => {
-    void Bridge.nudgeSet("letter", false);
+    void Bridge.nudgeSet("back", false);
     hands.over(el);
   });
   const one = rows.length === 1 && !more ? rows[0] : null;

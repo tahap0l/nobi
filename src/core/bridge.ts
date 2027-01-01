@@ -526,7 +526,7 @@ export interface Known {
 }
 
 /** What the mascot says by itself, and why (nudge.rs `Reason`). */
-export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain" | "hello" | "letter";
+export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain" | "hello";
 
 /** A page that an answer rests on (mind/heard.rs `Source`). */
 export interface Source {

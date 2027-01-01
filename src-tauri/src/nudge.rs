@@ -27,7 +27,7 @@ pub enum Reason {
     Birthday,
     /// The day, at the first sight of the user.
     Morning,
-    /// What happened while they were away.
+    /// What happened while they were away. Its switch is that of the letter as well (`letter.rs`).
     Back,
     /// An agent waits and nobody looks.
     Waits,
@@ -35,8 +35,6 @@ pub enum Reason {
     Rain,
     /// A morning with nothing to tell but a hello.
     Hello,
-    /// A long run that ended. It has a way of its own to come (`letter.rs`): it is here for its switch.
-    Letter,
 }
 
 impl Reason {
@@ -49,7 +47,6 @@ impl Reason {
             Reason::Waits => "waits",
             Reason::Rain => "rain",
             Reason::Hello => "hello",
-            Reason::Letter => "letter",
         }
     }
 }
@@ -235,7 +232,6 @@ pub fn is_wanted(s: &Settings, reason: Reason, asked: u8) -> bool {
             Reason::Waits => s.says_waits,
             Reason::Rain => s.says_rain && !s.island_weather_city.is_empty(),
             Reason::Hello => matches!(s.talk_level.as_str(), "normal" | "chatty"),
-            Reason::Letter => s.says_letter,
         }
 }
 
@@ -442,7 +438,6 @@ pub fn nudge_set(app: AppHandle, reason: Reason, on: bool) {
         Reason::Waits => s.says_waits = on,
         Reason::Rain => s.says_rain = on,
         Reason::Hello => s.talk_level = "little".into(),
-        Reason::Letter => s.says_letter = on,
         Reason::Birthday => {}
     });
 }

@@ -133,7 +133,7 @@ fn is_no_time() -> bool {
 /// Whether there is something to look for yet.
 fn look(app: &AppHandle) -> bool {
     let s = crate::current(app);
-    let stays = !nudge::is_wanted(&s, Reason::Letter, 0);
+    let stays = !nudge::is_wanted(&s, Reason::Back, 0);
     // All of it is before its user's eyes.
     let is_seen = |letter: &Letter| {
         letter.sessions.iter().all(|session| its_window::of(session).is_some_and(|window| window.is_front))

@@ -101,6 +101,7 @@ const IN_PLACE_OF_RUST = `(() => {
     buddy_stroll: ({ how }) => (how === "look" ? (rust.work ? { side: rust.work, ms: 0, flies: false, pace: 0 } : null) : rust.stroll),
     buddy_travel: () => rust.travel,
     buddy_knocked: () => rust.knocked,
+    buddy_letter: () => true,
     buddy_lift: () => new Promise((done) => setTimeout(done, rust.slow, true)),
   };
   window.__TAURI_INTERNALS__ = {
@@ -501,6 +502,48 @@ const TRIALS = [
     await p.mouse("mouseReleased");
     await p.asks("talk_toggle", "a press doesn't open its bubble any more");
     wants((await p.rust("times('buddy_knocked')")) === 0, "a press still looks for the window");
+  }],
+  ["a letter: it takes it, comes over to its user with it while the agents work, and a press gives it to them", async (p, wants) => {
+    await p.start({ buddyRoam: "far" });
+    await p.rust("stroll.ms = 2000");
+    await p.rust("emit('buddy-mood', 'working')");
+    await sleep(600);
+    await p.rust("emit('buddy-letter', 'verified')");
+    await p.asks("buddy_stroll", "it stays where it is");
+    wants((await p.rust("ways()")).some(([, to]) => to === "you"), "it goes somewhere else with it", JSON.stringify(await p.rust("ways()")));
+    await sleep(300);
+    await p.rust("emit('buddy-mood', 'thinking')");
+    await sleep(400);
+    wants((await p.rust("times('buddy_halt')")) === 0, "what the agents do stops it halfway");
+    await sleep(1800);
+    // Another run ends: the same letter, with another seal.
+    await p.rust("emit('buddy-letter', 'failed')");
+    await sleep(500);
+    wants((await p.rust("ways()")).filter(([, to]) => to === "you").length === 1, "it comes over a second time", JSON.stringify(await p.rust("ways()")));
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("buddy_letter", "a press doesn't open the letter");
+    await sleep(600);
+    wants((await p.rust("times('talk_toggle')")) === 0, "its bubble opens as well");
+    await p.run("(rust.asked.length = 0, 1)");
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("talk_toggle", "its hand is empty, and a press is still for the letter");
+  }],
+  ["told to keep to its place, or to sleep, it has the letter where it is", async (p, wants) => {
+    await p.start({ buddyRoam: "still" });
+    await p.rust("emit('buddy-letter', 'asks')");
+    await sleep(1200);
+    wants((await p.rust("ways()")).length === 0, "it walks where it is to stay", JSON.stringify(await p.rust("ways()")));
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("buddy_letter", "a press doesn't open the letter");
+    await p.start();
+    await p.rust("emit('buddy-do', 'nap')");
+    await sleep(4000);
+    await p.rust("emit('buddy-letter', 'verified')");
+    await sleep(2500);
+    wants((await p.rust("ways()")).length === 0, "sent to sleep, it gets up for a letter");
   }],
   ["at rest it nods off after forty calm seconds; whatever else it is about, two minutes stay two minutes", async (p, wants) => {
     await p.start();

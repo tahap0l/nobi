@@ -304,12 +304,10 @@ pub struct Settings {
     /// The side of the screen it hides behind (`presence::EDGES`), or "". Kept by Rust.
     pub buddy_edge: String,
     /// What the mascot says by itself (`nudge.rs`): the day, every morning (`nudge::MORNING`: "ask", it asks whether
-    /// it should), what happened while nobody was there, who waits, a letter with what came of a long run
-    /// (`letter.rs`), and the rain when they go out.
+    /// it should), what ended while nobody was there or looked (`letter.rs`), who waits, and the rain when they go out.
     pub says_morning: String,
     pub says_back: bool,
     pub says_waits: bool,
-    pub says_letter: bool,
     pub says_rain: bool,
     /// How much the mascot says of its own accord (`chat::LEVELS`): "silent", "little", "normal" or "chatty". It
     /// answers whatever stands here.
@@ -518,7 +516,6 @@ impl Default for Settings {
             says_morning: "ask".into(),
             says_back: true,
             says_waits: true,
-            says_letter: true,
             says_rain: true,
             talk_level: "normal".into(),
             muse: false,
@@ -1100,9 +1097,6 @@ fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
     if !file.contains_key("talkLevel") && settings.says_morning == "off" && !settings.says_back && !settings.says_waits
     {
         settings.talk_level = "little".into();
-    }
-    if !file.contains_key("saysLetter") && !settings.says_back && !settings.says_waits {
-        settings.says_letter = false;
     }
     if file.contains_key("promptProvider") {
         one_who_answers(&mut settings, file);
@@ -2072,7 +2066,6 @@ mod tests {
         file["muse"] = false.into();
         file["museOften"] = "normal".into();
         file["museKeeps"] = true.into();
-        file["saysLetter"] = true.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);
