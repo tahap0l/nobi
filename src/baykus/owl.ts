@@ -14,7 +14,8 @@
 // setting nothing travels, shakes or spins: moods and reactions still show, as
 // changes of expression and badges that fade in place.
 
-import { grainOf, make, pose, soon, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
+import { grainOf, make, pose, soon, type Bones, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
+import { carry, type Carried } from "../clay/things/index";
 import { figureOf, lit } from "../clay/index";
 import type { Studio } from "../clay/studio";
 import { rgb as linear } from "../clay/cast";
@@ -3176,6 +3177,7 @@ export class OwlEngine {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     if (this.shadow > 0.01) this.drawShadow(g, lift);
+    g.hat = this.clothes.over(g);
     const mirrored = (draw: NonNullable<Trick["back"]>) => {
       ctx.save();
       if (this.side < 0) ctx.scale(-1, 1);
@@ -3198,8 +3200,11 @@ export class OwlEngine {
     const [pw2, ph2] = [Math.max(1, Math.round(wide * scale)), Math.max(1, Math.round(high * scale))];
     const lamp = { glow: glowOf(g.glow.color), strong: 1.6 * g.glow.a, day: standsOn() === "light" ? 1 : 0 };
     studio.begin(pw2, ph2, wide, high, lamp);
-    studio.shadows(() => pose(studio, figure, how, cast));
-    pose(studio, figure, how, cast);
+    // What it wears and holds is in both pictures, the lamp's and ours: a hat throws its shadow on the face.
+    const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, music: this.musicW.value };
+    const also = (bones: Bones) => carry(studio, bones, figure, how, carried, w >= 56);
+    studio.shadows(() => pose(studio, figure, how, cast, false, also));
+    pose(studio, figure, how, cast, false, also);
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);
 
     if (d1 > 0.01 && trick?.front) mirrored(trick.front);
