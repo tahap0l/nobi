@@ -28,6 +28,7 @@
 // nothing changes. Gone, it draws nothing at all: Rust only hides its window,
 // and a hidden WebView2 page still gets frames.
 
+import { inTheRound } from "../clay/index";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isAim, isSign, NO_BODY, type Aim, type Body, type Heads, type Rests, type Sign } from "../baykus/aim";
 import { aims } from "../baykus/aim-link";
@@ -1694,7 +1695,8 @@ function applySettings(s: Settings) {
   const isFirst = theme === null;
   const newLook = s.mascotTheme !== theme;
   theme = s.mascotTheme;
-  if (newLook) owl.setSkin(s.mascotTheme as MascotTheme);
+  inTheRound(s.mascotShape !== "flat");
+  owl.setSkin(s.mascotTheme as MascotTheme);
   wardrobe.choose(s.mascotOutfit, s.knitted);
   click = s.buddyClick;
   // Poked, it answers in the voice it has on the island. All other news is the island's to tell.

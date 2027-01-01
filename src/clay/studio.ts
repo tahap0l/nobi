@@ -17,6 +17,9 @@ uniform vec3 uGlow;
 uniform vec2 uEdge;
 uniform vec4 uNear[4];
 uniform float uDay;
+uniform sampler2D uShade;
+uniform mat4 uSun;
+uniform float uCast;
 varying vec3 vAt;
 varying vec3 vN;
 const vec3 KEY = vec3(-0.48, -0.66, 0.58);
@@ -40,6 +43,24 @@ vec2 hidden(vec3 n) {
   }
   return vec2(sky, lamp);
 }
+float deep(vec2 at) {
+  vec4 c = texture2D(uShade, at);
+  return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 0.0));
+}
+// What stands between a place and the lamp: looked up in the picture the lamp has of it, in a ring, as a large lamp's shadow is soft.
+float shaded(vec3 n) {
+  vec4 p = uSun * vec4(vAt + n * 1.1, 1.0);
+  vec3 q = p.xyz * 0.5 + 0.5;
+  float here = q.z - 0.0045;
+  float sum = 0.0;
+  const float R = ${(3.1 / 256).toFixed(5)};
+  for (int i = 0; i < 9; i++) {
+    float a = float(i) * 2.3999632;
+    vec2 o = vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 9.0) * R;
+    sum += smoothstep(-0.006, 0.0015, deep(q.xy + o) - here);
+  }
+  return sum / 9.0;
+}
 vec3 shown(vec3 c) {
   // Bright places give way softly instead of running white, as on film.
   // The strongest of its three parts says how far, so that an amber stays amber.
@@ -50,6 +71,7 @@ vec3 shown(vec3 c) {
 vec3 lit(vec3 base, vec3 n, float sky, float gloss, float sheen) {
   vec3 v = normalize(vec3(0.0, 0.0, ${AWAY.toFixed(1)}) - vAt);
   vec2 left = hidden(n);
+  if (uCast > 0.5) left.y = mix(0.26, 1.0, shaded(n));
   sky *= left.x;
   float wrap = 0.38;
   float key = clamp((dot(n, KEY) + wrap) / (1.0 + wrap), 0.0, 1.0);
@@ -232,6 +254,17 @@ void main() {
 }
 `;
 
+const DEPTH = `
+precision highp float;
+void main() {
+  vec3 c = fract(gl_FragCoord.z * vec3(1.0, 255.0, 65025.0));
+  gl_FragColor = vec4(c - c.yzz * vec3(1.0 / 255.0, 1.0 / 255.0, 0.0), 1.0);
+}
+`;
+/** How many places wide the lamp's picture is. */
+const SHADE = 256;
+const unit = (v: readonly number[]): [number, number, number] => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+
 // An eye: a dome whose skin is reckoned here. Lids, joy and hearts are the same curves as in the drawn eye (owl.ts `drawEye`).
 const EYE = `${LIGHT}
 varying vec3 vHome;
@@ -324,10 +357,10 @@ void main() {
   float ctrl = -0.76;
   float K = (a2 * a2 * (0.3 - ctrl)) / (2.0 * 0.82 * 0.82);
   float mid = 0.5 * (0.3 + ctrl);
-  float apex = happy < 0.6 ? mix(R + 0.1, mid, smoothstep(0.0, 0.6, happy)) : mix(mid, -1.7 * R, smoothstep(0.6, 1.0, happy));
+  float apex = happy < 0.52 ? mix(R + 0.1, mid, smoothstep(0.0, 0.52, happy)) : mix(mid, -1.7 * R, smoothstep(0.52, 0.76, happy));
   float cheek = p.y - (apex + K * (p.x / a2) * (p.x / a2));
   float joy = smoothstep(-px, px, cheek) * step(0.005, happy);
-  float arc = smoothstep(0.45, 0.75, happy);
+  float arc = smoothstep(0.45, 0.7, happy);
   vec3 out1 = mix(e, s1, skin);
   float lash = (1.0 - smoothstep(uMore.y - px, uMore.y + px, abs(under))) * step(0.03, uMood.x) * step(uMood.x + 0.3 * step(0.05, abs(uMood.y)), 1.27);
   out1 = mix(out1, uLine, lash * 0.9);
@@ -416,6 +449,11 @@ export class Studio {
   private clay!: Program;
   private eye!: Program;
   private paint!: Program;
+  private shade: { program: Program; frame: WebGLFramebuffer; picture: WebGLTexture } | null = null;
+  /** What is drawn now is only what the lamp sees: where things are, for their shadows. */
+  shading = false;
+  private cast = false;
+  private sun = new Float32Array(16);
   private readonly kept = new Map<Mesh, Kept>();
   private dome!: Mesh;
   private now: Program | null = null;
@@ -473,6 +511,36 @@ export class Studio {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0, 0, 0, 0);
     gl.getExtension("OES_element_index_uint");
+    this.shade = this.bare ? null : this.darkroom();
+  }
+
+  /** Where the lamp's own picture is taken. Without one the head's shadow is reckoned as a ball's. */
+  private darkroom(): { program: Program; frame: WebGLFramebuffer; picture: WebGLTexture } | null {
+    const { gl } = this;
+    const picture = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, picture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHADE, SHADE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [what, how] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, what, how);
+    const frame = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, picture, 0);
+    const depth = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SHADE, SHADE);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // As the lamp sees it: from where the light comes, straight on, 190 units wide.
+    const key = unit([-0.48, -0.66, 0.58]);
+    const right = unit([key[2], 0, -key[0]]);
+    const up: readonly [number, number, number] = [key[1] * right[2] - key[2] * right[1], key[2] * right[0] - key[0] * right[2], key[0] * right[1] - key[1] * right[0]];
+    for (let c = 0; c < 3; c++) {
+      this.sun[4 * c] = right[c] / 95;
+      this.sun[4 * c + 1] = up[c] / 95;
+      this.sun[4 * c + 2] = -key[c] / 110;
+    }
+    this.sun[15] = 1;
+    return ok ? { program: this.program(VERTEX, DEPTH), frame, picture } : null;
   }
 
   private program(vertex: string, fragment: string): Program {
@@ -514,7 +582,32 @@ export class Studio {
     v[15] = 1;
     this.lamp = lamp;
     this.now = null;
+    this.cast = false;
     this.units = wide / w;
+  }
+
+  /** Takes the lamp's picture of what `draw` draws: from then on that throws its shadow, until the next clean sheet. */
+  shadows(draw: () => void): void {
+    const { gl, shade } = this;
+    if (!shade) return;
+    const at = gl.getParameter(gl.VIEWPORT) as Int32Array;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shade.frame);
+    gl.viewport(0, 0, SHADE, SHADE);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.BLEND);
+    gl.clearColor(1, 1, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    this.shading = true;
+    this.now = null;
+    draw();
+    this.shading = false;
+    this.now = null;
+    this.cast = true;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.clearColor(0, 0, 0, 0);
+    gl.enable(gl.BLEND);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.viewport(at[0], at[1], at[2], at[3]);
   }
 
   private use(p: Program): void {
@@ -522,7 +615,15 @@ export class Studio {
     const { gl, lamp } = this;
     this.now = p;
     gl.useProgram(p.it);
-    gl.uniformMatrix4fv(p.at("uView"), false, this.view);
+    gl.uniformMatrix4fv(p.at("uView"), false, this.shading ? this.sun : this.view);
+    if (this.shading) return;
+    gl.uniform1f(p.at("uCast"), this.cast ? 1 : 0);
+    if (this.cast) {
+      gl.uniformMatrix4fv(p.at("uSun"), false, this.sun);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.shade!.picture);
+      gl.uniform1i(p.at("uShade"), 0);
+    }
     gl.uniform3fv(p.at("uGlow"), lamp!.glow as unknown as number[]);
     gl.uniform1f(p.at("uDay"), lamp!.day);
   }
@@ -548,7 +649,9 @@ export class Studio {
   }
 
   part(mesh: Mesh, bone: M4, stuff: Stuff, bend: readonly number[] = NONE, root: readonly number[] = NONE, tint: readonly number[] = CLEAR, fade = 1): void {
-    const { gl, clay } = this;
+    const { gl } = this;
+    if (this.shading && (stuff.clear || fade < 0.5)) return;
+    const clay = this.shading ? this.shade!.program : this.clay;
     this.use(clay);
     const k = this.bind(mesh);
     gl.frontFace(mirrors(bone) ? gl.CCW : gl.CW);
@@ -556,6 +659,7 @@ export class Studio {
     gl.uniform4fv(clay.at("uNear"), this.near);
     gl.uniform3f(clay.at("uBend"), bend[0], bend[1], bend[2]);
     gl.uniform3f(clay.at("uRoot"), root[0], root[1], root[2]);
+    if (this.shading) return gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
     // So small that nobody sees a hair of it, it only flickers.
     const fine = Math.max(0, Math.min(1, (1.15 - this.units) / 0.55));
     gl.uniform4f(clay.at("uSkin"), stuff.skin, stuff.size, stuff.depth, fine);

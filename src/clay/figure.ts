@@ -4,7 +4,7 @@
 
 import type { Stage } from "../baykus/stage";
 import { NECK_Y } from "../baykus/stage";
-import { castForm, type Form, type Mesh, type Rgb } from "./cast";
+import { castForm, STRIDE, type Form, type Mesh, type Rgb } from "./cast";
 import { facing, front, ring, turning, type Solid, type V3 } from "./solids";
 import { patch, type EyeLook, type M4, type Stuff, type Studio } from "./studio";
 
@@ -19,11 +19,15 @@ export interface Pose {
   /** The whole of it: aside, off the ground, head over heels (rad), leant about its feet, and the foot that stays put. */
   aside: number; lift: number; spin: number; flip: number; lean: number; heel: number;
   sx: number; sy: number;
+  /** Bent towards you from its feet (rad); sat down (0..1), and its feet going to and fro then, so far, on that beat. */
+  dip: number; sit: number; dangle: number; beat: number;
   /** Where the body faces, and the head (rad); a nod, a tilt, and how far the head is pulled in. */
   faces: number; yaw: number; pitch: number; roll: number; headDy: number;
   /** Each arm: how far it is raised, waved and brought to the front. */
   arms: readonly [Arm, Arm];
   eyes: { size: number; shut: readonly [number, number]; wide: number; spiral: number };
+  /** What swings on it, kept from picture to picture; none for a picture that stands alone. */
+  swings: Swings | null;
   /** The session's colour, for its collar. */
   accent: Rgb | null;
   /** The colour it takes on, and how far (0..1): for the parts that change (`Part.changes`). */
@@ -44,6 +48,11 @@ export interface Part {
   moves?: (p: Pose, side: number) => Move | null;
   /** Takes on the colour of what is going on, with a mascot that does (`Character.changes`). */
   changes?: boolean;
+  /**
+   * What bends also swings by its own weight, against everything its bone does: how quickly (times a second; else by its
+   * length), and how soon it is at rest (1: at once). 0: it doesn't.
+   */
+  loose?: readonly [hz: number, rest: number] | 0;
   /** So much of it shows, 0..1, where that is not all of it. */
   shows?: (p: Pose, side: number) => number;
 }
@@ -95,10 +104,26 @@ export interface Figure {
   bodyBall: readonly [number, number, number, number];
 }
 
+/** Where the ends of what is loose are, and how fast they go; `t` is when that was. */
+export interface Swings {
+  t: number;
+  ends: Map<string, Float32Array>;
+  /** How each was bent when it was last drawn: its shadow is bent alike. */
+  bent: Map<string, V3>;
+}
+
+interface Cast {
+  part: Part;
+  mesh: Mesh;
+  /** The end that swings, from its root, and its name among the swings. */
+  end: V3 | null;
+  name: string;
+}
+
 export interface Made {
-  parts: { part: Part; mesh: Mesh }[];
+  parts: Cast[];
   /** Those of glass, which come last. */
-  clear: { part: Part; mesh: Mesh }[];
+  clear: Cast[];
   eyeAt: V3;
   eyeTurn: V3;
   mouth: Mesh | null;
@@ -114,9 +139,10 @@ function* casting(f: Figure, coarse: number): Generator<void, Made> {
   const { x, y, r, sunk = 0.24, ahead = 0.55 } = f.eye;
   const z = front(f.head, x, y);
   const n = facing(f.head, x, y, z, 1.5);
-  const all: { part: Part; mesh: Mesh }[] = [];
+  const all: Cast[] = [];
   for (const part of [...f.parts].sort((a, b) => ORDER[a.on] - ORDER[b.on])) {
-    all.push({ part, mesh: castForm(part.form, coarse) });
+    const mesh = castForm(part.form, coarse);
+    all.push({ part, mesh, end: part.form.gives && part.root && part.loose !== 0 ? endOf(mesh, part.root) : null, name: `${f.parts.indexOf(part)}` });
     yield;
   }
   const { mouth, cheeks, collar } = f;
@@ -132,6 +158,17 @@ function* casting(f: Figure, coarse: number): Generator<void, Made> {
       from: [-collar.r - 4, collar.y - 5, -collar.r - 6], to: [collar.r + 4, collar.y + 5, collar.r + 8], fine: 1.5, paint: () => [1, 1, 1],
     }, coarse) : null,
   };
+}
+
+/** The middle of what gives most, from the root. */
+function endOf({ data }: Mesh, root: V3): V3 | null {
+  let most = 0;
+  for (let i = STRIDE - 1; i < data.length; i += STRIDE) most = Math.max(most, data[i]);
+  if (most < 0.3) return null;
+  let [x, y, z, n] = [0, 0, 0, 0];
+  for (let i = 0; i < data.length; i += STRIDE) if (data[i + STRIDE - 1] > 0.9 * most) { x += data[i]; y += data[i + 1]; z += data[i + 2]; n++; }
+  const end: V3 = [x / n - root[0], y / n - root[1], z / n - root[2]];
+  return Math.hypot(...end) > 3 ? end : null;
 }
 
 const made = new WeakMap<Figure, Map<number, Made>>();
@@ -208,6 +245,8 @@ const through = (m: M4, [x, y, z]: V3): V3 => [m[0] * x + m[4] * y + m[8] * z + 
 
 /** How much wider the grid is where there is no graphics card. */
 export const BARE = 1.9;
+/** So far down it goes when it sits. */
+const SAT = 8;
 const LIMB_REST = 0.12;
 const LIMB_TURN = 2.05;
 
@@ -222,9 +261,10 @@ export const grainOf = (studio: Studio, units: number): number => (studio.bare ?
 export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false): void {
   const { g } = p;
   const root = bust ? one() : chain(
-    at(p.aside, -p.lift, 0),
-    about([0, MIDDLE, 0], turned([p.flip, 0, p.spin])),
-    about([p.heel, GROUND, 0], chain(turned([0, 0, p.lean]), size(p.sx, p.sy, p.sx))),
+    at(p.aside, -p.lift + SAT * p.sit, 0),
+    about([0, MIDDLE + 14, 0], turned([p.flip, 0, 0])),
+    about([0, MIDDLE, 0], turned([0, 0, p.spin])),
+    about([p.heel, GROUND, 0], chain(turned([p.dip, 0, p.lean]), size(p.sx, p.sy, p.sx))),
   );
   const body = times(root, turned([0, p.faces, 0]));
   const head = chain(root, at(0, NECK_Y + p.headDy, 0), turned([0, 0, p.roll]), turned([0, p.yaw, 0]), turned([p.pitch, 0, 0]), at(0, -NECK_Y, 0));
@@ -244,8 +284,12 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false):
       const at0 = f.foot[0] * side;
       const fall = g.footfall(at0, side < 0 && !g.together ? 0.5 : 0);
       const [c, s] = [Math.cos(p.faces), Math.sin(p.faces)];
-      const [fx, fz] = [at0 * c + f.foot[2] * s, f.foot[2] * c - at0 * s];
-      bones.set(`foot${key}`, chain(root, at(fx + fall.x, GROUND + fall.y, fz), turned([0, 0, fall.turn * Math.abs(c)]), turned([-fall.turn * s, p.faces, 0]), size(side, 1, 1)));
+      // Sat down they lie in front of it with their soles to you, and swing.
+      const out = f.foot[2] + 17 * p.sit;
+      const swing = p.dangle * Math.sin(Math.PI * p.beat * 2 + (side < 0 ? Math.PI : 0));
+      const wide = at0 * (1 + 0.35 * p.sit);
+      const [fx, fz] = [wide * c + out * s, out * c - wide * s];
+      bones.set(`foot${key}`, chain(root, at(fx + fall.x, GROUND + fall.y - (SAT + 3.5) * p.sit, fz), turned([0, 0, fall.turn * Math.abs(c)]), turned([-fall.turn * s, p.faces, 0]), turned([-1.3 * p.sit + 0.5 * swing, 0, 0]), size(side, 1, 1)));
     }
   }
   const hb = through(head, [f.headBall[0], f.headBall[1], f.headBall[2]]);
@@ -260,7 +304,9 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false):
   };
   const here = 1 - g.gone;
   let now: Bone | null = null;
-  const draw = ({ part, mesh }: { part: Part; mesh: Mesh }) => {
+  const { swings } = p;
+  const dt = swings ? Math.max(0, g.t - swings.t) : 0;
+  const draw = ({ part, mesh, end, name }: Cast) => {
     if (bust && part.on !== "head") return;
     if (now !== part.on) light((now = part.on));
     for (const side of part.both ? [1, -1] : [1]) {
@@ -270,7 +316,13 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false):
       const move = part.moves?.(p, side);
       if (part.moves && !move) continue;
       if (move) bone = moved(bone, move, part.root);
-      studio.part(mesh, bone, part.stuff, part.bend?.(p, side), part.root, part.changes ? p.tint : undefined, here * much);
+      let bend = part.bend?.(p, side);
+      if (end && swings && !g.still && !studio.shading) {
+        const by = swung(swings, side < 0 ? `${name}-` : name, dt, bone, part.root!, end, part.loose);
+        bend = bend ? [bend[0] + by[0], bend[1] + by[1], bend[2] + by[2]] : by;
+        swings.bent.set(side < 0 ? `${name}-` : name, bend);
+      } else if (studio.shading) bend = swings?.bent.get(side < 0 ? `${name}-` : name) ?? bend;
+      studio.part(mesh, bone, part.stuff, bend, part.root, part.changes ? p.tint : undefined, here * much);
     }
   };
   m.parts.forEach(draw);
@@ -279,6 +331,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false):
     now = null;
     studio.part(m.collar, moved(body, { at: [0, 0.6 * p.headDy, 0], turn: [0.25 * p.pitch, 0, 0.4 * p.roll], about: [0, f.collar!.y, 0] }), COLLAR, undefined, undefined, [p.accent[0], p.accent[1], p.accent[2], 1], here);
   }
+  if (studio.shading) return;
   light("head");
   now = null;
   const { eye: e, mouth, cheeks } = f;
@@ -309,10 +362,54 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false):
     const curl = (mouth.curl ?? 1.7) + 1.5 * g.happy - 2.6 * Math.min(1, Math.abs(g.slant)) - 1.2 * g.error;
     studio.mouth(m.mouth, head, { line: mouth.line, inside: mouth.inside, tongue: mouth.tongue, wide: mouth.wide, open: Math.min(1.05, g.mouth), tall: mouth.tall ?? 6, curl, two: mouth.two ?? 0, thick: mouth.thick ?? 0.62 }, here);
   }
+  if (studio.shading) return;
   m.clear.forEach(draw);
+  if (swings) swings.t = g.t;
 }
 
 const COLLAR: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.5 };
+/** The longest step a swing is reckoned in (s). */
+const STEP = 1 / 90;
+
+/**
+ * How far something loose bends because of what its bone did: its end hangs on a spring where it would be at rest, and
+ * is as far behind as anything with a weight is. In angles about the bone's own axes, as `Part.bend` has them.
+ */
+function swung(s: Swings, name: string, dt: number, bone: M4, root: V3, end: V3, loose: Part["loose"]): V3 {
+  const long = Math.hypot(end[0], end[1], end[2]);
+  const home = through(bone, [root[0] + end[0], root[1] + end[1], root[2] + end[2]]);
+  let e = s.ends.get(name);
+  if (!e || dt > 0.5) {
+    s.ends.set(name, (e = new Float32Array([...home, 0, 0, 0])));
+    return NO;
+  }
+  const [hz, rest] = loose || [Math.max(2.1, Math.min(6.5, 95 / long)), 0.2];
+  const k = (2 * Math.PI * hz) ** 2;
+  const c = 2 * rest * 2 * Math.PI * hz;
+  for (let left = Math.min(dt, 0.1); left > 1e-5; left -= STEP) {
+    const h = Math.min(left, STEP);
+    for (let i = 0; i < 3; i++) {
+      e[3 + i] += ((home[i] - e[i]) * k - e[3 + i] * c) * h;
+      e[i] += e[3 + i] * h;
+    }
+  }
+  // Never further than it could bend, however it was thrown about.
+  let d: V3 = [e[0] - home[0], e[1] - home[1], e[2] - home[2]];
+  const far = Math.hypot(d[0], d[1], d[2]);
+  const most = 0.75 * long;
+  if (far > most) {
+    const by = most / far;
+    d = [d[0] * by, d[1] * by, d[2] * by];
+    for (let i = 0; i < 3; i++) e[i] = home[i] + d[i];
+  }
+  // Into the bone's own frame: it is a turn and hardly a stretch, so its columns take back.
+  const l: V3 = [0, 4, 8].map((col) => (bone[col] * d[0] + bone[col + 1] * d[1] + bone[col + 2] * d[2]) / (bone[col] ** 2 + bone[col + 1] ** 2 + bone[col + 2] ** 2)) as unknown as V3;
+  const w = 1 / (long * long);
+  const [x, y, z] = [(end[1] * l[2] - end[2] * l[1]) * w, (end[2] * l[0] - end[0] * l[2]) * w, (end[0] * l[1] - end[1] * l[0]) * w];
+  return [-x, y, z];
+}
+const NO: V3 = [0, 0, 0];
+
 const AMBER: Rgb = [1, 0.42, 0.02];
 const RED: Rgb = [0.86, 0.03, 0.03];
 function irisOf(own: Rgb, g: Stage): Rgb {

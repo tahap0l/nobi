@@ -4,7 +4,7 @@ import type { Palette } from "../../baykus/cast";
 import type { Shape } from "../../baykus/stage";
 import { fading, mixed, rgb, soft, within, type Paint, type Rgb } from "../cast";
 import type { EyeKind, MouthKind, Part, Pose } from "../figure";
-import { ball, join, limb, rope, type Solid, type V3 } from "../solids";
+import { ball, cut, join, limb, rope, type Solid, type V3 } from "../solids";
 import type { Stuff } from "../studio";
 
 /** Smooth, as clay that was rubbed with a wet thumb. */
@@ -46,22 +46,23 @@ export function paw(C: Palette, { wide = 7.6, long = 9, high = 5.4, color = C.fe
 }
 
 /** An ear on a head: an outer shell and what is in it, leaning with how it feels. `tip` is where its point is, `at` where it grows from. */
-export function ear(C: Palette, { at, tip, wide, deep = 0.5, inner = C.inner, outer = [C.mark, C.headTop] as const, round = 1.6, up = 0.3, down = 1.1, swing = 0.5 }: {
+export function ear(C: Palette, { at, tip, wide, deep = 0.62, inner = C.inner, outer = [C.mark, C.headTop] as const, round = 2.2, up = 0.3, down = 1.1, swing = 0.5 }: {
   at: V3; tip: V3; wide: number; deep?: number; inner?: string; outer?: readonly [string, string]; round?: number; up?: number; down?: number; swing?: number;
 }): Part {
-  // A flat cone, hollowed from the front.
+  // A flat cone with a soft edge, hollowed from the front: as deep as is left of it to either side of the hollow.
   const far = Math.hypot(tip[0] - at[0], tip[1] - at[1], tip[2] - at[2]);
   const cone = limb(at, tip, wide, round);
-  const flat: Solid = (x, y, z) => cone(x, y, at[2] + (z - at[2]) / deep) * Math.min(1, deep * 1.4);
-  const dish = limb([at[0], at[1], at[2] + wide * deep * 1.05], [tip[0] * 0.86 + at[0] * 0.14, tip[1] * 0.86 + at[1] * 0.14, tip[2] + 1.5], wide * 0.66, 0.6);
-  const solid: Solid = (x, y, z) => Math.max(flat(x, y, z), -dish(x, y, z));
+  const flat: Solid = (x, y, z) => cone(x, y, at[2] + (z - at[2]) / deep) * Math.min(1, deep * 1.25);
+  const on = (k: number, z: number): V3 => [at[0] + (tip[0] - at[0]) * k, at[1] + (tip[1] - at[1]) * k, at[2] + (tip[2] - at[2]) * k + z];
+  const dish = limb(on(0, wide * (deep * 0.62 + 0.42)), on(0.78, round * 0.5 + 1.9), wide * 0.68, 0.9);
+  const solid = cut(1.5, flat, dish);
   const [a, b] = [fading(tip[1], at[1], outer[0], outer[1]), rgb(inner)];
   const pad = wide + 3;
   return {
     on: "head", both: true, root: at,
     form: {
-      solid, from: [Math.min(at[0], tip[0]) - pad, Math.min(at[1], tip[1]) - 4, at[2] - pad], to: [Math.max(at[0], tip[0]) + pad, at[1] + pad * 0.7, at[2] + pad], fine: 1.7,
-      paint: (x, y, z, nx, ny, nz) => mixed(a(x, y, z, nx, ny, nz), b, soft(-dish(x, y, z), -1.1, -0.3)),
+      solid, from: [Math.min(at[0], tip[0]) - pad, Math.min(at[1], tip[1]) - 4, at[2] - pad], to: [Math.max(at[0], tip[0]) + pad, at[1] + pad * 0.7, at[2] + pad], fine: 1.5,
+      paint: (x, y, z, nx, ny, nz) => mixed(a(x, y, z, nx, ny, nz), b, soft(dish(x, y, z), 1.3, 0.1) * soft(nz, -0.15, 0.25)),
       gives: (x, y, z) => Math.min(1, Math.max(0, ((x - at[0]) * (tip[0] - at[0]) + (y - at[1]) * (tip[1] - at[1]) + (z - at[2]) * (tip[2] - at[2])) / (far * far))),
     },
     stuff: PLUSH,
