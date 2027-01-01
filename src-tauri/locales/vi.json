@@ -512,5 +512,15 @@
   "git took too long to make the worktree.": "git mất quá nhiều thời gian để tạo worktree.",
   "That worktree isn't there any more.": "Worktree này không còn ở đó nữa.",
   "git didn't remove the worktree: {why}": "git không xóa được worktree: {why}",
-  "git took too long to remove the worktree.": "git mất quá nhiều thời gian để xóa worktree."
+  "git took too long to remove the worktree.": "git mất quá nhiều thời gian để xóa worktree.",
+  "Port {name} is open.": "Cổng {name} đã mở.",
+  "Port {name} is free.": "Cổng {name} đã trống.",
+  "The battery is full.": "Pin đã đầy.",
+  "The battery is at {name}%.": "Pin còn {name}%.",
+  "The download has stopped.": "Việc tải đã dừng.",
+  "{name} is downloaded.": "Đã tải xong {name}.",
+  "{name} asks something.": "{name} đang hỏi.",
+  "{name} has failed.": "{name} bị lỗi.",
+  "{name} is done.": "{name} xong rồi.",
+  "{name} has ended.": "{name} đã kết thúc."
 }

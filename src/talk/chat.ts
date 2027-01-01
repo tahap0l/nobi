@@ -76,6 +76,8 @@ export function wonder(): void {
   if (IS_TAURI) void Bridge.chatFactsWanted();
 }
 export const hearFacts = () => onEvent<string>("chat-facts", (raw) => { island = readFacts(raw); });
+/** The sessions that are at work, by their names, as the island said when the bubble opened. */
+export const worksNow = (): readonly string[] => island.works;
 /** For a look at it without the app. */
 export const pretendFacts = (facts: Partial<IslandFacts>) => { island = { ...NO_FACTS, ...facts }; };
 

@@ -139,6 +139,9 @@ commands.allow = [
   "timer_set",
   "timer_stop",
   "timer_over",
+  # What is waited for, and that an agent is done with it.
+  "untils",
+  "until_over",
   "update_install",
   "update_open",
   "update_put_away",
@@ -437,6 +440,11 @@ commands.allow = [
   "chat_facts_wanted",
   "chat_level",
   "chat_called",
+  # What it is to tell of: set, seen and taken back.
+  "until_set",
+  "until_stop",
+  "until_runs",
+  "untils",
 ]
 
 [[permission]]

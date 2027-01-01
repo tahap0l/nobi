@@ -49,6 +49,7 @@ import { handOver } from "../ui/result-card";
 import { hearChat } from "./chat-facts";
 import { hearMind } from "./muse";
 import { hearNudges } from "./nudges";
+import { watchAgents } from "./untils";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
 import type { buildAssistant } from "../ui/assistant";
@@ -412,6 +413,7 @@ export class Island {
       }
     });
     hearNudges();
+    watchAgents();
     hearChat();
     hearMind();
     Update.load();

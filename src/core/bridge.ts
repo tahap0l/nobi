@@ -22,6 +22,7 @@ import type { LiveSigning, LiveStanding, Way } from "./live";
 import type { Tile } from "./shelf";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
+import type { Until, What } from "./until";
 import type { Video } from "./video";
 
 export const IS_TAURI =
@@ -1119,6 +1120,14 @@ export const Bridge = {
   /** What a euro is worth in each currency; null when it doesn't come. */
   rates: () => call<Rates>("rates"),
   timers: () => call<Timer[]>("timers"),
+  /** Waits for that from now on; rejects with `until_already`, `until_none` or `until_full`. */
+  untilSet: (what: What) => callOrThrow<Until[]>("until_set", { what }),
+  untils: () => call<Until[]>("untils"),
+  untilStop: (id: number) => call<Until[]>("until_stop", { id }),
+  /** Whether a program of that name runs. */
+  untilRuns: (name: string) => call<boolean>("until_runs", { name }),
+  /** An agent that was waited for is done: `how` is "", "asks" or "failed", `name` its session's. */
+  untilOver: (id: number, how: string, name: string) => call<void>("until_over", { id, how, name }),
   timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
   timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),
   /** Somebody has heard that it ran out: it rings no more. */

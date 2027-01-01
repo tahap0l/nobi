@@ -32,6 +32,7 @@ import { tellMe } from "../core/me-tell";
 import { State, type Settings } from "../core/state";
 import { readSteps } from "../core/steps";
 import { Timers } from "../core/timers";
+import { Untils } from "../core/until";
 import { capital, dayName, spanName } from "../core/when-said";
 import { guardWebview } from "../core/webview";
 import { thingOf, understand, type Own, type Wish } from "../core/wish";
@@ -61,6 +62,7 @@ import { allDue, asksFirst, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
 import { sourcesRow } from "./sources";
 import { stepsView, type StepsView } from "./steps";
+import { forgetPrograms, meantBy } from "./until";
 import { Vault } from "./vault";
 import { refresh, welcome } from "./welcome";
 import { answererIs, chooser, instead, outOfSight, signIn, waitNoMore, waits } from "./who";
@@ -75,7 +77,7 @@ const WAIT_MS = 60 * 60_000;
  * timer) stays longer than what it says of its own accord, and a note whose time has come wants an answer: then
  * the island's pill holds it.
  */
-const SAID_FOR_MS: Record<string, number> = { timer: 25_000, note: 10 * 60_000 };
+const SAID_FOR_MS: Record<string, number> = { timer: 25_000, note: 10 * 60_000, until: 25_000 };
 const NUDGE_FOR_MS = 12_000;
 /** Two or three words beside it, and as long as they take to read. */
 const BRIEF_MS = 1_900;
@@ -607,6 +609,11 @@ function wishesIn(text: string): Row[] {
   const may = (w: Wish) => (w.do !== "ask" || mind) && (w.do !== "look" || !gift.there);
   let unknown = "";
   let wishes = understand(text, new Date(), getLang()).filter(may).flatMap((wish): Wish[] => {
+    if (wish.do === "until") {
+      // "Tell me when the meeting is over": there is nobody of that name who could be.
+      const what = meantBy(wish.what, () => { if (box.value) typed(); });
+      return what ? [{ do: "until", what }] : [];
+    }
     if (wish.do !== "open") return [wish];
     const app = programFor(wish.name);
     if (app) return [{ do: "open", name: app }];
@@ -949,6 +956,7 @@ function show(how: string, text: string): void {
   const fresh = !open;
   open = true;
   programs.clear();
+  forgetPrograms();
   if (fresh && isForgotten()) forget();
   if (fresh) wonder();
   if (fresh) minds();
@@ -1149,8 +1157,9 @@ async function main(): Promise<void> {
   Agenda.load();
   Events.load();
   Timers.load();
+  Untils.load();
   Me.load();
-  for (const news of [State, Agenda, Events, Timers]) news.subscribe(refresh);
+  for (const news of [State, Agenda, Events, Timers, Untils]) news.subscribe(refresh);
   hearPlayers(refresh);
   await onEvent<Settings>("settings-changed", (s) => {
     settle(s);

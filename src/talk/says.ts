@@ -10,6 +10,7 @@ import { Events } from "../core/events";
 import type { Facts } from "../core/nudge";
 import { State } from "../core/state";
 import { Timers, type Timer } from "../core/timers";
+import type { Came } from "../core/until";
 import { capital } from "../core/when-said";
 import type { Wish } from "../core/wish";
 import { dateFormat, getLang, quoted } from "../i18n/core";
@@ -19,6 +20,7 @@ import { lineOf, onTheDay, takesUp } from "./chat";
 import { joinName } from "../ui/cards/day-event";
 import { h, icon } from "../ui/dom";
 import { acts, button, say, trouble } from "./does";
+import { hasCome } from "./until";
 import { ICONS } from "./icons";
 
 export interface Hands {
@@ -48,6 +50,7 @@ export function sayingOf(how: string, about: string, hands: Hands): HTMLElement 
   }
   switch (how) {
     case "timer": return timerOver(what as Timer, hands);
+    case "until": return hasCome(what as Came, hands.close);
     case "note": return Array.isArray(what) && what.length ? allDue(what as Entry[], hands) : null;
     case "birthday": case "morning": case "back": case "waits": case "rain": case "hello": case "luck": case "went": return nudged(how, what as Facts, hands);
     default: return null;

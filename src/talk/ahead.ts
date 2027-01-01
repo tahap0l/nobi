@@ -3,9 +3,10 @@
 // Nothing of it goes out with a question.
 
 import { dayKey } from "../core/agenda";
-import { forgetDay, tellDay } from "../core/me-tell";
+import { Bridge, IS_TAURI, type Occasion } from "../core/bridge";
+import { forgetDay } from "../core/me-tell";
 import { Me } from "../core/me";
-import { mentioned, type Mention } from "../core/occasion";
+import { mentioned, type Ahead, type Mention } from "../core/occasion";
 import { State } from "../core/state";
 import { capital, momentName } from "../core/when-said";
 import { getLang } from "../i18n/core";
@@ -18,6 +19,14 @@ export function dayIn(line: string): Mention | null {
   const found = mentioned(line, new Date(), getLang(), Me.ahead());
   const ahead = buddy && saysDays && talkLevel !== "silent" && (!muse || museKeeps) ? found.ahead : null;
   return ahead || found.gone.length ? { ...found, ahead } : null;
+}
+
+/** A day of theirs, as they have mentioned it (occasion.ts), is kept until it is over. `wished`: they were wished luck at once. */
+async function tellDay(day: Ahead, wished: boolean): Promise<Occasion | null> {
+  const ahead = Me.ahead().filter((one) => one.kind !== day.kind || one.date !== day.date);
+  const id = Math.max(0, ...ahead.map((one) => one.id)) + 1;
+  Me.heard(IS_TAURI ? await Bridge.meAhead(day, wished) : { ...Me.known(), ahead: [...ahead, { ...day, id, wished }].sort((a, b) => a.date.localeCompare(b.date)) });
+  return Me.ahead().find((one) => one.kind === day.kind && one.date === day.date) ?? null;
 }
 
 /** Keeps the day, and lets go of those that are off. The chip for it, where there is one now. */

@@ -522,5 +522,15 @@
   "git took too long to make the worktree.": "git tardó demasiado en crear el worktree.",
   "That worktree isn't there any more.": "Ese worktree ya no está ahí.",
   "git didn't remove the worktree: {why}": "git no borró el worktree: {why}",
-  "git took too long to remove the worktree.": "git tardó demasiado en borrar el worktree."
+  "git took too long to remove the worktree.": "git tardó demasiado en borrar el worktree.",
+  "Port {name} is open.": "El puerto {name} está abierto.",
+  "Port {name} is free.": "El puerto {name} está libre.",
+  "The battery is full.": "La batería está llena.",
+  "The battery is at {name}%.": "La batería está al {name} %.",
+  "The download has stopped.": "La descarga se ha detenido.",
+  "{name} is downloaded.": "{name} se ha descargado.",
+  "{name} asks something.": "{name} pregunta algo.",
+  "{name} has failed.": "{name} ha fallado.",
+  "{name} is done.": "{name} ha terminado.",
+  "{name} has ended.": "{name} se ha cerrado."
 }

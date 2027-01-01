@@ -310,6 +310,13 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .kept > button { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: inherit; }
 .kept > button:hover { background: var(--raised-hover); color: var(--text); }
 .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+/* What it is to tell of: one line each, with a cross (until.ts). */
+.untils { display: flex; flex-direction: column; gap: 6px; margin-top: var(--s-2); }
+.until { display: flex; align-items: center; gap: var(--s-2); padding: 9px 8px 9px 12px; border-radius: var(--r-card); background: var(--raised); color: var(--strong); font-size: var(--t-small); }
+.until > svg { flex: none; color: var(--accent); }
+.until > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.until > button { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--muted); }
+.until > button:hover { background: var(--raised-hover); color: var(--text); }
 .act {
   padding: 7px 14px 8px;
   border-radius: var(--r-card);

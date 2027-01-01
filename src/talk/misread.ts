@@ -10,7 +10,7 @@ import { h } from "../ui/dom";
 import { acts, button, say, type Row } from "./does";
 
 /** What the bubble does at once with a line, and may have got wrong. What only shows something needs no taking back. */
-const DOES: ReadonlySet<Wish["do"]> = new Set(["timer", "note", "computer", "level", "deed", "own", "open", "site", "watch", "me", "called"]);
+const DOES: ReadonlySet<Wish["do"]> = new Set(["timer", "note", "computer", "level", "deed", "own", "open", "site", "watch", "me", "called", "until"]);
 
 /** The deed's own way back: its button to undo or to stop, wherever it stands in what was said. */
 export const BACK = "back";

@@ -21,6 +21,7 @@ export const LINES = [
   "open Spotify", "12% of 340", "100 usd in try", "30 miles in km",
   "stay awake for 2 hours", "dark mode", "light mode", "take a screenshot", "lock the screen",
   "why is my computer slow", "how much space is left", "how much battery is left", "wifi name",
+  "tell me when the download is done", "tell me when port 3000 is free",
   "be quiet", "come here", "go away", "do a trick", "open the island",
 ] as const;
 

@@ -128,6 +128,7 @@ mod trap;
 mod tray;
 mod typing;
 mod undo;
+mod until;
 mod update;
 mod way;
 mod widgets;
@@ -2605,6 +2606,11 @@ pub fn run() {
             talk::talk_soon,
             timers::timers,
             timers::timer_set,
+            until::until_set,
+            until::untils,
+            until::until_stop,
+            until::until_runs,
+            until::until_over,
             timers::timer_stop,
             timers::timer_over,
             chatgpt::chatgpt_account,
@@ -2748,6 +2754,7 @@ pub fn run() {
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
             timers::spawn(handle.clone());
+            until::spawn(handle.clone());
             desk::watch(&handle);
             awake::spawn(handle.clone());
             machine::spawn(handle.clone());
@@ -3115,6 +3122,10 @@ mod tests {
             // A day of the user's is only heard of where they talk with it.
             "me_ahead" => TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
+            // What is waited for is set and taken back where it is talked of; the island says when an agent is done.
+            "until_set" | "until_stop" | "until_runs" => TALK,
+            "untils" => &["island", "talk"],
+            "until_over" => &["island"],
             // Whoever names a shortcut has to know whether Nobi has it.
             "hotkeys_status" => &["island", "settings"],
             "undo_list"

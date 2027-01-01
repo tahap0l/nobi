@@ -24,6 +24,7 @@ import { k, kName } from "../i18n/talk";
 import { colorOf } from "../ui/cards/day-event";
 import { h, icon } from "../ui/dom";
 import { takesName } from "./chat";
+import { untilName, waitsFor } from "./until";
 import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
 import { computerView } from "./machine";
@@ -65,6 +66,7 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "site": return { icon: ICONS.site, text: videoIn(wish.url) ? k("k.do.browser") : k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
     case "me": return { icon: ICONS.me, text: wish.what === "name" ? kName("k.do.name", capital(wish.value)) : k("k.do.birthday", { day: dayOfYear(wish.value) }) };
+    case "until": return { icon: ICONS.bell, text: k("k.do.until", { what: untilName(wish.what) }) };
     case "called": return { icon: ICONS.chat, text: wish.name ? k("k.do.called", { name: capital(wish.name) }) : k("k.do.uncalled") };
     case "when": return wish.of === "time" ? { icon: ICONS.timer, text: k("k.do.noTime", { time: wish.said }) } : { icon: ICONS.day, text: k("k.do.noDay", { day: wish.said }) };
     case "ask": return { icon: ICONS.ask, text: k("k.do.ask") };
@@ -280,6 +282,7 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
       return say(wish.what === "name" ? kName("k.me.name", value) : k("k.me.birthday", { day: dayOfYear(value) }));
     }
     case "called": return calls(capital(wish.name));
+    case "until": return waitsFor(wish.what);
     case "search": {
       await Bridge.openSearch(wish.text);
       return say(k("k.site.opened", { url: quoted(wish.text) }), "answer dim");

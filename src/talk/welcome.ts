@@ -18,6 +18,7 @@ import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { introduction, lineOf } from "./chat";
 import { ICONS } from "./icons";
 import * as song from "./song";
+import { untilRows } from "./until";
 
 type Does = (wish: Wish, asked: string) => void;
 type Asks = (due: Entry[]) => void;
@@ -119,14 +120,17 @@ function timerTile(timer: Timer | undefined, does: Does): HTMLElement {
  */
 export function welcome(into: HTMLElement, does: Does, asks: Asks): void {
   const tiles = h("div", { class: "tiles" });
+  const waits = h("div", { class: "untils" });
   const draw = () => {
     if (tiles.parentElement !== into) return;
+    waits.replaceChildren(...untilRows());
+    waits.hidden = !waits.childElementCount;
     const running = Timers.all();
     const all = [weatherTile(does), dayTile(does, asks), ...(running.length ? running.slice(0, 2).map((t) => timerTile(t, does)) : [timerTile(undefined, does)]), song.songTile(does)];
     refocus(tiles, all.filter((el): el is HTMLElement => !!el));
   };
   // In its own words, where the language has some.
-  into.replaceChildren(h("div", { class: "hello", text: lineOf("welcome") || hello(new Date().getHours()) }), tiles);
+  into.replaceChildren(h("div", { class: "hello", text: lineOf("welcome") || hello(new Date().getHours()) }), tiles, waits);
   const who = introduction();
   if (who) tiles.before(who);
   redraw = draw;
