@@ -1028,6 +1028,9 @@ export class OwlEngine {
     this.cacheCtx = null; // gradients are per palette
   }
 
+  /** What has yet to be cast of what was last drawn: flat until then. */
+  awaits: object | null = null;
+
   /** Whether there is a figure of it, and a studio to show it in. */
   private get inRound(): boolean {
     return this.figure !== null && lit() !== null;
@@ -3013,6 +3016,7 @@ export class OwlEngine {
     // A large one is waited for; a small one is drawn flat until it has been cast.
     const grain = round && grainOf(round, 100 / (w * scaleOf(ctx)));
     const cast = grain && (w >= 56 ? make(this.figure!, grain) : soon(this.figure!, grain));
+    this.awaits = round && !cast ? this.figure : null;
     if (round && cast) return this.drawRound(round, this.figure!, cast, framed, ctx, w, h);
     const { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean, heel } = framed;
     const s = w / 100;
