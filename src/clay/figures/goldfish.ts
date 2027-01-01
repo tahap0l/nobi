@@ -29,10 +29,11 @@ const BOWL = sym([0, LIP_Y], [20, LIP_Y], [25.4, -29.6, 1], [23.4, -25.4], [30.6
 const bowl = join(1.2, blown(halves(BOWL), LIP_Y + 0.6, 47.8, 1, 2), ring([0, LIP_Y + 1.4, 0], 22.6, 2.5, "y"));
 
 /** The bowl is of glass: it does not hop. Whatever stands in it is put back on the floor that the rest has left. */
-const stands = ({ lift }: Pose): Move => ({ at: [0, lift, 0] });
+/** It does not go head over heels either: that is the fish's to do, above it. (The engine turns it over about a place 17 below the middle.) */
+const stands = ({ lift, flip }: Pose): Move => ({ at: [0, lift, 0], turn: [-flip, 0, 0], about: [0, 17 - lift, 0] });
 /** How its water lies: level however the bowl leans, behind when the bowl is moved, up when it comes down hard. */
-const level = ({ g, lift, lean }: Pose): Move => ({
-  at: [0, lift - 2 * g.squash + 0.5 * g.breath * g.live, 0], turn: [0, 0, clamp(g.slosh - lean, -0.5, 0.5)], about: [0, BOWL_Y, 0],
+const level = ({ g, lift, lean, flip }: Pose): Move => ({
+  at: [0, lift - 2 * g.squash + 0.5 * g.breath * g.live, 0], turn: [-flip, 0, clamp(g.slosh - lean, -0.5, 0.5)], about: [0, Math.abs(flip) > 0.01 ? 17 - lift : BOWL_Y, 0],
 });
 const room = ball([0, BOWL_Y, 0], INSIDE);
 const water: Part = {
@@ -60,7 +61,7 @@ const depth: Part = {
     paint: (() => { const [top, mid, deep] = [rgb("#9FF4E8"), rgb("#3FD4D2"), rgb("#1C9CBC")]; return (_x, y) => mixed(mixed(top, mid, soft(y, SURFACE, 14)), deep, soft(y, 14, 46)); })(),
   },
   stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 0.75 },
-  moves: (p) => { const to = level(p); return { ...to, turn: [0, -p.faces, to.turn![2]] }; },
+  moves: (p) => { const to = level(p); return { ...to, turn: [to.turn![0], -p.faces, to.turn![2]] }; },
 };
 
 /** In the session's colour: a ribbon round the neck of its bowl. It stays with the bowl. */

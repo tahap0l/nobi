@@ -41,7 +41,7 @@ const hull: Solid = (x, y, z) => both(both(max(side(y, z), end(x, y, z)), -room(
 
 /** How it rocks on its water with every breath, about its keel; whatever is on it goes along. */
 /** A boat goes bow first and shows its side: of a turn of its face it takes the lesser part. */
-const afloat = ({ g, yaw }: Pose, at = 1): Move => ({ turn: [0, -0.45 * at * clamp(yaw, -1.3, 1.3), 0.034 * at * g.breath * (1 - g.asleep)], about: [0, KEEL, 0] });
+const afloat = ({ g, yaw }: Pose, at = 1): Move => ({ turn: [0, -0.5 * at * sin(yaw), 0.034 * at * g.breath * (1 - g.asleep)], about: [0, KEEL, 0] });
 /** A fright that is on it, and how much it is crumpled by that and by what it has not got over yet. A hand smooths it. */
 const fright = ({ g }: Pose): number => clamp(max(g.scare, 2 * (g.surprise - 0.5)), 0, 1);
 const crumpled = (p: Pose): number => clamp(max(fright(p), 0.5 * p.g.danger, 0.9 * p.g.ruffled) - 0.8 * p.g.pet, 0, 1);
@@ -64,7 +64,7 @@ const hullPaint: Paint = (x, y, z, _nx, ny) => {
 
 const HINGE: V3 = [KEEL_X + 3, 22, 0];
 const hullPart: Part = {
-  on: "head", both: true, root: HINGE, loose: [4.5, 0.3],
+  on: "head", both: true, root: HINGE, loose: [6.5, 0.5],
   form: {
     solid: (x, y, z) => max(hull(x, y, z), -x), from: [-2, -14, -19], to: [54, 51, 19], fine: 1.4, paint: hullPaint,
     // Its points are what gives: a fold from the rim down to the keel's end.
@@ -172,7 +172,8 @@ const water: Part = {
     const wide = 1 + 0.02 * g.breath + 0.07 * stir;
     return { at: [0, lift, 0], turn: [0, 0, -lean], size: [wide, 1, wide], about: [0, 51, 0] };
   },
-  shows: ({ g }) => (1 - g.aloft) * (1 - 0.5 * soft(g.asleep, 0, 1)),
+  // Head over heels it has left its water, which nobody could turn with it.
+  shows: ({ g, flip, spin }) => (1 - g.aloft) * (1 - 0.5 * soft(g.asleep, 0, 1)) * (abs(sin(flip / 2)) + abs(sin(spin / 2)) > 0.03 ? 0 : 1),
 };
 
 /** In the session's colour: a line drawn along its hem. */
