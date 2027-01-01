@@ -48,10 +48,12 @@ mod i18n;
 mod inputguard;
 mod island;
 mod island_menu;
+mod its_window;
 mod jsonc;
 mod jump;
 mod keeper;
 mod knitted;
+mod knock;
 mod later;
 mod launch;
 mod ledge;
@@ -960,6 +962,7 @@ async fn session_tell(session: String, text: String) -> Result<Told, String> {
     if text.is_empty() {
         return Err("empty".into());
     }
+    its_window::wrote(&session);
     let (to, what) = (session.clone(), text.clone());
     // A terminal takes a moment to answer, and nobody's events are to wait for that.
     let told = tauri::async_runtime::spawn_blocking(move || told_at_once(&to, &what)).await;
@@ -2558,6 +2561,8 @@ pub fn run() {
             muse::muse_heard,
             nudge::nudge_say,
             nudge::nudge_waits,
+            knock::knock_waits,
+            knock::buddy_knocked,
             nudge::nudge_heard,
             nudge::nudge_set,
             chat::chat_thought,
@@ -2978,6 +2983,7 @@ mod tests {
             | "hat_done"
             | "nudge_say"
             | "nudge_waits"
+            | "knock_waits"
             | "chat_facts"
             | "log_line"
             | "set_collapsed"
@@ -3170,7 +3176,8 @@ mod tests {
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
-            "buddy_gone" | "buddy_lift" | "buddy_let_go" | "buddy_fall" | "buddy_dropped" | "buddy_travel" => BUDDY,
+            "buddy_gone" | "buddy_lift" | "buddy_let_go" | "buddy_fall" | "buddy_dropped" | "buddy_travel"
+            | "buddy_knocked" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
             "buddy_menu" => &["island", "buddy"],
             // No page calls it; the tray quits.

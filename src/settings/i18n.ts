@@ -1493,6 +1493,8 @@ const M = {
   "snd.timerDesc": ["Kurduğun bir sayaç bittiğinde, sessizde de", "A timer you set runs out, also while it is quiet"],
   "snd.reminder": ["Hatırlatma", "Reminder"],
   "snd.reminderDesc": ["Bir notun saati geldiğinde", "A note's time comes"],
+  "snd.knock": ["Tıklatma", "Knock"],
+  "snd.knockDesc": ["Maskot, bir ajanın seni beklediği pencereyi tıklattığında", "The mascot taps on the window where an agent waits for you"],
   "snd.hoot": ["Selam", "Hello"],
   "snd.hootDesc": ["Nobi açılınca ve selamlarken", "When Nobi starts and says hello"],
   "snd.allow": ["İzin verildi", "Allowed"],

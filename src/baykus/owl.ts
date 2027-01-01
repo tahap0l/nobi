@@ -215,6 +215,11 @@ class Ramp {
 /** What it turns about in the air. */
 const MIDDLE = 3;
 const WAVE_DUR = 1.1;
+/** It knocks on what it stands on: its foot, and its hand with it, come down at these moments (seconds), and it is done then. */
+const KNOCKS = [0.4, 0.64, 0.88] as const;
+const KNOCK_DUR = 1.35;
+/** How far they are up, 0–1: slower up than down. */
+const knockUp = (t: number): number => KNOCKS.reduce((up, at) => Math.max(up, smooth(t, at - 0.22, at - 0.07) * (1 - seg(t, at - 0.06, at) ** 2)), 0);
 /** A limb hangs so far outwards (rad), and turns up by so much more when it is raised by 1. */
 const LIMB_REST = 0.12;
 /** So many units its picture in the round is wide: wings, hats and a leap to the side have room in it. */
@@ -779,6 +784,7 @@ export class OwlEngine {
   private flapN = 1;
   private flutter = false; // flap around the raised pose (approve) or one raise from rest (finished)
   private waveT = -1;
+  private knockT = -1;
   private wavePh = 0;
   private pokeT = -1;
   private readonly pokes = [-9, -9, -9];
@@ -1373,6 +1379,11 @@ export class OwlEngine {
     this.waveT = 0;
   }
 
+  /** Three taps with its foot and its hand on what it stands on, whatever its mood is: somebody waits in there. */
+  knock(): void {
+    if (!this.fStill) this.knockT = 0;
+  }
+
   /**
    * Does something of its own accord now (tricks.ts): the trick only its kind
    * does, or `n` of the ones every mascot does. Nothing with reduced motion, and
@@ -1686,7 +1697,7 @@ export class OwlEngine {
   get calm(): boolean {
     if (
       this.emote !== null || this.prevEmote !== null || this.blinkT >= 0 || this.lift > 0 || this.liftV !== 0 ||
-      this.crouchT >= 0 || this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 ||
+      this.crouchT >= 0 || this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.knockT >= 0 || this.pokeT >= 0 ||
       this.dizzyT >= 0 || this.flight > 0 || this.idleT >= 0 || this.heeds > 0 || this.trick !== null ||
       this.walk !== 0 || !this.walkW.settled || !this.tug.settled || !this.tugUp.settled || this.tumble !== 0 ||
       !this.poise.settled || !this.drag.settled || !this.heed.settled
@@ -1727,7 +1738,7 @@ export class OwlEngine {
   get brisk(): boolean {
     if (
       this.emote !== null || this.prevEmote !== null || this.lift > 0 || this.liftV !== 0 || this.crouchT >= 0 ||
-      this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 || this.dizzyT >= 0 || this.flight > 0 ||
+      this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.knockT >= 0 || this.pokeT >= 0 || this.dizzyT >= 0 || this.flight > 0 ||
       (this.trick !== null && !this.trick.small) || this.walk !== 0 || this.clothes.hops || this.tumble !== 0
     ) {
       return true;
@@ -1845,6 +1856,13 @@ export class OwlEngine {
     if (this.mood === "dizzy") this.spinT += dt;
     if (this.pokeT >= 0 && (this.pokeT += dt) > POKE_DUR) this.pokeT = -1;
     if (this.waveT >= 0 && (this.waveT += dt) > WAVE_DUR) this.waveT = -1;
+    if (this.knockT >= 0) {
+      const was = this.knockT;
+      this.knockT += dt;
+      // Each tap goes through it.
+      if (KNOCKS.some((at) => was < at && this.knockT >= at)) this.kick(this.squash, 1.7);
+      if (this.knockT > KNOCK_DUR || still) this.knockT = -1;
+    }
     if (this.flapT >= 0 && (this.flapT += dt) > this.flapDur) this.flapT = -1;
     if (this.yawnT >= 0 && (this.yawnT += dt) > YAWN_DUR) this.yawnT = -1;
     if (this.chewT >= 0 && (this.chewT += dt) > CHEW_DUR) this.chewT = -1;
@@ -2783,6 +2801,10 @@ export class OwlEngine {
       head.roll = lerp(was.roll, head.roll, k);
       head.beak = lerp(was.beak, head.beak, k);
     }
+    // It knocks: bent a little over the foot that does it, and its eyes are there.
+    const knocks = this.knockT < 0 ? 0 : bump(this.knockT, 0.05, KNOCK_DUR);
+    g.tap = this.knockT < 0 ? 0 : knockUp(this.knockT);
+    head.nod += 1.6 * knocks;
 
     const breath = Math.sin(this.breathPh) * lerp(1, 1.8, W[M_SLEEP]) * (1 + 0.6 * Math.min(1.5, this.exert)) * live;
     const pulse = still ? 0 : W[M_APPROVAL] * (0.5 - 0.5 * Math.cos((TAU * t) / 1.3));
@@ -2848,7 +2870,7 @@ export class OwlEngine {
     // One that glides leans far into its way, and no further for being fast.
     g.sway = SWAY * over + (who.glides ? Math.min(3.3 * way.lean, 0.2) : way.lean) * pace;
     let lean =
-      own.lean * ow + told.lean + g.sway + this.tug.value + this.poise.value + this.heed.value + 0.03 * stance +
+      own.lean * ow + told.lean + 0.045 * knocks + g.sway + this.tug.value + this.poise.value + this.heed.value + 0.03 * stance +
       // Into the hand that strokes it; from side to side under one that tickles; and to and fro like something that hangs.
       (this.pet === "lean" ? 0.07 : 0.025) * pet * this.petAt + (still ? 0 : 0.045 * tickle * Math.sin(t * 13) + 0.035 * hangs * Math.sin(t * 1.7));
     if (this.narrow && who.tailOut !== undefined) {
@@ -3019,7 +3041,7 @@ export class OwlEngine {
     // In hops they go up with it.
     const hopping = g.together ? 0.028 * g.bob : 0;
     const wingL = Math.max(sp[P.wingL].value, 0) + flightRaise + lagWing + hopping;
-    const wingR = Math.max(sp[P.wingR].value, 0) + flightRaise + wave + lagWing + hopping;
+    const wingR = Math.max(sp[P.wingR].value, 0) + flightRaise + wave + 0.42 * g.tap + lagWing + hopping;
 
     ctx.save();
     ctx.translate(w / 2, h / 2);
@@ -3144,7 +3166,7 @@ export class OwlEngine {
     const lagWing = Math.max(0, -lag) * 0.35;
     const hopping = g.together ? 0.028 * g.bob : 0;
     const wingL = Math.max(sp[P.wingL].value, 0) + flap + lagWing + hopping;
-    const wingR = Math.max(sp[P.wingR].value, 0) + flap + wave + lagWing + hopping;
+    const wingR = Math.max(sp[P.wingR].value, 0) + flap + wave + 0.42 * g.tap + lagWing + hopping;
     const prop = this.prop;
     const pw = clamp(this.propW.value, 0, 1.1);
     const typing = prop === "write" || prop === "run";

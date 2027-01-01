@@ -219,6 +219,8 @@ export class Stage {
   footUp = 6;
   bob = 0;
   sway = 0;
+  /** How far its right foot is up to tap on what it stands on, 0–1. */
+  tap = 0;
   /** From one foot to the other it is in the air, and its feet with it; in hops both feet leave the ground at once. */
   leaps = false;
   together = false;
@@ -363,6 +365,11 @@ export class Stage {
     const f = this.fall;
     f.x = f.y = f.turn = 0;
     const much = Math.abs(this.pace);
+    if (this.tap > 0 && x > 0 && much < 0.004) {
+      // Its toes come up first: the heel keeps the ground.
+      f.y = -4.6 * this.tap;
+      f.turn = -0.3 * this.tap;
+    }
     if (much < 0.004) return f;
     const { hold } = this;
     const way = Math.sign(this.pace);

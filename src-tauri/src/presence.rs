@@ -213,6 +213,7 @@ pub fn tick(app: &AppHandle) {
         settle(app);
     }
     crate::nudge::tick(app);
+    crate::knock::tick(app);
     crate::chat::tick(app);
 }
 
@@ -479,8 +480,9 @@ pub fn buddy_do(app: AppHandle, what: String) {
 }
 
 /// Off to somewhere on its own: behind the nearer "edge", or back out of it and
-/// "home", "here" beside the pointer, "aside", out of the island's way, or to what
-/// it is to "show" the user on the screen, and "back" from there (`point`).
+/// "home", "here" beside the pointer, "aside", out of the island's way, to what
+/// it is to "show" the user on the screen, and "back" from there (`point`), or to
+/// the window that waits for them, to "knock", and off it once that is "answered".
 /// `less`: the system asks for less movement; keeping still for that, it is there at once.
 /// Answers with what to draw on the way.
 #[tauri::command]
@@ -491,6 +493,8 @@ pub fn buddy_travel(app: AppHandle, place: String, less: bool) -> Option<crate::
         "aside" => return crate::stroll::step_aside(&app, still),
         "show" => return crate::point::goes(&app, still),
         "back" => return crate::point::goes_back(&app, still),
+        "knock" => return crate::knock::goes(&app),
+        "answered" => return crate::knock::goes_back(&app, still),
         _ => {}
     }
     let (at, size) = stand::mascot()?;

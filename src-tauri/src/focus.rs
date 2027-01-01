@@ -12,7 +12,7 @@
 #[cfg(target_os = "macos")]
 pub use mac::{focus_chain, in_front};
 #[cfg(windows)]
-pub use win::{close_windows, focus_chain, in_front, window_owners};
+pub use win::{close_windows, focus_chain, in_front, raise, window_owners};
 
 /// The program a process runs, when it may be known: which terminal this is.
 pub fn program_of(pid: u32) -> Option<std::path::PathBuf> {
@@ -39,6 +39,18 @@ fn without_deleted(file: std::path::PathBuf) -> std::path::PathBuf {
 #[cfg(target_os = "linux")]
 pub fn focus_chain(pids: &[u32]) -> bool {
     crate::x11::activate_pid(pids)
+}
+
+/// Raises one window, by the number `desk.rs` has for it.
+#[cfg(target_os = "linux")]
+pub fn raise(on: u64) -> bool {
+    crate::x11::activate_window(on)
+}
+
+/// A Mac brings up a program with all its windows, and one of them alone only for whoever may control the computer.
+#[cfg(target_os = "macos")]
+pub fn raise(_on: u64) -> bool {
+    false
 }
 
 /// Whether the window in front is the one the session runs in. Its program's, that is: which
@@ -139,9 +151,16 @@ mod win {
     /// Raises the window of the nearest process in `chain` that has one.
     pub fn focus_chain(chain: &[u32]) -> bool {
         let windows = app_windows();
-        let Some(hwnd) = chain.iter().find_map(|pid| windows.iter().find(|(_, p)| p == pid).map(|(h, _)| *h)) else {
-            return false;
-        };
+        let hwnd = chain.iter().find_map(|pid| windows.iter().find(|(_, p)| p == pid).map(|(h, _)| *h));
+        hwnd.is_some_and(bring_up)
+    }
+
+    /// Raises one window, by the number `desk.rs` has for it.
+    pub fn raise(on: u64) -> bool {
+        app_windows().into_iter().map(|(hwnd, _)| hwnd).find(|hwnd| hwnd.0 as usize as u64 == on).is_some_and(bring_up)
+    }
+
+    fn bring_up(hwnd: HWND) -> bool {
         unsafe {
             if IsIconic(hwnd).as_bool() {
                 let _ = ShowWindow(hwnd, SW_RESTORE);

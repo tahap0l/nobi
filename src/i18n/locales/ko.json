@@ -2307,6 +2307,8 @@
   "Time's up": "시간이 다 됐습니다",
   "A timer you set runs out, also while it is quiet": "설정한 타이머가 끝났을 때(무음 중에도)",
   "A note's time comes": "메모의 시간이 되었을 때",
+  "Knock": "노크",
+  "The mascot taps on the window where an agent waits for you": "에이전트가 기다리는 창을 마스코트가 두드릴 때",
   "When Nobi starts and says hello": "Nobi가 시작하며 인사할 때",
   "You approve a request": "요청을 허용할 때",
   "You deny a request": "요청을 거부할 때",

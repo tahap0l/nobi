@@ -2318,6 +2318,8 @@
   "Time's up": "時間です",
   "A timer you set runs out, also while it is quiet": "セットしたタイマーが終わったとき（サイレント中も）",
   "A note's time comes": "メモの時刻になったとき",
+  "Knock": "ノック",
+  "The mascot taps on the window where an agent waits for you": "エージェントがあなたを待っているウィンドウをマスコットがたたくとき",
   "When Nobi starts and says hello": "Nobi が起動してあいさつするとき",
   "You approve a request": "リクエストを許可したとき",
   "You deny a request": "リクエストを拒否したとき",

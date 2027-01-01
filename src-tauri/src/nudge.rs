@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
 use crate::settings::Settings;
-use crate::{focus, hands, hold, island, log, me, presence, quiet, stroll, sys, talk};
+use crate::{focus, hands, hold, island, knock, log, me, presence, quiet, stroll, sys, talk};
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
@@ -371,7 +371,8 @@ fn look_for_a_moment(app: &AppHandle) {
         || quiet::reason(&s).is_some();
     // Whoever has to answer something hears of nothing else, and nothing at all with its question before them.
     let is_asked = presence::is_asked();
-    let is_seen = !busy && waits().is_some_and(|chain| focus::in_front(&chain));
+    // So do those whose window it has gone to: that said it.
+    let is_seen = !busy && (knock::has_told() || waits().is_some_and(|chain| focus::in_front(&chain)));
     let next = me::remembers_for_now(|memory| {
         let all: Vec<Reason> = memory.waiting.keys().copied().collect();
         let mut speaks = all.into_iter().filter(|reason| {

@@ -553,7 +553,7 @@ function halfway(there: boolean) {
   stir(true);
 }
 
-/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, its trick, or a dance. The island needs its place: "aside". It hangs in the air: "fall". Something is to be seen on the screen: "show", and "back" from there. */
+/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, its trick, or a dance. The island needs its place: "aside". It hangs in the air: "fall". Something is to be seen on the screen: "show", and "back" from there. Somebody waits in a window nobody looks at: "knock", and off it once that is "answered". */
 function told(what: string) {
   if (what === "trick" || what === "dance") {
     byHand = true;
@@ -591,7 +591,8 @@ function told(what: string) {
   // Not out of somebody's hand.
   if (carried || dragging || down) return;
   if (what === "fall") return void Bridge.buddyFall();
-  if (what !== "edge" && what !== "home" && what !== "come" && what !== "aside" && what !== "show" && what !== "back") return;
+  const knocking = what === "knock" || what === "answered";
+  if (what !== "edge" && what !== "home" && what !== "come" && what !== "aside" && what !== "show" && what !== "back" && !knocking) return;
   // It moves out of the island's way once it has come down.
   if (what === "aside" && thrown) return;
   halt();
@@ -602,7 +603,7 @@ function told(what: string) {
   }
   void Bridge.buddyTravel(what === "come" ? "here" : what, prefersReducedMotion()).then((way) => {
     if (way) {
-      stroll = { from: performance.now(), until: performance.now() + way.ms, flies: way.flies, side: way.flies ? 0 : way.side };
+      stroll = { from: performance.now(), until: performance.now() + way.ms, flies: way.flies, side: way.flies ? 0 : way.side, errand: knocking };
       owl.gait = "walk";
     } else if (what === "come") {
       // It is there already: glad to be called, and not in the way it was glad the last time.
@@ -639,6 +640,39 @@ function performs() {
   }
 }
 
+// ── Somebody waits in the window it stands on ───────────────────────────────
+
+/** It stands there, and a press on it brings that window up (knock.rs). */
+let knocks = false;
+/** It knocks once it has landed, and twice more without a sound (ms); from then on it only stands there. */
+const KNOCKS_IN_MS = [450, 15_000, 50_000] as const;
+let taps: number[] = [];
+
+function atTheWindow(on: boolean) {
+  for (const timer of taps) window.clearTimeout(timer);
+  knocks = on;
+  taps = on ? KNOCKS_IN_MS.map((ms, n) => window.setTimeout(() => taptap(n === 0), ms)) : [];
+}
+
+function taptap(aloud: boolean) {
+  // Beside somebody's words, in a hand or under its bubble it keeps still.
+  if (!knocks || gone || carried || dragging || talks || typing || still()) return;
+  stir(true);
+  owl.attend(0.2, -0.8, 1, 1.5);
+  owl.knock();
+  if (aloud) says("knock");
+}
+
+/** Pressed there: its window comes up, and nobody has to knock any more. Where there is none after all, its bubble opens. */
+function opensTheWindow() {
+  for (const timer of taps) window.clearTimeout(timer);
+  taps = [];
+  owl.triggerEmote("happy");
+  byHand = true;
+  stir(true);
+  void Bridge.buddyKnocked().then((is) => { if (is === false) void Bridge.talkToggle(); });
+}
+
 // ── On its own ──────────────────────────────────────────────────────────────
 
 /** How far it may go, and when it next feels like it. */
@@ -646,8 +680,8 @@ let roam: Settings["buddyRoam"] = "still";
 let strollAt = Infinity;
 /** Its user has just chosen that it moves: what it does next is a walk, which nobody takes for anything else. */
 let showsIt = false;
-/** The stroll it is on: from when until when, whether by air, and on foot to which side (0: its feet stand). */
-let stroll: { from: number; until: number; flies: boolean; side: number } | null = null;
+/** The stroll it is on: from when until when, whether by air, and on foot to which side (0: its feet stand). An `errand` is for somebody who waits, and goes on whatever else the island has to tell. */
+let stroll: { from: number; until: number; flies: boolean; side: number; errand?: boolean } | null = null;
 /** What it means to do next, and the side it looked to for it: it looks first, and then goes. */
 let means: { how: string; side: number } | null = null;
 let wentTo = 0;
@@ -682,7 +716,7 @@ const atWork = (mood: OwlMood): boolean => mood === "working" || mood === "think
  * to keep to its place. `forWork`: it goes to look on where the agents work, which is while they do.
  */
 function maySetOut(now: number, forWork = false): boolean {
-  if (edge || scene || thrown) return false;
+  if (edge || scene || thrown || knocks) return false;
   const near = hovered || (mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR);
   const isHand = near && now - mouseMovedAt < MOUSE_LIES_MS;
   // The island may be asleep while somebody has just woken this one.
@@ -1578,6 +1612,7 @@ canvas.addEventListener("click", (e) => {
   cancelPoke();
   // The second (or third) press of a double click; after a drag it is a first one.
   if (e.detail > 1 && !draggedBefore) return;
+  if (knocks) return opensTheWindow();
   if (click === "talk") {
     // Behind the edge it comes out to hear.
     outUntil = performance.now() + OUT_MS;
@@ -1743,8 +1778,8 @@ function rested() {
 
 /** The island's mood (`buddy-mood`). */
 function islandSays(mood: OwlMood) {
-  // One on its way to where the agents work goes on while they do.
-  if (mood !== islandMood && !(toWork && atWork(mood))) {
+  // One on its way to where the agents work goes on while they do, and so does one that is out for somebody who waits.
+  if (mood !== islandMood && !(toWork && atWork(mood)) && !stroll?.errand) {
     halt();
     planStroll();
   }
@@ -1842,6 +1877,7 @@ async function main() {
   await onEvent<null>("buddy-go", go);
   await onEvent<string>("buddy-do", told);
   await onEvent<typeof shows>("buddy-shows", showing);
+  await onEvent<boolean>("buddy-knock", atTheWindow);
   await onEvent<Dropped>("buddy-dropped", (at) => {
     letGo();
     dropped(at);
@@ -1938,6 +1974,8 @@ async function main() {
       rides,
       halfway,
       showing,
+      /** `nobiBuddy.knocks(true)`: it stands on the window an agent waits in. */
+      knocks: atTheWindow,
       hide: (behindOf: Settings["buddyEdge"]) => {
         if (edge) tuckedAt = edge;
         edge = behindOf;

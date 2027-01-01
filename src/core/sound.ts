@@ -35,6 +35,7 @@ export type SoundName =
   | "focus"
   | "timer"
   | "reminder"
+  | "knock"
   | "talk";
 
 /** A file of the user's for one cue, as `sounds.rs` reads it. */
@@ -153,6 +154,12 @@ const SOUNDS: Record<SoundName, Note[]> = {
   reminder: [
     { at: 0, freq: 988, dur: 0.09, wave: "sine", gain: 0.38 },
     { at: 0.15, freq: 988, dur: 0.16, wave: "sine", gain: 0.32 },
+  ],
+  // The mascot knocks on the window an agent waits in: three taps on wood, as its foot comes down (KNOCKS in baykus/owl.ts).
+  knock: [
+    { at: 0.4, freq: 320, to: 180, dur: 0.05, wave: "triangle", gain: 0.6 },
+    { at: 0.64, freq: 320, to: 180, dur: 0.05, wave: "triangle", gain: 0.6 },
+    { at: 0.88, freq: 350, to: 190, dur: 0.06, wave: "triangle", gain: 0.7 },
   ],
   // The mascot talks in the bubble. Without a voice of its own it only makes itself noticed.
   talk: [{ at: 0, freq: 660, to: 740, dur: 0.06, wave: "sine", gain: 0.22 }],

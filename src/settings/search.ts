@@ -163,7 +163,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
 };
 
 /** The sounds and the notifications there are, in their order on the page. */
-const SOUNDS = ["approval", "danger", "finish", "error", "focus", "timer", "reminder", "hoot", "talk", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
+const SOUNDS = ["approval", "danger", "finish", "error", "focus", "timer", "reminder", "knock", "hoot", "talk", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
 const TOASTS = ["approval", "finished", "error", "waiting"] as const;
 
 /** What else is typed by whoever looks for one of those who can answer. */
