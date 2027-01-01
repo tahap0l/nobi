@@ -153,6 +153,7 @@ uniform float uMarks;
 uniform vec2 uGlass;
 uniform vec2 uFades;
 uniform vec4 uUpTo;
+uniform float uThin;
 float grain(vec3 p) {
   p = fract(p * vec3(0.1031, 0.11369, 0.13787));
   p += dot(p, p.yzx + 19.19);
@@ -213,7 +214,7 @@ void main() {
     vec3 v = normalize(vec3(0.0, 0.0, ${AWAY.toFixed(1)}) - vAt);
     float away = 1.0 - max(dot(n, v), 0.0);
     float shine = pow(max(dot(n, normalize(KEY + v)), 0.0), 160.0) + 0.5 * pow(max(dot(n, normalize(FILL + v)), 0.0), 60.0);
-    a = clamp(1.0 - clear + clear * (0.9 * away * away + shine), 0.0, 1.0);
+    a = clamp(1.0 - clear + clear * (0.9 * (uThin > 0.5 ? pow(away, 6.0) : away * away) + shine), 0.0, 1.0);
     // Its far side is seen through its near one: much weaker, or it would stand before what is in it.
     if (!gl_FrontFacing) a *= 0.3;
     // What is all light and clear is light in the air: most where one looks through the middle of it, nothing at its edge.
@@ -415,6 +416,8 @@ export interface Stuff {
   marks?: number;
   /** Glass and water: how much of what is behind it shows, 0 to 1. It is drawn after everything else. */
   clear?: number;
+  /** Glass so thin that only its very rim shows, and the lamp in it: an empty bowl. */
+  thin?: boolean;
   /** It gives light of its own, 0 to 1. All of that and `clear`: a light in the air, as strong in its middle as it is clear. */
   glows?: number;
   /** What is clear is so towards one end only: not at all at the first height, all the way at the second (in its own frame). */
@@ -708,6 +711,7 @@ export class Studio {
     gl.uniform1f(clay.at("uFade"), fade);
     gl.uniform1f(clay.at("uMarks"), stuff.marks ?? 0);
     gl.uniform2f(clay.at("uGlass"), stuff.clear ?? 0, stuff.glows ?? 0);
+    gl.uniform1f(clay.at("uThin"), stuff.thin ? 1 : 0);
     gl.uniform2f(clay.at("uFades"), stuff.fades?.[0] ?? 0, stuff.fades?.[1] ?? 0);
     gl.uniform4f(clay.at("uUpTo"), upTo[0], upTo[1], upTo[2], upTo[3]);
     if (!stuff.clear) return gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
