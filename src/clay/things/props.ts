@@ -513,3 +513,20 @@ export const workshop = (f: Figure): Record<string, Bit[]> => ({
   laptop: [laptopDeck, laptopLid, laptopScreen, laptopSign.write], book: [bookBody, bookLeaf], glasses: [rim, nosepiece, pane], monocle: [goldRim, pane, chain_],
   magnifier: [magnifier.glass, magnifier.handle], globe: [globe, bead], helpers: [helper, helperEye], headphones: ((it) => (it ? [it.band, it.cup] : []))(phonesOf(f)),
 });
+
+const cheeks = new WeakMap<Figure, V3>();
+/**
+ * The right arm with its hand at the face, `k` of the way there: at its cheek, beside its mouth, for a salute, a
+ * thought, a sneeze. The place is on the head as that is this frame; an arm too short for it comes as near as it can.
+ */
+export function touching(f: Figure, p: Pose, arm: Pose["arms"][1], k: number): Pose["arms"][1] {
+  if (k < 0.02 || !handAt(f, p, 1)) return arm;
+  let cheek = cheeks.get(f);
+  if (!cheek) {
+    const [x, y] = [0.8 * f.eye.x + 2, (f.mouth ? f.mouth.y : f.eye.y + f.eye.r + 5) - 1];
+    cheeks.set(f, (cheek = [x, y, front(f.head, x, y, 90, f.shoulder[2]) + 2.5]));
+  }
+  const { body, head } = standing(f, p);
+  const to = through(inverse(body), through(head, cheek));
+  return between(arm, reaching(f, p, 1, to, { raise: 1, wave: arm.wave, fore: 1.2 }), Math.min(1, k));
+}

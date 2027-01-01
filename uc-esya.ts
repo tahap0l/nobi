@@ -182,6 +182,18 @@ if (show === "clothes") {
     add(`${name}: ${trick}, as it was drawn`, engine(name, doing(trick, at[1]), 0, true));
     for (const secs of at) add(`${name}: ${trick}, ${secs} s in`, engine(name, doing(trick, secs), 0));
   }
+} else if (show === "touch") {
+  // A hand at the face, for arms and for wings; and a head by itself with what it has on.
+  cols = 6;
+  for (const name of who.split(",")) {
+    for (const [view, turn] of [["front", 0], ["three quarters", 0.7], ["other side", -0.7]] as const) add(`${name}: touch, ${view}`, still(name, turn, {}, {}, { touch: 1 }));
+    const busts: [string, (e: OwlEngine) => void][] = [["beanie", (e) => e.setOutfit("beanie")], ["shades and music", (e) => { e.setOutfit("shades"); e.setMusic(true); }], ["reading", (e) => { e.setMood("working"); e.setActivity("read"); }]];
+    for (const [label, f] of busts) {
+      const e = new OwlEngine(5); e.setSkin(name as MascotTheme); f(e);
+      for (let i = 0; i < 150; i++) e.update(1 / 60);
+      add(`${name}: head alone, ${label}`, (x, y) => e.drawBust(ctx, x + S / 2, y + S / 2 + 8, S * 0.62));
+    }
+  }
 } else if (show === "engine") {
   cols = 4;
   const name = who as MascotTheme;

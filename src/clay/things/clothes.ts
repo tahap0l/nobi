@@ -434,7 +434,7 @@ function placeOf(f: Figure, who: Character | null, piece: Outfit): Place {
 }
 
 /** How much of it shows on a mascot of this size: none on a head by itself, and none where nobody could tell what it is. */
-export const seen = (p: Pose, on: number): number => (p.g.alone ? 0 : seg(100 / p.g.px, 22, 24) * clamp(on * 1.6, 0, 1));
+export const seen = (p: Pose, on: number): number => (p.g.alone ? 1 : seg(100 / p.g.px, 22, 24)) * clamp(on * 1.6, 0, 1);
 
 /**
  * What it has on, on the head it is on. It hops into place from above and gives as it lands, goes after the head a
@@ -449,6 +449,8 @@ export function wearing(shown: Shown, f: Figure, p: Pose, who: Character | null,
   const place = placeOf(f, who, piece);
   const { flat } = place;
   if (piece === "shades") return dark(shown, f, p, who, worn, fade);
+  // A head by itself has no neck for a bow.
+  if (piece === "bow" && flat.neck && g.alone) return;
   if (piece === "bow" && flat.neck) {
     // At its neck: a session's colour is that ribbon, so that it hides none of it.
     const y = (f.collar?.y ?? crownOf(f.head).bottom + 1.6) + 0.6 * p.headDy;

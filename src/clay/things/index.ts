@@ -9,7 +9,7 @@ import { wearing, type Worn } from "./clothes";
 import { Shown, THINGS } from "./kit";
 import { Air } from "./signs";
 import { knitArms, knitting, umbrella } from "./pastimes";
-import { armsAt, lightOf, working, type Work } from "./props";
+import { armsAt, lightOf, touching, working, type Work } from "./props";
 
 /** What a figure has with it this frame. */
 export interface Carried {
@@ -37,7 +37,9 @@ export const IDLE: Work = { prop: null, w: 0, music: 0 };
 export function ready(studio: Studio, f: Figure, p: Pose, has: Carried): Pose {
   const light = lightOf(f, p, has.work);
   if (light) studio.spot(light.at, light.light, light.reach);
-  const arms = has.pastime && has.pastime !== "umbrella" ? knitArms(f, p) : armsAt(f, p, has.work);
+  const held = has.pastime && has.pastime !== "umbrella" ? knitArms(f, p) : armsAt(f, p, has.work);
+  // A hand that touches the face reaches it, whatever else the arm was at.
+  const arms: Pose["arms"] = p.g.touch > 0.02 ? [held[0], touching(f, p, held[1], p.g.touch)] : held;
   return arms === p.arms ? p : { ...p, arms };
 }
 
@@ -51,7 +53,7 @@ export function carry(studio: Studio, bones: Bones, f: Figure, p: Pose, has: Car
   working(shown, f, p, has.work, studio.shading ? null : lookOf(f, p, 1));
   if (bones.limbs && has.pastime === "umbrella") umbrella(shown, f, p, has.work.w);
   else if (bones.limbs && has.pastime && has.pastime !== "umbrella") knitting(shown, f, p, has.work.w, has.pastime.knit.done, has.pastime.knit.yarn);
-  if (has.worn && bones.limbs) wearing(shown, f, p, has.who, has.worn, has.work.music, has.accent);
+  if (has.worn) wearing(shown, f, p, has.who, has.worn, has.work.music, has.accent);
   has.air?.show(shown);
   shown.end();
   return !shown.lacks;
