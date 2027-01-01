@@ -584,7 +584,7 @@ function copies(text: string): HTMLElement {
 const sendOffs = new SendOffs(() => { if (box.value) typed(); });
 
 /** The row for that. Where the line can mean nothing else it is what Enter does. */
-const offRow = (off: Off): Row => ({ icon: ICONS.agent, text: off.task, under: off.under, press: () => void sendsOff(off) });
+const offRow = (off: Off): Row => ({ icon: ICONS.agent, text: off.task, by: off.sure ? "" : off.when, under: off.under, press: () => void sendsOff(off) });
 
 async function sendsOff(off: Off): Promise<void> {
   const asked = box.value.trim();
@@ -1255,7 +1255,7 @@ function demo(asks: URLSearchParams): void {
   const framed = asks.get("bg") === "none";
   document.body.style.background = framed ? "transparent" : "linear-gradient(135deg, #38507a, #7a5a86)";
   const sends = asks.get("sends");
-  if (sends !== null) void import("./send-demo").then(({ pretendSends }) => sendOffs.knows(pretendSends(sends)));
+  if (sends !== null) void import("./send-demo").then(({ pretendLaters, pretendSends }) => sendOffs.knows(pretendSends(sends), pretendLaters()));
   place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: framed ? window.innerHeight : Math.max(460, window.innerHeight) });
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   // `&chat=<line>|<line>`: said to the mascot, one after the other; `&works=`, `&done=` (`!name` failed) what goes on.

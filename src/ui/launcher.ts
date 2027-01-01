@@ -11,8 +11,10 @@ import {
 } from "../core/launcher";
 import { comesAgain, Plans, type Planned } from "../core/planned";
 import { notPlanned, startsSaid } from "../core/planned-said";
+import { resetsNext } from "../core/plan-stop";
+import type { Laters } from "../core/send-later";
 import type { Sends } from "../core/send-off";
-import { State } from "../core/state";
+import { lastPathComponent, State } from "../core/state";
 import { began as raceBegan } from "../island/races";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
@@ -155,6 +157,17 @@ export function sendsNow(): Sends {
     last: agentId,
     places: list.map((at) => ({ folder: at, name: names.get(at) ?? at })),
     habits: [...habits].filter(([home]) => list.some((at) => at.startsWith(home))).slice(0, MOST_NAMED),
+  };
+}
+
+/** What a line to the mascot may have an agent wait for (core/send-later.ts): a session at work, by all that it is called, and a limit whose end is known. */
+export function latersNow(now = Date.now()): Laters {
+  const works = State.sessions.filter((s) => !s.over && s.state !== "idle").sort((a, b) => b.lastEventAt - a.lastEventAt).slice(0, MOST_NAMED);
+  const plans = { claude: State.plans.claude, codex: State.plans.codex };
+  const resets = Object.entries(plans).flatMap(([id, plan]): [string, number][] => { const at = resetsNext(plan ?? null, now); return at ? [[id, at]] : []; });
+  return {
+    works: works.map((s) => ({ id: s.id, name: s.name, calls: [...new Set([s.title, lastPathComponent(atHome(s.root || s.cwd)), s.tree?.name ?? "", s.agent || "Claude"].filter(Boolean))] })),
+    resets: Object.fromEntries(resets),
   };
 }
 
