@@ -12,6 +12,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -19,6 +20,7 @@ use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter};
 
 use crate::i18n::{both, pick, told, Both};
+use crate::later::Later;
 use crate::launch::files::{self, Given, Pasted, Place, Shown, What};
 use crate::launch::who::{self, Agent};
 use crate::picture_head::{self, No};
@@ -97,6 +99,17 @@ fn lay(app: &AppHandle, session: &str, came: Vec<Given>) {
     say(app, session);
 }
 
+/// What has gone from where it lay is out of the box, too. Nobody waits for the desk meanwhile: a file may lie on a slow
+/// drive. False: all of it is there.
+fn lost_some(session: &str) -> bool {
+    let its = desk().boxes.get(session).cloned().unwrap_or_default();
+    let gone: Vec<Given> = its.into_iter().filter(|one| !one.path.exists()).collect();
+    if let Some(its) = desk().boxes.get_mut(session) {
+        its.retain(|one| !gone.iter().any(|gone| gone.is(one.id())));
+    }
+    !gone.is_empty()
+}
+
 fn lies_there(session: &str, id: &str) -> bool {
     desk().boxes.get(session).is_some_and(|its| its.iter().any(|one| one.is(id)))
 }
@@ -119,9 +132,7 @@ pub fn session_files(session: Option<String>) -> Option<Vec<Shown>> {
     let session = session.filter(|session| agent_of(session).is_some());
     desk().open.clone_from(&session);
     let session = session?;
-    if let Some(its) = desk().boxes.get_mut(&session) {
-        its.retain(|one| one.path.exists());
-    }
+    lost_some(&session);
     Some(shown(&session))
 }
 
@@ -430,11 +441,23 @@ pub fn over(session: &str) {
     });
 }
 
+/// Nothing that Nobi keeps for it stays longer than its day, however long Nobi runs: as long as there is anything, it is
+/// looked at every hour.
+static HOURLY: Later = Later::new("enclosed", Duration::from_secs(3600), tidy);
+
+/// Something has come that goes in a day.
+pub fn keeps(app: &AppHandle) {
+    HOURLY.poke(app);
+}
+
 /// What is older than a day goes, also from a time before this start; and so does what was pasted for the launcher.
-pub fn tidy() {
-    for kept in [dir(), settings::local_dir().join("launch")] {
-        files::sweep(&kept);
+pub fn tidy(app: &AppHandle) {
+    let kept = [dir(), settings::local_dir().join("launch")];
+    if kept.iter().filter(|kept| files::sweep(kept)).count() > 0 {
+        keeps(app);
     }
+    let sessions: Vec<String> = desk().boxes.keys().cloned().collect();
+    sessions.iter().filter(|session| lost_some(session)).for_each(|session| say(app, session));
 }
 
 #[cfg(test)]

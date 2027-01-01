@@ -204,7 +204,10 @@ pub fn pasted(app: &AppHandle, dir: &Path, name: Option<String>, base64: Option<
         },
     };
     match keep(dir, &name, &bytes) {
-        Ok(path) => new(path, true).map(Pasted::Kept),
+        Ok(path) => {
+            crate::enclosed::keeps(app);
+            new(path, true).map(Pasted::Kept)
+        }
         Err(err) => {
             crate::log::line(format!("launch: what was pasted could not be kept: {err}"));
             None
@@ -247,16 +250,21 @@ pub fn keep(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
     Ok(path)
 }
 
-/// Lets go of what was put in `dir` a day ago.
-pub fn sweep(dir: &Path) {
+/// Lets go of what was put in `dir` a day ago. True: something lies there whose day isn't over.
+pub fn sweep(dir: &Path) -> bool {
+    let mut stays = false;
     for old in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        if !is_own(&old.path()) || !old.file_type().is_ok_and(|kind| kind.is_dir()) {
+            continue;
+        }
         let at = old.metadata().and_then(|meta| meta.modified()).ok();
         let is_over = at.and_then(|at| at.elapsed().ok()).is_some_and(|age| age > KEPT);
-        if is_over && old.file_type().is_ok_and(|kind| kind.is_dir()) && is_own(&old.path()) && as_it_came(&old.path())
-        {
+        if is_over && as_it_came(&old.path()) {
             let _ = std::fs::remove_dir_all(old.path());
         }
+        stays |= !is_over;
     }
+    stays
 }
 
 /// Whether `folder` is one that `keep` made, by its name.
@@ -605,8 +613,13 @@ mod tests {
             std::fs::write(&drawn_on, b"with an arrow").unwrap();
             let users = desk.file("mine/notes.txt");
             std::fs::File::open(users.parent().unwrap()).unwrap().set_modified(long_ago).unwrap();
-            keep(&desk.0, "b.png", b"png").unwrap();
+            assert!(!sweep(&desk.0), "whatever is there has had its day, or is somebody's");
             assert!(!own.exists());
+            made_then(&keep(&desk.0, "a.png", b"png").unwrap());
+            keep(&desk.0, "b.png", b"png").unwrap();
+            assert!(sweep(&desk.0), "the day of one isn't over");
+            let left = std::fs::read_dir(&desk.0).unwrap().flatten().filter(|one| is_own(&one.path())).count();
+            assert_eq!(left, 2, "with the next one the old one went");
             assert!(drawn_on.exists(), "an agent has gone on with it since");
             assert!(users.exists(), "nothing but what was pasted goes");
         }

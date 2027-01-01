@@ -2810,7 +2810,7 @@ pub fn run() {
                 live::fetch::tidy();
                 live::notes::tidy();
                 mind::tidy();
-                enclosed::tidy();
+                enclosed::tidy(&relay);
             });
             inputguard::start(&handle);
             pipe::start(handle.clone());

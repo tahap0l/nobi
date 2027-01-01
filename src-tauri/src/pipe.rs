@@ -730,10 +730,6 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             let of = |key: &str| str_of(&payload, key).to_string();
             (of("session_id"), of("cwd"), of("agent_name"))
         });
-        if event == "SessionStart" {
-            // Whoever keeps Nobi open for weeks sees a day go by, too.
-            tauri::async_runtime::spawn_blocking(crate::enclosed::tidy);
-        }
         let brought = match event.as_str() {
             "SessionStart" | "UserPromptSubmit" => true,
             "PostToolUse" => crate::selfstart::brings_commits(str_of(&payload["tool_input"], "command")),
