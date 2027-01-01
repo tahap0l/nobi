@@ -12,6 +12,7 @@ import { Agenda } from "../core/agenda";
 import { Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Left, type Seat } from "../core/bridge";
 import { atHome } from "../core/launcher";
+import type { Entry } from "../core/coming";
 import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
 import { sameLeft } from "../core/left";
@@ -33,6 +34,7 @@ import { cardFileName, type CardModel } from "../core/recap-card";
 import { Murmur } from "../core/murmur";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
+import type { Timer } from "../core/timers";
 import { D } from "../core/tempo";
 import { TICK_MS } from "../core/edit-ticker";
 import { needsHold,
@@ -67,6 +69,7 @@ import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import { look } from "./left";
 import { checksWait } from "./results";
+import { dueLines, timerSaid, together } from "./spoken";
 import { Light } from "./light";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
@@ -388,15 +391,22 @@ export class Island {
     // An agenda item's time has come: a nudge from the owl (Rust shows the
     // notification and has the mascot say it). Quiet hours may have begun since
     // the last hook event, so ask Rust before making a sound.
-    void onEvent<unknown>("agenda-due", () => {
+    void onEvent<Entry[] | null>("agenda-due", (due) => {
       this.react("surprised");
       State.notify();
-      void this.refreshQuiet().then(() => Sound.play("reminder"));
+      void this.refreshQuiet().then(() => {
+        Sound.play("reminder");
+        // In words, too, where the user wants that of a note or a meeting.
+        const said = together(dueLines(due ?? []), (kind) => Speech.says(kind));
+        if (said) Speech.say(said, Sound.length("reminder") + 0.15);
+      });
     });
-    // A timer has run out: again and again, until somebody answers it (timers.rs).
-    void onEvent<unknown>("timer-rings", () => {
+    // A timer has run out: again and again, until somebody answers it (timers.rs). It is said the first time.
+    void onEvent<Timer | null>("timer-rings", (timer) => {
       this.react("surprised");
       Sound.play("timer");
+      const said = timer && timerSaid(timer);
+      if (said) Speech.say(said, Sound.length("timer") + 0.15, false, "timer");
     });
     // It stands on the pill until it is answered, wherever that is done; an event, as long as it begins.
     Agenda.subscribe(() => State.notify());

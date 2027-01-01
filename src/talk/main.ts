@@ -30,6 +30,7 @@ import type { Minded, SaysIt } from "../core/muse";
 import type { Mention } from "../core/occasion";
 import { Me } from "../core/me";
 import { tellMe } from "../core/me-tell";
+import { Speech } from "../core/speech";
 import { State, type Settings } from "../core/state";
 import { readSteps } from "../core/steps";
 import { Timers } from "../core/timers";
@@ -157,7 +158,7 @@ const live = canTalk() ? talking({
     vault.held(said).then((said) => among.push(...said.map((turn) => ({ ...turn, by: LIVE_MAKER }))), () => {});
   },
   doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled(), vault }),
-}, (tells) => opens(tells)) : null;
+}, (tells, devices) => opens(tells, devices)) : null;
 if (live) box.after(live.bar, live.button);
 
 let open = false;
@@ -1051,6 +1052,7 @@ function show(how: string, text: string): void {
     const said = sayingOf(how, text, hands);
     if (!said) return close();
     turn("").append(said);
+    greetsAloud(how, said);
     stays = Math.max(stays, Date.now() + (SAID_FOR_MS[how] ?? (asksFirst(how) ? ASKS_FOR_MS : NUDGE_FOR_MS)));
   }
   log.hidden = !log.childElementCount;
@@ -1073,6 +1075,14 @@ function show(how: string, text: string): void {
   fit();
   window.clearTimeout(goes);
   if (quiet) goes = window.setTimeout(leave, stays - Date.now());
+}
+
+/** The morning's greeting is said in words as well, where the user has ticked that (Settings, Voice). Rust has found the moment: it is not quiet. */
+function greetsAloud(how: string, said: HTMLElement): void {
+  if (how !== "morning" && how !== "hello" && how !== "birthday") return;
+  const line = said.querySelector(".big")?.textContent ?? "";
+  Speech.apply(State.settings, getLang());
+  Speech.say(line, 0.4, false, "morning");
 }
 
 /** The user has something to say to it, too. */

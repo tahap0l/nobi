@@ -26,6 +26,7 @@ import { appIcon, icon } from "./icons";
 import { buildLamp } from "./lamp";
 import { applyLanguage, initLanguage } from "./lang";
 import { followLive } from "./live";
+import { followTalk } from "./voice-head";
 import { foldedPages } from "../core/purpose";
 import { TAB_GROUPS, TAB_IDS, WIZARD_ID, app, placeOf, rerenderSoon, setNav, type Place, type Tab, type TabId } from "./nav";
 import { SEARCH_INDEX, searchSettings, type Hit, type Named, type TabText } from "./search";
@@ -1092,6 +1093,7 @@ async function start() {
   void api.onEvent<boolean>("request-waits", drillWaits);
   void api.onEvent<boolean>("paused", watchChanged);
   void followLive();
+  void followTalk();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
   void api.onEvent<null>("calendars-changed", () => void loadCalendars());
   void api.onEvent<null>("chatgpt-changed", () => otherMind());

@@ -195,7 +195,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "settings-commands"
-description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, Prompt Studio, and who answers and the keys for it."
+description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, Prompt Studio, and who answers and the keys for it. On its page Voice it may hear the microphone for a few seconds after Try was pressed, to show how loud it is, and is told how a talk stands: it can begin one in the bubble and never holds one itself."
 commands.allow = [
   "boot",
   "save_settings",
@@ -213,6 +213,9 @@ commands.allow = [
   "live_standing",
   "live_forget",
   "live_begin",
+  "live_try",
+  "live_watch",
+  "live_end",
   "hotkeys_status",
   "open_location",
   "misread_count",
@@ -348,6 +351,9 @@ commands.allow = [
 identifier = "talk-commands"
 description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, on the page of the session a letter is from too, and what to call the user; and starting an agent the user names there, in their own terminal, once they have pressed for it. It answers no agent's request and changes no setting but six: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, what the mascot says by itself, and its name."
 commands.allow = [
+  # What it says by itself it may say in words, where the user has chosen that (speech.rs: Linux' own voice).
+  "speech_voices",
+  "speech_say",
   "boot",
   "talk_ready",
   "talk_fit",

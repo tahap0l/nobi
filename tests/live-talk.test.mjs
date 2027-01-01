@@ -35,19 +35,21 @@ let place;
 let kept;
 /** Whether the user is there to talk. */
 let there;
+/** What the voice was told before the first word. */
+let told;
 
 beforeEach(async () => {
   setLang("en");
   [asked, line, does, kept, there] = [[], null, async () => "Done.", null, true];
   Bridge.liveOpen = async () => (asked.push("open"), { id: 7, way: "key" });
-  Bridge.liveCall = async (id, offer, prompt, voice) => (asked.push(`call ${id} ${offer} ${voice}`), "the answer");
+  Bridge.liveCall = async (id, offer, prompt, voice) => (asked.push(`call ${id} ${offer} ${voice}`), (told = prompt), "the answer");
   Bridge.liveStands = async (_, state, works) => void asked.push(works ? `${state}, works` : state);
   Bridge.liveLoud = async (_, user, voice) => void asked.push(`loud ${user} ${voice}`);
   Bridge.liveEnd = async (id, why) => void asked.push(`end ${id} ${why}`);
   log = document.createElement("div");
-  const open = async (tells) => {
+  const open = async (tells, devices) => {
     line = {
-      tells, sent: [], muted: [], closed: 0, loud: 0,
+      tells, devices, sent: [], muted: [], closed: 0, loud: 0,
       offer: async () => "the offer",
       answer: async (sdp) => void line.sent.push(`answer: ${sdp}`),
       send: (message) => void line.sent.push(JSON.parse(message)),
@@ -355,4 +357,77 @@ test("the end that Rust tells of is this talk's, and isn't told back", async () 
   talk.news({ id: 7, state: "over", why: "locked" });
   assert.deepEqual([talk.on(), line.closed, lines().at(-1)], [false, 1, "The screen was locked, so I hung up."]);
   assert.ok(!asked.some((a) => a.startsWith("end")));
+});
+
+// ── What the user has set on the page Voice ───────────────────────────────────
+
+test("a talk goes through the microphone and the speaker the user chose, in the language they chose", async () => {
+  const was = State.settings;
+  const [mic, speaker] = [{ id: "m2", name: "Headset" }, { id: "s2", name: "Headset" }];
+  State.settings = { ...was, talkMic: mic, talkSpeaker: speaker, talkLang: "de", mascotTheme: "owl" };
+  try {
+    await begun();
+    assert.deepEqual(line.devices, { mic, speaker });
+    assert.match(told, /- Speak German \(Deutsch\)\./);
+    assert.equal(asked.at(-2), "call 7 the offer flitz", "a voice made for that language");
+    talk.end();
+    // None chosen: the system's own, and the language Nobi speaks.
+    State.settings = was;
+    await begun();
+    assert.deepEqual(line.devices, { mic: { id: "", name: "" }, speaker: { id: "", name: "" } });
+    assert.match(told, /- Speak English/);
+  } finally {
+    State.settings = was;
+  }
+});
+
+test("where the user doesn't want to talk over it, it isn't sent the microphone while it speaks", async () => {
+  const was = State.settings;
+  State.settings = { ...was, talkOver: false };
+  try {
+    await begun();
+    assert.match(told, /The user isn't heard while you speak/);
+    const heard = [];
+    line.hears = (on) => void heard.push(on);
+    await pass(200);
+    assert.deepEqual(heard, [], "nobody speaks: it listens");
+    line.loud = 0.6;
+    await pass(200);
+    assert.deepEqual(heard, [false], "its voice is heard: what is said into it doesn't reach it");
+    line.loud = 0;
+    await pass(150);
+    assert.deepEqual(heard, [false], "a breath between two words is no end");
+    await pass(400);
+    assert.deepEqual(heard, [false, true], "it has finished, and listens again");
+    assert.deepEqual(line.muted, [], "the microphone was never closed for it");
+  } finally {
+    State.settings = was;
+  }
+});
+
+test("it can be talked over unless the user says otherwise", async () => {
+  await begun();
+  assert.match(told, /When the user begins to speak, stop at once/);
+  const heard = [];
+  line.hears = (on) => void heard.push(on);
+  line.loud = 0.6;
+  await pass(300);
+  assert.deepEqual(heard, []);
+});
+
+test("what is said isn't written down where the user has switched that off, and the end still is", async () => {
+  const was = State.settings;
+  State.settings = { ...was, talkText: false };
+  try {
+    await begun();
+    says("user", "What's on tomorrow?", 100);
+    says("mascot", "The dentist at nine.", 2_000);
+    await pass(50);
+    assert.deepEqual(lines(), []);
+    talk.news({ id: 7, state: "over", why: "locked" });
+    assert.deepEqual(lines(), ["The screen was locked, so I hung up."]);
+    assert.deepEqual(kept, [{ asked: "What's on tomorrow?", answer: "The dentist at nine." }], "the bubble goes on from it all the same");
+  } finally {
+    State.settings = was;
+  }
 });

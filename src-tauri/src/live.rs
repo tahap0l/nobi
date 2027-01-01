@@ -7,7 +7,9 @@
 //!   isn't signed in yet can do that from here (`live/signin.rs`);
 //! - or with the OpenAI key the user has stored (`live/key.rs`), which no page ever sees.
 //!
-//! While a talk is on the bubble may have the microphone, and only then (`may`). Its page says every few
+//! While a talk is on the bubble may have the microphone, and only then (`may`); the settings window for a few
+//! seconds after "Try" was pressed on its page Voice, to show how loud it hears (`live_try`), and nobody else ever.
+//! The bubble's page says every few
 //! seconds that it is there and how the talk stands; the island and the mascot hear that from here. It ends
 //! when the user hangs up. It also ends by itself: when nobody has said anything for a while (the page knows
 //! that), when the other side is gone, when the page is, when the screen is locked or the computer slept, and
@@ -121,7 +123,52 @@ static ENDED: Mutex<Option<Instant>> = Mutex::new(None);
 /// Whether Nobi has the microphone, or had it until just now: PulseAudio lets go of it five seconds later.
 pub fn has_microphone() -> bool {
     let ended = *ENDED.lock().unwrap_or_else(PoisonError::into_inner);
-    is_on() || ended.is_some_and(|at| at.elapsed() < Duration::from_secs(6))
+    is_on() || tries() || ended.is_some_and(|at| at.elapsed() < Duration::from_secs(6))
+}
+
+// ── Trying the microphone ────────────────────────────────────────────────────
+
+/// So long after "Try" was pressed the settings window may open the microphone. Its page closes it before that.
+const TRY: Duration = Duration::from_secs(8);
+/// Until when that is.
+static TRY_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Whether the microphone is being tried on the page Voice.
+pub fn tries() -> bool {
+    TRY_UNTIL.lock().unwrap_or_else(PoisonError::into_inner).is_some_and(|until| Instant::now() < until)
+}
+
+fn try_for(time: Option<Duration>) {
+    let mut until = TRY_UNTIL.lock().unwrap_or_else(PoisonError::into_inner);
+    if until.take().is_some() && time.is_none() {
+        // It was open until now: nobody takes that for a call.
+        *ENDED.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+    }
+    *until = time.map(|time| Instant::now() + time);
+}
+
+/// "Try" on the page Voice: for a few seconds its window may hear the microphone, to show how loud it is and
+/// which ones there are. Nothing of it is kept or sent anywhere. `on` false: it is closed again.
+#[tauri::command(async)]
+pub fn live_try(on: bool) {
+    try_for(on.then_some(TRY));
+}
+
+/// Whether the page Voice is looked at: only then it is told how loud a talk is.
+static WATCHED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The page Voice is on show, or no more. It is told how a talk stands in either case, which is seldom.
+#[tauri::command(async)]
+pub fn live_watch(on: bool) {
+    watched(on);
+}
+
+/// `on` false: nobody sees the settings window any more, and what was tried there is over.
+pub fn watched(on: bool) {
+    WATCHED.store(on, Ordering::Relaxed);
+    if !on {
+        try_for(None);
+    }
 }
 
 /// For trying it out, a build of one's own takes an address from here.
@@ -147,7 +194,12 @@ struct News<'a> {
 fn tell(app: &AppHandle, news: News) {
     let _ = app.emit_to(island::WINDOW_LABEL, "live", &news);
     let _ = app.emit_to(talk::LABEL, "live", &news);
+    // The page Voice shows that a talk is on, and has a button to end it.
+    let _ = app.emit_to(SETTINGS, "live", &news);
 }
+
+/// The settings window, by its label.
+const SETTINGS: &str = "settings";
 
 /// Tells the mascot on the desktop how loud the two are, or that the talk is over.
 fn mascot(app: &AppHandle, loud: Option<[f32; 2]>) {
@@ -161,6 +213,7 @@ fn mascot(app: &AppHandle, loud: Option<[f32; 2]>) {
 pub fn may(window: &str, what: PermissionKind) -> PermissionResponse {
     let answer = match what {
         PermissionKind::Microphone if window == talk::LABEL && is_on() => PermissionResponse::Allow,
+        PermissionKind::Microphone if window == SETTINGS && tries() => PermissionResponse::Allow,
         PermissionKind::Microphone | PermissionKind::Camera => PermissionResponse::Deny,
         _ => PermissionResponse::Default,
     };
@@ -508,6 +561,9 @@ pub fn live_loud(app: AppHandle, id: u64, user: f32, voice: f32) {
     } else {
         let _ = app.emit_to(island::WINDOW_LABEL, "live-loud", loud);
     }
+    if WATCHED.load(Ordering::Relaxed) {
+        let _ = app.emit_to(SETTINGS, "live-loud", loud);
+    }
 }
 
 /// Hangs up: the user did, or the page had a reason to. Its word for it goes into the log.
@@ -537,6 +593,8 @@ mod tests {
 
     #[test]
     fn the_microphone_is_the_bubbles_and_only_during_a_talk() {
+        let _one = TRIES.lock().unwrap_or_else(PoisonError::into_inner);
+        try_for(None);
         let mic = |window: &str| matches!(may(window, PermissionKind::Microphone), PermissionResponse::Allow);
         assert!(!mic("talk") && !mic("island"), "nobody has pressed anything");
         let now = Instant::now();
@@ -547,6 +605,32 @@ mod tests {
         assert!(matches!(may("talk", PermissionKind::ClipboardRead), PermissionResponse::Default));
         *call() = None;
         assert!(!mic("talk"), "it was a yes to that talk");
+    }
+
+    /// The tests that try the microphone, one at a time: they share what `try_for` keeps.
+    static TRIES: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn the_settings_window_hears_the_microphone_only_for_a_moment_after_try() {
+        let _one = TRIES.lock().unwrap_or_else(PoisonError::into_inner);
+        let mic = |window: &str| matches!(may(window, PermissionKind::Microphone), PermissionResponse::Allow);
+        try_for(None);
+        assert!(!mic("settings"), "nobody has pressed anything");
+        live_try(true);
+        assert!(mic("settings") && tries() && has_microphone(), "Nobi doesn't take itself for a call");
+        assert!(!mic("island") && !mic("buddy") && !mic("talk"), "a try is the page's, and no talk");
+        assert!(matches!(may("settings", PermissionKind::Camera), PermissionResponse::Deny));
+        live_try(false);
+        assert!(!mic("settings") && !tries(), "closed again");
+        assert!(has_microphone(), "the system lets go of it a moment later");
+        // It ends by itself: a page that never says so has it no longer than that.
+        try_for(Some(Duration::ZERO));
+        assert!(!mic("settings"));
+        assert!(TRY <= Duration::from_secs(10), "a few seconds");
+        // Whoever leaves the settings has closed it, too.
+        live_try(true);
+        watched(false);
+        assert!(!mic("settings"));
     }
 
     #[test]

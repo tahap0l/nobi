@@ -1146,6 +1146,7 @@ fn open_location(what: String) -> bool {
         "source" => return sys::open_url(SOURCE),
         "privacy" => return sys::open_url(&format!("{SOURCE}/blob/main/PRIVACY.md")),
         "microphone" => return sys::microphone_settings(),
+        "speech" => return sys::speech_settings(),
         "notifications" => return sys::notification_settings(),
         // How Nobi is taken off again: on macOS and Linux that begins with its hooks.
         "remove" => return sys::open_url(&format!("{}#{}", install_guide(is_tr()), uninstall_part(is_tr()))),
@@ -2017,6 +2018,9 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
         .build()
         .inspect_err(|err| log::line(format!("settings window failed: {err}")))?;
     revive::guard(&win);
+    // The yes to a try of the microphone is for that try.
+    #[cfg(windows)]
+    live::keep_no_answer(&win);
     let hidden = win.clone();
     let handle = app.clone();
     win.on_window_event(move |event| match event {
@@ -2228,6 +2232,7 @@ fn close_settings_window(app: AppHandle) {
 /// Nobody sees the settings window any more.
 fn settings_are_closed(app: &AppHandle) {
     let _ = app.emit_to("settings", "settings-visible", false);
+    live::watched(false);
     presence::welcome(app, false);
     hotkeys::end_rest(app);
     // The History tab is the only reader of the parsed history. Beside the main thread: whoever reads a long one just
@@ -2649,6 +2654,8 @@ pub fn run() {
             live::live_loud,
             live::live_end,
             live::live_begin,
+            live::live_try,
+            live::live_watch,
             live::signin::live_sign_in,
             live::signin::live_sign_in_stop,
             live::signin::live_signing,
@@ -2975,7 +2982,8 @@ mod tests {
         Some(match command {
             "boot" | "me_read" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
-            "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
+            // The island says its news in words, Settings tries the voice, and the bubble says good morning.
+            "speech_voices" | "speech_say" => &["island", "settings", "talk"],
             "settings_soon" | "machine_low" => ISLAND,
             // The first start's request; the mascot keeps away until that is over, the setup included.
             "first_request" | "first_seen" => ISLAND,
@@ -3141,12 +3149,14 @@ mod tests {
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_account" | "chatgpt_usage" | "mind_choose"
             | "mind_ready" | "app_pictures" => SETTINGS_AND_TALK,
             "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget" | "key_there" => SETTINGS,
-            // Only the bubble can begin a talk; the island, which says that one is on, can end it.
+            // Only the bubble can begin a talk; the island and the page Voice, which say that one is on, can end it.
             "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
-            "live_end" => ISLAND_AND_TALK,
+            "live_end" => &["island", "settings", "talk"],
             // "Continue with ChatGPT", to talk: where it is needed, and on its page.
             "live_sign_in" | "live_sign_in_stop" | "live_signing" => SETTINGS_AND_TALK,
             "live_standing" | "live_forget" | "live_begin" => SETTINGS,
+            // The page Voice: it tries the microphone for a moment, and hears how loud a talk is while it is looked at.
+            "live_try" | "live_watch" => SETTINGS,
             "open_location" | "me_tell" | "me_ahead_forget" => SETTINGS_AND_TALK,
             // A day of the user's is only heard of where they talk with it.
             "me_ahead" => TALK,

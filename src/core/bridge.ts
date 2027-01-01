@@ -1100,6 +1100,10 @@ export const Bridge = {
   liveForget: (program: boolean) => call<boolean>("live_forget", { program }),
   /** The bubble opens, and the talk begins. */
   liveBegin: () => call<void>("live_begin"),
+  /** "Try" on the page Voice: for a few seconds the settings window may hear the microphone; false closes it again. */
+  liveTry: (on: boolean) => call<void>("live_try", { on }),
+  /** The page Voice is on show, or no more: while it is, it is told how loud a talk is (`live-loud`). */
+  liveWatch: (on: boolean) => call<void>("live_watch", { on }),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),
   /** Whether there is such a program: its own name, or null. Starts nothing. */
