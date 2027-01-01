@@ -32,7 +32,7 @@ const dark = (x: number, y: number, z: number): number => {
 
 const white: Part = {
   on: "head",
-  form: { solid: sheet(head, MASK, 0.9), under: head, from: [-40, -17, -3], to: [40, 24, 50], fine: 1.8, paint: fading(-10, 18, C.light, "#E9EDF3") },
+  form: { solid: sheet(head, MASK, 0.9), under: head, from: [-40, -17, -3], to: [40, 24, 50], fine: 1.5, paint: fading(-10, 18, C.light, "#E9EDF3") },
   stuff: PLUSH,
 };
 const nose: Part = {
@@ -48,13 +48,13 @@ const ruff: Part = {
   form: {
     solid: join(3.2,
       rope([[30.5, -13, -3, 6.4], [32.5, -1, -4, 7], [26, 10, -4, 6.6]], 5),
-      limb([33, -12.5, -4], [45, -8.4, -12], 6.8, 2.1), limb([34, -1, -5], [46, 4, -14.5], 7, 2.1), limb([28.5, 9.5, -5], [40, 15.4, -12], 6.4, 2.1),
+      limb([33, -12.5, -4], [43.6, -8.4, -12], 6.8, 2.1), limb([34, -1, -5], [44.6, 4, -14.5], 7, 2.1), limb([28.5, 9.5, -5], [39, 15.4, -12], 6.4, 2.1),
     ),
-    under: head, from: [16, -24, -23], to: [52, 23, 8], fine: 1.7,
+    under: head, from: [16, -24, -23], to: [51, 23, 8], fine: 1.7,
     paint: (x) => mixed(mixed(rgb(C.headBottom), MARK, 0.22), rgb(C.wingEdge), soft(x, 36, 47)),
-    gives: (x) => soft(x, 30, 46),
+    gives: (x) => soft(x, 30, 45),
   },
-  stuff: FUR,
+  stuff: FUR, loose: [3, 0.2],
   bend: ({ g }) => [0.5 * g.lag, 0, 0.5 * g.lag + 0.12 * g.down - 0.1 * g.up + g.quiver],
   moves: ({ g }) => ({ at: [0, 1.4 * g.lag, 0], size: [1 + 0.1 * g.puff, 1 + 0.04 * g.puff, 1], about: [0, -2, 2] }),
 };
@@ -96,21 +96,18 @@ const tail: Part = {
     paint: within(fading(4, 46, C.bodyTop, tone(C.mark, -0.1)), tip, () => rgb(C.light), 2),
     gives: (x, y, z) => soft(Math.hypot(x - 7, y - 41, z + 20), 4, 52),
   },
-  stuff: FUR,
+  stuff: FUR, loose: [2.2, 0.16],
   // Asleep it has it round itself.
   bend: ({ g }) => [0.5 * g.lag, 0.35 * g.wag - 0.55 * g.asleep, 1.25 * g.wag + 0.1 * g.up - 0.3 * g.down + 0.2 * g.asleep],
   // Every hair of it stands up with the rest.
   moves: ({ g }) => ({ size: 1 + 0.07 * g.puff }),
 };
 
-// Broad at the root and thick enough at the rim for a finer mesh than an ear usually has: they are what one sees of it first.
-const EAR = ear(C, { at: [22.5, -34, 3], tip: [31, -63, 0], wide: 14.5, deep: 0.6, round: 2.5, outer: [tone(C.mark, -0.3), C.headTop] });
-const ears: Part = { ...EAR, form: { ...EAR.form, fine: 1.35 } };
-
 export const wolf: Figure = {
   parts: [
     { on: "head", form: { solid: head, under: white.form.solid, from: [-40, -47, -35], to: [40, 22, 51], fine: 2.4, paint: coat }, stuff: FUR },
-    white, nose, brow, ruff, ears,
+    white, nose, brow, ruff,
+    ear(C, { at: [22.5, -34, 3], tip: [31, -63, 0], wide: 14.5, outer: [tone(C.mark, -0.3), C.headTop] }),
     { on: "body", form: { solid: body, under: bib.form.solid, from: [-35, -16, -31], to: [35, 55, 34], fine: 2.6, paint: back }, stuff: FUR },
     bib, tail, arm(C, { long: 23, thick: 6.8, paw: 6.8, from: 0.7 }), paw(C),
   ],
