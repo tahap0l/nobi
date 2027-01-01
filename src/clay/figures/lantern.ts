@@ -4,7 +4,7 @@
 import { lantern as flat } from "../../baykus/things";
 import { sym, type Stage } from "../../baykus/stage";
 import { fading, mixed, plain, rgb, soft } from "../cast";
-import type { Figure, Part } from "../figure";
+import type { Figure, Flat, Part } from "../figure";
 import { field, profile, sheet } from "../relief";
 import { ball, blown, join, limb, ring, rope, swell, turned, type Solid, type V3 } from "../solids";
 import type { Stuff } from "../studio";
@@ -53,7 +53,7 @@ const flame: Part = {
       return (x, y) => {
         // Its heart is white-hot, low in its middle; its tips are red.
         const far = Math.hypot(x / 23, (y - 6) / 24);
-        return far < 0.62 ? mixed(white, gold, soft(far, 0.1, 0.62)) : mixed(gold, orange, soft(far, 0.62, 1.15));
+        return far < 0.78 ? mixed(white, gold, soft(far, 0.34, 0.78)) : mixed(gold, orange, soft(far, 0.78, 1.2));
       };
     })(),
     gives: (_x, y) => soft(-y, -12, 28),
@@ -144,7 +144,28 @@ const boot: Part = {
 
 const LIT = rgb("#F2A83A");
 
+/** The light it gives: a warm halo round it, stronger at night, breathing with the flame, in the colour of what goes on. */
+function halo(s: Stage, { aside, lift }: Flat): void {
+  const { ctx } = s;
+  const color = s.tint > 0.3 ? s.glow.color : "#FFB63A";
+  const much = (0.4 + 0.3 * s.night) * s.d1 * burns(s) * (1 + 0.05 * s.live * Math.sin(s.t * 2.3));
+  s.fade(Math.min(1, much), () => {
+    ctx.save();
+    ctx.translate(aside, -lift);
+    ctx.fillStyle = s.grad(`halo/${color}`, (c) => {
+      const g = c.createRadialGradient(0, -6, 22, 0, -6, 70);
+      g.addColorStop(0, `${color}ff`);
+      g.addColorStop(0.4, `${color}60`);
+      g.addColorStop(1, `${color}00`);
+      return g;
+    });
+    ctx.fillRect(-70, -76, 140, 140);
+    ctx.restore();
+  });
+}
+
 export const lantern: Figure = {
+  behind: halo,
   parts: [
     flame, hood, handle, frame,
     { on: "body", form: { solid: body, under: star.form.solid, from: [-37.5, 8.5, -34], to: [37.5, 51.5, 34], fine: 2.7, paint: (x, y, z) => mixed(pale, mixed(rgb(C.bodyTop), rgb(C.bodyBottom), soft(y, 12, 48)), soft(band(x, y, z / 0.9), 0.1, 1.5)) }, stuff: ENAMEL },

@@ -4,15 +4,16 @@
 
 import type { Stage } from "../../baykus/stage";
 import { tea as flat, teaLine } from "../../baykus/wares";
-import { fading, mixed, plain, rgb, soft, type Paint } from "../cast";
-import type { Figure, Part, Pose } from "../figure";
+import { fading, mixed, plain, rgb, soft, type Paint, type Rgb } from "../cast";
+import { signColors } from "../../baykus/ground";
+import type { Figure, Flat, Part, Pose } from "../figure";
 import { ball, block, join, meet, ring, rope, type Solid, type V3 } from "../solids";
 import type { Stuff } from "../studio";
 
 const C = flat.colors;
-const GLASS: Stuff = { skin: 0, size: 1, depth: 0, gloss: 1, clear: 0.95 };
+const GLASS: Stuff = { skin: 0, size: 1, depth: 0, gloss: 1, clear: 0.97 };
 /** Tea has some light of its own: it is looked through, against the day. */
-const TEA: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.5, glows: 0.3 };
+const TEA: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0, glows: 0.62 };
 const CHINA: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.8 };
 const STEEL: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.95 };
 const SUGAR: Stuff = { skin: 1, size: 1.6, depth: 0.25, gloss: 0.12 };
@@ -25,11 +26,21 @@ const smooth = (v: number): number => soft(v, 0, 1);
 const PROFILE: readonly (readonly [y: number, r: number])[] = [
   [-36, 30], [-32, 29.2], [-24, 26.4], [-14, 22.9], [-6, 21.3], [0, 21.5], [7, 24.2], [14, 28], [20, 30.3], [26, 30.2], [31, 26.8], [34.6, 21], [37, 16],
 ];
+// One smooth line through those points: a line that is flat at each of them would show as rings in what the glass mirrors.
+const SLOPE = PROFILE.map((_, i) => {
+  const [a, b] = [PROFILE[Math.max(0, i - 1)], PROFILE[Math.min(PROFILE.length - 1, i + 1)]];
+  return (b[1] - a[1]) / (b[0] - a[0]);
+});
 function wide(y: number): number {
   const p = PROFILE;
-  if (y <= p[0][0]) return p[0][1];
+  if (y <= p[0][0]) return p[0][1] + SLOPE[0] * (y - p[0][0]);
   for (let i = 1; i < p.length; i++) {
-    if (y <= p[i][0]) { const u = (y - p[i - 1][0]) / (p[i][0] - p[i - 1][0]); return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * u * u * (3 - 2 * u); }
+    if (y <= p[i][0]) {
+      const h = p[i][0] - p[i - 1][0];
+      const u = (y - p[i - 1][0]) / h;
+      const [u2, u3] = [u * u, u * u * u];
+      return (2 * u3 - 3 * u2 + 1) * p[i - 1][1] + (u3 - 2 * u2 + u) * h * SLOPE[i - 1] + (3 * u2 - 2 * u3) * p[i][1] + (u3 - u2) * h * SLOPE[i];
+    }
   }
   return p[p.length - 1][1];
 }
@@ -53,8 +64,16 @@ const glass: Part = {
 // Its lip is round and bright: what a light ground would swallow.
 const lip: Part = {
   on: "head",
-  form: { solid: ring([0, LIP + 0.5, 0], 29.3, 1.15), from: [-33.5, -39.5, -33.5], to: [33.5, -32.5, 33.5], fine: 1.15, paint: plain("#FFFFFF") },
-  stuff: { ...GLASS, clear: 0.45 },
+  form: { solid: ring([0, LIP + 0.4, 0], 29.4, 0.95), from: [-33.5, -39.5, -33.5], to: [33.5, -32.5, 33.5], fine: 1, paint: plain("#FFFFFF") },
+  stuff: { skin: 0, size: 1, depth: 0, gloss: 1, glows: 0.5 },
+};
+
+// Rabbit's blood: deep red at the waist and below, amber towards the rim, and light goes through it.
+const [AMBER, RED, BLOOD, DREGS, EDGE] = [rgb("#F08A2E"), rgb("#C8321A"), rgb("#9C1A10"), rgb("#6A0E0A"), rgb("#FFB648")];
+const teaAt: Paint = (_x, y, _z, _nx, _ny, nz) => {
+  const c = y < -10 ? mixed(AMBER, RED, soft(y, -32, -10)) : y < 12 ? mixed(RED, BLOOD, soft(y, -10, 12)) : mixed(BLOOD, DREGS, soft(y, 12, BED + 2));
+  // A lit edge along the glass: one looks through little of it there.
+  return mixed(c, EDGE, 0.75 * (1 - Math.abs(nz)) ** 3);
 };
 
 /** How far the tea leans in the glass (rad): it lies level however the glass is held, and swings after every move. */
@@ -63,14 +82,7 @@ const liquid: Part = {
   on: "head",
   form: {
     solid: tulip(1.7, -33, BED), from: [-31.5, -36, -31.5], to: [31.5, 35.5, 31.5], fine: 2.8,
-    paint: (() => {
-      const [top, mid, low, deep, thin] = [rgb("#F5822F"), rgb("#E0531E"), rgb("#B82C12"), rgb("#8A1A0D"), rgb("#FFB24A")];
-      return (_x, y, _z, _nx, _ny, nz) => {
-        const c = y < -8 ? mixed(top, mid, soft(y, -30, -8)) : y < 14 ? mixed(mid, low, soft(y, -8, 14)) : mixed(low, deep, soft(y, 14, BED));
-        // Brightest where one looks through little of it: at its sides.
-        return mixed(c, thin, 0.55 * (1 - Math.abs(nz)) ** 2.5);
-      };
-    })(),
+    paint: (x, y, z, nx, ny, nz) => teaAt(x, y, z, nx, ny, nz),
   },
   stuff: TEA,
   upTo: (p) => { const a = leans(p); return [Math.sin(a), -Math.cos(a), 0, -teaLine(p.g) * Math.cos(a)]; },
@@ -81,11 +93,11 @@ const surface: Part = {
   form: {
     solid: ball([0, 0, 0], 10, 0.9, 10), from: [-13.5, -4, -13.5], to: [13.5, 4, 13.5], fine: 1.1,
     paint: (() => {
-      const [dark, bright, ring] = [rgb("#C23A16"), rgb("#FF9A48"), rgb("#FFD9A8")];
-      return (x, _y, z) => { const far = Math.hypot(x, z); return mixed(mixed(dark, bright, soft(z, -9, 9)), ring, 0.8 * soft(far, 8, 9.4)); };
+      const [dark, bright, edge] = [rgb("#D2501C"), rgb("#FF9A48"), rgb("#FFD9A8")];
+      return (x, _y, z) => { const far = Math.hypot(x, z); return mixed(mixed(dark, bright, soft(z, -9, 9)), edge, 0.85 * soft(far, 7.4, 9.4)); };
     })(),
   },
-  stuff: { ...TEA, gloss: 0.9 },
+  stuff: { ...TEA, gloss: 0.6 },
   moves: (p) => {
     const [a, y] = [leans(p), teaLine(p.g)];
     const r = (wide(y) - 2.1) / 10;
@@ -162,19 +174,36 @@ const lump: Part = {
   stuff: SUGAR,
 };
 
-// Wisps over the glass: they sway, and are gone before they are high.
-const wisp = (x: number, z: number, curl: number): Solid =>
-  rope([[x, -41, z, 1.5], [x + curl, -47, z, 1.8], [x - 0.4 * curl, -53, z, 1.6], [x - curl, -59, z, 1.2], [x + 0.2 * curl, -65, z, 0.6]], 2);
-const steam: Part = {
-  on: "head", root: [0, -40, 0],
-  form: { solid: join(0, wisp(-12, -2, 2.4), wisp(-1, 3, -2.6), wisp(10, -3, 2.2)), from: [-19, -69.5, -9], to: [17.5, -36, 9.5], fine: 1.4, paint: plain("#FFFFFF"), gives: (_x, y) => soft(-y, 40, 66) },
-  stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 1, clear: 0.86, fades: [-38, -66] },
-  loose: [0.7, 0.3],
-  shows: ({ g }) => 0.7 * steams(g),
-  bend: ({ g }) => [0, 0, 0.16 * g.live * Math.sin(g.t * 0.9)],
-  // It steams straight up, however the glass leans.
-  moves: ({ g, roll, lean }) => ({ at: [0, -2.4 * g.live * (0.5 + 0.5 * Math.sin(g.t * 0.63)), 0], turn: [0, 0, -roll - lean], size: [1, 1 + 0.1 * g.live * Math.sin(g.t * 0.63), 1], about: [0, LIP, 0] }),
-};
+/** Wisps over the glass, drawn flat over the picture as its flat self has them: they rise slowly, sway, and are gone before they are high. */
+function steam(s: Stage, { aside, lift, roll, headDy }: Flat): void {
+  const much = steams(s);
+  if (much <= 0.02 || s.d1 <= 0.01) return;
+  const { ctx } = s;
+  const color = signColors().huff;
+  ctx.save();
+  // Over the lip, where the glass has leant to; and straight up, however it leans.
+  ctx.translate(aside + (FOOT - LIP) * Math.sin(roll), headDy - lift);
+  for (let i = 0; i < 3; i++) {
+    const u = s.still ? 0.25 + 0.22 * i : (s.t * 0.1 + i / 3 + 0.05 * Math.sin(s.t * 0.4 + i)) % 1;
+    const a = much * Math.sin(Math.PI * u) * (0.75 - 0.2 * i);
+    if (a < 0.02) continue;
+    const x = (i - 1) * 9.4 - 3 + 3.4 * Math.sin(u * 3.6 + i * 2.1);
+    const y = LIP - 4 - 22 * u;
+    const curl = 4.8 * Math.sin(u * 4 + i);
+    const path = (c: CanvasRenderingContext2D) => {
+      c.moveTo(x, y + 7);
+      c.quadraticCurveTo(x + curl, y + 3, x - 0.4 * curl, y - 1);
+      c.quadraticCurveTo(x - curl, y - 4.4, x + 0.3 * curl, y - 8);
+    };
+    // A soft breath, and a brighter thread in it.
+    ctx.globalAlpha = 0.34 * a * s.d1;
+    s.strokes(color, 8.4 - 2.4 * u, path);
+    ctx.globalAlpha = 0.8 * a * s.d1;
+    s.strokes(color, 3 - 1.3 * u, path);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
 
 // The lid that keeps it warm comes down on it when it sleeps: a small saucer, upside down.
 const lid: Part = {
@@ -189,10 +218,12 @@ const lid: Part = {
   moves: ({ g }) => ({ at: [0, -18 * (1 - smooth(g.asleep)), 0] }),
 };
 
-const LID = rgb(C.lid ?? "#D04A22");
+// Its lids are tea: what stands at the height of its eyes, as bright as that is with the light in it.
+const LID = ((c: Rgb): Rgb => [Math.min(1, c[0] * 1.12), c[1] * 1.12, c[2] * 1.12])(teaAt(0, 14.6, 0, 0, 0, 1));
 
 export const tea: Figure = {
-  parts: [liquid, surface, saucer, spoon, laid, lump, lid, steam, glass, lip],
+  over: steam,
+  parts: [liquid, surface, saucer, spoon, laid, lump, lid, glass, lip],
   head: inside,
   eye: {
     x: 11.6, y: 14.6, r: 8.8, sunk: 0.02, ahead: 0.12, flat: 0.7,

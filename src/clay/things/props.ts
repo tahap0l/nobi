@@ -100,7 +100,7 @@ function laptop(shown: Shown, f: Figure, p: Pose, w: number, run: boolean): void
 /** The light its screen throws on whoever sits before it: where, in the picture, and how strong. */
 function screenLight(f: Figure, p: Pose, w: number, run: boolean): { at: V3; light: V3; reach: number } {
   const here = lap(f);
-  const { body } = standing(p);
+  const { body } = standing(p, false, f.neck);
   const c = GLOW[run ? "run" : "write"];
   const k = 1.5 * clamp(w, 0, 1) * p.g.d1;
   return { at: through(body, [0, here.at[1] - 7, max(here.at[2] + 3.2, here.belly + LAP.d - 2.5) + 5]), light: [c[0] * k, c[1] * k, c[2] * k], reach: 52 };
@@ -406,7 +406,7 @@ export function armsAt(f: Figure, p: Pose, work: Work): Pose["arms"] {
   if (work.prop !== "search" || w < 0.01 || !reachOf(f).hand) return p.arms;
   // The end of its handle, against the body: the head may have turned from it.
   const { at: o, k } = lensAt(f, p, work.w);
-  const { body, head } = standing(p);
+  const { body, head } = standing(p, false, f.neck);
   const grip: V3 = [o[0] + k * (LENS * HANDLE[0] + 10.5), o[1] + k * (LENS * HANDLE[1] + 8.2), o[2] - 1];
   const to = through(inverse(body), through(head, grip));
   return [p.arms[0], between(p.arms[1], reaching(f, p, 1, to, { raise: 0.5, wave: p.arms[1].wave, fore: 1.3 }), w)];
