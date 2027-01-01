@@ -7,14 +7,14 @@ import type { Figure, Move, Part, Pose } from "../figure";
 import { field, profile, sheet } from "../relief";
 import { ball, blown, front, join, rope, type Solid, type V3 } from "../solids";
 import type { Stuff } from "../studio";
-import { CLAY, DOWN, eyeOf, HORN, QUILL, talons, wing } from "./common";
+import { CLAY, DOWN, eyeOf, HORN, QUILL, spine, talons, wing } from "./common";
 
 const C = flat.colors;
 const unit = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ease = (v: number): number => { const t = unit(v); return t * t * (3 - 2 * t); };
 const [EMBER, FLAME, GOLD, DULL, ODD] = [rgb("#B3122A"), rgb("#F26A1C"), rgb("#FFD45A"), rgb("#2A0810"), rgb("#3BE0C8")];
 /** Feathers that give light of their own. */
-const AGLOW: Stuff = { ...DOWN, size: 5.6, depth: 0.3, glows: 0.42 };
+const AGLOW: Stuff = { ...DOWN, size: 9, depth: 0.14, glows: 0.5 };
 const PLUME: Stuff = { ...QUILL, glows: 0.6 };
 
 /** How bright it is, from dull coals to about 1.4: as fresh as it is, lower after something went wrong, more under a hand, in a joy, and as it comes out of its egg. */
@@ -49,28 +49,31 @@ const head: Part = {
     paint: (() => {
       const base = fading(-38, 8, C.headTop, C.headBottom);
       // Gold round its eyes and down its cheeks: the light comes through there.
-      return (x, y, z, nx, ny, nz): Rgb => mixed(base(x, y, z, nx, ny, nz), GOLD, 0.85 * soft(Math.hypot(Math.abs(x) - 11, (y + 12) * 0.92), 13, 6) * soft(z, 2, 12));
+      // And gold round its edge, as seen from the front: it is brightest where it ends.
+      return (x, y, z, nx, ny, nz): Rgb => mixed(mixed(base(x, y, z, nx, ny, nz), GOLD, 0.85 * soft(Math.hypot(Math.abs(x) - 11, (y + 12) * 0.92), 13, 6) * soft(z, 2, 12)), GOLD, 0.5 * soft(Math.abs(nz), 0.26, 0.04));
     })(),
   },
   stuff: AGLOW, tint: lit, moves: drawnIn,
 };
 
-// Its crest: three plumes swept back, each with an ember at its end.
+// Its crest: three long plumes that rise from its crown and curl over to its left, each with a drop of gold at its end.
+const CREST: V3 = [2, -35, -3];
 const crest: Part = (() => {
-  const tongue = (k: number, long: number): Solid => join(1.5,
-    rope([[k * 2.6, -35, -1, 3.8], [k * 4.6, -35 - 0.42 * long, -4 - 0.2 * long, 3.1], [k * 6.4, -35 - 0.7 * long, -4 - 0.62 * long, 2.1], [k * 7.4, -35 - 0.78 * long, -4 - long, 1.1]], 2.5),
-    ball([k * 7.4, -35 - 0.79 * long, -5 - long], 2.5),
-  );
-  const far = (y: number, z: number): number => Math.hypot(y + 35, z + 1);
+  const one = (x: number, long: number, way: number, curl: number): Solid => {
+    const line = spine(x, -34, long, way, 5.2, 2.4, (u) => curl * (0.4 + 1.5 * u), 10);
+    const [ex, ey] = line[10];
+    return join(1.2, rope(line.map(([px, py, r], i) => [px, py, -3 - 0.5 * i, r] as const), 2), ball([ex, ey, -8], 3));
+  };
+  const far = (x: number, y: number): number => Math.hypot(x - CREST[0], y - CREST[1]);
   return {
-    on: "head", root: [0, -35, -1], loose: [3, 0.2],
+    on: "head", root: CREST, loose: [2.6, 0.18],
     form: {
-      solid: join(1, tongue(0, 27), tongue(-1, 21), tongue(1, 21)), from: [-14, -63, -38], to: [14, -28, 6], fine: 1.3,
-      paint: (_x, y, z): Rgb => { const u = far(y, z) / 34; return mixed(mixed(EMBER, FLAME, soft(u, 0, 0.5)), GOLD, soft(u, 0.45, 0.85)); },
-      gives: (_x, y, z) => unit(far(y, z) / 32),
+      solid: join(0.8, one(-4, 27, -1.9, 1.5), one(2.6, 32, -1.66, 1.7), one(9, 26, -1.34, 1.8)), from: [-22, -66, -14], to: [36, -28, 4], fine: 1.05,
+      paint: (x, y): Rgb => { const u = far(x, y) / 26; return mixed(mixed(EMBER, FLAME, soft(u, 0, 0.45)), GOLD, soft(u, 0.5, 0.95)); },
+      gives: (x, y) => unit(far(x, y) / 28),
     },
     stuff: PLUME, tint: plumed,
-    bend: ({ g }) => [0.5 * g.lag - 0.3 * g.up + 0.35 * g.down + (g.still ? 0 : 0.05 * Math.sin(g.t * 6.3)), 0.5 * g.twitch(1) + 0.4 * g.quiver, 0],
+    bend: ({ g }) => [0.5 * g.lag, 0, 0.5 * g.twitch(1) + 0.4 * g.quiver + 0.25 * g.down - 0.12 * g.up + (g.still ? 0 : 0.04 * Math.sin(g.t * 4.3))],
     moves: (p) => { const m = drawnIn(p); return { ...m, size: (m.size as number) * (1 + 0.14 * p.g.up - 0.2 * p.g.down) * (1 - burnt(p)) }; },
   };
 })();
@@ -112,51 +115,53 @@ const breast: Part = {
     solid: sheet(trunk, BREAST, 1.1), under: trunk, from: [-16, -2, 6], to: [16, 44, 26], fine: 1.6,
     paint: (() => { const [top, low, core] = [rgb(C.belly), rgb(C.bellyMark), rgb("#FFF3C0")]; return (x, y): Rgb => mixed(mixed(top, low, soft(y, 6, 40)), core, 0.8 * soft(Math.hypot(x * 1.2, y - 21), 14, 2)); })(),
   },
-  stuff: { ...AGLOW, glows: 0.6 }, tint: lit, shows: (p) => 1 - burnt(p),
+  stuff: { ...AGLOW, glows: 0.75 },
+  // It glows from within, more as it breathes in and less as it breathes out.
+  tint: (p) => { const l = bright(p); return l < 0.6 ? lit(p) : [1, 0.96, 0.78, Math.min(0.5, 0.16 * l + 0.14 * p.g.breath * l)]; },
+  shows: (p) => 1 - burnt(p),
 };
 const body: Part = {
   on: "body",
   form: {
-    solid: trunk, under: breast.form.solid, from: [-25, -10, -25], to: [25, 51, 27], fine: 2.1,
+    solid: trunk, under: breast.form.solid, from: [-25, -10, -25], to: [25, 51, 27], fine: 2.4,
     // Its edge is where it is brightest.
-    paint: (() => { const base = fading(-6, 47, C.bodyTop, C.bodyBottom); return (x, y, z, nx, ny, nz): Rgb => mixed(base(x, y, z, nx, ny, nz), GOLD, 0.4 * soft(Math.abs(nx), 0.7, 1)); })(),
+    paint: (() => { const base = fading(-6, 47, C.bodyTop, C.bodyBottom); return (x, y, z, nx, ny, nz): Rgb => mixed(base(x, y, z, nx, ny, nz), GOLD, 0.5 * soft(Math.abs(nz), 0.26, 0.04)); })(),
   },
   stuff: AGLOW, tint: lit, shows: (p) => 1 - ease(burnt(p) * 1.3),
 };
 
-// Three long plumes that leave it low, sweep out to its left and curl up, one over the other; a drop of gold with an emerald in it at the end of each.
-const ribbon = (x: number, y: number, long: number, way: number, curl: number, z0: number): { solid: Solid; end: V3 } => {
-  const points: [number, number, number, number][] = [];
-  let [a, cx, cy] = [way, x, y];
-  for (let i = 0; i <= 8; i++) {
-    const u = i / 8;
-    points.push([cx, cy, z0 - 15 * Math.sin(Math.PI * Math.min(1, u * 1.15) * 0.5) + 6 * u * u, 5.8 - 2.6 * u ** 0.8]);
-    a += (curl * (0.4 + 1.5 * (u + 1 / 16))) / 8;
-    [cx, cy] = [cx + (Math.cos(a) * long) / 8, cy + (Math.sin(a) * long) / 8];
-  }
-  const [ex, ey, ez] = points[8];
-  return { solid: join(2, rope(points, 3), ball([ex, ey, ez], 6.4, 6.4, 4.4)), end: [ex, ey, ez] };
-};
-const RIBBONS = [ribbon(8, 36, 56, -0.1, -1.7, -12), ribbon(9, 39, 46, 0.2, -1.3, -15), ribbon(7, 41, 35, 0.56, -0.9, -18)];
-const TAIL: V3 = [8, 38, -12];
-const tail: Part = {
-  on: "body", root: TAIL, loose: [2, 0.16],
-  form: {
-    // Ribbons: broader than they are thick.
-    solid: ((s: Solid): Solid => (x, y, z) => s(x, y, -22 + (z + 22) * 1.6) * 0.75)(join(1, ...RIBBONS.map((r) => r.solid))), from: [-2, -24, -36], to: [68, 59, -6], fine: 1.6,
-    paint: (x, y, z): Rgb => {
-      const u = unit(Math.hypot(x - TAIL[0], y - TAIL[1]) / 50);
-      const near = Math.min(...RIBBONS.map((r) => (Math.abs(-22 + (z + 22) * 1.6 - r.end[2]) < 7 ? Math.hypot(x - r.end[0], y - r.end[1]) : 99)));
-      // Ember at its root, flame along it, and at its end the drop: gold, with the emerald in its middle, on both its sides.
-      return mixed(mixed(mixed(mixed(EMBER, FLAME, soft(u, 0, 0.3)), rgb("#FFB23A"), soft(u, 0.3, 0.9)), GOLD, soft(near, 7.5, 5)), rgb(C.iris), soft(near, 3.3, 2.3));
+// Three long plumes that leave it low, sweep out to its left and curl up, each by itself: slender ribbons with gold along
+// their edges, and at the end of each a drop of gold with an emerald in it. They stream behind it, and are never quite still.
+const ribbon = (x: number, y: number, long: number, way: number, curl: number, z: number, hz: number, beat: number): Part => {
+  const line = spine(x, y, long, way, 8.4, 4, (u) => curl * (0.4 + 1.5 * u), 12);
+  const [ex, ey] = line[12];
+  const root: V3 = [x, y, z];
+  /** Broader than it is thick. */
+  const flat2 = (of: Solid): Solid => (px, py, pz) => of(px, py, z + (pz - z) * 1.7) * 0.72;
+  const band = flat2(join(1.5, rope(line.map(([px, py, r]) => [px, py, z, r] as const), 2.5), ball([ex, ey, z], 5.4)));
+  // Their far ends lie further back than their roots.
+  const solid: Solid = (px, py, pz) => band(px, py, pz + 0.33 * (px - x)) * 0.95;
+  const xs = line.map((q) => q[0]);
+  const ys = line.map((q) => q[1]);
+  const eye = (px: number, py: number, pz: number): number => Math.hypot(px - ex, py - ey, (pz + 0.33 * (px - x) - z) * 0.2);
+  const far = (px: number, py: number): number => Math.hypot(px - x, py - y) / (0.62 * long);
+  return {
+    on: "body", root, loose: [hz, 0.14],
+    form: {
+      solid, from: [Math.min(...xs) - 9, Math.min(...ys) - 9, z - 26], to: [Math.max(...xs) + 9, Math.max(...ys) + 9, z + 8], fine: 1.3,
+      paint: (px, py, pz, _nx, _ny, nz): Rgb => {
+        const [u, near] = [unit(far(px, py)), eye(px, py, pz)];
+        const own = mixed(mixed(mixed(EMBER, FLAME, soft(u, 0, 0.3)), rgb("#FFB23A"), soft(u, 0.3, 0.95)), GOLD, 0.9 * soft(Math.abs(nz), 0.6, 0.25));
+        return mixed(mixed(own, GOLD, soft(near, 6.4, 4.6)), rgb(C.iris), soft(near, 2.9, 2.1));
+      },
+      gives: (px, py) => unit(far(px, py)) ** 1.2,
     },
-    gives: (x, y) => unit(Math.hypot(x - TAIL[0], y - TAIL[1]) / 46),
-  },
-  stuff: { ...PLUME, glows: 0.7 }, tint: plumed,
-  // They stream behind it, and are never quite still: they are light.
-  bend: ({ g }) => [0.5 * g.lag + (g.still ? 0 : 0.04 * Math.sin(g.t * 5.1)), 0.5 * g.wag, 1.2 * g.lag + 0.9 * g.wag + (g.still ? 0 : 0.05 * Math.sin(g.t * 3.7) + 0.05 * g.breath)],
-  moves: (p) => { const out = 1 - burnt(p); return out < 0.04 ? null : { size: out }; },
+    stuff: { ...PLUME, glows: 0.7 }, tint: plumed,
+    bend: ({ g }) => [0.5 * g.lag, 0.6 * g.wag, 1.2 * g.lag + 0.9 * g.wag + (g.still ? 0 : 0.06 * Math.sin(g.t * beat + hz) + 0.05 * g.breath)],
+    moves: (p) => { const out = 1 - burnt(p); return out < 0.04 ? null : { size: out }; },
+  };
 };
+const ribbons = [ribbon(8, 36, 62, -0.1, -1.7, -11, 1.7, 3.1), ribbon(9, 39, 50, 0.2, -1.3, -14, 2, 3.7), ribbon(7, 41, 38, 0.56, -0.9, -17, 2.4, 4.4)];
 
 // Wings of fire: ember above with flame at the tips, gold below.
 const wings: Part = (() => {
@@ -200,12 +205,13 @@ const egg: Part = (() => {
 })();
 
 export const phoenix: Figure = {
-  parts: [body, breast, tail, wings, feet, head, crest, beakLow, maw, beakTop, egg],
+  parts: [body, breast, ...ribbons, wings, feet, head, crest, beakLow, maw, beakTop, egg],
   head: skull,
   eye: { ...eyeOf(C, { ...EYE, tall: 1.05, tilt: 0.12, sunk: 0.2, ahead: 0.45 }, C.headBottom), lid: rgb(C.lid), face: rgb(C.lid), rides: drawnIn },
   collar: { y: 8 },
   shoulder: [18.5, 6, -1],
   foot: [7, 0, 8],
+  floor: true,
   headBall: [0, -14, 2, 24],
   bodyBall: [0, 22, 0, 19],
 };

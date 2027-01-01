@@ -178,7 +178,7 @@ export const eagle: Figure = {
   head: skull,
   // Shut, it is one pale grey, with a dark line.
   eye: { ...eyeOf(C, { ...EYE, tilt: 0.12, sunk: 0.26, ahead: 0.5 }), face: rgb(C.lid) },
-  collar: { y: 9.5, r: 40, deep: NECK_DEEP, z: NECK_Z },
+  collar: { y: 22.5 },
   shoulder: [32, 9, 0],
   foot: [11.4, 0, 14],
   headBall: [0, -15, 2, 31],
