@@ -111,25 +111,25 @@ const BLOOM_AT: V3 = [7.3, -43.2, 2.5];
 const bloom = ({ g }: Pose): number => clamp(0.5 + 0.5 * g.happy + 0.16 * g.up - 0.9 * g.down - 0.75 * g.danger - 0.4 * g.asleep - 0.35 * g.puff + g.own, 0, 1);
 /** One petal, standing: it is turned down about its foot as the flower opens, and round to its place in the ring. */
 const petalSolid: Solid = (() => {
-  const leaf = ball([0, -7.6, 0], 5.6, 7.9, 1.35);
+  const leaf = ball([0, -7.8, 0], 4.5, 8.4, 1.5);
   // Hollow towards the middle of the flower, as a spoon is.
-  return (x, y, z) => leaf(x, y, z - 2.1 + 0.032 * x * x - 0.01 * (y + 4) * (y + 4));
+  return (x, y, z) => leaf(x, y, z - 3.3 + 0.04 * x * x - 0.01 * (y + 4) * (y + 4));
 })();
 const petalForm = {
-  solid: petalSolid, from: [-8, -18, -4] as V3, to: [8, 3, 6] as V3, fine: 1,
+  solid: petalSolid, from: [-8, -19, -4] as V3, to: [8, 3, 8] as V3, fine: 1,
   paint: ((): Paint => {
-    const [tip, foot, deep] = [rgb("#FFA0C4"), rgb("#FF4F8E"), rgb("#E0407E")];
+    const [tip, foot, deep] = [rgb("#FF8CBC"), rgb("#FF4A8C"), rgb("#F23F80")];
     return (_x, y, _z, _nx, _ny, nz) => mixed(mixed(tip, foot, soft(y, -9, 0)), deep, 0.3 * soft(-nz, 0.2, 0.9));
   })(),
 };
 const petal = (at: number, pair: boolean): Part => ({
-  on: "head", both: pair, form: petalForm, stuff: { ...WAX, gloss: 0.12 }, loose: 0,
+  on: "head", both: pair, form: petalForm, stuff: { ...WAX, gloss: 0.12, glows: 0.35 }, loose: 0,
   moves: (p, side): Move => {
     const { g } = p;
     const open = bloom(p);
     // It leans with whatever moves it, and the whole of it is a little larger when it is open.
     const leans = 0.14 + 0.4 * g.lag + 0.5 * g.flick + g.quiver;
-    return { at: [side * BLOOM_AT[0], BLOOM_AT[1], BLOOM_AT[2]], turn: [0.12 + 0.8 * open, at, side * leans], size: (1.18 + 0.16 * open) * (1 + 0.22 * g.small), about: [0, 0, 0] };
+    return { at: [side * BLOOM_AT[0], BLOOM_AT[1], BLOOM_AT[2]], turn: [0.3 + 0.75 * open, at, side * leans], size: (1.3 + 0.18 * open) * (1 + 0.22 * g.small), about: [0, 0, 0] };
   },
 });
 const heart: Part = {
