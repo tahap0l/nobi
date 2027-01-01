@@ -40,12 +40,12 @@ test("no piece is cut off by the box it is cast in, and all of it together weigh
   }
 });
 
-test("every figure has a strap that goes round it, and a satchel outside of its body", () => {
+test("there is something on every figure for the satchel to hang on, glass or all head as it may be, and a strap that is whole", () => {
   assert.ok(figures.length > 10);
   for (const [name, figure] of figures) {
     const strap = dayThings(figure).satchel.at(-1);
     const wide = strap.form.to.map((v, i) => v - strap.form.from[i]);
-    assert.ok(wide[0] > 25 && wide[1] > 12 && wide[2] > 20, `${name}: ${wide.map(Math.round)}`);
+    assert.ok(wide.every((n) => n > 10 && n < 140), `${name}: ${wide.map(Math.round)}`);
     assert.ok(room(strap) > 1, `${name}: its strap is cut off`);
   }
 });

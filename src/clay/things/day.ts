@@ -9,8 +9,7 @@ import { clock, DOOR, glassAt, handsAt, sandHigh, watchAt, watchOut, type Load }
 import type { Character } from "../../baykus/cast";
 import { fading, mixed, plain, rgb, soft, type Paint } from "../cast";
 import { at, chain, size, turned, type Bones, type Figure, type Pose } from "../figure";
-import { solidOf } from "../reach";
-import { ball, block, cut, front, join, limb, meet, ring, rope, swell, turned as lathe, type Solid, type V3 } from "../solids";
+import { ball, block, both, cut, front, join, limb, meet, ring, rope, swell, turned as lathe, type Solid, type V3 } from "../solids";
 import type { M4, Studio } from "../studio";
 import { handIn } from "./hands";
 import { GLAZE, MATT, METAL, rounded, Shown, tintOf, VINYL, type Bit } from "./kit";
@@ -59,24 +58,48 @@ const buckle: Bit = { form: { solid: block([0, 0, 0], 2.5, 3.1, 1.2, 1), from: [
 const sheet: Bit = { form: { solid: block([0, 0, 0], 3.3, 7.4, 0.8, 0.7), from: [-6.4, -10.5, -3.8], to: [6.4, 10.5, 3.8], fine: 0.95, paint: white }, stuff: MATT };
 const SHEETS = ["#FFF9EA", "#CFE3FF", "#FFEFB4", "#FFD3CB", "#D5EFCD"] as const;
 
+/** How high the satchel hangs. */
+const HIP = 27;
+/** How far round to the left it hangs (rad): to the front, before the arm on that side; at the side of one whose face is there. */
+const [FRONT, SIDE] = [0.72, 1.32] as const;
+/** From its middle outwards, how far something goes there; 4: there is nothing. */
+function outTo(of: Solid, z: number, turn: number): number {
+  let r = 60;
+  for (; r > 4 && of(-r * sin(turn), HIP, z + r * cos(turn)) > 0; r -= 0.6);
+  return r;
+}
+/** With less than that of it at the hip, it is no body to hang anything on: a tea glass, a balloon and a simit are all head. */
+const SLIGHT = 12;
+const trunks = new WeakMap<Figure, Solid>();
+/** What it hangs on, glass and all (`solidOf` leaves that out): a bowl has a strap round it, and not its fish. */
+function trunkOf(f: Figure): Solid {
+  let it = trunks.get(f);
+  if (!it) {
+    const all = f.parts.filter((part) => part.on === "body").map((part) => (part.both ? both(part.form.solid) : part.form.solid));
+    it = all.length === 0 ? f.head : all.length === 1 ? all[0] : join(0, ...all);
+    if (outTo(it, f.bodyBall[2], FRONT) < SLIGHT) it = join(0, it, f.head);
+    trunks.set(f, it);
+  }
+  return it;
+}
+
 interface Hangs { strap: Bit; at: V3; turn: number }
 const hangs = new WeakMap<Figure, Hangs>();
 /** Where it hangs on a figure, and the strap that holds it: on the body's surface, over the other shoulder and round its back. */
 function hangsOn(f: Figure): Hangs {
   let it = hangs.get(f);
   if (it) return it;
-  const body = solidOf(f, "body") ?? f.head;
+  const body = trunkOf(f);
   const back: Solid = (x, y, z) => body(x, y, -z);
-  // To the front and to the left, where the arm that hangs there leaves room for it.
-  const turn = 0.72;
-  const y = 27;
+  const y = HIP;
   const mid = f.bodyBall[2];
-  let r = 60;
-  for (; r > 4 && body(-r * sin(turn), y, mid + r * cos(turn)) > 0; r -= 0.6);
-  const out = r + BAG_D + 0.4;
+  const isLow = f.eye.y + f.eye.r > 16;
+  const turn = isLow || outTo(body, mid, FRONT) < SLIGHT ? SIDE : FRONT;
+  const out = max(9, outTo(body, mid, turn)) + BAG_D + 0.4;
   const place: V3 = [-out * sin(turn), y, mid + out * cos(turn)];
-  const over = min(f.shoulder[0], 24) * 0.82;
-  const [low, high]: [V3, V3] = [[place[0] + 1, y - BAG_H + 1.5, place[2] - 2], [over, f.shoulder[1] - 4, 0]];
+  // Across to the other shoulder; where a face is in the way of that, up at its own side.
+  const over = isLow ? 0.62 * place[0] : min(f.shoulder[0], 24) * 0.82;
+  const [low, high]: [V3, V3] = [[place[0] + 1, y - BAG_H + 1.5, place[2] - 2], [over, isLow ? f.eye.y - f.eye.r - 9 : f.shoulder[1] - 4, 0]];
   const points: [number, number, number, number][] = [];
   for (const [of, way] of [[body, 1], [back, -1]] as const) {
     for (let i = 0; i <= 9; i++) {
@@ -109,7 +132,7 @@ function satchel(shown: Shown, f: Figure, p: Pose, load: Load): void {
   shown.bit(strap, shown.bones.body, fade);
   // It hangs by its strap, and swings as it goes.
   const swings = 0.5 * clamp(g.sway + 0.4 * g.lag, -0.3, 0.3);
-  const bone = chain(shown.bones.body, at(place[0], place[1] - BAG_H, place[2]), turned([0, -turn, 0]), turned([0, 0, 0.05 + swings]), at(0, BAG_H, 0), grown(load.bag));
+  const bone = chain(shown.bones.body, at(place[0], place[1] - BAG_H, place[2]), turned([0, -min(turn, 0.85), 0]), turned([0, 0, 0.05 + swings]), at(0, BAG_H, 0), grown(load.bag));
   shown.bones.shade("limb");
   const thick = chain(bone, size(1 + 0.14 * full, 1 + 0.12 * full, 0.85 + 0.5 * full));
   for (let i = 0; i < load.papers; i++) {
@@ -241,7 +264,7 @@ function watch(shown: Shown, f: Figure, p: Pose, who: Character, [sec, w]: reado
   const out = watchOut(sec) * w;
   if (out < 0.02) return;
   const [x, high] = watchAt(who);
-  const body = solidOf(f, "body") ?? f.head;
+  const body = trunkOf(f);
   const hand = handIn(shown.bones, f, p, 1);
   // Over the hand that has it, its face to you; before the belly where there is none.
   const place: V3 = hand ? [lerp(hand[0], min(hand[0], x + 4), 0.5), min(hand[1] - 6, high + 8), hand[2] + 5] : [x + p.aside, high - p.lift, max(6, front(body, x, high)) + 5];
