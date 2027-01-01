@@ -23,6 +23,7 @@ use tauri::AppHandle;
 
 use crate::audit::now_ms;
 use crate::noted::print_of;
+use crate::picture_head::No;
 use crate::worktree::Tree;
 use crate::worktrees::git::{Git, Trouble};
 
@@ -830,6 +831,36 @@ impl Turns {
         held(&self.pictures).iter().filter_map(Weak::upgrade).any(|place| place.root == root)
     }
 
+    /// Of a turn that is over the files that are there and whose names say that they are pictures (`is`), and whether the
+    /// turn found one there; with the folder they are in.
+    fn pictures(&self, session: &str, is: impl Fn(&str) -> bool) -> (PathBuf, Vec<(String, bool)>) {
+        let turns = held(&self.turns);
+        let Some(turn) = turns.get(session).filter(|turn| turn.over.is_some()) else { return Default::default() };
+        let its = turn.files.iter().filter(|file| !file.gone && is(&file.file));
+        // What git hasn't whole (a large one) nobody has as it was.
+        (turn.place.root.clone(), its.map(|file| (file.file.clone(), !file.created && file.back)).collect())
+    }
+
+    /// What is in such a file, as the turn left it or as it was `before`: at most so many bytes.
+    fn picture(&self, session: &str, name: &str, before: bool, most: u64) -> Result<Vec<u8>, No> {
+        let (place, start, end) = self.over(session).ok_or(No::Gone)?;
+        let snap = if before { start.ok_or(No::Gone)? } else { end };
+        let kept = self.place(&place.root);
+        let mut kept = held(&kept);
+        let git = Self::open(&place, &mut kept).map_err(|_| No::Gone)?;
+        // A large one is known by its name only: how it was before nobody has, and how it is its folder says.
+        let (mode, object) = entry(&git, &snap.tree, name).flatten().ok_or(No::Gone)?;
+        if !mode.starts_with("100") {
+            return Err(No::Broken);
+        }
+        let size =
+            git.say(&["cat-file", "-s", &object]).ok().and_then(|size| size.parse::<u64>().ok()).ok_or(No::Gone)?;
+        if size > most {
+            return Err(No::Large);
+        }
+        git.bytes(&["cat-file", "blob", &object]).map_err(|_| No::Gone)
+    }
+
     /// Brings what a linked work tree has of its own into the project's own folder, or, with `back`, takes it out again:
     /// file by file, and only where that folder has a file as it was where the two parted. Nothing is committed, and no
     /// branch knows of it. None when `cwd` is in no linked work tree.
@@ -1185,6 +1216,15 @@ pub fn off() {
     let _ = std::fs::remove_dir_all(store());
 }
 
+/// The pictures among what the session's last turn has changed (`made.rs`).
+pub fn pictures(session: &str, is: impl Fn(&str) -> bool) -> (PathBuf, Vec<(String, bool)>) {
+    TURNS.pictures(session, is)
+}
+
+pub fn picture(session: &str, name: &str, before: bool, most: u64) -> Result<Vec<u8>, No> {
+    TURNS.picture(session, name, before, most)
+}
+
 /// Not on one of the few threads that answer the agents.
 async fn aside<T: Default + Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
     tauri::async_runtime::spawn_blocking(work).await.unwrap_or_default()
@@ -1194,6 +1234,7 @@ async fn aside<T: Default + Send + 'static>(work: impl FnOnce() -> T + Send + 's
 /// call that is on its way already.
 #[tauri::command]
 pub async fn turn_begins(app: AppHandle, session: String, cwd: String, late: bool) -> bool {
+    crate::made::begins(&session);
     let is_off = crate::current(&app).undo_days == 0;
     if is_off || cwd.is_empty() {
         held(&TURNS.turns).remove(&session);
@@ -1745,6 +1786,41 @@ pub mod tests {
         let back = turns.bring(&side.0, true, &store.0).unwrap();
         assert_eq!((back.done.len(), back.left), (3, vec!["both.txt".to_string()]));
         assert_eq!(repo.git(&["status", "--porcelain"]).unwrap(), " M both.txt\n?? own.txt\n");
+    }
+
+    #[test]
+    fn a_picture_is_there_as_it_was_and_as_the_turn_left_it() {
+        let Some((repo, store, turns)) = setup("pictures") else { return };
+        let is = crate::made::is_picture;
+        repo.write("logo.png", "the old one", 50);
+        repo.write("same.png", "x", 50);
+        repo.write("old.gif", "x", 50);
+        repo.commit();
+        assert!(turns.begins("a", &repo.0, &store.0));
+        repo.write("logo.png", "the new one", 0);
+        repo.write("out/chart.PNG", "chart", 0);
+        repo.write("notes.md", "x", 0);
+        std::fs::remove_file(repo.at("old.gif")).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("/etc/hostname", repo.at("link.png")).unwrap();
+        assert!(turns.pictures("a", is).1.is_empty(), "not before it is over");
+        turns.ends("a");
+        let (root, mut its) = turns.pictures("a", is);
+        its.retain(|(name, _)| name != "link.png");
+        assert_eq!(root, repo.0);
+        assert_eq!(its, [("logo.png".to_string(), true), ("out/chart.PNG".into(), false)]);
+
+        let read = |name: &str, before: bool, most: u64| turns.picture("a", name, before, most);
+        assert_eq!(read("logo.png", true, 100), Ok(b"the old one".to_vec()));
+        // Written anew since, or gone: this is what the turn left.
+        repo.write("logo.png", "the user's own", 0);
+        assert_eq!(read("logo.png", false, 100), Ok(b"the new one".to_vec()));
+        assert_eq!(read("logo.png", false, 5), Err(No::Large));
+        assert_eq!(read("out/chart.PNG", true, 100), Err(No::Gone));
+        assert_eq!(read("../../etc/passwd", false, 100), Err(No::Gone));
+        #[cfg(unix)]
+        assert_eq!(read("link.png", false, 100), Err(No::Broken), "no link is followed");
+        assert_eq!(turns.picture("b", "logo.png", false, 100), Err(No::Gone));
     }
 
     #[test]

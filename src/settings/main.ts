@@ -19,6 +19,7 @@ import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSugg
 import { loadDeletes } from "./deletes";
 import { drillWaits } from "./drill";
 import { loadCalendars } from "./calendars";
+import { leavePast } from "./past";
 import { loadPhone } from "./phone";
 import { t, tn } from "./i18n";
 import { mindChanged } from "./mind";
@@ -983,7 +984,10 @@ async function start() {
   await api.onEvent<boolean>("settings-visible", (visible) => {
     told = true;
     // Rust says so of a window that was closed, never of one that is only minimised.
-    if (!visible) wizardLeft();
+    if (!visible) {
+      wizardLeft();
+      if (leavePast() && active === "gecmis") rerenderActive();
+    }
     setShown(visible);
   });
   const visible = await api.settingsVisible();

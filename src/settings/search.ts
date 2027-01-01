@@ -331,6 +331,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   },
   ...AGENT_PROVIDERS.map((provider): IndexCard => ({ tab: "ajanlar", title: `agents.${provider}`, fk: provider })),
   { tab: "ajanlar", title: "agents.web.title", fk: "chatgpt-web" },
+  { tab: "ajanlar", title: "planned.title", fk: "planned" },
   { tab: "ajanlar", title: "agents.here" },
   { tab: "ajanlar", title: "agents.pill.nowhere", fk: "fold:elsewhere" },
   { tab: "ajanlar", title: "agents.other.title", rows: [{ label: "agents.other.name", fk: "other-agent:name" }], fk: "fold:other-tool" },
@@ -360,6 +361,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // History
   { tab: "gecmis", title: "del.title", desc: "del.desc", rows: [{ label: "del.days" }] },
+  { tab: "gecmis", title: "past.title", rows: [{ label: "past.search", fk: "pastSearch" }] },
   { tab: "gecmis", rows: [{ label: "hist.range" }] },
   { tab: "gecmis", title: "hist.daily" },
   {

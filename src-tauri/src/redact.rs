@@ -646,13 +646,18 @@ pub fn redact_target(target: &str) -> String {
     }
 }
 
-/// `typed`: what is typed is a secret, by the agent's own words.
-fn mask_json(value: serde_json::Value, typed: bool, depth: usize) -> serde_json::Value {
-    use serde_json::Value;
+/// Whether what stands under this name in JSON is a secret, whatever it looks like: `password`, `api_key` …
+pub fn is_a_secrets_name(name: &str) -> bool {
     static SECRET_KEY: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(&format!(r"(?i)^(?:{NAME}|authorization|proxy-authorization|(?:set-)?cookie|credentials?)$"))
             .expect("bad pattern")
     });
+    SECRET_KEY.is_match(name)
+}
+
+/// `typed`: what is typed is a secret, by the agent's own words.
+fn mask_json(value: serde_json::Value, typed: bool, depth: usize) -> serde_json::Value {
+    use serde_json::Value;
     if depth > 32 {
         return value;
     }
@@ -663,7 +668,7 @@ fn mask_json(value: serde_json::Value, typed: bool, depth: usize) -> serde_json:
         Value::Object(map) => Value::Object(
             map.into_iter()
                 .map(|(k, v)| {
-                    let secret = (SECRET_KEY.is_match(&k) || typed && TYPED.contains(&k.as_str()))
+                    let secret = (is_a_secrets_name(&k) || typed && TYPED.contains(&k.as_str()))
                         && match &v {
                             Value::String(s) => !s.is_empty(),
                             Value::Number(_) => true,

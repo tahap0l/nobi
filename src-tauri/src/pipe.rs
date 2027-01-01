@@ -570,6 +570,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             let _ = match news {
                 News::Listens(session) => app.emit_to(WINDOW_LABEL, "session-listens", session),
                 News::Lost(session, text) => {
+                    let text = crate::enclosed::lost(&app, session, text);
                     app.emit_to(WINDOW_LABEL, "session-lost", json!({ "session": session, "text": text }))
                 }
             };
@@ -605,6 +606,8 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     // The page has no use for where in its terminal a session runs.
     let place = payload.as_object_mut().and_then(|fields| fields.remove("nobi_place"));
     crate::jump::note(str_of(&payload, "session_id"), place.as_ref());
+    // Nor for where a picture lies that a call has written: it gets a number for it.
+    let pictures = payload.as_object_mut().and_then(|fields| fields.remove("nobi_pictures"));
     crate::pulse::note(&app, &mut payload);
 
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
@@ -640,8 +643,18 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         starts: event == "SessionStart",
         agent: agent_of(&parents_of(&payload)),
     });
+    if str_of(&payload, "agent_id").is_empty() {
+        tell::works_in(str_of(&payload, "session_id"), str_of(&payload, "cwd"));
+    }
     if event == "UserPromptSubmit" {
         crate::post::asked(str_of(&payload, "session_id"), str_of(&payload, "prompt"));
+        crate::enclosed::unnamed(&mut payload);
+        if str_of(&payload, "agent_id").is_empty() {
+            crate::made::asked(str_of(&payload, "session_id"));
+        }
+    }
+    if let Some(pictures) = pictures {
+        crate::made::heard(&app, str_of(&payload, "session_id"), str_of(&payload, "cwd"), &pictures);
     }
     crate::awake::heard(&event, &payload, &parents_of(&payload));
     crate::programs::works_for(str_of(&payload, "session_id"), &parents_of(&payload));
@@ -687,6 +700,8 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         crate::pulse::forget(str_of(&payload, "session_id"));
         crate::programs::left(str_of(&payload, "session_id"));
         crate::trap::closed(str_of(&payload, "session_id"));
+        crate::enclosed::over(str_of(&payload, "session_id"));
+        crate::made::over(str_of(&payload, "session_id"));
         crate::worktrees::over(str_of(&payload, "cwd"));
     }
     // The island asks on this connection, for so long, about a call that is about
@@ -1086,6 +1101,9 @@ async fn fate_of(tool: &str, input: &Value, cwd: &str) -> Option<Value> {
     }
     let path = input.get("file_path").and_then(Value::as_str).filter(|p| !p.is_empty())?;
     let path = std::path::Path::new(cwd).join(path);
+    if !crate::sys::may_look(&path.to_string_lossy(), cwd) {
+        return None;
+    }
     let lines = input.get("content").and_then(Value::as_str)?.lines().count();
     let look = tauri::async_runtime::spawn_blocking(move || written_over(&path));
     let was = tokio::time::timeout(FATE_WITHIN, look).await.ok()?.ok()??;
@@ -1542,7 +1560,11 @@ pub fn stop(app: &AppHandle, session: &str) -> Option<Stopping> {
     if unread.is_none() && waiting.is_empty() && !interrupted {
         return None;
     }
-    let unread = unread.unwrap_or_default().into_iter().map(|note| note.text).collect();
+    let unread = unread.unwrap_or_default();
+    for note in &unread {
+        crate::enclosed::came_back(app, session, note.id, true);
+    }
+    let unread = unread.into_iter().map(|note| note.text).filter(|text| !text.is_empty()).collect();
     Some(Stopping { session: session.into(), unread })
 }
 

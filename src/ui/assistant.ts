@@ -16,6 +16,7 @@
 import type { OwlEmote, OwlMood } from "../baykus/owl";
 import { Bridge, sorryOf, type Answerer } from "../core/bridge";
 import { Focus } from "../core/focus";
+import type { Planned } from "../core/planned";
 import { State } from "../core/state";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
@@ -30,6 +31,7 @@ export interface AssistantActions {
   back(): void;
   collapse(): void;
   openAssistant(): void;
+  showSession(id: string): void;
   togglePause(): void;
   toggleDnd(): void;
   openSettings(tab?: string): void;
@@ -196,6 +198,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   /** Set to start an agent, in the project of `folder` and as `agent` when they are given. */
   /** `on`: another agent goes on with the work of this one, in exactly that folder; what it is told stands in the box. */
   startSession(folder?: string, agent?: string, on?: { text: string; at: string }): void;
+  /** Set to one that is planned, to be changed; null: to plan one. */
+  changePlanned(one: Planned | null): void;
   /** Set to that already. */
   starts(): boolean;
 } {
@@ -227,6 +231,9 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       State.notify();
     },
     openSettings: (tab) => actions.openSettings(tab),
+    fill: (text) => insertTemplate(text),
+    send: () => void submit(true),
+    showSession: (id) => actions.showSession(id),
   });
   const sendLabel = h("span");
   const send = h("button", { class: "btn btn-primary asst-send", type: "button" }, icon(SEND_ICON, 14), sendLabel);
@@ -252,7 +259,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   };
   placeMic();
   // One box to write in, its tools under the text; a press beside them is a press on the text.
-  const tools = h("div", { class: "asst-tools" }, launcher.clip, libraryToggle, mic, send);
+  const tools = h("div", { class: "asst-tools" }, launcher.clip, libraryToggle, mic, h("span", { class: "asst-go" }, launcher.clock, send));
   tools.addEventListener("pointerdown", (e) => {
     if (e.target !== tools) return;
     e.preventDefault();
@@ -307,7 +314,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     input.placeholder = text;
     input.setAttribute("aria-label", text);
     asked.hidden = start;
-    launcher.rows.hidden = launcher.clip.hidden = !start;
+    launcher.rows.hidden = launcher.clip.hidden = launcher.clock.hidden = !start;
     el.classList.toggle("starts", start);
     if (start) answer.hidden = true;
     launcher.open(start && onScreen());
@@ -798,6 +805,10 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       launcher.aim(folder, agent, on?.at);
       chooseTarget(START);
       if (on) setInput(on.text);
+    },
+    changePlanned(one: Planned | null) {
+      chooseTarget(START);
+      launcher.change(one);
     },
     starts,
   };

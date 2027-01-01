@@ -54,7 +54,7 @@ fn tree_of(git: &Git, commit: &str) -> Result<String, Trouble> {
 }
 
 impl Turns {
-    pub(super) fn picture(&self, session: &str, cwd: &Path, store: &Path) -> Result<Picture, Why> {
+    pub(super) fn picture_of_all(&self, session: &str, cwd: &Path, store: &Path) -> Result<Picture, Why> {
         let tree = Tree::around(cwd).ok_or(Why::NoRepository)?;
         let place = Arc::new(Place::of(&tree, store));
         {
@@ -106,12 +106,12 @@ impl Turns {
 impl Picture {
     /// Takes one of the work tree that `cwd` is in, for a session. Says in a word why not (`Turned::why`).
     pub fn take(session: &str, cwd: &Path) -> Result<Self, &'static str> {
-        TURNS.picture(session, cwd, &store()).map_err(word)
+        TURNS.picture_of_all(session, cwd, &store()).map_err(word)
     }
 
     #[cfg(test)]
     pub fn take_in(session: &str, cwd: &Path, store: &Path) -> Result<Self, &'static str> {
-        TURNS.picture(session, cwd, store).map_err(word)
+        TURNS.picture_of_all(session, cwd, store).map_err(word)
     }
 
     /// Nobi's own git for it, while nobody else has the place.

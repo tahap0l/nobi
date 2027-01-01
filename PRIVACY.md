@@ -28,7 +28,7 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   its date, a tick of one that comes again after 7. **Timers** (`timers.json`) go when they are over, and so does
   what the mascot is to **tell you of** (`untils.json`: a port, a level of the battery, the name of a program with the numbers of its
   processes, the name of a session, or the names of the files that were being downloaded), after a day at most. For that it calls that port on your own computer, looks whether the program still runs, or reads the names of the files
-  in your Downloads folder, not what is in them and not on macOS; only while it waits. Copies
+  in your Downloads folder, not what is in them (macOS asks you first); only while it waits. Copies
   made of the settings before an import or a reset, and of an agent's settings before Nobi changes them, stay
   until you delete them. With **A mascot for each project** switched on, which one each has, by its folder, lies in the
   storage of the island's page; switched off, that is gone.
@@ -68,6 +68,11 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   the agent, since when it is there, and which files came along into it. The name is made of the first words of what
   you asked, without what looks like a key, and stands in the branch and the folder, too. One that is gone is
   forgotten a month later.
+- **What is to start later, or again and again** (`planned.json`): what you wrote, with what looks like a key masked, the
+  name you gave it, the agent, the project's folder, the bounds of the task, which files come along and where they lie, and
+  the time, or the session it waits for, by its id and name. If it couldn't start, why; of the last run its time, its folder,
+  its session's id and how it ended, in one word. What the agent said as it ended is shown and not kept. What was to start
+  once goes as it starts; the rest when you delete it in **Settings → Agents → Scheduled**.
 - **What an agent's turn began and ended with** (`turns`), in a git repository: the files as git keeps them, beside your
   repository and never in it, so that you see what the turn changed and can take it back. While the page of a result is
   open, the project's other worktrees, your own folder among them, are taken the same way, to find what clashes. Files
@@ -87,7 +92,13 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   language, what came of it and what you wanted; the last 200. Mail and web addresses, phone numbers and keys are taken
   out of the line first, and names as far as a capital letter tells one: not in German, nor where there are no capital
   letters, nor one you wrote small. Nobi sends it nowhere. **Settings → Mascot** saves the list to a file or deletes it.
-- **What you pasted for an agent** (`launch`), a picture for the most part, for a day.
+- **What you pasted for an agent** (`launch`), a picture for the most part, for a day, or for as long as it is to go along with one that
+  starts later.
+- **What you send along to an agent that runs** (`enclosed`): pictures of your screen, and what you pasted into the box on
+  its session's page or gave it from the mascot's bubble, until the session is over, for a day at most, or until you take it
+  out of the box. A file that you picked or dropped stays where it is. For an agent that opens the file by itself a copy
+  lies in the project, in `.nobi/files`, which git passes over; it goes with the session, or after a week if Nobi was
+  closed meanwhile. What an agent has written in since stays.
 - **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
   use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
   you allowed before (`mcp-servers.json`); of the lines you called fine and the suggested rules you
@@ -111,7 +122,7 @@ session: its title (the one you gave it with `/rename`, or the one Claude Code m
 in and the id of its first message, all from the start and end of its transcript, and the small file Claude
 Code keeps on each running session (its folder, name, state and times). Of a Codex session: the last line
 that says how full its context and your plan are. Nothing else from a transcript is kept or passed on, and a
-title is not written to history. The branch beside a session is read from its folder's `.git`. Where Nobi
+title is not written to history; when you search your [past sessions](#your-past-sessions), Nobi reads more. The branch beside a session is read from its folder's `.git`. Where Nobi
 has no mark for an AI or an agent, it asks your system for the icon of its program, if that is installed,
 and keeps it in memory only. Which agents are on this computer Nobi tells by their programs and folders, and
 which sessions still run, and in which terminal, by the list of running programs. When a turn ends, or
@@ -190,6 +201,19 @@ there, deletes one of them or all, and switches this off. Uninstalling Nobi leav
 have it delete the application's data; empty it first, or delete it yourself
 ([where it is](docs/install.md#10-where-things-live)).
 
+## Your past sessions
+
+Once you switch on **Settings → History → Past sessions**, you can ask the mascot, or search there, where you did
+something with an agent before. Only then, and only while it looks, does Nobi read the files in which Claude Code,
+Codex, Gemini CLI and Qwen Code keep your sessions on this computer (`~/.claude/projects`, `~/.codex/sessions`,
+`~/.gemini/tmp` and `~/.qwen/projects`, or where you have moved them). It changes nothing in them, asks no agent, makes
+no copy or index of them, and sends nothing anywhere. What it finds (your line, two lines of the place, the names of
+the files that were changed, the project and the day) stands in the bubble or on that page, with what Nobi recognizes
+as a password, a key or a card number masked. It is in memory only, until the bubble has been closed for five minutes
+or you leave the page. No AI hears of it, nor does the voice you talk with. Only if you press **Ask with this** does
+the place you see go along with your next question, like a text you give the mascot. **Open again** starts the agent
+with that session in your terminal, in its folder.
+
 ## What you ask the mascot
 
 What you type into the mascot's bubble is read on your computer first: a note, a timer, a sum, the volume, a
@@ -244,9 +268,9 @@ a question still waits for you to choose who answers, and the log says at most w
 chose, without what Nobi recognizes in them as a password, a key or a card number.
 
 **A picture of your screen.** Nobi takes one when you choose *Look at my screen*, in the mascot's menu,
-behind the **+** of its bubble or by your shortcut, press **Look again**, or hold the mascot still over
-something until it bends down and let go of it there, and at no other time: of the display your mouse is
-on, or of the one you switch to. The mascot, its bubble and the island are left out (on Windows 10 before
+behind the **+** of its bubble or by your shortcut, press **Look again**, press **Screenshot** behind the
+**+** on a session's page, or hold the mascot still over something until it bends down and let go of it
+there, and at no other time: of the display your mouse is on, or of the one you switch to. The mascot, its bubble and the island are left out (on Windows 10 before
 version 2004 they are in it). The bubble shows you the picture. When you ask, exactly what you see there
 goes along with your question: the whole screen or the part you marked, drawn anew, at most 2,000 pixels
 long, and, if you used the shortcut or clicked on a place, where in the picture that was. Nobi keeps the
@@ -254,6 +278,13 @@ picture in memory only, until you put it away, take another one, or the bubble h
 minutes (an hour while the question about it waits). On Wayland the desktop takes it and hands Nobi a
 file, which Nobi deletes when it has read it. A password that stands on the screen in plain letters is in
 the picture, too.
+
+You can send such a picture to an agent instead, from the bubble or with **Screenshot** behind the **+** on its
+session's page, which takes one the same way and shows it to you there. What you see of it goes to the agent with your
+message, as a file (`enclosed`, above), and from there to whoever runs its model.
+
+**Pictures an agent has made** are read to show them to you, from the project or the temporary folder where they lie, and
+from what Nobi keeps of a turn's beginning. They are kept nowhere else and sent nowhere.
 
 **Look again** under an answer takes a new picture, of the same part of the same screen, and sends it at
 once with the same question and the steps you have done. If that screen is gone or another size by then, the
@@ -574,7 +605,7 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   **haber vereceği** şeyler de (`untils.json`: bir port, pilin bir düzeyi, bir programın adı ve süreç numaraları, bir oturumun adı ya da o sırada inen
   dosyaların adları) en geç bir gün sonra.
   Bunun için, yalnızca beklerken, kendi bilgisayarındaki o portu çağırır, programın hâlâ çalışıp çalışmadığına bakar ya da
-  İndirilenler klasöründeki dosyaların adlarını okur; içlerini değil, macOS'ta da hiç. İçe aktarmadan ya da sıfırlamadan
+  İndirilenler klasöründeki dosyaların adlarını okur; içlerini değil; macOS bunu önce sana sorar. İçe aktarmadan ya da sıfırlamadan
   önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen silene kadar kalır.
   **Her projeye kendi maskotu** açıkken hangi klasörün hangi maskotu aldığı adanın sayfasına ait depoda durur;
   kapatınca silinir.
@@ -612,6 +643,11 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
 - **Nobi'nin ajanlar için açtığı worktree'ler** (`worktrees.json`): projenin klasörü, worktree'nin adı ve dalı, ajan,
   ne zamandır orada olduğu ve yanına hangi dosyaların geldiği. Ad, istediğinin ilk sözcüklerinden, anahtara benzeyen
   bir şey alınmadan yapılır; dalın ve klasörün adında da durur. Kaldırılan bir worktree bir ay sonra unutulur.
+- **Sonra ya da düzenli olarak başlayacaklar** (`planned.json`): yazdığın, anahtara benzeyen yerler maskelenmiş olarak;
+  ona verdiğin ad, ajan, projenin klasörü, işin sınırları, hangi dosyaların birlikte gideceği ve yerleri, saati ya da
+  bitmesini beklediği oturumun kimliği ve adı. Başlayamadıysa nedeni; son çalışmanın saati, klasörü, oturumunun kimliği ve
+  tek sözcükle nasıl bittiği. Ajanın bitirirken ne dediği gösterilir, saklanmaz. Bir kez başlayacak olan başlayınca,
+  ötekiler sen **Ayarlar → Ajanlar → Zamanlanmış**'ta silince gider.
 - **Bir ajanın turunun başındaki ve sonundaki hâl** (`turns`), bir git deposunda: dosyalar, git'in sakladığı biçimde,
   deponun içinde değil yanında; turun neyi değiştirdiğini görebilesin ve geri alabilesin diye. Bir sonucun sayfası
   açıkken projenin öteki worktree'leri de, senin klasörün aralarında, çakışanı bulmak için aynı biçimde alınır. 5 MB'tan
@@ -630,7 +666,13 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   ve ne istediğin; son 200'ü. E-posta ve web adresleri, telefon numaraları ve anahtarlar önce satırdan çıkarılır; isimler
   de büyük harften anlaşıldığı kadar: Almancada, büyük harfi olmayan yazılarda ve küçük yazdığın bir adda değil. Nobi
   bunu hiçbir yere göndermez. **Ayarlar → Maskot** listeyi bir dosyaya kaydeder ya da siler.
-- **Bir ajan için yapıştırdıkların** (`launch`), çoğu zaman bir resim; bir gün.
+- **Bir ajan için yapıştırdıkların** (`launch`), çoğu zaman bir resim; bir gün, ya da sonra başlayacak birinin yanında
+  gidecekse o başlayana kadar.
+- **Çalışan bir ajana mesajınla gönderdiklerin** (`enclosed`): ekranının resimleri ve oturumunun sayfasındaki kutuya
+  yapıştırdıkların ya da maskotun balonundan verdiklerin; oturum bitene kadar, en çok bir gün, ya da sen kutudan çıkarana
+  kadar. Seçtiğin ya da bıraktığın bir dosya yerinde kalır. Dosyayı kendisi açan bir ajan için projede, git'in görmediği
+  `.nobi/files` klasöründe bir kopya durur; oturumla birlikte, Nobi bu arada kapandıysa bir hafta sonra gider. Bir
+  ajanın sonradan içine yazdığı kalır.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin
   değilse sana söyleyebilmek için (`mcp-servers.json`); sorun yok dediğin satırlarınki ve istemediğin
@@ -654,7 +696,7 @@ oturumundan: başlığını (`/rename` ile verdiğin ya da Claude Code'un verdi�
 mesajının kimliğini, hepsini oturum kaydının (transcript) başından ve sonundan, bir de Claude Code'un
 çalışan her oturum için tuttuğu küçük dosyayı (klasörü, adı, durumu ve saatleri). Bir Codex oturumundan:
 bağlamının ve planının ne kadar dolduğunu söyleyen son satırı. Kayıttaki başka hiçbir şey saklanmaz ya da
-aktarılmaz, başlık da geçmişe yazılmaz. Oturumun yanındaki dal, klasörünün `.git`'inden okunur. Nobi'de bir
+aktarılmaz, başlık da geçmişe yazılmaz; [geçmiş oturumlarında](#geçmiş-oturumların) ararken Nobi daha çoğunu okur. Oturumun yanındaki dal, klasörünün `.git`'inden okunur. Nobi'de bir
 yapay zekânın ya da ajanın logosu yoksa ve programı kuruluysa, simgesini sisteminden ister ve yalnızca
 bellekte tutar. Nobi hangi ajanların bilgisayarında olduğunu programlarından ve klasörlerinden, hangi
 oturumların sürdüğünü ve hangi terminalde olduklarını çalışan programların listesinden bilir. Bir tur
@@ -729,6 +771,19 @@ içlerinde ne varsa, bir sır da olsa, maskelenmeden durur. 1 ya da 30 günü se
 hepsini siler ve bunu kapatır. Nobi'yi kaldırmak, uygulama verilerini de sildirmedikçe klasörü bırakır; önce
 boşalt ya da kendin sil ([nerede olduğu](docs/kurulum.md#10-dosyalar-nerede)).
 
+## Geçmiş oturumların
+
+**Ayarlar → Geçmiş → Geçmiş oturumlar**'ı açarsan, daha önce bir ajanla neyi nerede yaptığını maskota sorabilir ya da
+orada arayabilirsin. Nobi; Claude Code, Codex, Gemini CLI ve Qwen Code'un oturumlarını bu bilgisayarda tuttuğu
+dosyaları (`~/.claude/projects`, `~/.codex/sessions`, `~/.gemini/tmp` ve `~/.qwen/projects` ya da nereye taşıdıysan)
+ancak bu açıkken ve yalnızca ararken okur. İçlerinde hiçbir şeyi değiştirmez, hiçbir ajana sormaz, kopyalarını ya da
+dizinlerini çıkarmaz, hiçbir yere bir şey göndermez. Buldukları (senin satırın, o yerden iki satır, değişen dosyaların
+adları, proje ve gün) balonda ya da o sayfada durur; Nobi'nin parola, anahtar ya da kart numarası olarak tanıdıkları
+maskelenir. Yalnızca bellektedirler: balon kapanalı beş dakika olunca ya da sen sayfadan çıkınca giderler. Hiçbir yapay
+zekâ bunlardan haberdar olmaz, sesli konuştuğun da olmaz. Ancak **Bununla sor**'a basarsan gördüğün yer, maskota
+verdiğin bir metin gibi, bir sonraki sorunla birlikte gider. **Yeniden aç**, ajanı o oturumla terminalinde, oturumun
+klasöründe başlatır.
+
 ## Maskota sordukların
 
 Maskotun balonuna yazdığın önce bilgisayarında okunur: bir not, bir sayaç, bir hesap, ses düzeyi, açılacak bir
@@ -783,8 +838,9 @@ Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle taray
 içinde parola, anahtar ya da kart numarası olarak tanıdıkları adrese yazılmaz.
 
 **Ekranının resmi.** Nobi bir resmi yalnızca sen maskotun menüsünden, balonundaki **+**'nın altından ya da
-kısayolunla *Ekranıma bak*'ı seçince, **Yeniden bak**'a basınca ya da maskotu bir şeyin üstünde eğilene
-kadar tutup oraya bırakınca alır, başka hiçbir zaman almaz: farenin bulunduğu ekranınkini ya da geçtiğin
+kısayolunla *Ekranıma bak*'ı seçince, **Yeniden bak**'a ya da bir oturumun sayfasındaki **+**'nın altında
+**Ekran görüntüsü**'ne basınca ya da maskotu bir şeyin üstünde eğilene kadar tutup oraya bırakınca alır,
+başka hiçbir zaman almaz: farenin bulunduğu ekranınkini ya da geçtiğin
 ekranınkini. Maskot, balonu ve ada resme girmez (Windows 10'un 2004'ten eski sürümlerinde girer). Balon
 resmi sana gösterir. Sorunca sorunla birlikte tam olarak orada gördüğün gider: ekranın tamamı ya da
 çerçevelediğin yer, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden çizilmiş olarak; kısayolu
@@ -792,6 +848,13 @@ kullandıysan ya da bir yere tıkladıysan bunun resmin neresi olduğu da. Nobi 
 sen kaldırana, yenisini alana ya da balon kapanalı beş dakika (onunla ilgili soru bekliyorsa bir saat)
 olana kadar. Wayland'de resmi masaüstü alır ve Nobi'ye bir dosya verir; Nobi onu okuyunca siler. Ekranda
 açık harflerle duran bir parola resimde de görünür.
+
+Böyle bir resmi bunun yerine bir ajana da gönderebilirsin: balondan ya da oturumunun sayfasındaki **+**'nın altında
+**Ekran görüntüsü** ile; o da resmi aynı yoldan alır ve orada sana gösterir. Gördüğün, mesajınla birlikte bir dosya olarak
+(yukarıdaki `enclosed`) ajana, oradan da modelini çalıştırana gider.
+
+**Bir ajanın yaptığı resimler** sana gösterilmek için okunur: durdukları projeden ya da geçici klasörden ve Nobi'nin bir
+turun başından sakladıklarından. Başka bir yerde tutulmaz, hiçbir yere gönderilmez.
 
 Bir yanıtın altındaki **Yeniden bak**, aynı ekranın aynı yerinin yeni bir resmini alır ve aynı soruyla,
 yaptığın adımlarla birlikte hemen gönderir. O ekran artık yoksa ya da boyutu değiştiyse balon yeni resmi

@@ -19,11 +19,15 @@ const due = new Map<string, number>();
 /** Its user wants letters, and has a mascot to bring them. */
 const isWanted = (): boolean => State.settings.buddy && State.settings.saysBack && State.settings.talkLevel !== "silent";
 
-/** Those the mascot was sent off for, and when: what comes of them it brings back, however long that took. */
+/** Those the mascot was sent off for, and those that were planned, and when: what comes of them it brings back, however long that took. */
 let sent: { to: Sent; at: number }[] = [];
 
-export function sentOff(to: Sent, at = Date.now()): void {
+export function comesBack(to: Sent, at: number): void {
   sent = [{ to, at }, ...sent].slice(0, 20);
+}
+
+export function sentOff(to: Sent, at = Date.now()): void {
+  comesBack(to, at);
   wasSent(to.agent, to.home, to.tree !== null);
 }
 
@@ -45,9 +49,10 @@ const cut = (text: string): string => {
   return signs.length > MOST ? `${signs.slice(0, MOST - 1).join("").trimEnd()}…` : text;
 };
 
-function rowOf(s: Session): LetterRow {
+/** How its last turn ended. */
+export function rowOf(s: Session): LetterRow {
   const asks = asksYou(s);
-  const failed = s.state === "error";
+  const failed = s.state === "error" || s.state === "ratelimit";
   return {
     session: s.id,
     name: s.name,

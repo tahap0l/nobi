@@ -60,9 +60,19 @@ pub fn reason_at_once(s: &Settings) -> Option<&'static str> {
 }
 
 fn reason_with(s: &Settings, in_a_call: fn() -> bool) -> Option<&'static str> {
-    let film = || s.quiet_fullscreen && fullscreen() && !WORK.is_in_front(crate::focus::in_front);
+    asked_for(s).or_else(|| taken(s, in_a_call))
+}
+
+/// The same without what was asked for by the hour. What somebody has planned for the night begins in the night, but
+/// not across a film or a call (`planned.rs`).
+pub fn is_taken(s: &Settings) -> bool {
+    taken(s, call::is_on).is_some()
+}
+
+fn taken(s: &Settings, in_a_call: fn() -> bool) -> Option<&'static str> {
+    let film = s.quiet_fullscreen && fullscreen() && !WORK.is_in_front(crate::focus::in_front);
     let call = || s.quiet_call && in_a_call();
-    asked_for(s).or_else(|| film().then_some("fullscreen")).or_else(|| call().then_some("call"))
+    film.then_some("fullscreen").or_else(|| call().then_some("call"))
 }
 
 /// Where the sessions heard from lately run: for each terminal or editor the processes from

@@ -1,0 +1,8 @@
+# What `cargo audit` is not to fail for (.github/workflows/audit.yml), each with its reason.
+#
+# These four stand against zbus 4.4.0 and zvariant 4.2.0. Both are names in Cargo.lock and nothing more: the `crypto-rust`
+# feature of keyring 3 mentions an optional crate (secret-service) that Nobi doesn't ask for, and cargo writes its whole
+# family down. No system's build has them, and the workflow looks for that each time. Without that feature keyring would
+# speak to the secret service in the clear, so it stays. The zbus that is built is 5, past all four.
+[advisories]
+ignore = ["RUSTSEC-2026-0724", "RUSTSEC-2026-0740", "RUSTSEC-2026-0741", "RUSTSEC-2026-0752"]

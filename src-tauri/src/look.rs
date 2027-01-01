@@ -3,6 +3,8 @@
 //! It is taken when the user presses for it, or sets the mascot down on what is meant (`stoop.rs`), and never by itself.
 //! The mascot's bubble shows what was taken
 //! (`src/talk/look.ts`); there the user marks the part that is meant, and asks. Nothing is sent before that.
+//! One that was asked for on a session's page is shown there in the same way (`src/ui/picture.ts`), and goes with the
+//! message that is written to its agent (`enclosed.rs`).
 //! The picture stays in memory: here until the page has fetched it, there until it is put away. Until then it is
 //! remembered here where it was taken and what stood out in it (`same`): an answer may say where something is in it
 //! (`point`), and that is on the screen only as long as the screen is still that one.
@@ -15,7 +17,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::ipc::Response;
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use self::same::{Marks, Part};
 use crate::buddy::{self, Area, Pair};
@@ -55,6 +57,8 @@ pub enum Door {
     Page(Option<usize>),
     /// The mascot has been set down on this piece of the screen.
     Over(Rect),
+    /// The box on a session's page: the display the island is on, or that one.
+    Session(Option<usize>),
 }
 
 /// Why there is no picture.
@@ -297,6 +301,11 @@ pub fn now(app: &AppHandle, door: Door) -> bool {
     let looks = std::thread::Builder::new().name("look".into()).spawn(move || {
         let _busy = busy;
         let (news, of) = look(&app, door);
+        if matches!(door, Door::Session(_)) {
+            // It goes to somebody who says nothing of places in it: nothing of the screen is remembered for it.
+            let _ = app.emit_to(island::WINDOW_LABEL, "session-look", &news);
+            return;
+        }
         if let Ok(about) = serde_json::to_string(&news) {
             talk::say(&app, "look", &about);
         }
@@ -311,7 +320,7 @@ fn look(app: &AppHandle, door: Door) -> (News, Option<(Area, Pixels)>) {
     let begun = Instant::now();
     let (mouse, displays) = (island::pointer_now(app), buddy::displays(app));
     let display = match door {
-        Door::Page(Some(n)) if n < displays.len() => n,
+        Door::Page(Some(n)) | Door::Session(Some(n)) if n < displays.len() => n,
         Door::Over((x, y, w, h)) => display_at(&displays, Some((x + w / 2.0, y + h / 2.0))),
         _ => display_at(&displays, mouse),
     };
@@ -332,7 +341,7 @@ fn look(app: &AppHandle, door: Door) -> (News, Option<(Area, Pixels)>) {
     }
     #[cfg(target_os = "linux")]
     if linux::on_wayland() {
-        linux::with_the_keyboard(app);
+        linux::with_the_keyboard(app, door);
     }
     point::out_of_sight(app);
     let (file, of) = match here::take(&floating(app), &on.whole) {
@@ -361,7 +370,8 @@ fn look(app: &AppHandle, door: Door) -> (News, Option<(Area, Pixels)>) {
     };
     news.trouble = None;
     news.id = COUNT.fetch_add(1, Ordering::Relaxed) + 1;
-    log::line(format!("look: a picture of the screen for the bubble, in {} ms", begun.elapsed().as_millis()));
+    let whose = if matches!(door, Door::Session(_)) { "a session" } else { "the bubble" };
+    log::line(format!("look: a picture of the screen for {whose}, in {} ms", begun.elapsed().as_millis()));
     *taken() = Some((news.id, file));
     FORGET.poke(app);
     (news, of)
@@ -371,6 +381,12 @@ fn look(app: &AppHandle, door: Door) -> (News, Option<(Area, Pixels)>) {
 #[tauri::command(async)]
 pub fn look_now(app: AppHandle, display: Option<usize>) -> bool {
     now(&app, Door::Page(display))
+}
+
+/// The box on a session's page asks for one: it comes as `session-look`.
+#[tauri::command(async)]
+pub fn session_look(app: AppHandle, display: Option<usize>) -> bool {
+    now(&app, Door::Session(display))
 }
 
 /// The picture itself, handed over once.

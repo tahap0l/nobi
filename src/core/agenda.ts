@@ -9,7 +9,10 @@
 import { getLang } from "../i18n/core";
 import { answered, carried, dueAt, fresh, minutesOf, momentOf, rings, waits, type Answer } from "./agenda-rules";
 import { Bridge, IS_TAURI, onEvent, type AgendaItem, type AgendaNotice } from "./bridge";
+import { addDays, dayKey, parseDay } from "./day-key";
 import { fallsOn } from "./repeat";
+
+export { addDays, dayKey, parseDay };
 
 let items: AgendaItem[] = [];
 /** The list as it was before the last change: the browser demo's undo. */
@@ -70,23 +73,6 @@ function fetchList() {
     items = [];
     for (const fn of listeners) fn();
   });
-}
-
-/** "YYYY-MM-DD" for a local date. */
-export function dayKey(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-export function parseDay(key: string): Date {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d, 12);
-}
-
-export function addDays(key: string, days: number): string {
-  const d = parseDay(key);
-  d.setDate(d.getDate() + days);
-  return dayKey(d);
 }
 
 /**

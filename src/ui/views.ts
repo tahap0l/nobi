@@ -58,8 +58,12 @@ import { limitSummary, stopText } from "./limit-text";
 import { headPicker } from "./heads";
 import { isStale, mini } from "./minis";
 import { buildNews } from "./news-view";
+import type { EnclosedActions } from "./enclosed";
+import { buildMade, buildMadeView, buildTinyMade, type MadeActions } from "./made";
+import { buildPicture, type PictureActions } from "./picture";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
+import { buildPlannedRows, type PlannedActions } from "./planned-rows";
 import { buildSaidRows } from "./said-rows";
 import { stepList } from "./session-steps";
 import { buildResultCard } from "./result-card";
@@ -88,7 +92,7 @@ export interface ViewHost {
   left?(): void;
 }
 
-export interface ViewActions extends LeftActions, AskedActions {
+export interface ViewActions extends LeftActions, AskedActions, PictureActions, EnclosedActions, MadeActions, PlannedActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */
   decide(requestId: string, decision: "allow" | "allow_confirmed" | "deny", opts?: DecisionOptions): void;
   /** A press on a button that allows. False: nobody but this page saw it, so it allows nothing; the next one is seen. */
@@ -107,8 +111,8 @@ export interface ViewActions extends LeftActions, AskedActions {
   forgetSession(id: string): void;
   /** Puts back what a command of the session deleted. */
   takeBack(sessionId: string, id: string): void;
-  /** Hands a message to the session's agent; false when it went nowhere. */
-  tell(sessionId: string, text: string): Promise<boolean>;
+  /** Hands a message to the session's agent, with these files of what lies in its box, `after`: once its turn is over; false when it went nowhere. */
+  tell(sessionId: string, text: string, files?: string[], after?: boolean): Promise<boolean>;
   /** Takes back a message its agent hasn't read yet. */
   untell(sessionId: string, id: number): void;
   looksForTheWay(sessionId: string): void;
@@ -467,6 +471,8 @@ interface SessionRow {
   stop: HTMLElement;
   /** The box under what it asks. */
   answer: ReturnType<typeof buildAnswer>;
+  /** The last picture it has made. */
+  made: ReturnType<typeof buildTinyMade>;
 }
 
 /** How long "Stop all" waits for the press that means it. */
@@ -529,10 +535,11 @@ function buildOverview(actions: ViewActions): ViewHost {
   const moreCue = h("button", { class: "sessions-more", type: "button", tabindex: -1 }, moreText, icon(ICON.chevron, 11));
   const moreRow = h("div", { class: "sessions-more-row", hidden: true }, moreCue);
   const said = buildSaidRows(actions);
+  const planned = buildPlannedRows(actions, false);
   const dock = buildDock("overview", {
     openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),
   }, [find]);
-  const el = h("div", { class: "view view-overview" }, pausedNote, list, moreRow, said.el, dock.el);
+  const el = h("div", { class: "view view-overview" }, pausedNote, list, moreRow, planned.el, said.el, dock.el);
   const rows = new Map<string, SessionRow>();
   const empty = h("p", { class: "more", role: "status" });
   let results: Session[] = [];
@@ -541,8 +548,8 @@ function buildOverview(actions: ViewActions): ViewHost {
 
   /** Whole rows only: as many as the panel leaves room for over the cards; past that the list scrolls and the "+N more" line shows. */
   const layout = () => {
-    const says = said.el.offsetHeight;
-    const fixed = HEADER_H + list.offsetTop + LIST_PAD + (says && says + SAID_GAP) + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
+    const says = [planned.el, said.el].map((rows) => rows.offsetHeight).reduce((all, one) => all + (one && one + SAID_GAP), 0);
+    const fixed = HEADER_H + list.offsetTop + LIST_PAD + says + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
     const heights = results.length ? results.map((s) => sizes.get(s.id) ?? ROW_H) : [ROW_H];
     return { fixed, ...fitRows(heights, CARD_H - fixed, ROW_GAP, MORE_ROW_H) };
   };
@@ -657,8 +664,9 @@ function buildOverview(actions: ViewActions): ViewHost {
     } });
     // Where its agent can be written to, its question is answered in its place.
     const answer = buildAnswer(actions, s);
-    const row = h("div", { class: "session-row" }, button, act, h("span", { class: "row-tools" }, go, stop), answer.el);
-    return { el: row, button, session: s, head, name, no, tree, state, added, removed, context, age, branch, flag, step, act, go, stop, answer };
+    const made = buildTinyMade(s, actions);
+    const row = h("div", { class: "session-row" }, button, act, made.el, h("span", { class: "row-tools" }, go, stop), answer.el);
+    return { el: row, button, session: s, head, name, no, tree, state, added, removed, context, age, branch, flag, step, act, go, stop, answer, made };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
@@ -736,6 +744,8 @@ function buildOverview(actions: ViewActions): ViewHost {
     r.go.hidden = !s.parents.length || !!act;
     r.stop.hidden = !canStopNow(s) || s.stopping;
     r.el.classList.toggle("has-tools", !r.go.hidden || !r.stop.hidden);
+    r.made.sync(!wants);
+    r.el.classList.toggle("has-made", !r.made.el.hidden);
     // With its hands on the mouse, the way to stop it is in sight without one.
     r.el.classList.toggle("hands", !r.stop.hidden && !State.paused && !!handsOn(s, now));
   };
@@ -777,6 +787,7 @@ function buildOverview(actions: ViewActions): ViewHost {
       find.hidden = State.sessions.length < SEARCH_FROM && !searching;
       dock.refresh();
       said.sync();
+      planned.sync();
       const raw = search.value.trim();
       const query = searchForms(raw);
       results = State.sessions
@@ -831,6 +842,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     tick() {
       dock.refresh();
       said.sync();
+      planned.sync();
       const now = (lookedAt = Date.now());
       lookAtList();
       for (const r of rows.values()) paintRow(r, now);
@@ -919,6 +931,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const stopWord = h("span");
   const stopBtn = h("button", { class: "btn btn-small btn-stop", type: "button" }, icon(ICON.stop, 11), stopWord);
   const tell = buildTell(actions);
+  const made = buildMade(actions);
   const alerts = buildAlerts(actions);
   const left = buildLeftList(actions, duration);
   // It stands still until somebody answers it, here or in a window of its own, or a plan's limit is over: what it is, and the way there.
@@ -953,6 +966,7 @@ function buildSession(actions: ViewActions): ViewHost {
     alerts.el,
     nowSlot,
     answerSlot,
+    made.el,
     reviewSlot,
     result.el,
     finish.el,
@@ -1141,6 +1155,7 @@ function buildSession(actions: ViewActions): ViewHost {
       const card = result.sync(s) ? s.result!.turned! : null;
       finish.sync(s);
       tell.sync(s);
+      made.sync(s);
       left.sync(s.id, leftOf(s));
       paintTree(s);
       goBtn.title = s.terminal ? t("sd.gotoTitle", { terminal: s.terminal }) : t("sd.gotoTitleAny");
@@ -1322,12 +1337,14 @@ function buildEmpty(actions: ViewActions): ViewHost {
   );
   const status = h("div", { class: "empty-status" }, title, h("div", { class: "empty-line" }, hint, setup, resume, start), drill);
   const said = buildSaidRows(actions);
-  const el = h("div", { class: "view view-empty" }, status, said.el, dock.el);
+  const planned = buildPlannedRows(actions, false);
+  const el = h("div", { class: "view view-empty" }, status, planned.el, said.el, dock.el);
   // In the mascot's own words, once they are read.
   learnLines(() => sync());
   function sync() {
     dock.refresh();
     said.sync();
+    planned.sync();
     const { hooked, outOfReach, paused, settings } = State;
     title.textContent = outOfReach?.says ?? (paused ? t("cp.paused") : quip("head", settings.mascotTheme) || t("empty.title"));
     // Whoever has Nobi for the day and not for agents isn't asked for one.
@@ -1348,6 +1365,7 @@ function buildEmpty(actions: ViewActions): ViewHost {
     tick() {
       dock.refresh();
       said.sync();
+      planned.sync();
     },
     sync,
   };
@@ -3266,6 +3284,8 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["overview", buildOverview(actions)],
       ["session", buildSession(actions)],
       ["empty", buildEmpty(actions)],
+      ["picture", buildPicture(actions)],
+      ["made", buildMadeView(actions)],
       ["recap", buildRecap(actions)],
       ["news", buildNews(actions)],
       ["first", buildFirst(actions)],
@@ -3277,6 +3297,7 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
           back: () => actions.back(),
           collapse: () => actions.collapse(),
           openAssistant: () => actions.openAssistant(),
+          showSession: (id) => actions.showSession(id),
           togglePause: () => actions.togglePause(),
           toggleDnd: () => actions.toggleDnd(),
           openSettings: (tab) => actions.openSettings(tab),
