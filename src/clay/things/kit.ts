@@ -24,6 +24,9 @@ export interface Bit {
 export type Tint = readonly [number, number, number, number];
 
 const made = new WeakMap<Form, Map<number, Mesh>>();
+/** What a picture waits for that lacks a thing (`onCast`): whichever thing it is. */
+export const THINGS = {};
+const numbers = new Map<Form, number>();
 /** A form that is another one in other colours: its mesh is that one's, painted anew. */
 const alike = new WeakMap<Form, Form>();
 
@@ -59,7 +62,10 @@ export function meshOf(form: Form, grain: number, wait = false): Mesh | null {
     all.set(grain, mesh);
     return mesh;
   }
-  if (!pending(form, grain)) later(form, grain, () => (all.has(grain) || all.set(grain, cast(form, grain)), true));
+  // All things wait under one name, so that a picture that stands still hears of any of them (`THINGS`).
+  let n = numbers.get(form);
+  if (n === undefined) numbers.set(form, (n = numbers.size + 1 + grain / 8));
+  if (!pending(THINGS, n)) later(THINGS, n, () => (all.has(grain) || all.set(grain, cast(form, grain)), true));
   return null;
 }
 
@@ -90,6 +96,8 @@ export class Shown {
   readonly pose: Pose;
   private readonly wait: boolean;
   private readonly dt: number;
+  /** Something of it was not there yet, and is being cast. */
+  lacks = false;
 
   /** `wait`: what is there in full from the first picture on is cast at once, not a moment later. */
   constructor(studio: Studio, bones: Bones, pose: Pose, wait = false) {
@@ -109,7 +117,7 @@ export class Shown {
     if (a < 0.01) return true;
     // What is only just coming is cast while nobody waits, and is there a moment later.
     const mesh = meshOf(bit.form, GRAIN, this.wait && fade > 0.6);
-    if (!mesh) return false;
+    if (!mesh) return !(this.lacks = true);
     const { studio } = this;
     const { swings, g } = this.pose;
     if (bit.loose && bit.root && swings && name) {

@@ -6,7 +6,7 @@ import type { Stage } from "../baykus/stage";
 import { NECK_Y } from "../baykus/stage";
 import { castForm, STRIDE, type Form, type Mesh, type Rgb } from "./cast";
 import { LIMB_REST, LIMB_TURN, reachOf } from "./reach";
-import { facing, front, ring, turning, type Solid, type V3 } from "./solids";
+import { ball, facing, front, meet, ring, swell, turning, type Solid, type V3 } from "./solids";
 import { patch, type EyeLook, type M4, type Stuff, type Studio } from "./studio";
 
 const GROUND = 51;
@@ -49,6 +49,8 @@ export interface Part {
   moves?: (p: Pose, side: number) => Move | null;
   /** Takes on the colour of what is going on, with a mascot that does (`Character.changes`). */
   changes?: boolean;
+  /** The colour it takes on this frame and how far (0..1), where that is its own affair: a lamp that burns brighter and dimmer. Goes before `changes`. */
+  tint?: (p: Pose, side: number) => readonly [number, number, number, number];
   /**
    * What bends also swings by its own weight, against everything its bone does: how quickly (times a second; else by its
    * length), and how soon it is at rest (1: at once). 0: it doesn't.
@@ -73,6 +75,8 @@ export interface EyeKind {
   rides?: (p: Pose, side: number) => Move;
   /** So far its pupil goes to either side, 1 as the owl's. */
   reach?: number;
+  /** Its lids take on the colour of what is going on, as the skin round them does (`Part.changes`). */
+  changes?: boolean;
 }
 
 /** A mouth painted on the head. A beak is made of parts instead. */
@@ -93,8 +97,11 @@ export interface Figure {
   mouth?: MouthKind;
   /** Where its cheeks redden: to the right, their size and colour. */
   cheeks?: { x: number; y: number; r: number; color: Rgb };
-  /** The ring round its neck that has the session's colour: how high, how wide, how deep for that, how thick. */
-  collar?: { y: number; r: number; deep?: number; thick?: number; z?: number };
+  /**
+   * The band round its neck that has the session's colour: how high, how thick. It lies on the body as that is there; with
+   * `r` it is a ring of its own, for what is not worn on a body (so wide, so deep for that, so far to the front).
+   */
+  collar?: { y: number; thick?: number; r?: number; deep?: number; z?: number };
   shoulder: V3;
   /** A wing lies along its body with its broad side out, and turns that to you as it is raised: so far (rad). */
   folds?: number;
@@ -156,17 +163,40 @@ function* casting(f: Figure, coarse: number): Generator<void, Made> {
     yield;
   }
   const { mouth, cheeks, collar } = f;
+  const band = collar ? banded(f, collar) : null;
   return {
     parts: all.filter((one) => !one.part.stuff.clear),
     clear: all.filter((one) => one.part.stuff.clear),
     eyeAt: [x, y, z - sunk * r],
-    eyeTurn: [-Math.asin(Math.max(-1, Math.min(1, n[1]))) * (1 - ahead), Math.atan2(n[0], n[2]) * (1 - ahead), 0],
+    eyeTurn: [Math.asin(Math.max(-1, Math.min(1, n[1]))) * (1 - ahead), Math.atan2(n[0], n[2]) * (1 - ahead), 0],
     mouth: mouth ? patch(f.head, 0, mouth.y + 1.5, mouth.wide + 2, (mouth.tall ?? 6) + 2.5) : null,
     cheek: cheeks ? patch(f.head, cheeks.x, cheeks.y, cheeks.r, cheeks.r * 0.66) : null,
-    collar: collar ? castForm({
-      solid: ((c): Solid => { const s = ring([0, 0, 0], collar.r, c, "y", c * 1.25); return (a, b, d) => s(a, b - collar.y, (d - (collar.z ?? 0)) / (collar.deep ?? 0.9)) * (collar.deep ?? 0.9); })(collar.thick ?? 1.9),
-      from: [-collar.r - 4, collar.y - 5, -collar.r - 6], to: [collar.r + 4, collar.y + 5, collar.r + 8], fine: 1.5, paint: () => [1, 1, 1],
-    }, coarse) : null,
+    collar: band ? castForm(band, coarse) : null,
+  };
+}
+
+/** A band that lies round its neck as its body is there, lower in front as they hang, with a small round tag. */
+function banded(f: Figure, { y, thick = 1.9, r, deep = 0.9, z = 0 }: NonNullable<Figure["collar"]>): Form | null {
+  if (r !== undefined) {
+    const own = ring([0, 0, 0], r, thick, "y", 1.25 * thick);
+    return {
+      solid: (a, b, d) => own(a, b - y, (d - z) / deep) * deep, paint: () => [1, 1, 1], fine: 1.5,
+      from: [-r - 4, y - 5, z - deep * r - 5], to: [r + 4, y + 5, z + deep * r + 5],
+    };
+  }
+  const body = f.parts.find((part) => part.on === "body" && !part.both && !part.root)?.form;
+  if (!body) return null;
+  const low = (d: number) => 0.16 * d;
+  let at = y;
+  for (let i = 0; i < 4; i++) at = y + low(front(body.solid, 0, at));
+  const nose = front(body.solid, 0, at);
+  const tag = ball([0, at + 1.2 * thick + 3, front(body.solid, 0, at + 1.2 * thick + 3) + 2.6], 3.9, 3.9, 1.9);
+  const band = meet(1.4, swell(body.solid, 2.7), (_a, b, d) => Math.abs(b - y - low(d)) - 1.35 * thick);
+  return {
+    solid: (a, b, d) => Math.min(band(a, b, d), tag(a, b, d)), under: body.solid,
+    from: [body.from[0] - 4, y + low(body.from[2]) - 7, body.from[2] - 4], to: [body.to[0] + 4, at + thick + 12, nose + 9], fine: 1.5,
+    // The tag is a little lighter than the band.
+    paint: (a, b, d) => (tag(a, b, d) < 0.3 ? [1, 1, 1] : [0.74, 0.74, 0.74]),
   };
 }
 
@@ -212,8 +242,8 @@ export function later(of: object, coarse: number, step: () => boolean): void {
     const until = performance.now() + 7;
     while (waiting.length && performance.now() < until) {
       if (!waiting[0].step()) continue;
-      waiting.shift();
-      for (const told of heard) told();
+      const { of } = waiting.shift()!;
+      for (const told of heard) told(of);
     }
     busy = waiting.length > 0;
     if (busy) setTimeout(go, 4);
@@ -234,9 +264,9 @@ export function soon(f: Figure, coarse: number): Made | null {
   return null;
 }
 
-const heard = new Set<() => void>();
-/** Called each time a figure is there that was waited for: pictures that don't move are drawn again then. */
-export function onCast(told: () => void): () => void {
+const heard = new Set<(of: object) => void>();
+/** Called each time a figure, or a thing, is there that was waited for: pictures that don't move are drawn again then (still.ts). */
+export function onCast(told: (of: object) => void): () => void {
   heard.add(told);
   return () => void heard.delete(told);
 }
@@ -378,7 +408,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
         bend = bend ? [bend[0] + by[0], bend[1] + by[1], bend[2] + by[2]] : by;
         swings.bent.set(side < 0 ? `${name}-` : name, bend);
       } else if (studio.shading) bend = swings?.bent.get(side < 0 ? `${name}-` : name) ?? bend;
-      studio.part(mesh, bone, part.stuff, bend, part.root, part.changes ? p.tint : undefined, here * much);
+      studio.part(mesh, bone, part.stuff, bend, part.root, part.tint ? part.tint(p, side) : part.changes ? p.tint : undefined, here * much);
     }
   };
   m.parts.forEach(draw);
@@ -424,8 +454,9 @@ export function lookOf(f: Figure, p: Pose, side: number): EyeLook {
   if (d > reach) { ox *= reach / d; oy *= reach / d; }
   const isSlit = e.slit ?? 0;
   const narrow = 1 + (0.42 + 0.58 * Math.min(1, Math.max(0, (p.eyes.wide - 0.5)) * 1.1) - 1) * isSlit;
+  const skin = (c: Rgb): Rgb => (e.changes ? [c[0] + (p.tint[0] - c[0]) * p.tint[3], c[1] + (p.tint[1] - c[1]) * p.tint[3], c[2] + (p.tint[2] - c[2]) * p.tint[3]] : c);
   return {
-    iris: irisOf(side > 0 ? e.right ?? e.iris : e.iris, g), rim: e.rim, pupil: e.pupil, lid: e.lid, face: e.face, line: e.line,
+    iris: irisOf(side > 0 ? e.right ?? e.iris : e.iris, g), rim: e.rim, pupil: e.pupil, lid: skin(e.lid), face: skin(e.face), line: e.line,
     at: [ox, oy], size: pupil, slit: narrow, isSlit, around: 1.13, side, lamp: e.lamp,
     open: Math.max(0, g.open * p.eyes.shut[side < 0 ? 0 : 1]), slant: e.single ? 0 : g.slant, happy: g.happy, love: g.love, spiral: p.eyes.spiral, turn: g.still ? 0 : g.t * 7 * side,
     lash: Math.max(0.055, 0.75 / e.r),

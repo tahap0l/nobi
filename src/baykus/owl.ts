@@ -15,7 +15,7 @@
 // changes of expression and badges that fade in place.
 
 import { grainOf, make, pose, soon, type Bones, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
-import { carry, ready, type Carried } from "../clay/things/index";
+import { carry, ready, THINGS, type Carried } from "../clay/things/index";
 import { figureOf, lit } from "../clay/index";
 import type { Studio } from "../clay/studio";
 import { rgb as linear } from "../clay/cast";
@@ -1028,6 +1028,9 @@ export class OwlEngine {
     this.learn();
     this.cacheCtx = null; // gradients are per palette
   }
+
+  /** What has yet to be cast of what was last drawn: flat until then. */
+  awaits: object | null = null;
 
   /** Whether there is a figure of it, and a studio to show it in. */
   private get inRound(): boolean {
@@ -3014,6 +3017,7 @@ export class OwlEngine {
     // A large one is waited for; a small one is drawn flat until it has been cast.
     const grain = round && grainOf(round, 100 / (w * scaleOf(ctx)));
     const cast = grain && (w >= 56 ? make(this.figure!, grain) : soon(this.figure!, grain));
+    this.awaits = round && !cast ? this.figure : null;
     if (round && cast) return this.drawRound(round, this.figure!, cast, framed, ctx, w, h);
     const { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean, heel } = framed;
     const s = w / 100;
@@ -3205,7 +3209,8 @@ export class OwlEngine {
     const work = prop === "knit" || prop === "umbrella" ? null : prop;
     const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames } };
     const how = ready(studio, figure, posed, carried);
-    const also = (bones: Bones) => carry(studio, bones, figure, how, carried, w >= 56);
+    // What is still being cast is there a moment later: a picture that stands still waits for it.
+    const also = (bones: Bones) => void (carry(studio, bones, figure, how, carried, w >= 56) || (this.awaits = THINGS));
     studio.shadows(() => pose(studio, figure, how, cast, false, also));
     pose(studio, figure, how, cast, false, also);
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);

@@ -6,7 +6,7 @@ import type { Character } from "../../baykus/cast";
 import { lookOf, type Bones, type Figure, type Pose } from "../figure";
 import type { Studio } from "../studio";
 import { wearing, type Worn } from "./clothes";
-import { Shown } from "./kit";
+import { Shown, THINGS } from "./kit";
 import { armsAt, lightOf, working, type Work } from "./props";
 
 /** What a figure has with it this frame. */
@@ -37,15 +37,17 @@ export function ready(studio: Studio, f: Figure, p: Pose, has: Carried): Pose {
 
 /**
  * Draws all of it, for `pose` to call between what is solid of the figure and what is glass. `wait`: what is there in
- * full from the first picture on is cast at once and not a moment later.
+ * full from the first picture on is cast at once and not a moment later. False: something of it is still being cast (`THINGS`).
  */
-export function carry(studio: Studio, bones: Bones, f: Figure, p: Pose, has: Carried, wait = false): void {
+export function carry(studio: Studio, bones: Bones, f: Figure, p: Pose, has: Carried, wait = false): boolean {
   const shown = new Shown(studio, bones, p, wait);
   // In the lamp's picture an eye is no eye: nothing shows it again there.
   working(shown, f, p, has.work, studio.shading ? null : lookOf(f, p, 1));
   if (has.worn && bones.limbs) wearing(shown, f, p, has.who, has.worn, has.work.music, has.accent);
   shown.end();
+  return !shown.lacks;
 }
 
 export { covers } from "./clothes";
+export { THINGS };
 export type { Work, Worn };
