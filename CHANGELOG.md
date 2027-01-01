@@ -88,6 +88,13 @@ mentioned.
   now there were always three.
 - **Where to search the web** is in **Settings → General** now.
 
+### Fixed
+
+- **macOS 11 to 13.2: the mascot's answers show in its bubble,** and Enter sends what you wrote to an agent in the island. Both
+  asked the system's WebKit for something that came only with Safari 16.
+- **Two displays of different scale:** a mascot that flies to a window on the other one comes down on its edge, and not beside it.
+- An agenda that another program has changed is shown anew at once, whoever in Nobi was the first to read it.
+
 ## [4.8.0] - 2027-01-01
 
 The mascot gets a mind of its own: it decides by itself what it is about, remembers what you tell it and becomes somebody over
