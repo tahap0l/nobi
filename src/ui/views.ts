@@ -302,7 +302,7 @@ function buildHeader(actions: ViewActions): ViewHost {
       const heldAsk = State.cardHeld && !held ? State.waitingAsk : null;
       const heldFor = held ? (State.session(held.sessionId)?.name ?? "") : heldAsk ? saidBy(heldAsk) : "";
       const quiet = State.settings.dnd ? "dnd" : State.quiet;
-      const limit = limitSummary(State.plans);
+      const limit = limitSummary(State.plans, Date.now(), State.purses);
       // A passing message (a session finished, failed or waits, a rate limit, a
       // rule's deny) is the pill's to show: while the island is open, the header
       // says it in place of the counts until it passes (the flash timer's
@@ -1454,7 +1454,8 @@ const REFUSALS = ["fl.holdRequired", "fl.hotkeyLowOnly", "fl.noHotkey", "fl.answ
 
 /** Agents that go on after a deny, whatever it says (agents.rs `can_stop`). */
 export const GO_ON = [
-  "Codex", "Cursor", "Qwen", "CodeBuddy", "ZCode", "Kimi", "Vibe", "Command Code", "Goose", "Qoder", "Kiro", "Devin", "Droid", "Auggie",
+  "Codex", "Cursor", "Qwen", "Hermes", "Cline", "CodeBuddy", "ZCode", "Kimi", "Vibe", "Command Code", "Goose", "MiniMax", "Deep Agents", "Qoder",
+  "Kiro", "Devin", "Droid", "Auggie", "Crush", "Junie", "Trae",
 ];
 
 /** Whether "Deny and stop" can stop the agent that asked. */

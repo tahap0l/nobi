@@ -14,6 +14,7 @@
   "{path} isn't a file Nobi wrote — Nobi won't overwrite it.": "{path}은(는) Nobi가 쓴 파일이 아닙니다. Nobi는 덮어쓰지 않습니다.",
   "{path} already has a \"{key}\" entry Nobi didn't write — Nobi won't touch it.": "{path}에 Nobi가 쓰지 않은 \"{key}\" 항목이 이미 있습니다. Nobi는 건드리지 않습니다.",
   "{path} isn't valid TOML ({err}). Fix or move it, then try again — Nobi won't overwrite it.": "{path}은(는) 올바른 TOML이 아닙니다({err}). 고치거나 옮긴 뒤 다시 시도하세요. Nobi는 덮어쓰지 않습니다.",
+  "Nobi can't read the form {path} is written in, and won't change it.": "{path}의 작성 방식을 Nobi가 읽을 수 없어 변경하지 않습니다.",
   "Nobi can't change the hooks in {path}: write each of them as a [[hooks]] table, then try again.": "Nobi가 {path}의 훅을 바꿀 수 없습니다. 훅을 하나씩 [[hooks]] 테이블로 고쳐 쓴 뒤 다시 시도하세요.",
   "{agent} can't be stopped through its hook, so it was only denied": "{agent}은(는) 훅으로 멈출 수 없어 거부만 했습니다",
   "Cursor asked the user itself": "Cursor가 사용자에게 직접 물었습니다",

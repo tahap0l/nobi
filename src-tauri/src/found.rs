@@ -164,8 +164,9 @@ fn lived_in(folder: &Path, ours: &Path, others: &[&str]) -> bool {
     })
 }
 
-/// Developers have another `goose`, for their databases. These agents are here where they have left something.
-const HAS_A_NAMESAKE: [&str; 1] = ["goose"];
+/// Developers have another `goose`, for their databases, and another `hermes`, for their phones; Debian has another
+/// `dsh`. These agents are here where they have left something.
+const HAS_A_NAMESAKE: [&str; 3] = ["goose", "hermes", "dsh"];
 
 /// Gemini CLI's folder has Antigravity's things in it, too.
 const ANTIGRAVITYS: [&str; 4] = ["config", "antigravity", "antigravity-cli", "antigravity-ide"];
@@ -185,6 +186,11 @@ fn known(agent: &str) -> (&'static [&'static str], &'static str, &'static [&'sta
         "kilo" => (&["kilo", "kilocode"], ".config/kilo", &[]),
         "mimo" => (&["mimo"], ".config/mimocode", &[]),
         "pi" => (&["pi"], ".pi", &[]),
+        "omp" => (&["omp"], ".omp", &[]),
+        // Debian's keeps its groups in the folder above.
+        "dsh" => (&["dsh"], ".dsh/profiles", &[]),
+        "hermes" => (&["hermes"], ".hermes", &[]),
+        "cline" => (&["cline"], ".cline", &[]),
         "grok" => (&["grok"], ".grok", &[]),
         "codebuddy" => (&["codebuddy"], ".codebuddy", &[]),
         "zcode" => (&["zcode"], ".zcode", &["ZCode.app"]),
@@ -198,14 +204,19 @@ fn known(agent: &str) -> (&'static [&'static str], &'static str, &'static [&'sta
         "devin" => (&["devin"], ".config/devin", &["Devin.app"]),
         "droid" => (&["droid"], ".factory", &["Factory.app"]),
         "auggie" => (&["auggie"], ".augment", &[]),
+        "minimax" => (&["mcode"], ".minimax", &["MiniMax Code.app"]),
+        "deepagents" => (&["dcode", "deepagents-code"], ".deepagents", &[]),
+        "crush" => (&["crush"], ".config/crush", &[]),
+        "junie" => (&["junie"], ".junie", &[]),
+        "trae" => (&["trae", "trae-cn"], ".trae", &["Trae.app", "Trae CN.app"]),
         _ => (&[], "", &[]),
     }
 }
 
 /// Whether an agent runs by this name. Cursor is an editor as well, which has agents only now and then,
-/// and so are Qoder and Kiro.
+/// and so are Qoder, Kiro and Trae.
 pub fn is_agent(program: &str) -> bool {
-    let editor = matches!(program, "cursor" | "qoder" | "kiro");
+    let editor = matches!(program, "cursor" | "qoder" | "kiro" | "trae" | "trae-cn");
     let mut agents = std::iter::once("claude").chain(crate::agent_hooks::Provider::all().map(|agent| agent.name()));
     !editor && agents.any(|agent| known(agent).0.contains(&program))
 }

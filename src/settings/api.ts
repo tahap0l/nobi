@@ -24,6 +24,7 @@ import {
   type Replaced,
   type RiskLevel,
 } from "../core/bridge";
+import type { PlanReading, PlanSource } from "../core/plans";
 import type { RuleMode, Settings, UserRule } from "../core/settings-model";
 import { localDayStarts } from "./days";
 import { t } from "./i18n";
@@ -191,6 +192,11 @@ const settingsCommands = {
   misreadForget: () => invoke<void>("misread_forget"),
   projectNotesCount: () => invokeOrNull<number>("project_notes_count"),
   projectNotesForget: () => invoke<void>("project_notes_forget"),
+  /** What is left of a plan or on an account (plans.rs): what each said last; one is asked now; with a key for that alone; not any more. */
+  plans: () => invokeOrNull<PlanReading[]>("plans"),
+  planLook: (who: PlanSource) => invokeOrNull<PlanReading>("plan_look", { who }),
+  planKeySave: (who: PlanSource, key: string) => invokeOrThrow<PlanReading>("plan_key_save", { who, key }),
+  planForget: (who: PlanSource) => invokeOrNull<void>("plan_forget", { who }),
   /** The agents that have sessions on this computer (past.rs). */
   pastAgents: () => invokeOrNull<string[]>("past_agents"),
   undoList: () => invokeOrNull<DeletedFiles[]>("undo_list"),

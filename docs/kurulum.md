@@ -181,18 +181,28 @@ yapabileceği, ajanın bir hook'a neye izin verdiğine bağlıdır:
 | Grok Build CLI | Kendi penceresinde | Grok kendi penceresinde sorar | Var | 1.0.116 |
 | Command Code | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Var | 1.100.3 |
 | Mistral Vibe | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Var; turunu kendisi bitirir | 3.2.9 |
-| Kimi Code | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Mesaj turun sonunda; turunu kendisi bitirir | 2.11.0 |
+| Kimi Code | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Var; turunu kendisi bitirir | 2.12.0 |
 | Goose | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Mesaj turun sonunda; turunu kendisi bitirir | 1.64.0 |
+| Oh My Pi | Adada ve kendi penceresinde | Oh My Pi iki yerde birden sorar | Var | 19.9.1 |
+| DeepSeek Harness | Adada ve kendi penceresinde | DeepSeek Harness iki yerde birden sorar | Var | 0.4.0-rc.2 |
+| Hermes | Kendi penceresinde | Hermes kendi karar veriyorsa ada 20 saniye sorar | Var; turunu kendisi bitirir | 0.19.0 |
+| Cline | Kendi penceresinde | — | Mesaj bir çağrıdan sonra; Durdur turunu bitirir | 3.0.77 |
+| MiniMax Code | Kendi penceresinde | MiniMax Code kendi penceresinde sorar | Var | 0.9.4 |
+| Deep Agents Code | Adada ve kendi penceresinde | Deep Agents Code sorar; hiç sorma dendiyse ada | Var; turunu kendisi bitirir | 0.1.88 |
 | Qoder | Adada | Ada sorar | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
 | Devin CLI | Adada | — | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
 | Kiro | Adada | — | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
 | Factory Droid | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
 | Auggie | Kendi penceresinde | — | Mesaj bir çağrıdan sonra; turunu kendisi bitirir | Belgelerine göre; denenmedi |
-| Antigravity, Amp | Kendi penceresinde | — | Panoya; Durdur yok | Henüz yok |
+| Crush | Kendi penceresinde | Ada sorar | Mesaj bir çağrıdan sonra; Durdur turunu bitirir | Belgelerine göre; denenmedi |
+| Junie | Kendi penceresinde | Ada sorar | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
+| Trae | Kendi penceresinde | Ada sorar | Var | Belgelerine göre; denenmedi |
+| Antigravity | Kendi penceresinde | Antigravity kendi penceresinde sorar | Var | Belgelerine göre; denenmedi |
+| Amp | Kendi penceresinde | Ada sorar | Var | Belgelerine göre; denenmedi |
 
 Denemeler Linux'ta yapıldı. Orada ada YÜKSEK ve KRİTİK'i onaylayamaz; bu yüzden bunları Qwen Code, CodeBuddy
-Code ve OpenCode 2 kendi penceresinde sorar, böyle bir sorusu olmayan ise kendisi karar verir. Reddeden bir
-kural Antigravity ile Amp dışında hepsinde geçerlidir, Kiro'da yalnız sorduğu şeylerde.
+Code, Hermes, Junie, Trae ve OpenCode 2 kendi penceresinde sorar, böyle bir sorusu olmayan ise kendisi karar
+verir. Reddeden bir kural hepsinde geçerlidir, Kiro'da yalnız sorduğu şeylerde.
 
 - **Codex ve ChatGPT Work:** **Ayarlar → Ajanlar → Codex → Bağla…** aynı türden incelenmiş bir farktan sonra
   Nobi'nin hook'larını Codex'in `hooks.json` dosyasına (`$CODEX_HOME` içinde ya da `~/.codex` altında) yazar.
@@ -221,7 +231,8 @@ kural Antigravity ile Amp dışında hepsinde geçerlidir, Kiro'da yalnız sordu
   mutlak bir yola ayarlıysa `QWEN_HOME`'un gösterdiği klasörde). İstekleri karta gelir. Qwen bir hook'u en
   çok bir dakika bekler; bu yüzden 55 saniye sonra kart gider ve Qwen kendi penceresinde sorar. Qwen
   Code'da hook'lar kapalıysa (`disableAllHooks` ayarı) adaya hiçbir şey ulaşmaz.
-- **Copilot CLI:** aynı sayfadan; Nobi kendi dosyasını yazar: `~/.copilot/hooks/nobi.json`. Copilot hangi
+- **Copilot CLI:** aynı sayfadan; Nobi kendi dosyasını yazar: `~/.copilot/hooks/nobi.json`. GitHub'ın ve
+  Microsoft'un belgelerine göre GitHub Copilot uygulaması ve VS Code'daki Copilot da onu çalıştırır. Copilot hangi
   çağrıyı soracağını önceden söylemez; bu yüzden bir oturumun ilk sorusunu onun kendi penceresinde
   cevaplarsın. Nobi bundan sonra sorduğunu bilir: dosya değişiklikleri ve ORTA'dan itibaren her şey önce
   karta gelir, orada cevap vermezsen Copilot kendi penceresinde sorar. DÜŞÜK komutları hep orada sorar.
@@ -234,6 +245,22 @@ kural Antigravity ile Amp dışında hepsinde geçerlidir, Kiro'da yalnız sordu
   altında `kilo/plugins/nobi.js` ve `mimocode/plugins/nobi.js`, ya da `$MIMOCODE_HOME/config` içinde; Pi'ninki
   `~/.pi/agent/extensions` ya da `$PI_CODING_AGENT_DIR` içinde). Bağladıktan sonra yeniden başlat. Pi'nin kendi
   izin isteği yoktur: orada sana sorulan, frenin durdurduğundan ibarettir.
+- **Oh My Pi:** Pi'den türemiştir, ama sorar. `~/.omp/agent/extensions` içinde (ya da `$PI_CODING_AGENT_DIR`
+  altında) küçük bir eklenti. Sorduğu şey hem kendi penceresinde hem adada görünür, ilk cevap geçerli olur.
+  Kurulduğu hâliyle hiçbir şey sormaz (`yolo`); YÜKSEK ve KRİTİK çağrılarını sana getiren frendir.
+- **DeepSeek Harness ve Hermes:** ikisi de Nobi'nin küçük bir eklentisini kendi ayarlarındaki tek bir satırla
+  yükler; farkta gördüğün de o satırdır: `~/.dsh/cordis.patch.yml` (ya da `$DSH_HOME` içinde) ve
+  `~/.hermes/config.yaml` (ya da `$HERMES_HOME` içinde). Eklenti satırla birlikte gelir, onunla birlikte gider;
+  Hermes'inki `~/.hermes/plugins/nobi` içinde, ötekininki Nobi'nin veri klasöründedir. Bağladıktan sonra yeniden
+  başlat. Hermes bir eklentiyi yarım dakika bekler, sonra çağrıyı reddeder; bu yüzden ada 20 saniye sorar,
+  gerisini Hermes'in kendi penceresine bırakır.
+- **Cline:** küçük bir eklenti, `~/.cline/plugins/nobi.js` (ya da `$CLINE_DIR` içinde). Bağladıktan sonra yeniden
+  başlat. Cline bir eklentiye üç saniye verir, bu da senin cevabına yetmez: kurallarının reddettiği reddedilir,
+  Cline'ın sorduğunu kendi penceresi sorar. İşi komut satırından verilmişse ya da *Auto-approve all* açıksa hiçbir
+  şey sormaz.
+- **MiniMax Code ve Deep Agents Code:** `~/.minimax/hooks.json` (ya da `$MINIMAX_DATA_DIR` içinde) ve
+  `~/.deepagents/hooks.json`. MiniMax Code'un hook'ları dosyada açılana kadar kapalıdır; bu yüzden farkta o satır
+  da vardır. Bir hook'a on saniye verir, bu da senin cevabına yetmez.
 - **Grok Build CLI:** xAI'ın `grok` programı. Nobi kendi dosyasını yazar: `~/.grok/hooks/nobi.json` (ya da
   `$GROK_HOME` içinde). Grok, Claude Code'un `settings.json` dosyasındaki hook'ları da kendiliğinden çalıştırır:
   yalnız Claude Code bağlıyken de oturumları Grok adıyla görünür, ikisi birden bağlıyken hiçbir şey iki kez
@@ -248,18 +275,23 @@ kural Antigravity ile Amp dışında hepsinde geçerlidir, Kiro'da yalnız sordu
 - **Goose:** Nobi'nin kendi eklenti klasörü, `~/.agents/plugins/nobi`. Goose kurulduğu hâliyle hiçbir şey sormaz
   (`GOOSE_MODE` `auto`'dur); YÜKSEK ve KRİTİK çağrılarını sana getiren frendir.
 - **Kiro ve Devin CLI:** `~/.kiro/hooks` içinde Nobi'nin bir dosyası (CLI'da 3.4'ten, düzenleyicide 1.4.236'dan
-  itibaren) ve `~/.config/devin/config.json` ya da `%APPDATA%\devin\config.json`. Devin de Claude Code'un
-  `settings.json` dosyasındaki hook'ları kendiliğinden çalıştırır ve Devin olarak görünür.
-- **Antigravity ve Amp:** yalnızca gösterilir. Nobi, Antigravity'nin `~/.gemini/config/hooks.json`
-  dosyasına `nobi` adlı bir girdi, Amp için de `$XDG_CONFIG_HOME` ya da `~/.config` altına bir eklenti
-  (`amp/plugins/nobi.ts`) yazar. Bu ikisi araçların belgelerine göre yazıldı; henüz çalışan bir kurulumla
-  denenmedi, bu yüzden bir olay eksik ya da farklı adla gelebilir. Oturumun bittiğini bildirmezler; sessiz
-  kalan her oturum gibi onların satırları da **Ayarlar → Ada → Duran oturumu listeden kaldır**'daki süre
-  dolunca (değiştirmediysen 45 dakika) adadan çıkar.
+  itibaren) ve `~/.config/devin/config.json` ya da `%APPDATA%\devin\config.json`. Devin Desktop da bilgisayarında
+  çalışan Devin için aynı hook'ları çalıştırır. Devin de Claude Code'un `settings.json` dosyasındaki hook'ları
+  kendiliğinden çalıştırır ve Devin olarak görünür.
+- **Crush, Junie ve Trae:** `~/.config/crush/crush.json` (ya da `$XDG_CONFIG_HOME` altında), `~/.junie/config.json`
+  ve `~/.trae/hooks.json`; Çin sürümünün klasörü varsa `~/.trae-cn/hooks.json`. Trae de Claude Code'un
+  `settings.json` dosyasındaki hook'ları çalıştırır ve Trae olarak görünür.
+- **Antigravity ve Amp:** Nobi, Antigravity'nin `~/.gemini/config/hooks.json` dosyasına `nobi` adlı bir girdi,
+  Amp için de `$XDG_CONFIG_HOME` ya da `~/.config` altına bir eklenti (`amp/plugins/nobi.ts`) yazar. Oturumun
+  bittiğini bildirmezler; sessiz kalan her oturum gibi onların satırları da **Ayarlar → Ada → Duran oturumu
+  listeden kaldır**'daki süre dolunca (değiştirmediysen 45 dakika) adadan çıkar.
+
+Tabloda *belgelerine göre* yazanlar, bunun için bir hesap gerektiğinden, henüz çalışan bir kurulumla denenmedi:
+orada bir olay eksik ya da farklı adla gelebilir.
 
 Frenin adada beklettiği bir çağrıya 108 saniye içinde cevap vermezsen, onu tek söz etmeden yapacak olan ajanın
-çağrısı reddedilir ve önce sana sorması söylenir; Qwen Code, CodeBuddy Code ve Qoder ise kendi penceresinde
-sorar. Nobi kapalıyken ya da duraklatılmışken hiçbir şey bekletilmez.
+çağrısı reddedilir ve önce sana sorması söylenir; Qwen Code, CodeBuddy Code, Hermes, Qoder, Junie ve Trae ise kendi
+penceresinde sorar. Nobi kapalıyken ya da duraklatılmışken hiçbir şey bekletilmez.
 
 ### Başka bir araç
 
@@ -421,7 +453,8 @@ klasörlerini de silmek için kaldırıcıda **Uygulama verilerini sil** kutusun
 sürümden kalan veri de gider. Kaydettiğin API anahtarları, ChatGPT oturumun, telefonunun botuna ait anahtar ve
 takvimlerinin adresleri her durumda Windows Kimlik Bilgisi Yöneticisi'nde (`Nobi`) kalır: kaldırmadan önce
 onları **Ayarlar → Yapay zekâ**'daki **Kaldır** ve **Çıkış yap**, **Ayarlar → Güvenlik**'teki **Bağlantıyı
-kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile sil.
+kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile sil,
+**Ayarlar → Ajanlar**'daki bakiyeleri de kapat.
 
 Her değişikliği incelemek istersen önce bağlantıları **Ayarlar → Ajanlar**'da, her ajanın kartındaki
 **Ayrıntılar → Bağlantıyı kaldır…** ile kaldır.
@@ -904,7 +937,8 @@ kabuk ve MCP komutunu engeller.
    (300 MB kadar) tutar ve Nobi gidince onları temizleyen olmaz. Kaydettiğin API anahtarları, ChatGPT
    oturumun, telefonunun botuna ait anahtar ve takvimlerinin adresleri, önce **Ayarlar → Yapay zekâ**'daki
    **Kaldır** ve **Çıkış yap**, **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ve **Ayarlar → Kartlar →
-   Gün**'deki **Kaldır** ile silmedikçe anahtar zincirinde (`Nobi`) kalır.
+   Gün**'deki **Kaldır** ile silmedikçe,
+   bakiyelerin anahtarları da **Ayarlar → Ajanlar**'dan kapatmadıkça anahtar zincirinde (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 
@@ -1139,8 +1173,8 @@ silinince ise Claude Code her adımda hook hatası bildirir, Cursor her kabuk ve
    Nobi'nin hâlâ sakladığı silinmiş dosyalar `~/.local/share/nobi/undo` içindedir (en çok 1 GB) ve Nobi
    gidince onları temizleyen olmaz. Kaydettiğin API anahtarları, ChatGPT oturumun, telefonunun botuna ait
    anahtar ve takvimlerinin adresleri, önce **Ayarlar → Yapay zekâ**'daki **Kaldır** ve **Çıkış yap**,
-   **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile
-   silmedikçe Secret Service'te (`Nobi`) kalır.
+   **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile silmedikçe,
+   bakiyelerin anahtarları da **Ayarlar → Ajanlar**'dan kapatmadıkça Secret Service'te (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 

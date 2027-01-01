@@ -1,6 +1,6 @@
 //! Whose event it is that came on Claude Code's command. Some agents run the hooks in
 //! `~/.claude/settings.json` as if they were theirs: Grok Build does (tried with 1.0.116),
-//! and by their documents so do Cursor's app and Devin. What they say goes on under their
+//! and by their documents so do Cursor's app, Devin and Trae. What they say goes on under their
 //! own name and is answered in their words; where they have Nobi's hooks of their own, not
 //! at all, as those say the same.
 
@@ -16,9 +16,9 @@ const START: usize = 4096;
 /// `set`: whether a variable is.
 pub fn sender(raw: &[u8], set: impl Fn(&str) -> bool) -> Option<&'static str> {
     let start = String::from_utf8_lossy(&raw[..raw.len().min(START)]);
-    let names = ["hookEventName", "cursor_version", "transcript_path"];
-    let likely = start.contains("\"hookEventName\"") || start.contains("\"cursor_version\"");
-    if !likely && !set("CURSOR_VERSION") && !set("DEVIN_PROJECT_DIR") {
+    let names = ["hookEventName", "cursor_version", "llm_tool_name", "transcript_path"];
+    let likely = names[..3].iter().any(|name| start.contains(&format!("\"{name}\"")));
+    if !likely && !["CURSOR_VERSION", "DEVIN_PROJECT_DIR", "TRAE_PROJECT_DIR"].into_iter().any(&set) {
         return None;
     }
     // Only a field of the event's own counts: a call may be given anything.
@@ -28,9 +28,13 @@ pub fn sender(raw: &[u8], set: impl Fn(&str) -> bool) -> Option<&'static str> {
         Some("grok")
     } else if says("cursor_version") {
         Some(table::CURSOR_AS_CLAUDE.tag)
+    } else if says("llm_tool_name") {
+        Some("trae")
     } else if says("transcript_path") {
         // Claude Code, started by an agent whose variables it inherited.
         None
+    } else if set("TRAE_PROJECT_DIR") {
+        Some("trae")
     } else if set("CURSOR_VERSION") {
         Some(table::CURSOR_AS_CLAUDE.tag)
     } else {
@@ -51,6 +55,10 @@ fn file_of(provider: &str) -> Option<PathBuf> {
         "grok" => Some(folder("GROK_HOME", ".grok")?.join("hooks").join("nobi.json")),
         "devin" if cfg!(windows) => Some(folder("APPDATA", "AppData/Roaming")?.join("devin").join("config.json")),
         "devin" => Some(folder("XDG_CONFIG_HOME", ".config")?.join("devin").join("config.json")),
+        "trae" => {
+            let own = home()?.join(".trae-cn");
+            Some(if own.is_dir() { own } else { home()?.join(".trae") }.join("hooks.json"))
+        }
         _ => Some(home()?.join(".cursor").join("hooks.json")),
     }
 }
@@ -81,7 +89,15 @@ mod tests {
         assert_eq!(sender(devin.as_bytes(), there), Some("devin"));
         assert_eq!(sender(claude.as_bytes(), there), None);
         assert_eq!(sender(claude.as_bytes(), |name| name == "CURSOR_VERSION"), None);
-        for provider in ["grok", "devin", "cursor-app"] {
+
+        // Trae by a variable, and by what it calls a tool beside Claude Code's name for it.
+        let trae = r#"{"session_id":"s","cwd":"/w","hook_event_name":"Stop","loop_count":0}"#;
+        assert_eq!(sender(trae.as_bytes(), |name| name == "TRAE_PROJECT_DIR"), Some("trae"));
+        assert_eq!(sender(claude.as_bytes(), |name| name == "TRAE_PROJECT_DIR"), None);
+        let call =
+            r#"{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash","llm_tool_name":"RunCommand"}"#;
+        assert_eq!(whose(call), Some("trae"));
+        for provider in ["grok", "devin", "cursor-app", "trae"] {
             assert!(!table::row(provider).name.is_empty(), "{provider}");
         }
     }

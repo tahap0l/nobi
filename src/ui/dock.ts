@@ -375,7 +375,7 @@ export function calmLine(redraw: () => void): () => string {
       return track?.playing ? `♪ ${track.title}` : "";
     };
     if (chosen === "time") return dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(now);
-    if (chosen === "limits") return limitSummary(State.plans, now) || dateLine(now);
+    if (chosen === "limits") return limitSummary(State.plans, now, State.purses) || dateLine(now);
     // What the day is for stands there by itself where nothing else was asked for, and else has its turn.
     const one = turns || chosen === "next" ? theOne(new Date(now)) : undefined;
     const star = one ? `★ ${firstWords(capital(one.text), ONE_CHARS)}` : "";

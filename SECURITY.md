@@ -117,6 +117,9 @@ Network access is limited to what you ask for or switch on:
 - **a video** you open in Nobi's window comes from its site: `www.youtube.com` and
   `www.youtube-nocookie.com`, `player.vimeo.com` or `player.twitch.tv`;
 - **what money is worth** is asked of `api.frankfurter.dev`, when you ask the mascot;
+- **what is left of a plan or on an account** is asked of each one you switch on in Settings → Agents, and of nobody else:
+  Kimi Code and Grok Build CLI through their own programs, `openrouter.ai` with the key you saved for it,
+  `api.deepseek.com` and `api.moonshot.ai` with one you gave for that alone;
 - **the package check** asks the npm, PyPI and crates.io registries and `api.osv.dev` about packages by
   name;
 - **approvals on your phone** go through `api.telegram.org`;
@@ -531,10 +534,9 @@ as to any request. When nobody answers, or forty such calls wait already, an age
 call without a word is refused it; when Nobi is paused or closed or can't show the card, the call goes on. On
 Linux, where the island may not approve a hold, a HIGH or CRITICAL call of an agent that can't be made to ask
 itself (Codex, Copilot CLI and OpenCode 1 among them) isn't held: the agent decides, and the history says that
-it ran. A rule of yours that denies is enforced for all of them but Antigravity and Amp, and with Kiro in what
-it asks about.
+it ran. A rule of yours that denies is enforced for all of them, and with Kiro in what it asks about.
 
-**An agent on another's hooks goes by its own name.** Grok Build and Devin run the hooks in Claude Code's
+**An agent on another's hooks goes by its own name.** Grok Build, Devin and Trae run the hooks in Claude Code's
 `settings.json` as if they were theirs, and so may Cursor's app. The relay tells them apart by what only they send
 (`hook/src/foreign.rs`), answers in the words that agent takes, and says nothing where that agent has Nobi's hooks
 of its own. What isn't recognised is handled as Claude Code's.
@@ -882,7 +884,7 @@ is left), in which case the Windows uninstaller keeps the relay in place and tel
 when Nobi sees that variable, and whenever a command spells `$CLAUDE_CONFIG_DIR` out), or the files the
 other agents have their hooks in (`hooks.json` of Codex, Cursor and Antigravity, Codex's `config.toml`,
 Cursor's CLI settings, the settings and hooks folders of all the others, your own plugins of OpenCode, its
-relatives, Pi, Goose and Amp), is scored CRITICAL; one that writes hooks, agents, commands, skills,
+relatives, Pi, Oh My Pi, Hermes, Cline, Goose and Amp), is scored CRITICAL; one that writes hooks, agents, commands, skills,
 plugins or `.mcp.json`, in a project or beside those settings, is HIGH, and so are git's hooks and
 settings. What runs as a folder is opened or a commit is made by way of another tool (`.envrc`, a VS
 Code task, the settings of pre-commit and lefthook) is MEDIUM. The same goes for Nobi itself, on all
@@ -918,7 +920,7 @@ administrative shares (`\\localhost\C$\…`), 8.3 short names such as `C:\PROGRA
 
 **No telemetry; the network only for what you switch on.** Nobi has no analytics or crash reporting, and
 looks for a new version by itself only if you switch that on. The weather card, other calendars, the package
-check, the phone and the mascot's own mind are off until you turn them on. Prompt drafts are not saved, nor what you ask the mascot
+check, the phone, limits and balances and the mascot's own mind are off until you turn them on. Prompt drafts are not saved, nor what you ask the mascot
 and what it says. Nobody is asked before you have chosen who answers, by signing in to ChatGPT, saving a key
 or pressing a name (`src-tauri/src/mind.rs`, `agreed`). What renews the ChatGPT access is in the operating
 system's credential store and the access itself in memory only; neither is written to a file or the log, nor
@@ -927,7 +929,11 @@ never in settings, logs, history or an error message; the settings window can ha
 but not read one. It travels in the head of a request to its own maker, over HTTPS, and is never sent on
 after a redirect. The key for a server of your own is stored together with that server's address and goes to
 no other, even if the settings file names one. Such an address may be plain `http://` on this computer;
-anywhere else only if you typed it so, and then key and question cross your network unencrypted. Review the
+anywhere else only if you typed it so, and then key and question cross your network unencrypted. The keys for a
+balance (`src-tauri/src/plans.rs`) have entries of their own there: the settings window can hand one in, one its maker
+refuses isn't kept, and switching the line off deletes it. Kimi Code's own server is asked at the loopback address it
+prints as it starts, with the word it made up for that start, and is ended again at once; its sign-in and Grok Build
+CLI's are never read. Review the
 data policies of the one you choose.
 
 **An update is Nobi's own or it is not installed.** Nothing is downloaded until you click **Update
@@ -991,8 +997,7 @@ monitor what it does afterwards, and can undo only what it knew would be deleted
 own, a path that comes out of a variable or another command, what goes on another computer (`ssh`), a
 dropped stash or a deleted branch, more than 50,000 files or 512 MB at once, what the next install makes
 again (`node_modules`, caches), and what is shredded aren't kept; nor is what Cursor deletes without
-asking Nobi, or Antigravity and Amp at all. The card says so when it knows of a delete it couldn't keep,
-whole or in part. It is no backup.
+asking Nobi. The card says so when it knows of a delete it couldn't keep, whole or in part. It is no backup.
 
 **What the voice says.** In a talk it is a model that speaks: it can be wrong, and somebody else in the room
 can talk with it while the microphone is open, and have it set a timer or open a program.
@@ -1048,7 +1053,7 @@ every account.
 **Decisions made somewhere else.** What an agent lets through by itself meets only the brake. Anything below
 the level you set, and everything while Nobi is paused or closed, runs without a person having seen it.
 Codex runs what it doesn't ask about in its own sandbox, and unless you told it never to ask, the brake
-leaves that to it; Cursor, Kiro, Devin CLI, Auggie, Antigravity and Amp have no brake; and on Linux it can't ask
+leaves that to it; Cursor, Kiro, Devin CLI and Auggie have no brake; and on Linux it can't ask
 about a HIGH or CRITICAL call of an agent that has no question of its own. An answer given in the terminal (after **Hand to
 terminal**, a timeout or a pause) is not Nobi's to check either: a question the brake raised can be approved
 there with a keystroke. In the Claude desktop app, where Nobi asks from `PreToolUse`, calls the app's allow

@@ -1,0 +1,5 @@
+# nobi-plugin hermes
+name: nobi
+version: "1"
+description: Shows Hermes' sessions on Nobi's island, and asks there
+author: Nobi

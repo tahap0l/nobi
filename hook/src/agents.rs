@@ -164,7 +164,7 @@ fn gemini_tool_names(map: &mut Fields) {
 /// A turn starts at the first model call (`PreInvocation` number 0, which
 /// carries what the user wrote); later calls say nothing new and are dropped.
 /// Tools Nobi knows get its names, with its argument keys added beside
-/// Antigravity's own. Display only: Antigravity is never answered.
+/// Antigravity's own.
 pub fn antigravity_event(_: &Row, map: &mut Fields, source: &str) -> Option<String> {
     let source = map.get("hookEventName").and_then(|v| v.as_str()).unwrap_or(source).to_string();
     let event = match source.as_str() {
@@ -174,7 +174,12 @@ pub fn antigravity_event(_: &Row, map: &mut Fields, source: &str) -> Option<Stri
         "PostToolUse" => "PostToolUse",
         "PreInvocation" => {
             if map.get("invocationNum").and_then(|v| v.as_f64()).unwrap_or(0.0) != 0.0 {
-                return None;
+                // It is asked once more with what came of its calls: here it can be told something.
+                map.retain(|key, _| {
+                    ["conversationId", "rootConversationId", "workspacePaths", "cwd", "agent_name", "nobi_agent"]
+                        .contains(&key.as_str())
+                });
+                return antigravity_place(map).map(|()| "PreModelRequest".into());
             }
             if let Some(text) = map.get("lastUserInput").filter(|v| v.is_string()).cloned() {
                 map.entry("prompt").or_insert(text);
@@ -183,15 +188,7 @@ pub fn antigravity_event(_: &Row, map: &mut Fields, source: &str) -> Option<Stri
         }
         _ => return None,
     };
-    if !map.contains_key("session_id") {
-        let id = map.get("conversationId").and_then(|v| v.as_str())?.to_string();
-        map.insert("session_id".into(), Value::String(id));
-    }
-    if map.get("cwd").and_then(|v| v.as_str()).unwrap_or_default().is_empty() {
-        if let Some(root) = map.get("workspacePaths").and_then(|v| v.as_array()).and_then(|a| a.first()).cloned() {
-            map.insert("cwd".into(), root);
-        }
-    }
+    antigravity_place(map)?;
     let call = map.get("toolCall").and_then(|v| v.as_object()).cloned();
     if let Some(call) = call {
         let own = call.get("name").and_then(|v| v.as_str()).unwrap_or_default();
@@ -202,16 +199,56 @@ pub fn antigravity_event(_: &Row, map: &mut Fields, source: &str) -> Option<Stri
                 ("Edit", &[("Path", "file_path"), ("Target", "old_string"), ("Replacement", "new_string")])
             }
             "read_file" | "view_file" => ("Read", &[("Path", "file_path")]),
+            "search_web" => ("WebSearch", &[]),
+            "invoke_subagent" => ("Task", &[]),
             other => (other, &[]),
         };
         let mut input = call.get("args").cloned().unwrap_or(Value::Null);
         add_keys(&mut input, keys);
-        if !name.is_empty() {
+        // A server's tool is called through a tool of its own.
+        let of_server =
+            (own == "call_mcp_tool").then(|| Some((input["ServerName"].as_str()?, input["ToolName"].as_str()?)));
+        if let Some((server, tool)) = of_server.flatten() {
+            map.insert("tool_name".into(), Value::String(format!("mcp__{server}__{tool}")));
+            map.insert("tool_input".into(), input["Arguments"].clone());
+        } else if !name.is_empty() {
             map.insert("tool_name".into(), Value::String(name.into()));
             map.insert("tool_input".into(), input);
         }
+        if let Some(id) = call.get("id").filter(|id| id.is_string()) {
+            map.entry("tool_use_id").or_insert(id.clone());
+        }
+    }
+    if event == "PostToolUse" {
+        if let Some(result) = map.remove("result") {
+            map.entry("tool_response").or_insert(result);
+        }
+        if map.get("error").and_then(Value::as_str).is_some_and(|error| !error.is_empty()) {
+            map.insert("failed".into(), Value::Bool(true));
+        }
     }
     Some(event.into())
+}
+
+/// Which session an event of Antigravity's is of, and where it works. None: it doesn't say.
+fn antigravity_place(map: &mut Fields) -> Option<()> {
+    if !map.contains_key("session_id") {
+        let id = map.get("conversationId").and_then(|v| v.as_str())?.to_string();
+        // A helper talks in a conversation of its own, and says whose it is.
+        let root =
+            map.get("rootConversationId").and_then(|v| v.as_str()).filter(|root| !root.is_empty() && *root != id);
+        let root = root.map(str::to_string);
+        if root.is_some() {
+            map.insert("agent_id".into(), Value::String(id.clone()));
+        }
+        map.insert("session_id".into(), Value::String(root.unwrap_or(id)));
+    }
+    if map.get("cwd").and_then(|v| v.as_str()).unwrap_or_default().is_empty() {
+        if let Some(root) = map.get("workspacePaths").and_then(|v| v.as_array()).and_then(|a| a.first()).cloned() {
+            map.insert("cwd".into(), root);
+        }
+    }
+    Some(())
 }
 
 /// Adds Nobi's name for an argument beside the agent's own, never in its place.
@@ -226,6 +263,9 @@ pub fn add_keys(input: &mut Value, keys: &[(&str, &str)]) {
     }
 }
 
+/// What a plugin knows of the files a call has changed, for `file_changes` in main.rs.
+pub const CHANGES: &str = "changes";
+
 /// An OpenCode event, as Nobi's plugin forwards it (`{ type, properties | data,
 /// directory }`), rewritten into Claude Code's shape. Both plugin APIs are read:
 /// the first one's bus events (`session.status`, `message.part.updated`) and
@@ -235,6 +275,9 @@ pub fn add_keys(input: &mut Value, keys: &[(&str, &str)]) {
 ///
 /// Before a call (`tool.execute.before`) the plugin waits for a word, and it passes
 /// on what OpenCode itself asks (`permission.asked`), with the call it is about.
+///
+/// The other plugins of Nobi's speak the same way, and some know more: a helper at work
+/// (`agentID` beside the session it works for), how a turn ended, what an edit changed.
 pub fn opencode_event(_: &Row, map: &mut Fields, source: &str) -> Option<String> {
     let kind = map.get("type").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or(source).to_string();
     let body = ["properties", "data"]
@@ -254,8 +297,11 @@ pub fn opencode_event(_: &Row, map: &mut Fields, source: &str) -> Option<String>
         "session.status" => match text(&["status", "type"])?.as_str() {
             "busy" => "UserPromptSubmit",
             "idle" => "Stop",
+            "interrupted" => "Interrupt",
             _ => return None,
         },
+        "subagent.started" => "SubagentStart",
+        "subagent.ended" => "SubagentStop",
         "message.part.updated" => {
             if text(&["part", "type"])? != "tool" {
                 return None;
@@ -267,6 +313,9 @@ pub fn opencode_event(_: &Row, map: &mut Fields, source: &str) -> Option<String>
                 map.insert("tool_response".into(), output.clone());
             }
             map.insert("failed".into(), json!(state["exit"].as_i64().is_some_and(|code| code != 0)));
+            if let Some(changes) = state.get("changes").filter(|changes| changes.is_array()) {
+                map.insert(CHANGES.into(), changes.clone());
+            }
             match text(&["part", "state", "status"])?.as_str() {
                 "running" => "PreToolUse",
                 "completed" => "PostToolUse",
@@ -321,6 +370,11 @@ pub fn opencode_event(_: &Row, map: &mut Fields, source: &str) -> Option<String>
     }
     if let Some(call) = text(&["callID"]).or_else(|| text(&["part", "callID"])) {
         map.insert("tool_use_id".into(), Value::String(call));
+    }
+    for (own, ours) in [("agentID", "agent_id"), ("agentType", "agent_type")] {
+        if let Some(helper) = text(&[own]) {
+            map.insert(ours.into(), Value::String(helper));
+        }
     }
     map.insert("session_id".into(), Value::String(session));
     if let Some(cwd) = cwd {
