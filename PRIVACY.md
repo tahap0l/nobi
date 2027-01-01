@@ -68,6 +68,11 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   the agent, since when it is there, and which files came along into it. The name is made of the first words of what
   you asked, without what looks like a key, and stands in the branch and the folder, too. One that is gone is
   forgotten a month later.
+- **What is to start later, or again and again** (`planned.json`): what you wrote, with what looks like a key masked, the
+  name you gave it, the agent, the project's folder, the bounds of the task, which files come along and where they lie, and
+  the time, or the session it waits for, by its id and name. If it couldn't start, why; of the last run its time, its folder,
+  its session's id and how it ended, in one word. What the agent said as it ended is shown and not kept. What was to start
+  once goes as it starts; the rest when you delete it in **Settings → Agents → Scheduled**.
 - **What an agent's turn began and ended with** (`turns`), in a git repository: the files as git keeps them, beside your
   repository and never in it, so that you see what the turn changed and can take it back. While the page of a result is
   open, the project's other worktrees, your own folder among them, are taken the same way, to find what clashes. Files
@@ -83,7 +88,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   language, what came of it and what you wanted; the last 200. Mail and web addresses, phone numbers and keys are taken
   out of the line first, and names as far as a capital letter tells one: not in German, nor where there are no capital
   letters, nor one you wrote small. Nobi sends it nowhere. **Settings → Mascot** saves the list to a file or deletes it.
-- **What you pasted for an agent** (`launch`), a picture for the most part, for a day.
+- **What you pasted for an agent** (`launch`), a picture for the most part, for a day, or for as long as it is to go along with one that
+  starts later.
 - **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
   use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
   you allowed before (`mcp-servers.json`); of the lines you called fine and the suggested rules you
@@ -594,6 +600,11 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
 - **Nobi'nin ajanlar için açtığı worktree'ler** (`worktrees.json`): projenin klasörü, worktree'nin adı ve dalı, ajan,
   ne zamandır orada olduğu ve yanına hangi dosyaların geldiği. Ad, istediğinin ilk sözcüklerinden, anahtara benzeyen
   bir şey alınmadan yapılır; dalın ve klasörün adında da durur. Kaldırılan bir worktree bir ay sonra unutulur.
+- **Sonra ya da düzenli olarak başlayacaklar** (`planned.json`): yazdığın, anahtara benzeyen yerler maskelenmiş olarak;
+  ona verdiğin ad, ajan, projenin klasörü, işin sınırları, hangi dosyaların birlikte gideceği ve yerleri, saati ya da
+  bitmesini beklediği oturumun kimliği ve adı. Başlayamadıysa nedeni; son çalışmanın saati, klasörü, oturumunun kimliği ve
+  tek sözcükle nasıl bittiği. Ajanın bitirirken ne dediği gösterilir, saklanmaz. Bir kez başlayacak olan başlayınca,
+  ötekiler sen **Ayarlar → Ajanlar → Zamanlanmış**'ta silince gider.
 - **Bir ajanın turunun başındaki ve sonundaki hâl** (`turns`), bir git deposunda: dosyalar, git'in sakladığı biçimde,
   deponun içinde değil yanında; turun neyi değiştirdiğini görebilesin ve geri alabilesin diye. Bir sonucun sayfası
   açıkken projenin öteki worktree'leri de, senin klasörün aralarında, çakışanı bulmak için aynı biçimde alınır. 5 MB'tan
@@ -609,7 +620,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   ve ne istediğin; son 200'ü. E-posta ve web adresleri, telefon numaraları ve anahtarlar önce satırdan çıkarılır; isimler
   de büyük harften anlaşıldığı kadar: Almancada, büyük harfi olmayan yazılarda ve küçük yazdığın bir adda değil. Nobi
   bunu hiçbir yere göndermez. **Ayarlar → Maskot** listeyi bir dosyaya kaydeder ya da siler.
-- **Bir ajan için yapıştırdıkların** (`launch`), çoğu zaman bir resim; bir gün.
+- **Bir ajan için yapıştırdıkların** (`launch`), çoğu zaman bir resim; bir gün, ya da sonra başlayacak birinin yanında
+  gidecekse o başlayana kadar.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin
   değilse sana söyleyebilmek için (`mcp-servers.json`); sorun yok dediğin satırlarınki ve istemediğin

@@ -10,14 +10,14 @@
 .asst-clock.on { background: var(--raised-hover); color: var(--text); }
 .when-sheet { display: grid; gap: 4px; margin: 4px 0 4px 24px; }
 .when-sheet[hidden] { display: none; }
-.when-line { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.when-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 32px; }
 .when-line[hidden], .when-line > [hidden] { display: none; }
 .when-line > .asst-choices { flex: none; margin-left: -10px; }
-.when-awake { margin-left: auto; }
+.when-awake { margin-left: auto; white-space: nowrap; }
 .when-line > .asst-choices[hidden] ~ .when-awake { margin-left: -8px; }
 .when-line > .when-name:not([hidden]) ~ .when-awake { display: none; }
-.when-field { flex: none; width: 236px; }
-.when-said { min-width: 0; overflow: hidden; color: var(--text); font-size: var(--t-body); font-weight: var(--w-bold); text-overflow: ellipsis; white-space: nowrap; }
+.when-field { flex: none; width: 286px; }
+.when-said { flex: 1; min-width: 0; overflow: hidden; color: var(--text); font-size: var(--t-body); font-weight: var(--w-bold); text-overflow: ellipsis; white-space: nowrap; }
 .when-name { flex: 1; min-width: 90px; }
 
 /* ── The rows ─────────────────────────────────────────────────────────────── */

@@ -437,6 +437,7 @@ remove --scope user nobi`, `codex mcp remove nobi`.
 | What the mascot knows about you | `%APPDATA%\Nobi\me.json` |
 | Where the files on the island's shelf lie | `%LOCALAPPDATA%\Nobi\shelf.json` |
 | The worktrees Nobi made for agents, and what you pasted for one, for a day | `%LOCALAPPDATA%\Nobi\worktrees.json`, `launch` |
+| The agents that start later, or again and again | `%LOCALAPPDATA%\Nobi\planned.json` |
 | Your other calendars and the last copy of each | `%APPDATA%\Nobi\calendars.json`, `%APPDATA%\Nobi\calendars` |
 | Where the window for videos stood | `%LOCALAPPDATA%\Nobi\cinema.json` |
 | How much room your disk had, one number a day for 30 days | `%LOCALAPPDATA%\Nobi\machine.json` |
@@ -908,6 +909,7 @@ fail-closed — blocks every shell and MCP command.
 | What the mascot knows about you | `me.json` in the same folder |
 | Where the files on the island's shelf lie | `shelf.json` in the same folder |
 | The worktrees Nobi made for agents, and what you pasted for one, for a day | `worktrees.json` and `launch` in the same folder |
+| The agents that start later, or again and again | `planned.json` in the same folder |
 | Your other calendars and the last copy of each | `calendars.json` and `calendars` in the same folder |
 | Where the window for videos stood | `cinema.json` in the same folder |
 | How much room your disk had, one number a day for 30 days | `machine.json` in the same folder |
@@ -1137,7 +1139,7 @@ and MCP command.
 | | |
 | --- | --- |
 | Settings (and copies of them made before an import or a reset: `settings.bak-*.json`), the day card's notes (`agenda.json`), what the mascot knows about you (`me.json`), your other calendars and the last copy of each (`calendars.json`, `calendars`), who is signed in to ChatGPT (`chatgpt.json`) and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), the worktrees Nobi made for agents (`worktrees.json`), what you pasted for one, for a day (`launch`), where the window for videos stood (`cinema.json`), and how much room your disk had, one number a day (`machine.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), the worktrees Nobi made for agents (`worktrees.json`), what you pasted for one, for a day (`launch`), the agents that start later (`planned.json`), where the window for videos stood (`cinema.json`), and how much room your disk had, one number a day (`machine.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The windows' WebView data and cache, with the list of sessions and the plan limits the island had last | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |

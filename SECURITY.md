@@ -301,7 +301,8 @@ name. It can't answer a request, nor write to an agent that runs or stop one.
 you see under your line who it is, in which project and whether in a worktree of its own. It goes the way
 the island's box for a new session goes: the same agents, in your terminal, in a project Nobi knows, and
 what that agent asks for then comes to the island like any other. Nothing said out loud and no model's
-answer starts one. A script running in the settings window, the mascot or
+answer starts one. With a time in the line (`…, at 3 am`) the same press plans it
+([below](#deleted-files-settings-and-nobis-own-files)). A script running in the settings window, the mascot or
 its bubble can't approve a request. The computer's own controls (sound, microphones, brightness, the lock, a
 screenshot, staying awake) answer the island and the bubble alone; no agent, rule or event reaches them
 (`src-tauri/src/controls.rs`). So does ending a program that slows the computer down
@@ -534,7 +535,8 @@ memory of them, is scored HIGH or CRITICAL as before.
 
 **What an agent hears from you comes from you.** A message or a stop can only be sent from the island's
 window, by a command that no other window, no hook event and no agent can call. It waits in memory until the
-agent's next hook collects it, marked as your words, and is written to neither the history nor the log.
+agent's next hook collects it, or the one at the end of its turn if you chose that, marked as your words, and is
+written to neither the history nor the log.
 
 A Claude Code that waits runs no hooks. For it Claude Code loads a small plugin of Nobi's
 (`src-tauri/src/claude_mod/register.js`), which Nobi writes into its own folder, open to your account alone.
@@ -723,6 +725,27 @@ argument, on macOS and Linux through an environment variable that a script made 
 (`src-tauri/src/launch.rs`); no shell reads it. One that starts with `-`, `!` or `&`, or is a single word, gets a space
 in front, so that no agent takes it for an option or a command of its own. What a page can name is a folder and an
 agent of a fixed list; the files that go along are only those you dropped, picked or pasted.
+
+**By itself starts only what you planned with your own press** (`src-tauri/src/planned.rs`). The clock in the launcher, or a
+time in your line to the mascot, has an agent begin later: at a time, once a limit resets, when another session is done, or
+again and again. That is the one thing that Nobi starts without a press in that moment, and it has its bounds:
+
+- **It is fixed as you plan it:** the words, the agent, the folder, the files that go along. Nothing is filled into the words
+  later, from a file, a website or an agent's answer, and there is no placeholder that would ask for it.
+- **Only your press plans, changes or starts one,** on the island, in the bubble or in Settings. The bubble can take back what
+  it just planned; Settings can start, pause and delete what is there and have the launcher open with it. Nothing said out
+  loud, no rule, script, event or agent can do any of this.
+- **It has no right more than any other agent.** It goes the same way, into your terminal, and what it asks waits on the
+  island for as long as you are away. Nothing is allowed for it beforehand.
+- **It doesn't come at a bad moment, nor behind your back.** No terminal opens into your typing, a call or a film that fills the
+  screen. What couldn't start within the hour asks you. One that still runs isn't started twice, one that was cut off as it
+  began isn't tried again, three failures in a row pause it, and there are at most ten that start once and ten that come
+  again. A notice says when one has begun, and it stands on the island in quiet hours, too.
+- **Nobi commits, pushes, merges and sends nothing of what it made.**
+
+What is planned stands in `planned.json` in Nobi's folder, readable by your account only and with what looks like a key masked.
+For an agent a change there is CRITICAL like any in that folder; a program you run could write one
+([below](#what-it-does-not-protect-against)), as it could write into your crontab.
 
 **A worktree is made and removed by git alone, without what a repository would have it run.** Nobi starts git with
 fixed arguments, and with the repository's own hooks, filters and file-system monitor switched off, as an agent can
@@ -921,7 +944,7 @@ allow everything so Claude Code never asks), change Nobi's settings or history, 
 `%LOCALAPPDATA%\Nobi\bin` (Windows), `~/Library/Application Support/Nobi/bin` (macOS) or
 `~/.local/share/nobi/bin` (Linux), put something of its own in the place of what asks a Mac what plays
 (`mediaremote` beside that `bin`; Nobi compares it with its own before each question, and a program that is
-quick enough gets in between), or simply end Nobi. Nobi scores an agent's request to do any of this CRITICAL
+quick enough gets in between), have an agent start later by a line in `planned.json`, or simply end Nobi. Nobi scores an agent's request to do any of this CRITICAL
 or HIGH, but it can't see what a program does after you approved it. An administrator can do all of that for
 every account.
 
