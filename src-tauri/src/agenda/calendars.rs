@@ -117,6 +117,9 @@ pub struct Event {
     pub early: Option<u32>,
     /// The user has joined it, or put its reminder away.
     pub over: bool,
+    /// Somebody else is asked to it, or it has a place to meet at. The mascot alone minds that (`satchel.rs`).
+    #[serde(skip)]
+    pub(super) others: bool,
     /// What "Join" opens. A page is told only that there is one.
     #[serde(skip)]
     pub(super) link: Option<String>,
@@ -318,6 +321,7 @@ fn events_in(
             free: e.free,
             early: None,
             over: false,
+            others: e.others || e.link.is_some(),
             link: e.link,
         }
     });
@@ -451,6 +455,16 @@ fn in_order(mut events: Vec<Event>) -> Vec<Event> {
 
 fn changed(app: &AppHandle) {
     let _ = app.emit("calendars-changed", ());
+    super::satchel::changed(app);
+}
+
+/// What the calendars have at hand from a few minutes ago until a day from now: nobody is asked for it.
+pub fn around_now(now: &str) -> Vec<Event> {
+    let all = kept();
+    if all.calendars.is_empty() {
+        return Vec::new();
+    }
+    all.between(&moment(minutes(now) - STANDS), &moment(minutes(now) + 1_440))
 }
 
 /// The minute's look: a new day or another time zone lays the days out anew, and calendars whose time has come are

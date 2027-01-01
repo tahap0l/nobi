@@ -283,6 +283,29 @@ pub fn body() -> Option<(Pair, Body)> {
     })
 }
 
+/// The display under its feet when they are at `foot`, and what a logical pixel is long there.
+fn under(displays: &[Display], foot: Pair) -> Option<(Display, f64)> {
+    let holds = |a: &Area| foot.0 >= a.x && foot.0 < a.x + a.w && foot.1 > a.y && foot.1 <= a.y + a.h;
+    let it = displays.iter().find(|display| holds(&display.whole))?;
+    Some((*it, if buddy::IN_POINTS { 1.0 } else { it.whole.scale }))
+}
+
+/// How large it is with its feet at `foot`: that may be on another display, which has another scale.
+pub fn body_at(app: &AppHandle, foot: Pair) -> Option<Body> {
+    let now = now()?;
+    let k = under(&buddy::displays(app), foot).map_or(now.k, |(_, k)| k);
+    Some(Body { wide: BODY / W * size(now.percent, k).0, tall: ground(now.percent, k) })
+}
+
+/// Puts a mascot of `percent` down with its feet at `foot`, as large as it is on the display that is under them.
+pub fn stands_at(app: &AppHandle, foot: Pair, percent: u32) {
+    on_main(app, move |app, win| {
+        let there = under(&buddy::displays(app), foot);
+        let Some((screen, k)) = there.or_else(|| buddy::screen_at(app, over(foot)?, percent)) else { return };
+        set(app, win, Stand::at(corner_over(foot, percent, k), percent, 0, screen.work, k), false);
+    });
+}
+
 /// The top-left of a window that fits it, with its feet at `foot`; and the other way round.
 pub fn over(foot: Pair) -> Option<Pair> {
     now().map(|now| corner_over(foot, now.percent, now.k))
@@ -494,6 +517,23 @@ mod tests {
 
     fn screen(k: f64) -> Area {
         Area { w: 1920.0 * k, h: 1040.0 * k, scale: k, ..SCREEN }
+    }
+
+    /// Two displays side by side, the one on the right twice as fine: whoever flies onto a window there is as large as
+    /// that display has it as soon as it stands, and its feet are where they came down.
+    #[test]
+    fn it_comes_down_by_its_feet_on_a_display_of_another_scale() {
+        let one = |whole: Area| Display { whole, work: Area { h: whole.h - 40.0, ..whole } };
+        let both = [one(SCREEN), one(Area { x: 1920.0, w: 3840.0, h: 2160.0, scale: 2.0, ..SCREEN })];
+        let foot = (2600.0, 700.0);
+        let (there, k) = under(&both, foot).unwrap();
+        assert_eq!(there.whole.x, 1920.0);
+        assert_eq!(k, if buddy::IN_POINTS { 1.0 } else { 2.0 });
+        let stands = Stand::at(corner_over(foot, 100, 2.0), 100, 0, there.work, 2.0).stands();
+        assert!((stands.0 - foot.0).abs() <= 1.0 && (stands.1 - foot.1).abs() <= 1.0, "{stands:?}");
+        // The upper edge of a window at the very top of a display is still that one's.
+        assert_eq!(under(&both, (1919.0, 1040.0)).unwrap().0.whole.x, 0.0);
+        assert!(under(&both, (100.0, 3000.0)).is_none());
     }
 
     fn with(stand: &Stand, percent: u32) -> Stand {

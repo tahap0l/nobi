@@ -132,7 +132,9 @@ export async function withPage({ browser, profile, size, dpr = 1, args = [], wit
     browser,
     [
       "--headless=new",
-      "--disable-gpu",
+      // The mascots in the round, drawn by the processor: the same picture on every computer.
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
       "--hide-scrollbars",
       `--user-data-dir=${profile}`,
       `--window-size=${size.width},${size.height}`,

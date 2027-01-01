@@ -36,7 +36,8 @@ const dom = execFileSync(
   browser,
   [
     "--headless=new",
-    "--disable-gpu",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
     "--no-sandbox",
     "--force-device-scale-factor=1",
     "--force-color-profile=srgb",

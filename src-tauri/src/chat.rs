@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Emitter};
 
-use crate::settings::Settings;
+use crate::settings::{self, Settings};
 use crate::{hands, hold, island, log, presence, quiet, sys, talk};
 
 /// `talk_level`: "silent", it answers and says nothing of its own accord; "little", what `nudge.rs` has; "normal", a
@@ -19,7 +19,7 @@ pub const LEVELS: [&str; 4] = ["silent", "little", "normal", "chatty"];
 /// What a hand does to it, as `src/buddy/main.ts` calls it.
 const TOUCHES: [&str; 8] = ["stroke", "tickle", "poke", "lift", "setdown", "throw", "catch", "shake"];
 /// What is worth two or three words by itself.
-const MOMENTS: [&str; 7] = ["back", "calm", "done", "midnight", "friday", "hat", "woke"];
+const MOMENTS: [&str; 6] = ["back", "calm", "midnight", "friday", "hat", "woke"];
 
 /// How often it may: so long between two, and so many within `within`.
 struct Limit {
@@ -199,6 +199,12 @@ pub fn chat_level(app: AppHandle, level: String) {
     if LEVELS.contains(&level.as_str()) {
         presence::keep(&app, |s| s.talk_level = level);
     }
+}
+
+/// "Your name is Boncuk": from now on it answers to that; "" drops it.
+#[tauri::command(async)]
+pub fn chat_called(app: AppHandle, name: String) {
+    presence::keep(&app, |s| s.mascot_name = settings::as_name(&name));
 }
 
 #[cfg(test)]

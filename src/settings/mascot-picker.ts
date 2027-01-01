@@ -3,6 +3,7 @@
 
 import { OwlEngine } from "../baykus/owl";
 import { safely } from "../baykus/safely";
+import { still } from "../baykus/still";
 import { MASCOT_KINDS, MASCOT_THEMES, type MascotKind, type MascotTheme } from "../core/mascot-theme";
 import { Sound } from "../core/sound";
 import { mascotName } from "../ui/labels";
@@ -11,14 +12,21 @@ import { t, type MsgKey } from "./i18n";
 import { settings, update } from "./store";
 import { dress } from "../ui/tone";
 
-/** Drawn once per theme and pixel ratio by the real engine; each tile gets a copy. */
-const drawn = new Map<string, HTMLCanvasElement>();
+/** Drawn once per theme, look and pixel ratio by the real engine; each tile gets a copy. */
+const drawn = new Map<string, { canvas: HTMLCanvasElement; tiles: Set<HTMLCanvasElement> }>();
 const PORTRAIT = 52;
 
-function draw(theme: MascotTheme, dpr: number): HTMLCanvasElement {
-  const key = `${theme}@${dpr}`;
+function copy(from: HTMLCanvasElement, to: HTMLCanvasElement): void {
+  const ctx = to.getContext("2d");
+  ctx?.clearRect(0, 0, to.width, to.height);
+  ctx?.drawImage(from, 0, 0);
+}
+
+function draw(theme: MascotTheme, dpr: number): { canvas: HTMLCanvasElement; tiles: Set<HTMLCanvasElement> } {
+  const key = `${theme}@${dpr}${settings().mascotShape}`;
   const known = drawn.get(key);
   if (known) return known;
+  const tiles = new Set<HTMLCanvasElement>();
   const canvas = h("canvas", { width: Math.round(PORTRAIT * dpr), height: Math.round(PORTRAIT * dpr) });
   const ctx = canvas.getContext("2d");
   if (ctx) {
@@ -26,21 +34,29 @@ function draw(theme: MascotTheme, dpr: number): HTMLCanvasElement {
     engine.setSkin(theme);
     // Let the springs settle into the resting pose before the one drawing.
     for (let i = 0; i < 90; i++) engine.update(1 / 60);
-    const size = 44;
-    safely(canvas, () => {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.translate((PORTRAIT - size) / 2, PORTRAIT - size - 1);
-      engine.draw(ctx, size, size);
+    // So large that antlers, feelers and a lantern's ring have room over the head.
+    const size = 40;
+    still(engine, () => {
+      safely(canvas, () => {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, PORTRAIT, PORTRAIT);
+        ctx.translate((PORTRAIT - size) / 2, PORTRAIT - size - 1);
+        engine.draw(ctx, size, size);
+      });
+      for (const tile of tiles) copy(canvas, tile);
     });
   }
-  drawn.set(key, canvas);
-  return canvas;
+  const made = { canvas, tiles };
+  drawn.set(key, made);
+  return made;
 }
 
 export function portrait(theme: MascotTheme): HTMLCanvasElement {
   const from = draw(theme, Math.min(2, window.devicePixelRatio || 1));
-  const canvas = h("canvas", { width: from.width, height: from.height, "aria-hidden": "true" });
-  canvas.getContext("2d")?.drawImage(from, 0, 0);
+  const canvas = h("canvas", { width: from.canvas.width, height: from.canvas.height, "aria-hidden": "true" });
+  copy(from.canvas, canvas);
+  for (const tile of from.tiles) if (!tile.isConnected) from.tiles.delete(tile);
+  from.tiles.add(canvas);
   return canvas;
 }
 

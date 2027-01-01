@@ -32,6 +32,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+/** As if its button had been pressed. (`requestSubmit` came with Safari 16; macOS 11 may have an older one.) */
+export function submits(form: HTMLFormElement): void {
+  form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+}
+
 export function clear(el: Element) {
   while (el.firstChild) el.removeChild(el.firstChild);
 }

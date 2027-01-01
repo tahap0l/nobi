@@ -25,17 +25,24 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
 - **Your settings** (`settings.json`), among them the places whose weather you look at, the times you go out,
   the programs in front of which you want the island otherwise, and, instead of its name, a number made of the
   screen you put it on; and your **agenda notes** (`agenda.json`); a note you ticked off goes 30 days after
-  its date, a tick of one that comes again after 7. **Timers** (`timers.json`) go when they are over. Copies
+  its date, a tick of one that comes again after 7. **Timers** (`timers.json`) go when they are over, and so does
+  what the mascot is to **tell you of** (`untils.json`: a port, a level of the battery, the name of a program with the numbers of its
+  processes, the name of a session, or the names of the files that were being downloaded), after a day at most. For that it calls that port on your own computer, looks whether the program still runs, or reads the names of the files
+  in your Downloads folder, not what is in them and not on macOS; only while it waits. Copies
   made of the settings before an import or a reset, and of an agent's settings before Nobi changes them, stay
-  until you delete them.
+  until you delete them. With **A mascot for each project** switched on, which one each has, by its folder, lies in the
+  storage of the island's page; switched off, that is gone.
 - **What the mascot knows about you** (`me.json`), because you told it: what to call you, your birthday
-  without the year, and which program a word of yours means. Beside that, while the mascot is on your
+  without the year, which program a word of yours means, and the days ahead that you have mentioned to it (*exam, Friday*):
+  your own words for it, the day, and the hour if you said one, at most 20 of them. Such a day goes once the mascot has asked
+  how it was, or when nobody asks any more, after eight days at most. Of a line with a word for an illness, a death, a court or a
+  breakup in it nothing is kept. Beside that, while the mascot is on your
   desktop, when you last touched the keyboard or the mouse, by which it tells a morning from a break, and
   when and how often it has said something by itself. No question to an AI takes any of it along, and an
   export of your settings leaves it out. **Forget all of it** in **Settings → Mascot** empties the file.
 - **Which of its own lines the mascot has said** (in the storage of its bubble's page), so that you don't hear the same
   one again soon: a number for each, and the day of the last hello. What you say to it in small talk is answered on this
-  computer, written down nowhere, and goes along with no question to an AI; of a talk with somebody who is sad not even
+  computer, written down nowhere but for a day ahead of you (above), and goes along with no question to an AI; of a talk with somebody who is sad not even
   its own lines are counted. What your agents are doing it asks of the island as the bubble opens, and keeps in memory.
   Beside that lies how the mascot feels: three numbers, and the last eight things that happened to it (a stroke, a throw)
   with their times, without a word that was typed or said; what it is and lately was about, each one of six words with its times; and six
@@ -105,7 +112,8 @@ has no mark for an AI or an agent, it asks your system for the icon of its progr
 and keeps it in memory only. Which agents are on this computer Nobi tells by their programs and folders, and
 which sessions still run, and in which terminal, by the list of running programs. When a turn ends, or
 something fills the screen, it asks the system which window is in front, to stay quiet if it is the agent's
-own; that is never kept.
+own; that is never kept. It asks the same when you send a prompt, so that the mascot finds that window when the
+agent waits there: its number stays in memory until the session ends, and no title is read.
 
 What a session left running, a server for instance, Nobi looks up while you have the session in front of you,
 and once as its turn ends: which programs its agent started, how they were started, and at which ports of
@@ -113,7 +121,8 @@ this computer they wait. One that nobody owns any more it tells by the session's
 into the environment of all they start; nothing else is taken from there. None of this is kept.
 
 So that the island doesn't lie on what you work with, and the mascot on your desktop can go when something
-fills its screen, and can sit on a window and ride along, Nobi asks the system where the windows are and which
+fills its screen, can sit on a window and ride along, and can knock on the one an agent waits in, Nobi asks the
+system where the windows are and which
 program each belongs to, never for their titles or for what is in them. On a Mac, from the first time the
 mascot sits on one until Nobi ends, the system also tells Nobi that a mouse button went down in another
 program, and Nobi takes nothing from that but that it did. Where the pointer is Nobi looks up while the island
@@ -133,7 +142,7 @@ in, which programs a project has an agent or an editor run by itself (`.claude/s
 
 What an agent said last in a session is shown on its page and, in short, in the notification that it
 finished; Nobi keeps it in memory until it closes and writes it nowhere. When you start an agent from the
-island, the first message you typed goes to that agent only and is neither kept nor logged, but for the few
+island or send the mascot for one, the first message you typed goes to that agent only and is neither kept nor logged, but for the few
 words its worktree is called after (on a Mac it passes through a private file that removes itself). The agent
 takes it as it is started: on macOS and Linux other accounts of the computer can read it in the list of running
 programs while that session runs. Files you give it are named to it where they lie; for an agent that reads only
@@ -231,15 +240,16 @@ a question still waits for you to choose who answers, and the log says at most w
 chose, without what Nobi recognizes in them as a password, a key or a card number.
 
 **A picture of your screen.** Nobi takes one when you choose *Look at my screen*, in the mascot's menu,
-behind the **+** of its bubble or by your shortcut, or press **Look again**, and at no other time: of the
-display your mouse is on, or of the one you switch to. The mascot, its bubble and the island are left out
-(on Windows 10 before version 2004 they are in it). The bubble shows you the picture. When you ask, exactly
-what you see there goes along with your question: the whole screen or the part you marked, drawn anew, at
-most 2,000 pixels long, and, if you used the shortcut or clicked on a place, where in the picture that was.
-Nobi keeps the picture in memory only, until you put it away, take another one, or the bubble has been
-closed for five minutes (an hour while the question about it waits). On Wayland the desktop takes it and
-hands Nobi a file, which Nobi deletes when it has read it. A password that stands on the screen in plain
-letters is in the picture, too.
+behind the **+** of its bubble or by your shortcut, press **Look again**, or hold the mascot still over
+something until it bends down and let go of it there, and at no other time: of the display your mouse is
+on, or of the one you switch to. The mascot, its bubble and the island are left out (on Windows 10 before
+version 2004 they are in it). The bubble shows you the picture. When you ask, exactly what you see there
+goes along with your question: the whole screen or the part you marked, drawn anew, at most 2,000 pixels
+long, and, if you used the shortcut or clicked on a place, where in the picture that was. Nobi keeps the
+picture in memory only, until you put it away, take another one, or the bubble has been closed for five
+minutes (an hour while the question about it waits). On Wayland the desktop takes it and hands Nobi a
+file, which Nobi deletes when it has read it. A password that stands on the screen in plain letters is in
+the picture, too.
 
 **Look again** under an answer takes a new picture, of the same part of the same screen, and sends it at
 once with the same question and the steps you have done. If that screen is gone or another size by then, the
@@ -542,16 +552,25 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
 - **Ayarların** (`settings.json`); havasına baktığın yerler, dışarı çıktığın saatler, önündeyken adayı başka
   türlü istediğin programlar ve adayı koyduğun ekranın adı yerine ondan üretilen bir sayı da içinde; ve
   **ajanda notların** (`agenda.json`); işaretlediğin bir not tarihinden 30 gün, tekrar eden bir notun tiki 7
-  gün sonra silinir. **Sayaçlar** (`timers.json`) süreleri dolunca gider. İçe aktarmadan ya da sıfırlamadan
+  gün sonra silinir. **Sayaçlar** (`timers.json`) süreleri dolunca gider; maskotun
+  **haber vereceği** şeyler de (`untils.json`: bir port, pilin bir düzeyi, bir programın adı ve süreç numaraları, bir oturumun adı ya da o sırada inen
+  dosyaların adları) en geç bir gün sonra.
+  Bunun için, yalnızca beklerken, kendi bilgisayarındaki o portu çağırır, programın hâlâ çalışıp çalışmadığına bakar ya da
+  İndirilenler klasöründeki dosyaların adlarını okur; içlerini değil, macOS'ta da hiç. İçe aktarmadan ya da sıfırlamadan
   önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen silene kadar kalır.
+  **Her projeye kendi maskotu** açıkken hangi klasörün hangi maskotu aldığı adanın sayfasına ait depoda durur;
+  kapatınca silinir.
 - **Maskotun senin hakkında bildikleri** (`me.json`), sen söylediğin için: sana ne diyeceği, yılı olmadan
-  doğum günün ve bir sözünle hangi uygulamayı kastettiğin. Bir de, maskot masaüstündeyken, klavyeye ya da
+  doğum günün, bir sözünle hangi uygulamayı kastettiğin ve ona laf arasında söylediğin, önündeki günler (*sınav, cuma*):
+  senin sözlerinle, günü ve söylediysen saatiyle, en çok 20 tane. Böyle bir gün, maskot nasıl geçtiğini sorunca ya da artık
+  sorulmayacaksa, en geç sekiz gün sonra silinir. İçinde hastalık, ölüm, mahkeme ya da ayrılık geçen bir satırdan hiçbir şey
+  tutulmaz. Bir de, maskot masaüstündeyken, klavyeye ya da
   fareye en son ne zaman dokunduğun, sabahı bir moladan ayırabilsin diye, ve kendiliğinden ne zaman, kaç kez
   konuştuğu. Hiçbiri yapay zekâya giden bir soruyla gitmez, ayarlarını dışa aktarınca dosyaya yazılmaz.
   **Ayarlar → Maskot**'taki **Hepsini unut** dosyayı boşaltır.
 - **Maskotun kendi sözlerinden hangilerini söylediği** (balonunun sayfasına ait depoda), aynısını kısa sürede yeniden
   duymayasın diye: her söz için bir sayı ve son selamın günü. Sohbet ederken ona yazdıkların bu bilgisayarda cevaplanır,
-  hiçbir yere yazılmaz, yapay zekâya giden bir soruyla da gitmez; üzgün olan biriyle konuşurken kendi söyledikleri bile
+  önündeki bir gün (yukarıda) dışında hiçbir yere yazılmaz, yapay zekâya giden bir soruyla da gitmez; üzgün olan biriyle konuşurken kendi söyledikleri bile
   sayılmaz. Ajanlarının ne yaptığını balon açılırken adaya sorar ve yalnızca bellekte tutar. Bunun yanında maskotun nasıl
   hissettiği durur: üç sayı ve başından geçen son sekiz şey (okşanmak, fırlatılmak) saatleriyle; yazılan ya da söylenen
   hiçbir söz yok. Bir de şimdi ve az önce neyle meşgul olduğu, altı sözden biri, saatleriyle; ve rüyasında göreceği gün için altı
@@ -619,7 +638,8 @@ yapay zekânın ya da ajanın logosu yoksa ve programı kuruluysa, simgesini sis
 bellekte tutar. Nobi hangi ajanların bilgisayarında olduğunu programlarından ve klasörlerinden, hangi
 oturumların sürdüğünü ve hangi terminalde olduklarını çalışan programların listesinden bilir. Bir tur
 bitince ya da bir şey ekranı kaplayınca önde hangi pencerenin olduğunu sisteme sorar, ajanınkiyse sessiz
-kalmak için; bu hiçbir zaman saklanmaz.
+kalmak için; bu hiçbir zaman saklanmaz. Sen bir istek gönderince de sorar: ajan orada beklerse maskot o pencereyi
+bulsun diye. Pencerenin numarası oturum bitene kadar bellekte durur, başlığı okunmaz.
 
 Bir oturumun arkada çalışır bıraktığına, örneğin bir sunucuya, Nobi o oturum önündeyken ve turu bitince bir kez
 bakar: ajanın hangi programları başlattığına, nasıl başlatıldıklarına ve bu bilgisayarın hangi portlarında
@@ -627,7 +647,7 @@ beklediklerine. Artık kimsenin olmayanı, bazı ajanların başlattıkları her
 numarasından tanır; oradan başka hiçbir şey almaz. Bunların hiçbiri saklanmaz.
 
 Ada üstünde çalıştığın şeyi kapatmasın, masaüstündeki maskot bir şey ekranını kaplayınca gidebilsin, bir
-pencereye oturup onunla gezebilsin diye Nobi sisteme pencerelerin nerede durduğunu ve hangi programın
+pencereye oturup onunla gezebilsin, ajanın beklediği pencereyi tıklatabilsin diye Nobi sisteme pencerelerin nerede durduğunu ve hangi programın
 olduklarını sorar; başlıklarını ve içlerinde ne olduğunu hiç sormaz. Mac'te, maskot ilk kez bir pencereye
 oturduktan sonra Nobi kapanana kadar, sistem Nobi'ye başka bir programda fare düğmesine basıldığını da haber
 verir; Nobi bundan yalnızca basıldığını alır. İmlecin yerine, ada ya da maskot ekrandayken, tıklaman yerini
@@ -646,7 +666,7 @@ projenin ajana ya da düzenleyiciye kendiliğinden hangi programları çalışt�
 (`.claude/settings.json`, `.vscode/tasks.json` ve benzerleri).
 
 Ajanın bir oturumda son söylediği, o oturumun sayfasında ve kısaca "bitti" bildiriminde gösterilir; Nobi
-onu kapanana kadar bellekte tutar, hiçbir yere yazmaz. Adadan bir ajan başlattığında yazdığın ilk mesaj
+onu kapanana kadar bellekte tutar, hiçbir yere yazmaz. Adadan bir ajan başlattığında ya da maskotu gönderdiğinde yazdığın ilk mesaj
 yalnızca o ajana gider; worktree'sine ad olan birkaç sözcük dışında saklanmaz ve kayda geçmez (Mac'te kendini
 silen, yalnızca sana açık bir dosyadan geçer). Ajan onu başlatılırken alır: macOS'ta ve Linux'ta, o oturum
 sürdükçe bilgisayarın öteki hesapları onu çalışan programların listesinde okuyabilir. Verdiğin dosyalar ona
@@ -742,14 +762,15 @@ Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle taray
 içinde parola, anahtar ya da kart numarası olarak tanıdıkları adrese yazılmaz.
 
 **Ekranının resmi.** Nobi bir resmi yalnızca sen maskotun menüsünden, balonundaki **+**'nın altından ya da
-kısayolunla *Ekranıma bak*'ı seçince ya da **Yeniden bak**'a basınca alır, başka hiçbir zaman almaz: farenin
-bulunduğu ekranınkini ya da geçtiğin ekranınkini. Maskot, balonu ve ada resme girmez (Windows 10'un 2004'ten
-eski sürümlerinde girer). Balon resmi sana gösterir. Sorunca sorunla birlikte tam olarak orada gördüğün
-gider: ekranın tamamı ya da çerçevelediğin yer, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden
-çizilmiş olarak; kısayolu kullandıysan ya da bir yere tıkladıysan bunun resmin neresi olduğu da. Nobi resmi
-yalnızca bellekte tutar: sen kaldırana, yenisini alana ya da balon kapanalı beş dakika (onunla ilgili soru
-bekliyorsa bir saat) olana kadar. Wayland'de resmi masaüstü alır ve Nobi'ye bir dosya verir; Nobi onu
-okuyunca siler. Ekranda açık harflerle duran bir parola resimde de görünür.
+kısayolunla *Ekranıma bak*'ı seçince, **Yeniden bak**'a basınca ya da maskotu bir şeyin üstünde eğilene
+kadar tutup oraya bırakınca alır, başka hiçbir zaman almaz: farenin bulunduğu ekranınkini ya da geçtiğin
+ekranınkini. Maskot, balonu ve ada resme girmez (Windows 10'un 2004'ten eski sürümlerinde girer). Balon
+resmi sana gösterir. Sorunca sorunla birlikte tam olarak orada gördüğün gider: ekranın tamamı ya da
+çerçevelediğin yer, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden çizilmiş olarak; kısayolu
+kullandıysan ya da bir yere tıkladıysan bunun resmin neresi olduğu da. Nobi resmi yalnızca bellekte tutar:
+sen kaldırana, yenisini alana ya da balon kapanalı beş dakika (onunla ilgili soru bekliyorsa bir saat)
+olana kadar. Wayland'de resmi masaüstü alır ve Nobi'ye bir dosya verir; Nobi onu okuyunca siler. Ekranda
+açık harflerle duran bir parola resimde de görünür.
 
 Bir yanıtın altındaki **Yeniden bak**, aynı ekranın aynı yerinin yeni bir resmini alır ve aynı soruyla,
 yaptığın adımlarla birlikte hemen gönderir. O ekran artık yoksa ya da boyutu değiştiyse balon yeni resmi

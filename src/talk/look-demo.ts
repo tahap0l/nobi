@@ -1,5 +1,5 @@
-// For the pictures and the website: `talk.html?look=whole|part|mouse|two|permission|refused|failed` shows the bubble with
-// a screen that nobody has. What stands on it is made up.
+// For the pictures and the website: `talk.html?look=whole|part|mouse|two|over|permission|refused|failed` shows the bubble with
+// a screen that nobody has (`over`: the mascot was set down on its message). What stands on it is made up.
 
 import { Bridge } from "../core/bridge";
 import type { Errand } from "../core/given";
@@ -77,6 +77,7 @@ function desktop(): Promise<Blob> {
 export async function look(show: (how: string, about: string) => void, how: string): Promise<void> {
   const trouble = how === "permission" || how === "refused" || how === "failed" ? how : null;
   const news: Look = { id: 1, trouble, size: [WIDE, TALL], display: 0, displays: how === "two" ? 2 : 1, pointer: how === "mouse" ? [0.127, 0.0975] : null, points: !trouble };
+  if (how === "over") news.part = { x: 680 / WIDE, y: 470 / TALL, w: 500 / WIDE, h: 190 / TALL };
   // `&point=<changed|not>`: something else stands there now, or it isn't to be pointed at.
   const point = new URLSearchParams(location.search).get("point");
   Bridge.pointAt = async () => { if (point) throw point; };

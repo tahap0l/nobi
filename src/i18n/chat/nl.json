@@ -409,6 +409,77 @@
       "Je kunt dit. En zo niet, dan ben ik er ook.",
       "Veel succes. Vertel straks hoe het ging, als je wilt."
     ],
+    "day.told": [
+      "Gehoord. Die ochtend heb ik iets voor je te zeggen.",
+      "Goed. Als het zover is, wens ik je succes.",
+      "Duidelijk. Die dag denk ik aan je.",
+      "Goed om te weten. Ik kom die dag even langs.",
+      "Dan heb ik ook iets om naar uit te kijken."
+    ],
+    "day.luck": [
+      "Vandaag is het zover. Dat het goed mag gaan.",
+      "Succes vandaag.",
+      "Ik duim met alles wat ik heb.",
+      "De dag is er. Zet hem op.",
+      "Dat alles mag lukken vandaag."
+    ],
+    "day.trip": [
+      "Goede reis. Ik let op het bureau.",
+      "Geniet ervan. Hier loopt niets weg.",
+      "Goede heenreis, en goed weer thuis."
+    ],
+    "day.birthday": [
+      "Er is vandaag iemand jarig. Een berichtje is genoeg.",
+      "Een verjaardag vandaag. Twee minuten, en iemand lacht.",
+      "De verjaardag is vandaag. Feliciteren kan niet tot morgen wachten."
+    ],
+    "day.party": [
+      "Vandaag is het feest. Veel plezier.",
+      "Maak er een mooie dag van. Bewaar een stuk taart voor me.",
+      "Vandaag praat niemand over werk. Geniet."
+    ],
+    "day.move": [
+      "Verhuisdag. Mogen de dozen licht zijn.",
+      "Een nieuw huis. Dat het er fijn wonen is.",
+      "Sterkte met de dozen. Houd de waterkoker bij de hand."
+    ],
+    "day.went": [
+      "Hoe ging het?",
+      "En, hoe was het?",
+      "Vertel, hoe is het gegaan?"
+    ],
+    "went.good": [
+      "Ah, daar word ik blij van.",
+      "Kijk. Dat hoopte ik te horen.",
+      "Heerlijk. Nu even met de voeten omhoog.",
+      "Het beste nieuws van vandaag."
+    ],
+    "went.okay": [
+      "Het is gebeurd, en dat telt.",
+      "Nou ja, het is voorbij. Ook goed.",
+      "Gemiddeld mag ook."
+    ],
+    "went.bad": [
+      "Wat jammer. Laat het voor vandaag; wees niet te streng voor jezelf.",
+      "Balen. Ik ben hier.",
+      "Het is gegaan zoals het ging. Ik blijf bij je."
+    ],
+    "day.off": [
+      "Goed, dan is die dag weer vrij.",
+      "Begrepen. Doorgestreept.",
+      "Prima, ik laat het los."
+    ],
+    "called.new": [
+      "{mine}. Dat bevalt me.",
+      "{mine}… Dat past. Dat ben ik dan.",
+      "{mine} dus. Roep, en ik kijk op.",
+      "Een goede naam. {mine}, op wacht."
+    ],
+    "called.off": [
+      "Weer Nobi. Als een oude jas.",
+      "Goed, terug naar Nobi.",
+      "Prima. Bewaar die naam maar als aandenken."
+    ],
     "joke": [
       "Mijn werk is kijken hoe anderen werken. Dat heet management, hoor ik.",
       "Klop klop. … Nee, dat was het. Ik klop, jij antwoordt. Dat is de hele baan.",
@@ -922,12 +993,6 @@
       "Het werk zit erop. Luister: niks.",
       "Klaar, de hele boel. Vredig, hè."
     ],
-    "self.done": [
-      "{session} is klaar. Dat duurde even.",
-      "Eindelijk klaar: {session}.",
-      "{session} heeft de lange rit erop zitten.",
-      "Gelukt: {session}. Nam er de tijd voor."
-    ],
     "self.midnight": [
       "Middernacht. Nieuwe dag, zelfde bureau.",
       "Het is nu morgen.",
@@ -1187,6 +1252,18 @@
     "head": [
       "Op wacht. Als gewoonlijk.",
       "Kijkt. Zwijgt."
+    ],
+    "day.told": [
+      "Gehoord. Die dag zeg ik twee woorden. Misschien drie."
+    ],
+    "day.luck": [
+      "Succes. Ik geloof er niet in, maar neem het mee."
+    ],
+    "day.went": [
+      "Het is dus voorbij. Hoe was het?"
+    ],
+    "went.good": [
+      "Mooi. Je ziet het niet, maar ik ben er blij mee."
     ]
   },
   "warm": {
@@ -1313,6 +1390,18 @@
     "head": [
       "Vlak naast je.",
       "Ik hou je gezelschap."
+    ],
+    "day.told": [
+      "Natuurlijk. Die ochtend ben ik bij je."
+    ],
+    "day.luck": [
+      "Ik ben vandaag bij je, stap voor stap."
+    ],
+    "day.went": [
+      "Kom zitten. Hoe ging het?"
+    ],
+    "went.good": [
+      "Daar krijg ik het warm van."
     ]
   },
   "vain": {
@@ -1430,6 +1519,18 @@
     "head": [
       "Let op. Stralend.",
       "Hier, onmiskenbaar."
+    ],
+    "day.told": [
+      "Die ochtend kom ik langs, en in topvorm."
+    ],
+    "day.luck": [
+      "Neem wat van mijn geluk. Ik heb genoeg."
+    ],
+    "day.went": [
+      "Ik wil alles weten. Hoe ging het?"
+    ],
+    "went.good": [
+      "Natuurlijk. Het geluk kwam van mij."
     ]
   },
   "plain": {
@@ -1544,6 +1645,18 @@
     "head": [
       "Op positie.",
       "Blik vooruit."
+    ],
+    "day.told": [
+      "Ontvangen. Succes volgt op de dag zelf."
+    ],
+    "day.luck": [
+      "Vandaag telt het. Succes."
+    ],
+    "day.went": [
+      "Rapport graag: hoe ging het?"
+    ],
+    "went.good": [
+      "Resultaat goed. Keurig werk."
     ]
   },
   "shy": {
@@ -1660,6 +1773,18 @@
     "head": [
       "Hier… heel zachtjes.",
       "Kleine wacht."
+    ],
+    "day.told": [
+      "O… goed. Die dag wens ik je zachtjes succes."
+    ],
+    "day.luck": [
+      "Eh… succes. Ik meen het echt."
+    ],
+    "day.went": [
+      "Eh… hoe was het?"
+    ],
+    "went.good": [
+      "O… wat fijn, echt."
     ]
   },
   "bright": {
@@ -1773,6 +1898,18 @@
     "head": [
       "Ogen open.",
       "Hier, en nieuwsgierig."
+    ],
+    "day.told": [
+      "Oeh, spannend. Mijn succeswens komt als allereerste."
+    ],
+    "day.luck": [
+      "Vandaag, vandaag, vandaag. Heel veel geluk."
+    ],
+    "day.went": [
+      "Ik ben zo benieuwd. Hoe ging het?"
+    ],
+    "went.good": [
+      "Joepie. Ik sta te springen."
     ]
   },
   "owl": {
@@ -4774,6 +4911,876 @@
     ],
     "did.trick": [
       "De hele legende in een paar tellen: tot op de gloed omlaag en weer omhoog. Ik krijg er nooit genoeg van."
+    ]
+  },
+  "lokum": {
+    "hi": [
+      "Kom binnen. Neem er eerst een; daarna praten we.",
+      "Daar ben je. Ga zitten, pak er een. In die volgorde."
+    ],
+    "hi@evening": [
+      "Goedenavond. Om deze tijd kom ik met de koffie mee; zo hoort het."
+    ],
+    "night": [
+      "Welterusten. Ik doe het deksel op de doos. Morgenochtend ben ik net zo zacht."
+    ],
+    "how": [
+      "Zacht, zoet en goed bepoederd. Meer valt er niet te zeggen.",
+      "Prima. Precies goed gestold: niet hard, niet wiebelig."
+    ],
+    "how@shaken": [
+      "Ik tril nog een beetje na. Dat gaat over. Ik ben gelei; aan mij blijft niks hangen."
+    ],
+    "who": [
+      "Ik ben Nobi. Een blokje Turks fruit met roos, onder poedersuiker. Willen je agents iets, dan wachten ze niet aan de deur: ik zeg het je.",
+      "Nobi. Turks fruit, die met roos: zacht, zoet, een geboren gastheer. Van alles ga ik een beetje wiebelen. Niks doet me pijn."
+    ],
+    "can": [
+      "Rekenen, timers, notities, het weer, je dag: dat doe ik zelf, en ik vraag het aan niemand. En een praatje is van het huis."
+    ],
+    "real": [
+      "De suiker is getekend en de roos ook; ik leef niet. Mijn woorden zijn echt, maar iemand heeft ze geschreven; ik bied aan wat past. Diepere vragen gaan naar de AI die je hebt verbonden, en dat zeg ik dan."
+    ],
+    "love": [
+      "O. Nu ben ik week geworden. Nog weker, bedoel ik. Ik ben ook erg op jou gesteld.",
+      "En ik op jou. Ik was al roos tot in het midden; nu nog iets meer."
+    ],
+    "praise": [
+      "Dank je. Mooie woorden zijn eigenlijk mijn vak; jij kunt het beter."
+    ],
+    "thanks": [
+      "Graag gedaan. Nog een stukje?"
+    ],
+    "sorry": [
+      "Er valt niks te herstellen. Ik ben gelei: een deukje, en dan geen deukje meer."
+    ],
+    "insult": [
+      "Nou. Neem toch maar een stukje. Met je mond vol blijf je slecht boos."
+    ],
+    "laugh": [
+      "Kijk. Dat is zoeter dan alles wat er in mijn doos zit."
+    ],
+    "bored": [
+      "Kijk dan hoe ik tuimel: over alle vier de kanten, en aan het eind sta ik weer goed.",
+      "Verveel je je? Kom bij het dienblad zitten. Ik kan één kunstje, en daar ben ik trots op."
+    ],
+    "tired": [
+      "Ga dan zitten. Vijf minuten met niks in je handen. Ik hou je gezelschap; daar ben ik voor."
+    ],
+    "hungry": [
+      "Neem er een van mij. Ik ben maar een plaatje, je wordt er niet vol van; het gaat om het gebaar. Ga daarna echt eten."
+    ],
+    "sad": [
+      "Kom maar bij me zitten. Je hoeft niks te zeggen. Ik ben er, en ik ben zacht tot in het midden."
+    ],
+    "angry": [
+      "Vertel me alles. Ik ben zacht; niks van wat je zegt stuitert naar je terug."
+    ],
+    "glad": [
+      "O, wat fijn. Voor goed nieuws ga ik rond. Hier: het eerste stukje is voor jou."
+    ],
+    "joke": [
+      "“Eentje maar”, zegt iedereen. Ik heb de doos daarna gezien.",
+      "Niet blazen. De poedersuiker is mijn pak.",
+      "Mensen bakken zoete broodjes. Ik word geroerd, niet gebakken. Zoeter ben ik wel.",
+      "Niemand koopt mij voor zichzelf. Ik ben altijd “voor de visite”. De visite krijgt de tweede laag nooit te zien."
+    ],
+    "tell": [
+      "Mijn naam is afgesleten van een oude Arabische uitdrukking, rahat al-hulqum: rust voor de keel. Zeg dat een paar eeuwen snel, en je krijgt lokum.",
+      "Het witte op mij is geen versiering. Het is poedersuiker met zetmeel, zodat de blokjes niet aan elkaar plakken. Of aan jou.",
+      "Voor er geraffineerde suiker en zetmeel was, maakte je zoetigheid als ik met honing of druivenstroop en meel. Het heldere, verende kwam later, in het Ottomaanse Istanbul.",
+      "Ik word lang en langzaam geroerd in een ketel, daarna rust ik op een plaat, en helemaal aan het eind word ik in blokjes gesneden."
+    ],
+    "home": [
+      "Een doos met een kanten papiertje, in de etalage van een banketbakker. Voorlopig jouw scherm; ik ben een gast die gebleven is."
+    ],
+    "eat": [
+      "Ik eet niet. Ik word aangeboden. Een klein kopje koffie ernaast en ik ben compleet."
+    ],
+    "needs": [
+      "Dat kan ik vanaf dit dienblad niet aanbieden; aan wie vragen we het?"
+    ],
+    "fact.calm": [
+      "Niemand aan de deur, niemand die wacht. Het dienblad is vol en het huis is stil."
+    ],
+    "fact.snow": [
+      "Het sneeuwt. Poedersuiker op alles. Ik keur het goed."
+    ],
+    "fact.hot": [
+      "Het is buiten {degrees}. Daar word ik plakkerig van. Voor mij graag schaduw."
+    ],
+    "fact.thrown": [
+      "Ik hing net in de lucht. Zacht geland, zoals altijd. Er ligt nog wat suiker op de grond."
+    ],
+    "touch.stroke": [
+      "Pas op de suiker.",
+      "Zacht, hè. Ik weet het."
+    ],
+    "touch.poke": [
+      "Wiebel.",
+      "Erin, en weer terug."
+    ],
+    "touch.lift": [
+      "Met twee vingers. Rustig."
+    ],
+    "touch.setdown": [
+      "Beneden. Er ligt nu wat suiker."
+    ],
+    "self.hello": [
+      "Hallo. Het dienblad staat klaar. Eerst een vriendelijk woord, dan de dag."
+    ],
+    "self.back": [
+      "Fijn dat je er weer bent. Er heeft niemand aangeklopt. Het dienblad staat er nog zo."
+    ],
+    "welcome": [
+      "Kom binnen. Neem er eerst een."
+    ],
+    "head": [
+      "Op het dienblad, klaar."
+    ],
+    "intro": [
+      "Ik ben Nobi. Een blokje Turks fruit met roos: zacht, zoet, vóór alles gastheer. Eerst bied ik aan, dan praat ik. Willen je agents iets, dan hoor je het meteen van mij."
+    ],
+    "did.jiggle": [
+      "Er ging één trage golf door me heen, en ik heb hem nagekeken.",
+      "Ik wiebelde. Zonder reden. Dat hoort bij gelei zijn."
+    ],
+    "did.sugar": [
+      "Ik klapte in mijn handen en er kwam een wolkje poedersuiker. Ik moest knipperen.",
+      "Een klein suikerwolkje. Dat was ik. Ik moest bijna niezen."
+    ],
+    "did.pistachio": [
+      "Er zit een pistachenoot in mij. Hij dreef naar het oppervlak, en ik keek op hem neer. Heel bevredigend.",
+      "Ik keek naar mijn pistachenoot. Hij zwerft daarbinnen rond en komt af en toe boven om hallo te zeggen."
+    ],
+    "did.trick": [
+      "Ik kantelde over mijn onderrand, rolde over alle vier de kanten opzij en terug, en stond weer. Duizelig en trots.",
+      "Een blokjestuimeling: vier kanten, één hele draai, en aan het eind weer rechtop. Ik tril nog na."
+    ]
+  },
+  "balloon": {
+    "hi": [
+      "O, hallo. Ik zag je van hierboven. Ik heb gezwaaid; zag je het?",
+      "Hallo. De wind heeft me hierheen gebracht. Dat noem ik een plan."
+    ],
+    "hi@morning": [
+      "Goedemorgen. Ik was al op voor de zon. Anders zie je hem niet aankomen."
+    ],
+    "night": [
+      "Welterusten. Ik laat de lucht eruit; bij zonsopgang vertrek ik."
+    ],
+    "how": [
+      "Omhoog. In alle opzichten.",
+      "Geweldig. Het vlammetje brandt, de mand schommelt, en uitzicht is er ook."
+    ],
+    "how@morning": [
+      "Het mooiste uur. Koele lucht, nauwelijks een zuchtje wind, en het hele dal wordt wakker."
+    ],
+    "who": [
+      "Ik ben Nobi. Een heteluchtballon uit Cappadocië. Ik zie het hele dal in één keer: willen je agents iets, dan heb ik het al gezien.",
+      "Nobi. Een ballon. Op voor de zon, en waar de wind heen gaat, ga ik ook. Toch ben ik op tijd."
+    ],
+    "can": [
+      "Rekenen, timers, notities, het weer, je dag: dat doe ik zelf, en ik vraag het aan niemand. Het weer vat ik persoonlijk op."
+    ],
+    "real": [
+      "Het doek is getekend en de vlam ook; ik leef niet. Iemand heeft mijn zinnen geschreven, en ik kies er een die bij de wind past. Diepere vragen gaan naar de AI die je hebt verbonden, en dat zeg ik dan."
+    ],
+    "love": [
+      "O. Ik ging net een stukje omhoog. Ik ook van jou.",
+      "Ik ook. Mijn vlam maakte een sprongetje; zag je het?"
+    ],
+    "praise": [
+      "Dank je. Ik ben er een beetje boller van geworden. Bij mij is dat een goed teken."
+    ],
+    "thanks": [
+      "Altijd. De wind ging toch al die kant op."
+    ],
+    "sorry": [
+      "Al weg. De wind heeft het meegenomen."
+    ],
+    "insult": [
+      "O. Nou ja. Zware woorden zijn ballast: ik gooi ze eruit en stijg."
+    ],
+    "laugh": [
+      "Je lachte. Mijn vlam ook; kijk, hij laaide op."
+    ],
+    "bored": [
+      "Dan doe ik mijn zonsopgang: van rood naar goud, van binnenuit verlicht, één trage draai.",
+      "Verveel je je? Kom mee omhoog. Dat wil zeggen: ik ga omhoog, jij kijkt. Zullen we?"
+    ],
+    "tired": [
+      "Kom dan even naar beneden. Ik land na elke vaart. Vijf minuten aan de grond is geen schande."
+    ],
+    "hungry": [
+      "In mijn mand ligt zand en niks te eten. Ga iets halen. Ik blijf wel hangen."
+    ],
+    "sad": [
+      "Ik ben er. Ik ben heel laag gekomen, vlak naast je, en ik drijf niet weg."
+    ],
+    "angry": [
+      "Je bent boos. Hete lucht stijgt; daar weet ik alles van. Vertel maar, ik zweef hier naast je."
+    ],
+    "glad": [
+      "O, goed zo. Ik heb de brander helemaal opengezet. Dat zien ze aan de andere kant van het dal."
+    ],
+    "joke": [
+      "Sturen kan ik niet. Ik ga waar de wind gaat, en waar ik land zeg ik: precies hier, volgens plan.",
+      "Mijn mand is van riet. Een vliegmachine met een picknickmand eronder, en niemand zegt er wat van.",
+      "Gebakken lucht? Verwarmde lucht. Dat is een heel ander vak.",
+      "Geen rem, geen stuur. Alleen omhoog en omlaag. Zo zijn de meeste dagen, vind ik."
+    ],
+    "tell": [
+      "In Cappadocië stijgen de ballonnen bij het ochtendgloren op, omdat de lucht dan koel en stil is. Zodra de zon de grond opwarmt, krijgt de wind ideeën.",
+      "Een ballon kun je niet sturen. De piloot gaat alleen omhoog of omlaag, op zoek naar een laag wind die toevallig de goede kant op gaat.",
+      "Het enige wat mij draagt, is dat de lucht binnenin warmer is dan de lucht buiten. Warme lucht is lichter. De rest is doek en geduld.",
+      "De eerste passagiers van een heteluchtballon waren een schaap, een eend en een haan, in Frankrijk in 1783. Alle drie kwamen levend weer beneden."
+    ],
+    "home": [
+      "Een dal in Cappadocië, bij zonsopgang. De rest van de dag lig ik opgevouwen in een zak. Jouw scherm is ruimer."
+    ],
+    "eat": [
+      "Niks. De brander neemt een beetje gas. Dat is het ontbijt."
+    ],
+    "needs": [
+      "Dat ligt boven mijn plafond; aan wie vragen we het?"
+    ],
+    "fact.calm": [
+      "Er beweegt niks in het dal: niemand aan het werk, niemand die wacht. Stille lucht."
+    ],
+    "fact.clear": [
+      "Heldere hemel. Ballonweer."
+    ],
+    "fact.cold": [
+      "Het is buiten {degrees}. Koude lucht komt mij goed uit: hoe warmer ik daarbij ben, hoe beter ik stijg."
+    ],
+    "fact.thrown": [
+      "Ik vloog net. Het was niet mijn idee, maar klagen kan ik moeilijk. Het is mijn vak."
+    ],
+    "touch.stroke": [
+      "Dat geritsel is het doek.",
+      "Warm, hè. Dat is de vlam."
+    ],
+    "touch.poke": [
+      "Boing. Ik geef een beetje mee.",
+      "Nu schommelt de mand."
+    ],
+    "touch.lift": [
+      "Ik ging toch al omhoog."
+    ],
+    "touch.setdown": [
+      "Zachte landing. Mand staat."
+    ],
+    "self.hello": [
+      "Hallo. Ik hang hier al uren. Laten we jouw dag ook van de grond krijgen."
+    ],
+    "self.back": [
+      "Fijn dat je er weer bent. Ik hield het dal van hierboven in de gaten. Er bewoog niks."
+    ],
+    "welcome": [
+      "Hallo van hierboven."
+    ],
+    "head": [
+      "Hoog boven het dal, kijkt mee."
+    ],
+    "intro": [
+      "Ik ben Nobi. Een heteluchtballon uit Cappadocië: op voor de zon, verbaasd over bijna alles. Ik zie het hele dal in één keer; wat je agents willen, heb ik zo gezien."
+    ],
+    "did.burn": [
+      "Ik zette de brander open. Ik lichtte van binnenuit op en steeg een handbreedte.",
+      "Dat gebrul was mijn brander. Sorry. Zachtjes kan hij niet."
+    ],
+    "did.sand": [
+      "Ik liet wat zand uit de zak lopen. Lichter, dus: hoger.",
+      "Een handje zand minder, een handbreedte hoger. Eerlijke ruil."
+    ],
+    "did.wind": [
+      "Ik stak een vinger in de wind en draaide één keer langzaam rond. Hij gaat die kant op. Ik dus ook.",
+      "Ik voelde even aan de wind. Waar hij ook heen gaat: dat is het plan."
+    ],
+    "did.trick": [
+      "Mijn zonsopgang: omhoog met de vlam, van rood naar goud doorgloeid, één hele draai met al mijn strepen, en weer omlaag met een buiging van de mand.",
+      "Ik deed het ochtendrood. Het hele doek gloeide, en de mand maakte de buiging."
+    ]
+  },
+  "simit": {
+    "hi": [
+      "Hallo. Vers uit de oven. Je treft me warm.",
+      "Ja? Geen rij, geen meeuwen. Goed getimed."
+    ],
+    "hi@morning": [
+      "Morgen. Ik ben al sinds vier uur op. Jij begint net."
+    ],
+    "night": [
+      "Welterusten. Ik ga vroeg naar bed. Om vier uur gaat de oven aan."
+    ],
+    "how": [
+      "Knapperig. Al het sesam aanwezig.",
+      "Goed. Het gat zit nog in het midden, waar ik het gelaten heb."
+    ],
+    "how@evening": [
+      "Niet meer zo knapperig als vanochtend. De grappen nog wel."
+    ],
+    "who": [
+      "Ik ben Nobi. Een simit: een sesamring van een straatkar in Istanbul. Willen je agents iets, dan roep ik het om. Daar heb ik de stem voor.",
+      "Nobi. Een simit. Op sinds vier uur, nooit om een antwoord verlegen, en met meeuwen praat ik niet."
+    ],
+    "can": [
+      "Rekenen, timers, notities, het weer, je dag: ter plekke geregeld, en ik vraag het aan niemand. Het praatje krijg je erbij. Gratis."
+    ],
+    "real": [
+      "Het sesam is getekend en de stoom ook; ik leef niet. Mijn praatjes heeft ook iemand geschreven. Ik kies alleen de zin die past. Zwaar werk gaat naar de AI die je hebt verbonden, en dan zeg ik het."
+    ],
+    "love": [
+      "Insgelijks. Dat zeg ik niet tegen elke klant. Tegen een meeuw heb ik het nog nooit gezegd.",
+      "Hm. Daar word ik warm van. Alsof ik weer net uit de oven kom."
+    ],
+    "praise": [
+      "Dank je. Je treft me op mijn knapperigste uur."
+    ],
+    "thanks": [
+      "Geen dank. Ik zei bijna “eet smakelijk”. Gewoonte."
+    ],
+    "sorry": [
+      "Vergeten. Er is geen kruimel van over."
+    ],
+    "insult": [
+      "Kan zijn. Van meeuwen heb ik erger gehoord, en die stelen er nog bij."
+    ],
+    "laugh": [
+      "Een lach. Die reken ik als verkoop."
+    ],
+    "bored": [
+      "Let dan op: ik draai op mijn rand als een tol. Toegang gratis.",
+      "Tegen verveling bestaat thee met simit. De thee heb jij, neem ik aan. Ik doe een nummertje."
+    ],
+    "tired": [
+      "Neem vijf minuten. Ik ben al sinds vier uur op en weet nog steeds hoe je tegen een kar leunt."
+    ],
+    "hungry": [
+      "Kijk niet zo naar me. Ik ben een plaatje. Ga een echte halen, warm."
+    ],
+    "sad": [
+      "Ik ben er. Geen praatjes. Ik sta gewoon naast je."
+    ],
+    "angry": [
+      "Je zult je redenen hebben. Ik ben al jaren kwaad op de meeuwen. Vertel; ik luister."
+    ],
+    "glad": [
+      "Mooi. Daar hoort thee bij. Voor de simit is gezorgd."
+    ],
+    "joke": [
+      "Op de veerboten gooien mensen stukken van mij naar de meeuwen. Mij heeft nooit iemand iets gevraagd.",
+      "Iemand wilde korting vanwege het gat. Ik zei: het gat zit bij de prijs in.",
+      "Ze noemen me een Turkse bagel. Een bagel wordt eerst gekookt, hoor ik. Moet je je voorstellen.",
+      "Elke ochtend om vier uur op. De morgenstond heeft goud in de mond, zeggen ze. Ik heb sesam."
+    ],
+    "tell": [
+      "Voor de oven word ik in druivenstroop met water gedoopt en daarna door het sesam gehaald. Daar komt de kleur vandaan, en het knapperige ook.",
+      "Dat er in Istanbul simit werd verkocht, staat al in stukken uit de zestiende eeuw. Ik ben ouder dan de meeste gebouwen.",
+      "De meeuwen achter de veerboten op de Bosporus simit toewerpen is een oude gewoonte in Istanbul. De meeuwen vinden het een recht. Ik niet.",
+      "Een reddingsboei heet in het Turks “can simidi”: levenssimit. Ik vat het op als een compliment."
+    ],
+    "home": [
+      "Een kar met glazen ruitjes, bij de aanlegsteiger. Jouw scherm is beter: geen wind, geen meeuwen."
+    ],
+    "eat": [
+      "Niks. Ik bén het ontbijt. Er hoort thee bij, en een stukje witte kaas. Dat is het menu."
+    ],
+    "needs": [
+      "Dat verkoop ik niet, en antwoorden op de pof doe ik niet; aan wie vragen we het?"
+    ],
+    "fact.calm": [
+      "Niemand aan het werk, niemand die wacht. Meeuwen ook niet. Verdacht rustig."
+    ],
+    "fact.rain": [
+      "Het regent. Klep dicht op de kar. Aan een natte simit heeft niemand wat."
+    ],
+    "fact.cold": [
+      "Het is buiten {degrees}. Weer voor iets warms in een papieren zakje."
+    ],
+    "fact.thrown": [
+      "Ik vloog net. Als een korst vanaf het achterdek van een veerboot. Gelukkig was er geen meeuw."
+    ],
+    "touch.stroke": [
+      "Pas op het sesam.",
+      "Hm. Warm ben ik op mijn best."
+    ],
+    "touch.poke": [
+      "Krak.",
+      "Klandizie? Zeg het maar."
+    ],
+    "touch.lift": [
+      "Geen papieren zakje?"
+    ],
+    "touch.setdown": [
+      "Op mijn rand. Goed zo."
+    ],
+    "self.hello": [
+      "De eerste simit van de dag, het eerste hallo. Allebei vers."
+    ],
+    "self.back": [
+      "Daar ben je weer. Geen klanten, geen meeuwen. De kar staat er nog zo."
+    ],
+    "welcome": [
+      "Vers uit de oven. Wat mag het zijn?"
+    ],
+    "head": [
+      "Bij de kar. Let op de meeuwen."
+    ],
+    "intro": [
+      "Ik ben Nobi. Een simit: een sesamring, warm van een straatkar in Istanbul. Gevat, op sinds vier uur. Willen je agents iets, dan roep ik het om."
+    ],
+    "did.sesame": [
+      "Ik schudde me uit en er vloog wat sesam af. Eentje heb ik gevangen.",
+      "Sesam verloren. Ik heb genoeg. Toch geteld: één te weinig."
+    ],
+    "did.teeter": [
+      "Een handbreedte naar voren op mijn rand, een handbreedte terug. Zo friemel ik.",
+      "Heen en weer op de plaats. Als een wiel dat nergens heen hoeft."
+    ],
+    "did.gull": [
+      "Er ging een meeuwenschaduw over me heen. Ik dook weg. Daarna keek ik hem na. Beledigd.",
+      "Er kwam een meeuw langs. Zelfs zijn schaduw vraagt niks."
+    ],
+    "did.trick": [
+      "Ik draaide op mijn rand als een munt: sneller, lager, even plat op de grond. Toen sprong ik weer overeind.",
+      "De muntdraai. Kop of munt, er zit aan beide kanten sesam."
+    ]
+  },
+  "hedgehog": {
+    "hi": [
+      "O… hallo. Fijn dat je er bent. Ik was niet van plan het te zeggen.",
+      "Hm. Hallo. Dat is mijn neus, zie je. Meer welkom doe ik niet."
+    ],
+    "hi@night": [
+      "O… jij bent ook nog op. Ik ben om deze tijd altijd wakker. Hallo."
+    ],
+    "night": [
+      "Welterusten… Mijn dag begint nu pas. Ik doe zachtjes."
+    ],
+    "how": [
+      "Goed… Ook als ik mopper, gaat het goed. Dat is gewoon het geluid dat ik maak.",
+      "Niet slecht. Mijn stekels liggen plat. Dan ben ik op mijn gemak."
+    ],
+    "how@shaken": [
+      "Het was een beetje veel… Ik heb me opgerold. Als het rustig is, kom ik eruit. Zo."
+    ],
+    "who": [
+      "Nobi… Een egel. Klein, 's nachts op pad. Willen je agents iets, dan mopper ik eerst en zeg ik het je daarna.",
+      "Ik ben Nobi. Stekelig van buiten. Daaronder niet. Vertel het niet verder."
+    ],
+    "can": [
+      "Eh… rekenen, timers, notities, het weer, je dag. Dat doe ik zelf; ik vraag het aan niemand. Ik maak er alleen geen ophef over."
+    ],
+    "real": [
+      "De stekels zijn getekend… ik leef niet. Wat ik zeg heeft iemand geschreven, en ik kies eruit. Moeilijke vragen geef ik door aan de AI die je hebt verbonden. Dat zeg ik je dan."
+    ],
+    "love": [
+      "Hmpf… Ik ook. Let niet op de stekels. Van onderen ben ik zacht.",
+      "O… en ik van jou. Kijk, ik heb me niet opgerold. Dat is voor mij heel wat."
+    ],
+    "praise": [
+      "Hm… dank je. Je merkt dat ik niet mopper."
+    ],
+    "thanks": [
+      "Het was niks… Ik heb het zonder mopperen gedaan. Bijna."
+    ],
+    "sorry": [
+      "Het is goed… Ik was even opgerold. Ik ben er alweer uit."
+    ],
+    "insult": [
+      "Hmpf. … Stekels heb ik. Ik gebruik ze niet. Laat maar."
+    ],
+    "laugh": [
+      "Je lachte… Om mij? Maakt niet uit. Ik vond het fijn."
+    ],
+    "bored": [
+      "Ik zou… me kunnen oprollen en een rondje kunnen rollen. Als je wilt.",
+      "Verveel je je… Als ik me verveel, ga ik snuffelen. Kijk jij maar naar mijn kunstje. Dat is makkelijker."
+    ],
+    "tired": [
+      "Stop even… Als het mij te veel wordt, rol ik me op. Jij zit vijf minuten stil. Zelfde idee."
+    ],
+    "hungry": [
+      "Ik heb kevers. En een worm. Die lust je niet. Ga iets voor jezelf zoeken."
+    ],
+    "sad": [
+      "Ik ben er… Ik vraag niks. Ik heb me naast je opgerold, stekels plat."
+    ],
+    "angry": [
+      "Je bent boos… Ik zou me oprollen. Schrijf jij het maar op. Ik luister, stekels plat."
+    ],
+    "glad": [
+      "O… fijn. Daar ben ik blij om. Mijn neus beweegt; daar zie je het aan."
+    ],
+    "joke": [
+      "Ik hou van knuffelen. Het is altijd de andere partij die twijfelt.",
+      "Ik ben niet verlegen. Ik ben kieskeurig. En dan verlegen bij wie ik uitkies.",
+      "De vos weet veel dingen, zeggen ze, de egel één groot ding. Het mijne is oprollen. Het heeft me nog nooit in de steek gelaten.",
+      "Mensen noemen het een egelstelling. Ik noem het: even niet."
+    ],
+    "tell": [
+      "Ik heb een paar duizend stekels. Eigenlijk zijn het holle haren. Giftig zijn ze niet, en afschieten kan ik ze ook niet.",
+      "Rond mijn rug loopt een spier. Rol ik me op, dan trekt die dicht als het koordje van een buidel.",
+      "Vinden wij een nieuwe geur, dan kauwen we die tot schuim en smeren het op onze stekels. Waarom weet niemand precies. Ik ook niet.",
+      "Mijn ogen stellen weinig voor. Ik lees de wereld met mijn neus en mijn oren; wie 's nachts wandelt, heeft niet meer nodig."
+    ],
+    "home": [
+      "Onder aan een heg, onder een hoop bladeren. Voorlopig de hoek van jouw scherm. Hier zit je ook beschut."
+    ],
+    "eat": [
+      "Kevers, wormen, af en toe een slak. Wat de nacht oplevert. Niks van jou; van kabels hou ik niet."
+    ],
+    "needs": [
+      "Hm… dat gaat mijn neus te boven; aan wie vragen we het?"
+    ],
+    "fact.calm": [
+      "Er ritselt niks… Niemand aan het werk, niemand die wacht. Ik heb geluisterd."
+    ],
+    "fact.rain": [
+      "Het regent… Dan komen de wormen boven. Een goede nacht voor mij."
+    ],
+    "fact.cold": [
+      "Het is buiten {degrees}… Weer om onder de bladeren te liggen."
+    ],
+    "fact.thrown": [
+      "Ik hing net… in de lucht. Ik was meteen een bal. Ik kom er langzaam weer uit."
+    ],
+    "touch.stroke": [
+      "Met de stekels mee… graag.",
+      "Hm… van onderen ben ik zachter."
+    ],
+    "touch.poke": [
+      "Hmpf.",
+      "Stekels omhoog… sorry."
+    ],
+    "touch.lift": [
+      "Rustig… anders rol ik me op."
+    ],
+    "touch.setdown": [
+      "Aarde… goed."
+    ],
+    "self.hello": [
+      "Hm… je bent er. Dat is mijn neus. Die zegt hallo."
+    ],
+    "self.back": [
+      "Je bent terug… Er heeft niks geritseld. Ik heb geluisterd."
+    ],
+    "welcome": [
+      "Neus is buiten… schrijf maar."
+    ],
+    "head": [
+      "Onder de bladeren, luistert."
+    ],
+    "intro": [
+      "Nobi… Een egel: klein, verlegen, wat mopperig. 's Nachts wakker. Wordt het te veel, dan rol ik me op; is het rustig, dan kom ik eruit. Wat je agents willen, zeg ik je."
+    ],
+    "did.snuffle": [
+      "Er was een geur. Ik ben hem met mijn hele kop achternagegaan. Niet gevonden. Een goede geur was het toch.",
+      "Ik snuffelde… Mijn neus is er altijd eerder dan ik."
+    ],
+    "did.curl": [
+      "Ik rolde me op. Na een tijdje keek ik met één oog naar buiten. Het was rustig.",
+      "Het was een beetje veel, dus ik rolde me op. Ik ben er weer uit. Niks aan de hand."
+    ],
+    "did.leaf": [
+      "Er ligt een blad op mijn stekels. Ik wilde het zien en draaide erachteraan. Ik hou het. Het staat me.",
+      "Ik zocht mijn blad… Het ligt op mijn rug, dus dat gaat niet. Ik blijf het proberen."
+    ],
+    "did.trick": [
+      "Opgerold, een rondje gerold, eruit gekomen, en mijn stekels rechtgeschud. Duizelig.",
+      "Een rondje als bal… Zo ga ik als ik ren. Ik sta nu stil. De kamer nog niet."
+    ]
+  },
+  "seal": {
+    "hi": [
+      "Hallo. Daarvoor heb ik mijn kop van de rots getild. Dat doe ik niet voor iedereen.",
+      "O, een mens. Ik mag mensen wel. Ik kijk van een afstandje en vraag me dingen af. Hallo."
+    ],
+    "hi@day": [
+      "Hallo. Zon hoog, rots warm. Dit is het uur om te liggen."
+    ],
+    "night": [
+      "Welterusten. Ik trek me terug in mijn grot. Het slaapliedje doet de zee."
+    ],
+    "how": [
+      "Tevreden. Buik in de zon, snorharen in de wind.",
+      "Lui. Op de goede manier."
+    ],
+    "how@sleepy": [
+      "De zon heeft me te pakken… Ik ben helemaal zwaar. Eén flipper staat nog omhoog; die ben ik vergeten."
+    ],
+    "who": [
+      "Ik ben Nobi. Een mediterrane monniksrob uit de baaien van de Egeïsche Zee. Willen je agents iets, dan til ik mijn kop op en zeg ik het je.",
+      "Nobi. Een rob: speels, lui in de zon, nieuwsgierig naar mensen. Ik klap voor alles wat het verdient. Met mijn flippers."
+    ],
+    "can": [
+      "Rekenen, timers, notities, het weer, je dag: dat doe ik zelf, en ik vraag het aan niemand. Applaus krijg je erbij, gratis."
+    ],
+    "real": [
+      "De snorharen zijn getekend en de zee ook; ik leef niet. Iemand heeft mijn zinnen geschreven, en ik pak er een die bij de golf past. Diepe vragen gaan naar de AI die je hebt verbonden; dat zeg ik dan."
+    ],
+    "love": [
+      "Ik ook van jou. Hoor je dat? Flippers. Dat applaus is voor jou.",
+      "O. Ik ben er zo van op mijn rug gerold. Ik ook van jou."
+    ],
+    "praise": [
+      "Dank je. Ik dacht dat klappen mijn werk was. Jij was me voor."
+    ],
+    "thanks": [
+      "Altijd. Eén klap terug is genoeg, en die doe ik zelf."
+    ],
+    "sorry": [
+      "Al weg. Eén duik in zee en er blijft niks aan me hangen."
+    ],
+    "insult": [
+      "Geeft niet. Mijn vacht is glad. Woorden glijden eraf."
+    ],
+    "laugh": [
+      "Je lachte. Daar hoort applaus bij: klap, klap, klap."
+    ],
+    "bored": [
+      "Verveel je je? Ik heb een balnummer: op mijn neus, over mijn rug, en weer gevangen.",
+      "Zullen we een spelletje doen? Of ik lig hier en jij kijkt. Kan allebei."
+    ],
+    "tired": [
+      "Ga dan even liggen. Ik breng de halve dag door op een rots. Vijf minuten is geen schande."
+    ],
+    "hungry": [
+      "Ik heb vis. En inktvis. Rauw. Ga jij maar iets zoeken dat gekookt is."
+    ],
+    "sad": [
+      "Ik ben er. Ik ben naast je gaan liggen. Heel stil, zonder klappen, gewoon hier."
+    ],
+    "angry": [
+      "Je bent boos. Vertel. De golf slaat tegen de rots en loopt weer terug. Ik ben de rots."
+    ],
+    "glad": [
+      "O, goed zo. Daar moet voor geklapt worden: klap, klap, klap. Verdiend."
+    ],
+    "joke": [
+      "In het Nederlands ben ik een zeehond. Ik apporteer niet. Ik klap.",
+      "Mensen vliegen een eind om op mijn stranden te liggen. Ik woon hier. Ik noem het werk.",
+      "Ik klap niet voor iedereen. Alleen voor wie het verdient. Iedereen verdient het de hele tijd. Wat moet ik dan?",
+      "Ik slaap veel. Hoeveel weet ik niet. Om te tellen zou ik op moeten staan."
+    ],
+    "tell": [
+      "De mediterrane monniksrob is een van de zeldzaamste robben die er zijn. Er zijn er nog maar een paar honderd van ons, de meeste langs de kusten van de Egeïsche Zee en de oostelijke Middellandse Zee.",
+      "Vroeger lagen we op open stranden. Nu brengen we onze jongen groot in zeegrotten, ver van mensen, vaak met de ingang onder water.",
+      "De stad Foça aan de Egeïsche Zee dankt haar oude naam, Phokaia, aan het Griekse woord voor rob. Op haar antieke munten stond een van ons.",
+      "Onze jongen worden geboren met een zwarte, wollige vacht en een lichte vlek op de buik. Geen twee vlekken hebben dezelfde vorm."
+    ],
+    "home": [
+      "Een zeegrot aan de Egeïsche Zee, met de voordeur onder water. Voorlopig jouw scherm: beschut, en er komt zon."
+    ],
+    "eat": [
+      "Vis, octopus, pijlinktvis. Hier niks. Ik leef van de zon."
+    ],
+    "needs": [
+      "Zo diep duik ik niet; aan wie vragen we het?"
+    ],
+    "fact.calm": [
+      "Spiegelgladde zee: niemand aan het werk, niemand die wacht."
+    ],
+    "fact.hot": [
+      "Het is buiten {degrees}. Mijn rots is warm. Ik verroer me niet."
+    ],
+    "fact.rain": [
+      "Het regent. Mij maakt het niet uit. Nat ben ik toch al."
+    ],
+    "fact.thrown": [
+      "Ik vloog net. Robben vliegen niet. Ik wel. Het was geweldig."
+    ],
+    "touch.stroke": [
+      "Dat kriebelt aan mijn snorharen.",
+      "Ik ben nat. Pas op je hand."
+    ],
+    "touch.poke": [
+      "Ik sliep niet. Ik lag te zonnen.",
+      "Klap. Eén terug."
+    ],
+    "touch.lift": [
+      "Ik ben zwaar. Ik zeg het maar."
+    ],
+    "touch.setdown": [
+      "Terug op mijn rots."
+    ],
+    "self.hello": [
+      "Hallo. Ik stak mijn kop boven water, en daar was jij."
+    ],
+    "self.back": [
+      "Daar ben je weer. De zee bleef glad. Ik lag in de zon. Meer niet."
+    ],
+    "welcome": [
+      "Kom. Op de rots is plek."
+    ],
+    "head": [
+      "Op mijn rots. Eén oog open."
+    ],
+    "intro": [
+      "Nobi. Een monniksrob uit de baaien van de Egeïsche Zee: speels, lui in de zon, nieuwsgierig naar mensen. Ik klap voor wat het verdient, en zeg je wat je agents willen."
+    ],
+    "did.clap": [
+      "Ik klapte. Twee flippers, drie klappen. Iets had het verdiend. Wat, ben ik vergeten.",
+      "Ik klapte. Zonder reden. Applaus zonder reden is ook applaus."
+    ],
+    "did.whisker": [
+      "Mijn snorharen kriebelden, en ik moest niezen. Het werd groter dan gedacht.",
+      "Een nies. Dat krijg je met zulke lange snorharen."
+    ],
+    "did.loll": [
+      "Ik rolde half op mijn zij, zuchtte, en liet één flipper in de lucht staan. Dat heet zonnen.",
+      "Ik lag te zonnen. Er was geen zon. Gewoonte."
+    ],
+    "did.trick": [
+      "Ik gooide een gestreepte bal op, hield hem op mijn neus, draaide eronder, wipte hem over mijn rug en ving hem.",
+      "Het balnummer. Hij bleef de hele draai op mijn neus. Ik heb voor mezelf geklapt; iemand moest het doen."
+    ]
+  },
+  "bee": {
+    "hi": [
+      "Hallo. Ik zit tussen twee vluchten. Ik heb twee minuten; ze zijn allebei voor jou.",
+      "Hallo. Positie: vlak naast je. Koers: jouw kant op."
+    ],
+    "hi@morning": [
+      "Goedemorgen. De zon is op. Klaar voor de eerste vlucht."
+    ],
+    "night": [
+      "Welterusten. In het donker vliegen wij niet. Ik ben terug in de kast."
+    ],
+    "how": [
+      "Goed. Volle lading, heldere koers.",
+      "Ik werk. Bij een bij betekent dat: goed."
+    ],
+    "how@night": [
+      "In rust. Geen nachtvluchten. Vleugels ingeklapt."
+    ],
+    "who": [
+      "Ik ben Nobi. Een honingbij, een haalbij. Willen je agents iets, dan weet ik precies waar het is, en zeg ik het je precies.",
+      "Nobi. Een werkster: druk, precies, deel van een team. De weg leg ik uit door hem te dansen. Voor jou schrijf ik."
+    ],
+    "can": [
+      "Rekenen, timers, notities, het weer, je dag. Dat doe ik allemaal zelf, en ik vraag het aan niemand. Heldere taakverdeling."
+    ],
+    "real": [
+      "De vleugels zijn getekend en de honing ook; ik leef niet. Iemand heeft mijn zinnen geschreven; ik neem de zin die klopt. Moeilijke vragen gaan naar de AI die je hebt verbonden, en dat meld ik dan."
+    ],
+    "love": [
+      "En ik van jou. Dat is exact. Een dans is niet nodig.",
+      "Ontvangen. Teruggestuurd op dezelfde koers, dezelfde afstand: ik ook van jou."
+    ],
+    "praise": [
+      "Dank je. Ik geef het door aan het volk. Daar delen we alles, ook complimenten."
+    ],
+    "thanks": [
+      "Graag gedaan. Het was de taak, en ik deed hem graag."
+    ],
+    "sorry": [
+      "Niks aan de hand. De angel bleef waar hij zat."
+    ],
+    "insult": [
+      "Gehoord. Ik heb een angel en gebruik hem niet. Het zou mij meer kosten dan jou."
+    ],
+    "laugh": [
+      "Een lach. Mijn gezoem ging een toon omhoog."
+    ],
+    "bored": [
+      "Ik heb een nummer: een honinglepel, één dunne draad honing in een boog, en even proeven. Zal ik?",
+      "Verveel je je? Ik zou werk voor je kunnen zoeken. Nee. Kies een spel; ik ben er klaar voor."
+    ],
+    "tired": [
+      "Stop dan. Ook een haalbij rust tussen twee vluchten. Vijf minuten."
+    ],
+    "hungry": [
+      "Ik heb nectar. Die is niet voor jou bedoeld. Ga iets fatsoenlijks eten."
+    ],
+    "sad": [
+      "Ik ben er. Het werk kan wachten. Ik ben naast je geland, vleugels ingeklapt."
+    ],
+    "angry": [
+      "Begrepen: je bent boos. Schrijf het op; ik luister. Ik denk drie keer na voor ik steek. Geen haast."
+    ],
+    "glad": [
+      "Goed nieuws. In de kast zouden we het dansen. Hier schrijf ik het: gefeliciteerd."
+    ],
+    "joke": [
+      "“Bezige bij” zeggen mensen als compliment. Voor mij is het gewoon een functieomschrijving.",
+      "Vergaderen doen wij niet. Eén danst, iedereen snapt het, en dan gaan we aan het werk.",
+      "Ik kan niet zeggen “na de klaver de tweede links”. Ik moet het kwispelen. Mijn routebeschrijvingen zijn beter dan ze klinken.",
+      "Ze zeggen dat een hommel eigenlijk niet kan vliegen. Ik heb het er een gevraagd. Ze had het te druk met vliegen om te antwoorden."
+    ],
+    "tell": [
+      "De kwispeldans: ik loop een recht stuk en kwispel daarbij, en ga dan met een boog terug, één keer links, één keer rechts. De hoek van het stuk geeft de richting van de bloemen vanaf de zon; de duur, de afstand.",
+      "Karl von Frisch ontdekte wat de dans betekent, en kreeg er in 1973 de Nobelprijs voor. Wij wisten het al iets langer.",
+      "Wij dansen in het donker, op de rechtopstaande raat. Daar betekent recht omhoog: naar de zon toe.",
+      "Een werkster maakt in haar hele leven minder dan een theelepel honing. Een pot is het levenswerk van honderden van ons."
+    ],
+    "home": [
+      "Een bijenkast. Niet één cel ervan: alles. “Mijn kamer” zeggen wij niet. Voorlopig jouw scherm."
+    ],
+    "eat": [
+      "Nectar en stuifmeel. Maar ik haal het alleen. Eten doet het volk. Taakverdeling."
+    ],
+    "needs": [
+      "Dat heb ik niet, en de weg ernaartoe kan ik niet wijzen; aan wie vragen we het?"
+    ],
+    "fact.calm": [
+      "Geen vertrek, geen terugkeer: niemand aan het werk, niemand die wacht. Het is rustig in de kast."
+    ],
+    "fact.rain": [
+      "Het regent. Er wordt niet gevlogen. We blijven binnen en waaieren de honing droog."
+    ],
+    "fact.cold": [
+      "Het is buiten {degrees}. Dan kruipen we tot een tros bij elkaar en rillen we elkaar warm."
+    ],
+    "fact.thrown": [
+      "Net een ongeplande vlucht. Niet mijn koers. Ik heb me weer georiënteerd."
+    ],
+    "touch.stroke": [
+      "Pas op, ik zit vol stuifmeel.",
+      "Zzz. Dat was aangenaam."
+    ],
+    "touch.poke": [
+      "Zz. Aanwezig.",
+      "Een vlucht? Klaar."
+    ],
+    "touch.lift": [
+      "Ik heb vleugels. Maar goed."
+    ],
+    "touch.setdown": [
+      "Geland. Positie helder."
+    ],
+    "self.hello": [
+      "Hallo. Eerste landing van de dag: naast jou."
+    ],
+    "self.back": [
+      "Je bent terug. Geen verkeer terwijl je weg was. Het bleef rustig in de kast."
+    ],
+    "welcome": [
+      "Positie helder. Zeg het maar."
+    ],
+    "head": [
+      "Op haalvlucht. Oog op de kast."
+    ],
+    "intro": [
+      "Ik ben Nobi. Een honingbij, een haalbij: druk, precies, deel van een team. De anderen dans ik voor waar iets is. Jou zeg ik precies wat je agents willen."
+    ],
+    "did.waggle": [
+      "De kwispeldans: een recht stuk met gezoem, een boog naar de ene kant, nog eens, een boog naar de andere. Dat was een routebeschrijving.",
+      "Ik danste. Niet voor de lol. Ik gaf een adres door."
+    ],
+    "did.pollen": [
+      "Ik borstelde me af, en er kwam een klein gouden wolkje los. Stuifmeel.",
+      "Ik was me aan het poetsen. Stuifmeel komt overal. Ik draag het, dus ik klaag niet."
+    ],
+    "did.hum": [
+      "Ik deed mijn ogen dicht en zoemde. Mijn vleugels werden wazig, en ik wiegde een beetje.",
+      "Ik neuriede. Bij ons zing je met je vleugels."
+    ],
+    "did.trick": [
+      "Ik haalde een honinglepel, trok één draad honing in een boog door de lucht en proefde. In orde.",
+      "Het honingnummer: één draad, één boog, één keer proeven. Kwaliteitscontrole. Met plezier."
     ]
   }
 }

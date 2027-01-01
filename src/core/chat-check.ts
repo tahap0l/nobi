@@ -19,7 +19,7 @@ const NEVER: Partial<Record<Lang, RegExp>> = {
 
 /** The pools a character should have something of its own for, and a family. */
 export const OF_CHARACTER: readonly PoolName[] = ["who", "hi", "how", "bored", "love", "praise", "joke", "tell", "night", "home", "eat", "touch.stroke", "touch.poke", "intro"];
-export const OF_FAMILY: readonly PoolName[] = ["hi", "how", "doing", "love", "praise", "thanks", "insult", "sorry", "bored", "tired", "bye", "night", "laugh", "glad", "angry", "touch.stroke", "touch.poke", "touch.lift", "touch.setdown", "welcome", "head", "self.hello", "self.back"];
+export const OF_FAMILY: readonly PoolName[] = ["hi", "how", "doing", "love", "praise", "thanks", "insult", "sorry", "bored", "tired", "bye", "night", "laugh", "glad", "angry", "touch.stroke", "touch.poke", "touch.lift", "touch.setdown", "welcome", "head", "self.hello", "self.back", "day.told", "day.luck", "day.went", "went.good"];
 
 /** What is wrong with `lines`; `missing`: what a character or a family has no line for yet, which is no mistake. */
 export function checkChat(lines: Lines, lang: Lang): { wrong: string[]; missing: string[]; count: number } {

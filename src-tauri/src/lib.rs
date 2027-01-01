@@ -48,16 +48,19 @@ mod i18n;
 mod inputguard;
 mod island;
 mod island_menu;
+mod its_window;
 mod jsonc;
 mod jump;
 mod keeper;
 mod knitted;
+mod knock;
 mod later;
 mod launch;
 mod ledge;
 mod leftover;
 #[cfg(not(windows))]
 mod let_go;
+mod letter;
 mod live;
 mod log;
 mod look;
@@ -77,11 +80,13 @@ mod menu;
 mod migrate;
 mod mind;
 mod misread;
+mod moment;
 #[cfg(target_os = "linux")]
 mod motion;
 mod muse;
 mod noted;
 mod nudge;
+mod occasion;
 mod open;
 mod packages;
 mod perch;
@@ -110,11 +115,13 @@ mod said;
 mod selfstart;
 mod settings;
 mod shelf;
+mod sitting;
 mod snap;
 mod sounds;
 mod speech;
 mod stand;
 mod standing;
+mod stoop;
 mod strip;
 mod stroll;
 mod suggest;
@@ -127,6 +134,7 @@ mod trap;
 mod tray;
 mod typing;
 mod undo;
+mod until;
 mod update;
 mod way;
 mod widgets;
@@ -524,6 +532,7 @@ fn tell_settings(app: &AppHandle) {
     let _ = crate::busy::on_main(app, "tell_settings", move || {
         let _ = handle.emit("settings-changed", current(&handle));
     });
+    agenda::satchel::changed(app);
 }
 
 /// `apply_settings` for callers with nobody to show a failed save to (the
@@ -960,6 +969,7 @@ async fn session_tell(session: String, text: String) -> Result<Told, String> {
     if text.is_empty() {
         return Err("empty".into());
     }
+    its_window::wrote(&session);
     let (to, what) = (session.clone(), text.clone());
     // A terminal takes a moment to answer, and nobody's events are to wait for that.
     let told = tauri::async_runtime::spawn_blocking(move || told_at_once(&to, &what)).await;
@@ -2392,6 +2402,7 @@ pub fn run() {
             launch::launch_look,
             launch::launch_get,
             launch::launch_session,
+            launch::launch_note,
             launch::launch_pick_folder,
             launch::files::launch_files,
             launch::files::launch_files_pick,
@@ -2492,6 +2503,7 @@ pub fn run() {
             buddy::buddy_resize_by,
             buddy::try_mascot_size,
             buddy::buddy_ready,
+            agenda::satchel::buddy_door,
             presence::buddy_gone,
             mascot_menu::buddy_menu,
             hold::buddy_lift,
@@ -2543,6 +2555,8 @@ pub fn run() {
             knitted::hat_done,
             me::me_read,
             me::me_tell,
+            me::me_ahead,
+            me::me_ahead_forget,
             me::me_forget,
             muse::muse_may,
             muse::muse_night,
@@ -2558,12 +2572,18 @@ pub fn run() {
             muse::muse_heard,
             nudge::nudge_say,
             nudge::nudge_waits,
+            knock::knock_waits,
+            knock::buddy_knocked,
+            letter::letter_has,
+            letter::buddy_letter,
+            session_show,
             nudge::nudge_heard,
             nudge::nudge_set,
             chat::chat_thought,
             chat::chat_facts_wanted,
             chat::chat_facts,
             chat::chat_level,
+            chat::chat_called,
             checks::checks_of,
             checks::check_add,
             checks::check_remove,
@@ -2601,6 +2621,11 @@ pub fn run() {
             talk::talk_soon,
             timers::timers,
             timers::timer_set,
+            until::until_set,
+            until::untils,
+            until::until_stop,
+            until::until_runs,
+            until::until_over,
             timers::timer_stop,
             timers::timer_over,
             chatgpt::chatgpt_account,
@@ -2744,6 +2769,7 @@ pub fn run() {
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
             timers::spawn(handle.clone());
+            until::spawn(handle.clone());
             desk::watch(&handle);
             awake::spawn(handle.clone());
             machine::spawn(handle.clone());
@@ -2799,6 +2825,15 @@ pub fn run() {
         .build(context)
         .expect("error while building Nobi")
         .run(on_run_event);
+}
+
+/// The bubble: that session's page, on the island.
+#[tauri::command(async)]
+fn session_show(app: AppHandle, session: String) {
+    if session.len() <= 200 {
+        revive::wanted(&app, island::WINDOW_LABEL);
+        let _ = app.emit_to(island::WINDOW_LABEL, "session-show", session);
+    }
 }
 
 /// Opens the island as the tray's Open does: what launching Nobi again does.
@@ -2967,6 +3002,9 @@ mod tests {
             }
             // What another agent is told goes through it as well.
             "given_masked" => ISLAND_AND_TALK,
+            // An agent the mascot is sent off for, once its user has pressed for that, and what a copy of the project begins with.
+            "launch_note" => TALK,
+            "launch_place" => ISLAND_AND_TALK,
             "turn_begins" | "turn_ends" | "turn_now" | "turn_mark" | "turn_restore" | "turn_restore_part"
             | "turn_forget" | "tree_bring" | "tree_clashes" | "checks_of" | "check_add" | "check_remove"
             | "checks_wait" | "check_run" | "check_stop" => ISLAND,
@@ -2978,6 +3016,8 @@ mod tests {
             | "hat_done"
             | "nudge_say"
             | "nudge_waits"
+            | "knock_waits"
+            | "letter_has"
             | "chat_facts"
             | "log_line"
             | "set_collapsed"
@@ -2995,7 +3035,6 @@ mod tests {
             | "launch_agents"
             | "launch_look"
             | "launch_get"
-            | "launch_place"
             | "launch_session"
             | "launch_pick_folder"
             | "launch_files"
@@ -3063,7 +3102,6 @@ mod tests {
             | "calendar_days"
             | "event_join"
             | "event_over"
-            | "timers"
             | "timer_set"
             | "timer_stop"
             | "timer_over"
@@ -3075,6 +3113,8 @@ mod tests {
             | "program_quit"
             | "machine" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
+            // The mascot has an hourglass for them.
+            "timers" => &["island", "buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_ask" | "mind_stop" | "open_app" | "app_there"
             | "open_site" | "open_search" => TALK,
             // What the user gives the mascot, and what money is worth.
@@ -3092,7 +3132,7 @@ mod tests {
             "muse_heard" | "muse_unkeep" => TALK,
             "muse_forget" | "muse_share" => SETTINGS,
             // Small talk: what goes on, and how much of it there is to be; and a word without a bubble.
-            "chat_facts_wanted" | "chat_level" => TALK,
+            "chat_facts_wanted" | "chat_level" | "chat_called" => TALK,
             "chat_thought" => ISLAND_AND_BUDDY,
             // Whoever says that Nobi is on watch has to know when nothing can come in.
             "out_of_reach" => &["island", "settings"],
@@ -3107,8 +3147,14 @@ mod tests {
             // "Continue with ChatGPT", to talk: where it is needed, and on its page.
             "live_sign_in" | "live_sign_in_stop" | "live_signing" => SETTINGS_AND_TALK,
             "live_standing" | "live_forget" | "live_begin" => SETTINGS,
-            "open_location" | "me_tell" => SETTINGS_AND_TALK,
+            "open_location" | "me_tell" | "me_ahead_forget" => SETTINGS_AND_TALK,
+            // A day of the user's is only heard of where they talk with it.
+            "me_ahead" => TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
+            // What is waited for is set and taken back where it is talked of; the island says when an agent is done.
+            "until_set" | "until_stop" | "until_runs" => TALK,
+            "untils" => &["island", "talk"],
+            "until_over" => &["island"],
             // Whoever names a shortcut has to know whether Nobi has it.
             "hotkeys_status" => &["island", "settings"],
             "undo_list"
@@ -3169,8 +3215,11 @@ mod tests {
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
-            "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
-            "buddy_gone" | "buddy_lift" | "buddy_let_go" | "buddy_fall" | "buddy_dropped" | "buddy_travel" => BUDDY,
+            // A letter leads to the session it is from.
+            "session_show" => TALK,
+            "buddy_stroll" | "buddy_halt" | "buddy_cursor" | "buddy_door" => BUDDY,
+            "buddy_gone" | "buddy_lift" | "buddy_let_go" | "buddy_fall" | "buddy_dropped" | "buddy_travel"
+            | "buddy_knocked" | "buddy_letter" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
             "buddy_menu" => &["island", "buddy"],
             // No page calls it; the tray quits.

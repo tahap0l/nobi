@@ -6,6 +6,7 @@
 import { mountMascot } from "../src/baykus/embed";
 import { standOn } from "../src/baykus/ground";
 import { drawMascot } from "../src/baykus/mascot";
+import { recast } from "../src/baykus/still";
 import { MASCOT_THEMES, mascotPalette, type MascotTheme } from "../src/core/mascot-theme";
 import { hoard } from "./hoard";
 import { lantern } from "./lantern";
@@ -21,8 +22,12 @@ function head(theme: MascotTheme, size: number): HTMLCanvasElement {
   canvas.setAttribute("aria-hidden", "true");
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.scale(2, 2);
-    drawMascot(ctx, theme, size / 2, size / 2, size * 0.94, "idle", 0);
+    const paint = () => {
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+      drawMascot(ctx, theme, size / 2, size / 2, size * 0.94, "idle", 0);
+    };
+    recast(canvas, paint);
   }
   return canvas;
 }

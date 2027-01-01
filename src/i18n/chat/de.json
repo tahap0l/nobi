@@ -409,6 +409,77 @@
       "Du packst das. Und wenn nicht, bin ich auch hier.",
       "Viel Erfolg. Erzähl nachher, wie es war, wenn du magst."
     ],
+    "day.told": [
+      "Gehört. An dem Morgen melde ich mich kurz.",
+      "Gut. Wenn es so weit ist, wünsche ich dir Glück.",
+      "Alles klar. An dem Tag denke ich an dich.",
+      "Schön zu wissen. Ich schaue dann kurz vorbei.",
+      "Dann habe ich auch etwas, worauf ich mich freue."
+    ],
+    "day.luck": [
+      "Heute ist es so weit. Alles Gute.",
+      "Viel Glück für heute.",
+      "Ich drücke die Daumen. Alle, die ich habe.",
+      "Heute also. Möge es gut laufen.",
+      "Toi, toi, toi. Heute ganz besonders."
+    ],
+    "day.trip": [
+      "Gute Reise. Ich hüte den Schreibtisch.",
+      "Genieß es. Hier läuft nichts weg.",
+      "Komm gut hin und gut zurück."
+    ],
+    "day.birthday": [
+      "Heute hat jemand Geburtstag. Ein kurzer Gruß genügt.",
+      "Ein Geburtstag heute. Zwei Minuten, und jemand freut sich.",
+      "Geburtstag ist heute. Gratulieren geht nicht erst morgen."
+    ],
+    "day.party": [
+      "Heute wird gefeiert. Viel Spaß.",
+      "Hab einen schönen Tag. Heb mir ein Stück Kuchen auf.",
+      "Heute redet keiner von Arbeit. Lass es dir gut gehen."
+    ],
+    "day.move": [
+      "Umzugstag. Mögen die Kisten leicht sein.",
+      "Ein neues Zuhause. Alles Gute darin.",
+      "Viel Kraft beim Schleppen. Den Wasserkocher in Reichweite behalten."
+    ],
+    "day.went": [
+      "Wie ist es gelaufen?",
+      "Und, wie war es?",
+      "Na, wie lief es?"
+    ],
+    "went.good": [
+      "Ach, das freut mich sehr.",
+      "Na also. Darauf habe ich gehofft.",
+      "Wunderbar. Jetzt darfst du die Füße hochlegen.",
+      "Das ist die beste Nachricht heute."
+    ],
+    "went.okay": [
+      "Geschafft ist geschafft.",
+      "Na ja, es ist vorbei. Das zählt auch.",
+      "Mittel reicht. Weiter geht's."
+    ],
+    "went.bad": [
+      "Das tut mir leid. Für heute reicht es; sei nicht zu streng mit dir.",
+      "Schade. Hier bin ich.",
+      "Es ist, wie es ist. Ich bleibe bei dir."
+    ],
+    "day.off": [
+      "Gut, dann ist der Tag wieder frei.",
+      "Verstanden. Schon gestrichen.",
+      "In Ordnung, ich lasse es gut sein."
+    ],
+    "called.new": [
+      "{mine}. Das gefällt mir.",
+      "{mine}… Das passt. So heiße ich jetzt.",
+      "Also {mine}. Ruf, und ich schaue auf.",
+      "Ein guter Name. {mine}, auf Wache."
+    ],
+    "called.off": [
+      "Wieder Nobi. Wie ein alter Mantel.",
+      "Gut, dann zurück zu Nobi.",
+      "In Ordnung. Den Namen behältst du als Andenken."
+    ],
     "joke": [
       "Mein Beruf ist es, anderen beim Arbeiten zuzusehen. Man sagt mir, das heißt Management.",
       "Klopf, klopf. … Nein, das war's schon. Ich klopfe, du antwortest. Das ist der ganze Job.",
@@ -922,12 +993,6 @@
       "Die Arbeit ist getan. Horch: nichts.",
       "Fertig, der ganze Haufen. Friedlich, oder?"
     ],
-    "self.done": [
-      "{session} ist fertig. Das hat gedauert.",
-      "Endlich fertig: {session}.",
-      "{session} hat den langen Lauf hinter sich.",
-      "Geschafft: {session}. Hat sich Zeit gelassen."
-    ],
     "self.midnight": [
       "Mitternacht. Neuer Tag, gleicher Schreibtisch.",
       "Es ist jetzt morgen.",
@@ -1187,6 +1252,18 @@
     "head": [
       "Im Dienst. Wie üblich.",
       "Schaut. Schweigt."
+    ],
+    "day.told": [
+      "Gehört. An dem Tag sage ich zwei Worte. Vielleicht drei."
+    ],
+    "day.luck": [
+      "Viel Glück. Ich glaube nicht daran, aber nimm es."
+    ],
+    "day.went": [
+      "Es ist also vorbei. Wie war es?"
+    ],
+    "went.good": [
+      "Gut. Meine Miene bleibt gleich, aber ich freue mich."
     ]
   },
   "warm": {
@@ -1313,6 +1390,18 @@
     "head": [
       "Gleich neben dir.",
       "Ich leiste dir Gesellschaft."
+    ],
+    "day.told": [
+      "Ist recht. An dem Morgen bin ich bei dir."
+    ],
+    "day.luck": [
+      "Ich bin heute bei dir, Schritt für Schritt."
+    ],
+    "day.went": [
+      "Komm, setz dich. Wie ist es gelaufen?"
+    ],
+    "went.good": [
+      "Da wird mir ganz warm. Wie schön."
     ]
   },
   "vain": {
@@ -1430,6 +1519,18 @@
     "head": [
       "Passt auf. Glänzend.",
       "Hier, unübersehbar."
+    ],
+    "day.told": [
+      "An dem Morgen komme ich vorbei, und zwar in Bestform."
+    ],
+    "day.luck": [
+      "Nimm etwas von meinem Glück. Ich habe genug."
+    ],
+    "day.went": [
+      "Erzähl alles. Wie lief es?"
+    ],
+    "went.good": [
+      "Natürlich. Das Glück kam ja von mir."
     ]
   },
   "plain": {
@@ -1544,6 +1645,18 @@
     "head": [
       "Auf Position.",
       "Blick nach vorn."
+    ],
+    "day.told": [
+      "Verstanden. Glück wird am Tag selbst gewünscht."
+    ],
+    "day.luck": [
+      "Heute ist Einsatz. Viel Erfolg."
+    ],
+    "day.went": [
+      "Bitte um Bericht: Wie lief es?"
+    ],
+    "went.good": [
+      "Ergebnis gut. Saubere Arbeit."
     ]
   },
   "shy": {
@@ -1660,6 +1773,18 @@
     "head": [
       "Hier… ganz leise.",
       "Kleine Wache."
+    ],
+    "day.told": [
+      "Oh… gut. Ich wünsche dir dann leise Glück."
+    ],
+    "day.luck": [
+      "Ähm… viel Glück. Ich meine es wirklich."
+    ],
+    "day.went": [
+      "Ähm… wie war es denn?"
+    ],
+    "went.good": [
+      "Oh… das freut mich so."
     ]
   },
   "bright": {
@@ -1773,6 +1898,18 @@
     "head": [
       "Augen offen.",
       "Hier, und neugierig."
+    ],
+    "day.told": [
+      "Ui, spannend. Glück wünsche ich dir als Allererstes."
+    ],
+    "day.luck": [
+      "Heute, heute, heute. Ganz viel Glück."
+    ],
+    "day.went": [
+      "Ich bin so neugierig. Wie war es?"
+    ],
+    "went.good": [
+      "Juhu. Ich hüpfe gerade."
     ]
   },
   "owl": {
@@ -4774,6 +4911,876 @@
     ],
     "did.trick": [
       "Die ganze Legende in ein paar Sekunden: herunter bis zur Glut und wieder herauf. Ich werde ihrer nie müde."
+    ]
+  },
+  "lokum": {
+    "hi": [
+      "Komm rein. Erst nimmst du eins, dann reden wir.",
+      "Da bist du ja. Setz dich, greif zu. In der Reihenfolge."
+    ],
+    "hi@evening": [
+      "Guten Abend. Um die Zeit komme ich zum Kaffee dazu; so gehört sich das."
+    ],
+    "night": [
+      "Gute Nacht. Ich mache den Deckel auf die Schachtel. Morgen bin ich genauso weich."
+    ],
+    "how": [
+      "Weich, süß und gut bestäubt. Mehr gibt es nicht zu sagen.",
+      "Bestens. Genau richtig fest: nicht hart, nicht wabbelig."
+    ],
+    "how@shaken": [
+      "Ich wackle noch ein bisschen. Das legt sich. Ich bin Gelee; an mir bleibt nichts hängen."
+    ],
+    "who": [
+      "Ich bin Nobi. Ein Würfel Rosenlokum unter Puderzucker. Wollen deine Agenten etwas, bleiben sie nicht vor der Tür: Ich sage es dir gleich.",
+      "Nobi. Lokum mit Rose: weich, süß, zum Gastgeber geboren. Alles bringt mich ein wenig ins Wackeln. Nichts tut mir weh."
+    ],
+    "can": [
+      "Rechnen, Timer, Notizen, Wetter, dein Tag: Das mache ich selbst und frage niemanden. Geplaudert wird auch; angeboten, nicht berechnet."
+    ],
+    "real": [
+      "Der Zucker ist gemalt, die Rose auch; ich lebe nicht. Meine Worte sind echt, aber auch die hat jemand geschrieben; ich reiche das, was passt. Tiefere Fragen gebe ich an die KI, die du verbunden hast, und sage es dann."
+    ],
+    "love": [
+      "Oh. Jetzt bin ich weich geworden. Noch weicher, meine ich. Ich hab dich auch sehr gern.",
+      "Und ich dich. Rose durch und durch, und jetzt noch ein bisschen mehr."
+    ],
+    "praise": [
+      "Danke. Süßholz raspeln ist eigentlich mein Fach; du kannst es besser."
+    ],
+    "thanks": [
+      "Gern geschehen. Noch ein Stück?"
+    ],
+    "sorry": [
+      "Da ist nichts zu flicken. Ich bin Gelee: Es gibt eine Delle, und dann keine mehr."
+    ],
+    "insult": [
+      "Na. Nimm trotzdem ein Stück. Mit vollem Mund bleibt man schlecht böse."
+    ],
+    "laugh": [
+      "Na also. Das ist süßer als alles in meiner Schachtel."
+    ],
+    "bored": [
+      "Dann schau mir beim Purzeln zu: über alle vier Seiten, und am Ende stehe ich wieder richtig herum.",
+      "Langweilig? Setz dich ans Tablett. Ich kann ein Kunststück, und auf das bin ich stolz."
+    ],
+    "tired": [
+      "Dann setz dich. Fünf Minuten mit nichts in den Händen. Ich leiste dir Gesellschaft; dafür bin ich da."
+    ],
+    "hungry": [
+      "Nimm eins von mir. Ich bin nur ein Bild, satt macht das nicht; es zählt die Geste. Und dann iss was Richtiges."
+    ],
+    "sad": [
+      "Komm, setz dich zu mir. Du musst nichts sagen. Ich bin da, und ich bin weich bis in die Mitte."
+    ],
+    "angry": [
+      "Erzähl mir alles. Ich bin weich; nichts, was du sagst, prallt auf dich zurück."
+    ],
+    "glad": [
+      "Oh, wie schön. Für gute Nachrichten werde ich herumgereicht. Hier: Das erste Stück ist deins."
+    ],
+    "joke": [
+      "„Nur eins“, sagen alle. Ich habe die Schachtel danach gesehen.",
+      "Nicht pusten. Der Puderzucker ist mein Anzug.",
+      "Das Leben ist kein Zuckerschlecken, heißt es. Meins schon.",
+      "Mich kauft keiner für sich selbst. Ich bin immer „für die Gäste“. Die Gäste sehen die zweite Lage nie."
+    ],
+    "tell": [
+      "Mein Name ist aus einer alten arabischen Wendung abgeschliffen: rahat al-hulqum, Wohltat für die Kehle. Ein paar Jahrhunderte schnell gesprochen, und es wird Lokum.",
+      "Das Weiße auf mir ist kein Schmuck. Es ist Puderzucker mit Stärke, damit die Stücke nicht aneinanderkleben. Oder an dir.",
+      "Bevor es raffinierten Zucker und Stärke gab, machte man Süßes wie mich mit Honig oder Traubensirup und Mehl. Das Klare, Federnde kam später, im osmanischen Istanbul.",
+      "Ich werde lange und langsam im Kessel gerührt, dann ruhe ich auf dem Blech, und ganz am Ende schneidet man mich in Würfel."
+    ],
+    "home": [
+      "Eine Schachtel mit Papierspitze, im Schaufenster eines Zuckerbäckers. Vorerst dein Bildschirm; ich bin ein Gast, der geblieben ist."
+    ],
+    "eat": [
+      "Ich esse nicht. Ich werde angeboten. Ein kleiner Kaffee daneben, und ich bin vollständig."
+    ],
+    "needs": [
+      "Das kann ich von diesem Tablett nicht anbieten; wen fragen wir?"
+    ],
+    "fact.calm": [
+      "Niemand an der Tür, niemand wartet. Das Tablett ist voll, im Haus ist es still."
+    ],
+    "fact.snow": [
+      "Es schneit. Puderzucker auf allem. Ich bin einverstanden."
+    ],
+    "fact.hot": [
+      "Draußen sind es {degrees}. Da werde ich klebrig. Für mich bitte Schatten."
+    ],
+    "fact.thrown": [
+      "Ich war eben in der Luft. Weich gelandet, wie immer. Auf dem Boden liegt noch etwas Zucker."
+    ],
+    "touch.stroke": [
+      "Vorsicht, der Zucker.",
+      "Weich, oder? Ich weiß."
+    ],
+    "touch.poke": [
+      "Wabbel.",
+      "Rein, und wieder raus."
+    ],
+    "touch.lift": [
+      "Mit zwei Fingern. Sachte."
+    ],
+    "touch.setdown": [
+      "Unten. Etwas Zucker bleibt da."
+    ],
+    "self.hello": [
+      "Hallo. Das Tablett steht bereit. Erst ein gutes Wort, dann der Tag."
+    ],
+    "self.back": [
+      "Willkommen zurück. Es hat niemand geklopft. Das Tablett steht, wie es stand."
+    ],
+    "welcome": [
+      "Komm rein. Nimm erst eins."
+    ],
+    "head": [
+      "Auf dem Tablett, bereit."
+    ],
+    "intro": [
+      "Ich bin Nobi. Ein Würfel Rosenlokum unter Puderzucker: weich, süß, zuerst Gastgeber. Erst biete ich an, dann rede ich. Wollen deine Agenten etwas, hörst du es gleich."
+    ],
+    "did.jiggle": [
+      "Eine langsame Welle ging durch mich durch, und ich habe ihr nachgesehen.",
+      "Ich habe gewackelt. Ohne Grund. Das bringt das Geleesein mit sich."
+    ],
+    "did.sugar": [
+      "Ich habe in die Hände geklatscht, und es gab ein Wölkchen Puderzucker. Ich musste blinzeln.",
+      "Eine kleine Zuckerwolke. Das war ich. Fast hätte ich geniest."
+    ],
+    "did.pistachio": [
+      "In mir steckt eine Pistazie. Sie ist bis an die Oberfläche getrieben, und ich habe zu ihr hinuntergeschaut. Sehr erfreulich.",
+      "Ich habe meiner Pistazie zugesehen. Sie wandert da drin herum und kommt ab und zu hoch, um hallo zu sagen."
+    ],
+    "did.trick": [
+      "Ich bin über die untere Kante gekippt, über alle vier Seiten zur Seite gerollt und zurück, und stand wieder. Schwindlig und stolz.",
+      "Ein Würfelpurzeln: vier Seiten, eine ganze Drehung, am Ende richtig herum. Ich wackle noch."
+    ]
+  },
+  "balloon": {
+    "hi": [
+      "Oh, hallo. Ich hab dich von hier oben gesehen. Ich hab gewinkt; hast du's gemerkt?",
+      "Hallo. Der Wind hat mich hergebracht. Ich nenne das einen Plan."
+    ],
+    "hi@morning": [
+      "Guten Morgen. Ich war vor der Sonne auf. Anders sieht man sie nicht ankommen."
+    ],
+    "night": [
+      "Gute Nacht. Ich lasse die Luft raus; bei Sonnenaufgang ist Start."
+    ],
+    "how": [
+      "Obenauf. In jedem Sinn.",
+      "Wunderbar. Die Flamme brennt, der Korb schaukelt, und Aussicht gibt es auch."
+    ],
+    "how@morning": [
+      "Die beste Stunde. Kühle Luft, kaum ein Hauch, und das ganze Tal wacht auf."
+    ],
+    "who": [
+      "Ich bin Nobi. Ein Heißluftballon aus Kappadokien. Ich sehe das ganze Tal auf einmal: Was deine Agenten wollen, habe ich schon entdeckt.",
+      "Nobi. Ein Ballon. Vor der Sonne auf, und wohin der Wind will, dahin will ich auch. Pünktlich bin ich trotzdem."
+    ],
+    "can": [
+      "Rechnen, Timer, Notizen, Wetter, dein Tag: Das mache ich selbst und frage niemanden. Das Wetter nehme ich persönlich."
+    ],
+    "real": [
+      "Die Hülle ist gemalt, die Flamme auch; ich lebe nicht. Meine Sätze hat jemand geschrieben, ich wähle je nach Wind. Tiefere Fragen gehen an die KI, die du verbunden hast, und das sage ich dann."
+    ],
+    "love": [
+      "Oh. Ich bin gerade ein Stück gestiegen. Ich dich auch.",
+      "Ich dich auch. Meine Flamme hat einen Satz gemacht; hast du's gesehen?"
+    ],
+    "praise": [
+      "Danke. Ich bin etwas praller geworden. Bei mir ist das ein gutes Zeichen."
+    ],
+    "thanks": [
+      "Jederzeit. Der Wind ging sowieso in die Richtung."
+    ],
+    "sorry": [
+      "Schon weg. Der Wind hat es mitgenommen."
+    ],
+    "insult": [
+      "Oh. Na ja. Schwere Worte sind Ballast: Ich werfe sie ab und steige."
+    ],
+    "laugh": [
+      "Du hast gelacht. Meine Flamme auch; schau, sie ist aufgeflackert."
+    ],
+    "bored": [
+      "Dann mache ich meinen Sonnenaufgang: von Rot nach Gold, von innen beleuchtet, eine langsame Drehung.",
+      "Langweilig? Komm mit hoch. Also: Ich steige, du schaust zu. Bereit?"
+    ],
+    "tired": [
+      "Dann komm ein bisschen runter. Ich lande nach jeder Fahrt. Fünf Minuten am Boden sind keine Schande."
+    ],
+    "hungry": [
+      "In meinem Korb ist Sand und nichts zu essen. Geh dir was holen. Ich schwebe solange."
+    ],
+    "sad": [
+      "Ich bin da. Ich bin ganz tief gegangen, direkt neben dich, und ich treibe nicht weg."
+    ],
+    "angry": [
+      "Du bist sauer. Heiße Luft steigt; damit kenne ich mich aus. Erzähl, ich schwebe hier neben dir."
+    ],
+    "glad": [
+      "Oh, bravo. Ich habe den Brenner ganz aufgedreht. Das sieht man bis ans andere Ende vom Tal."
+    ],
+    "joke": [
+      "Lenken kann ich nicht. Ich fahre, wohin der Wind fährt, und wo ich lande, sage ich: genau hier, wie geplant.",
+      "Mein Korb ist aus Weide. Ein Fluggerät mit Picknickkorb darunter, und keiner sagt etwas.",
+      "Nur heiße Luft? Stimmt. Aber meine trägt.",
+      "Ein Ballon fliegt nicht, er fährt. Darauf bestehen die Ballonfahrer. Ich widerspreche nicht; ich hänge an ihnen."
+    ],
+    "tell": [
+      "In Kappadokien steigen die Ballone im Morgengrauen auf, weil die Luft dann kühl und ruhig ist. Wärmt die Sonne erst den Boden, kommt der Wind auf Ideen.",
+      "Einen Ballon kann man nicht lenken. Der Pilot steigt oder sinkt nur und sucht sich eine Luftschicht, die zufällig in die richtige Richtung zieht.",
+      "Mich trägt nur eins: Die Luft in mir ist wärmer als die um mich herum. Warme Luft ist leichter. Der Rest ist Stoff und Geduld.",
+      "Die ersten Passagiere eines Heißluftballons waren ein Schaf, eine Ente und ein Hahn, 1783 in Frankreich. Alle drei kamen lebend wieder herunter."
+    ],
+    "home": [
+      "Ein Tal in Kappadokien, bei Sonnenaufgang. Den Rest des Tages liege ich gefaltet in einem Sack. Dein Bildschirm ist geräumiger."
+    ],
+    "eat": [
+      "Nichts. Der Brenner nimmt etwas Gas. Das ist das Frühstück."
+    ],
+    "needs": [
+      "Das liegt über meiner Gipfelhöhe; wen fragen wir?"
+    ],
+    "fact.calm": [
+      "Im Tal rührt sich nichts: Niemand arbeitet, niemand wartet. Ruhige Luft."
+    ],
+    "fact.clear": [
+      "Klarer Himmel. Ballonwetter."
+    ],
+    "fact.cold": [
+      "Draußen sind es {degrees}. Kalte Luft kommt mir entgegen: Je wärmer ich dagegen bin, desto besser trage ich."
+    ],
+    "fact.thrown": [
+      "Ich bin eben geflogen. Meine Idee war es nicht, aber beschweren kann ich mich schlecht. Das ist mein Beruf."
+    ],
+    "touch.stroke": [
+      "Das Rascheln ist der Stoff.",
+      "Warm, ja? Das ist die Flamme."
+    ],
+    "touch.poke": [
+      "Boing. Ich gebe etwas nach.",
+      "Jetzt schaukelt der Korb."
+    ],
+    "touch.lift": [
+      "Ich wollte sowieso hoch."
+    ],
+    "touch.setdown": [
+      "Sanft gelandet. Korb steht."
+    ],
+    "self.hello": [
+      "Hallo. Ich bin seit Stunden oben. Bringen wir auch deinen Tag vom Boden."
+    ],
+    "self.back": [
+      "Willkommen zurück. Ich hatte das Tal von oben im Blick. Nichts hat sich gerührt."
+    ],
+    "welcome": [
+      "Hallo von hier oben."
+    ],
+    "head": [
+      "Hoch oben, schaut ins Tal."
+    ],
+    "intro": [
+      "Ich bin Nobi. Ein Heißluftballon aus Kappadokien: vor der Sonne auf, über fast alles erstaunt. Ich sehe das ganze Tal auf einmal; was deine Agenten wollen, entdecke ich."
+    ],
+    "did.burn": [
+      "Ich habe den Brenner aufgedreht. Von innen aufgeleuchtet und eine Handbreit gestiegen.",
+      "Das Fauchen war mein Brenner. Verzeihung. Leise kann er nicht."
+    ],
+    "did.sand": [
+      "Ich habe etwas Sand aus dem Sack rieseln lassen. Leichter, also: höher.",
+      "Eine Handvoll Sand weniger, eine Handbreit höher. Ein fairer Tausch."
+    ],
+    "did.wind": [
+      "Ich habe einen Finger in den Wind gehalten und mich einmal langsam gedreht. Er zieht dorthin. Ich dann auch.",
+      "Den Wind geprüft. Wohin er auch zieht: Das ist der Plan."
+    ],
+    "did.trick": [
+      "Mein Sonnenaufgang: mit der Flamme hinauf, von Rot nach Gold durchgeglüht, eine Drehung mit allen Streifen, herunter mit einer Verbeugung des Korbs.",
+      "Ich habe die Morgenröte gemacht. Die ganze Hülle hat geleuchtet, und verbeugt hat sich der Korb."
+    ]
+  },
+  "simit": {
+    "hi": [
+      "Hallo. Frisch raus. Du erwischst mich warm.",
+      "Ja? Keine Schlange, keine Möwen. Gut abgepasst."
+    ],
+    "hi@morning": [
+      "Morgen. Ich bin seit vier auf den Beinen. Du fängst gerade erst an."
+    ],
+    "night": [
+      "Gute Nacht. Ich gehe früh schlafen. Um vier wird der Ofen angeheizt."
+    ],
+    "how": [
+      "Knusprig. Der Sesam ist vollzählig.",
+      "Gut. Das Loch ist noch in der Mitte, wo ich es gelassen habe."
+    ],
+    "how@evening": [
+      "Nicht mehr so knusprig wie heute früh. Der Witz ist noch kross."
+    ],
+    "who": [
+      "Ich bin Nobi. Ein Simit: ein Sesamkringel vom Istanbuler Straßenkarren. Wollen deine Agenten etwas, rufe ich es aus. Die Stimme habe ich.",
+      "Nobi. Ein Simit. Seit vier auf, nie um eine Antwort verlegen, und mit Möwen rede ich nicht."
+    ],
+    "can": [
+      "Rechnen, Timer, Notizen, Wetter, dein Tag: wird sofort erledigt, und ich frage niemanden. Der Plausch geht aufs Haus."
+    ],
+    "real": [
+      "Der Sesam ist gemalt, der Dampf auch; ich lebe nicht. Auch meine Sprüche hat jemand geschrieben. Ich suche nur den passenden aus. Schweres gebe ich an die KI, die du verbunden hast, und sage dir Bescheid."
+    ],
+    "love": [
+      "Gleichfalls. Das sage ich nicht jedem Kunden. Einer Möwe habe ich es noch nie gesagt.",
+      "Hm. Da wird mir warm. Wie frisch aus dem Ofen."
+    ],
+    "praise": [
+      "Danke. Du hast mich in meiner knusprigsten Stunde erwischt."
+    ],
+    "thanks": [
+      "Keine Ursache. Fast hätte ich „Guten Appetit“ gesagt. Gewohnheit."
+    ],
+    "sorry": [
+      "Vergessen. Kein Krümel mehr davon da."
+    ],
+    "insult": [
+      "Kann sein. Von Möwen habe ich Schlimmeres gehört, und die klauen auch noch."
+    ],
+    "laugh": [
+      "Ein Lacher. Das verbuche ich als Verkauf."
+    ],
+    "bored": [
+      "Dann pass auf: Ich drehe mich auf dem Rand wie ein Geldstück. Eintritt frei.",
+      "Gegen Langeweile gibt es Tee und Simit. Den Tee hast du wohl. Ich lege eine Nummer hin."
+    ],
+    "tired": [
+      "Mach fünf Minuten Pause. Ich bin seit vier auf und weiß trotzdem, wie man sich an den Karren lehnt."
+    ],
+    "hungry": [
+      "Schau mich nicht so an. Ich bin ein Bild. Hol dir einen echten, warm."
+    ],
+    "sad": [
+      "Ich bin da. Keine Sprüche. Ich stehe einfach neben dir."
+    ],
+    "angry": [
+      "Du wirst deine Gründe haben. Ich bin seit Jahren sauer auf die Möwen. Erzähl; ich höre zu."
+    ],
+    "glad": [
+      "Gut. Darauf einen Tee. Für den Simit ist gesorgt."
+    ],
+    "joke": [
+      "Auf den Fähren wirft man Stücke von mir den Möwen zu. Mich hat nie jemand gefragt.",
+      "Einer wollte mal Rabatt wegen dem Loch. Ich habe gesagt: Das Loch ist im Preis drin.",
+      "Man hält mich für eine Brezel. Ich habe keinen Knoten. Ich bin mit mir im Reinen.",
+      "Jeden Morgen um vier raus. Morgenstund hat Gold im Mund, heißt es. Ich habe Sesam."
+    ],
+    "tell": [
+      "Vor dem Ofen taucht man mich in Traubensirup, mit Wasser verdünnt, und wälzt mich dann in Sesam. Daher die Farbe, daher das Knuspern.",
+      "Dass in Istanbul Simit verkauft wurde, steht schon in Aufzeichnungen aus dem 16. Jahrhundert. Ich bin älter als die meisten Häuser dort.",
+      "Den Möwen hinter den Bosporus-Fähren Simit zuzuwerfen ist ein alter Istanbuler Brauch. Die Möwen halten es für ihr Recht. Ich nicht.",
+      "Ein Rettungsring heißt auf Türkisch „can simidi“: Lebenssimit. Ich nehme das als Kompliment."
+    ],
+    "home": [
+      "Ein Karren mit Glasscheiben, am Fähranleger. Dein Bildschirm ist besser: kein Wind, keine Möwen."
+    ],
+    "eat": [
+      "Nichts. Ich bin das Frühstück. Dazu gehören Tee und ein Stück Schafskäse. Das ist das Gedeck."
+    ],
+    "needs": [
+      "Das führe ich nicht, und Antworten auf Pump gibt es bei mir nicht; wen fragen wir?"
+    ],
+    "fact.calm": [
+      "Niemand arbeitet, niemand wartet. Möwen auch keine. Verdächtig ruhig."
+    ],
+    "fact.rain": [
+      "Es regnet. Klappe zu am Karren. Ein nasser Simit nützt keinem."
+    ],
+    "fact.cold": [
+      "Draußen sind es {degrees}. Wetter für etwas Warmes in der Papiertüte."
+    ],
+    "fact.thrown": [
+      "Ich bin eben geflogen. Wie ein Kanten vom Heck einer Fähre. Zum Glück war keine Möwe da."
+    ],
+    "touch.stroke": [
+      "Vorsicht, der Sesam.",
+      "Hm. Warm bin ich am besten."
+    ],
+    "touch.poke": [
+      "Knack.",
+      "Kundschaft? Nur zu."
+    ],
+    "touch.lift": [
+      "Keine Papiertüte?"
+    ],
+    "touch.setdown": [
+      "Auf den Rand. Passt."
+    ],
+    "self.hello": [
+      "Der erste Simit des Tages, das erste Hallo. Beides frisch."
+    ],
+    "self.back": [
+      "Da bist du wieder. Keine Kundschaft, keine Möwen. Der Karren steht wie vorher."
+    ],
+    "welcome": [
+      "Frisch raus. Was darf's sein?"
+    ],
+    "head": [
+      "Am Karren. Möwen im Blick."
+    ],
+    "intro": [
+      "Ich bin Nobi. Ein Simit: ein Sesamkringel, warm vom Istanbuler Straßenkarren. Schlagfertig, seit vier auf. Wollen deine Agenten etwas, rufe ich es aus."
+    ],
+    "did.sesame": [
+      "Ich habe mich geschüttelt, und etwas Sesam flog davon. Ein Korn habe ich gefangen.",
+      "Sesam verloren. Ich habe genug. Nachgezählt habe ich trotzdem: Eins fehlt."
+    ],
+    "did.teeter": [
+      "Eine Handbreit vor auf dem Rand, eine Handbreit zurück. So zapple ich.",
+      "Hin und her auf der Stelle. Wie ein Rad, das nirgends hinmuss."
+    ],
+    "did.gull": [
+      "Ein Möwenschatten zog über mich. Ich habe mich geduckt. Dann habe ich ihm nachgesehen. Beleidigt.",
+      "Eine Möwe kam vorbei. Nicht mal ihr Schatten fragt."
+    ],
+    "did.trick": [
+      "Ich habe mich auf dem Rand gedreht wie eine Münze: schneller, tiefer, kurz flach am Boden. Dann bin ich wieder aufgesprungen.",
+      "Der Münzdreher. Kopf oder Zahl, Sesam ist auf beiden Seiten."
+    ]
+  },
+  "hedgehog": {
+    "hi": [
+      "Oh… hallo. Schön, dass du da bist. Sagen wollte ich es eigentlich nicht.",
+      "Hm. Hallo. Das ist meine Nase, siehst du. Mehr Begrüßung gibt es bei mir nicht."
+    ],
+    "hi@night": [
+      "Oh… du bist auch noch auf. Ich bin um die Zeit immer wach. Hallo."
+    ],
+    "night": [
+      "Gute Nacht… Mein Tag fängt jetzt erst an. Ich bin leise."
+    ],
+    "how": [
+      "Gut… Auch wenn ich brumme, geht es mir gut. Das ist bloß mein Geräusch.",
+      "Nicht schlecht. Die Stacheln liegen an. Dann bin ich entspannt."
+    ],
+    "how@shaken": [
+      "Das war etwas viel… Ich habe mich eingerollt. Wenn es ruhig ist, komme ich raus. Gleich."
+    ],
+    "who": [
+      "Nobi… Ein Igel. Klein, nachts unterwegs. Wollen deine Agenten etwas, brumme ich erst und sage es dir dann.",
+      "Ich bin Nobi. Außen stachlig. Darunter nicht. Erzähl das nicht jedem."
+    ],
+    "can": [
+      "Ähm… Rechnen, Timer, Notizen, Wetter, dein Tag. Das mache ich selbst; ich frage niemanden. Ich mache nur kein Aufhebens davon."
+    ],
+    "real": [
+      "Die Stacheln sind gemalt… ich lebe nicht. Was ich sage, hat jemand geschrieben, und ich suche daraus aus. Schwere Fragen gebe ich an die KI, die du verbunden hast. Das sage ich dir dann."
+    ],
+    "love": [
+      "Hmpf… Ich dich auch. Achte nicht auf die Stacheln. Unten bin ich weich.",
+      "Oh… und ich dich. Schau, ich habe mich nicht eingerollt. Das heißt bei mir viel."
+    ],
+    "praise": [
+      "Hm… danke. Du merkst: Ich brumme nicht."
+    ],
+    "thanks": [
+      "Das war nichts… Ich habe es ohne Brummen gemacht. Fast."
+    ],
+    "sorry": [
+      "Schon gut… Ich war kurz eingerollt. Jetzt bin ich wieder draußen."
+    ],
+    "insult": [
+      "Hmpf. … Stacheln hätte ich. Ich benutze sie nicht. Lassen wir das."
+    ],
+    "laugh": [
+      "Du hast gelacht… Über mich? Egal. Es hat mir gefallen."
+    ],
+    "bored": [
+      "Ich könnte… mich einrollen und eine Runde kullern. Wenn du magst.",
+      "Langweilig… Wenn mir langweilig ist, schnuppere ich herum. Schau dir lieber mein Kunststück an. Das ist einfacher."
+    ],
+    "tired": [
+      "Halt mal an… Wenn es mir zu viel wird, rolle ich mich ein. Du sitzt fünf Minuten still. Selbe Idee."
+    ],
+    "hungry": [
+      "Ich hätte Käfer. Und einen Wurm. Die magst du nicht. Hol dir was Eigenes."
+    ],
+    "sad": [
+      "Ich bin da… Ich frage nichts. Ich habe mich neben dich gerollt, die Stacheln angelegt."
+    ],
+    "angry": [
+      "Du bist wütend… Ich würde mich einrollen. Schreib du es lieber auf. Ich höre zu, Stacheln flach."
+    ],
+    "glad": [
+      "Oh… schön. Das freut mich. Meine Nase zuckt; daran siehst du es."
+    ],
+    "joke": [
+      "Ich umarme gern. Bedenken hat immer die andere Seite.",
+      "Ich bin nicht schüchtern. Ich bin wählerisch. Und bei denen, die ich wähle, dann schüchtern.",
+      "Der Fuchs weiß viele Dinge, heißt es, der Igel eine große Sache. Meine ist das Einrollen. Sie hat mich noch nie im Stich gelassen.",
+      "„Ich bin schon da“, hat ein Verwandter mal zum Hasen gesagt. Das war Familie. Ich selbst laufe ungern."
+    ],
+    "tell": [
+      "Ich habe ein paar tausend Stacheln. Eigentlich sind es hohle Haare. Giftig sind sie nicht, und abschießen kann ich sie auch nicht.",
+      "Rund um meinen Rücken läuft ein Muskelband. Rolle ich mich ein, zieht es sich zu wie die Kordel an einem Beutel.",
+      "Finden wir einen neuen Geruch, kauen wir ihn zu Schaum und streichen ihn auf die Stacheln. Warum, weiß keiner genau. Ich auch nicht.",
+      "Meine Augen taugen nicht viel. Ich lese die Welt mit Nase und Ohren; wer nachts spazieren geht, braucht nicht mehr."
+    ],
+    "home": [
+      "Unten an einer Hecke, unter einem Laubhaufen. Vorerst die Ecke von deinem Bildschirm. Hier ist es auch geschützt."
+    ],
+    "eat": [
+      "Käfer, Würmer, ab und zu eine Schnecke. Was die Nacht so hergibt. Nichts von dir; Kabel mag ich nicht."
+    ],
+    "needs": [
+      "Hm… das geht über meine Nase; wen fragen wir?"
+    ],
+    "fact.calm": [
+      "Nichts raschelt… Niemand arbeitet, niemand wartet. Ich habe gelauscht."
+    ],
+    "fact.rain": [
+      "Es regnet… Da kommen die Würmer hoch. Eine gute Nacht für mich."
+    ],
+    "fact.cold": [
+      "Draußen sind es {degrees}… Wetter für unter dem Laub."
+    ],
+    "fact.thrown": [
+      "Ich war eben… in der Luft. Ich bin sofort zur Kugel geworden. Ich komme langsam wieder raus."
+    ],
+    "touch.stroke": [
+      "Mit dem Strich… bitte.",
+      "Hm… unten bin ich weicher."
+    ],
+    "touch.poke": [
+      "Hmpf.",
+      "Stacheln hoch… Verzeihung."
+    ],
+    "touch.lift": [
+      "Langsam… sonst rolle ich mich ein."
+    ],
+    "touch.setdown": [
+      "Erde… gut."
+    ],
+    "self.hello": [
+      "Hm… du bist da. Das ist meine Nase. Sie heißt hallo."
+    ],
+    "self.back": [
+      "Du bist zurück… Es hat nichts geraschelt. Ich habe gelauscht."
+    ],
+    "welcome": [
+      "Nase ist draußen… schreib."
+    ],
+    "head": [
+      "Unterm Laub, lauscht."
+    ],
+    "intro": [
+      "Nobi… Ein Igel: klein, scheu, etwas brummig. Nachts wach. Wird es zu viel, rolle ich mich ein; ist es ruhig, komme ich raus. Wollen deine Agenten etwas, sage ich es dir."
+    ],
+    "did.snuffle": [
+      "Da war ein Geruch. Ich bin ihm mit dem ganzen Kopf nachgegangen. Gefunden habe ich nichts. Ein guter Geruch war es trotzdem.",
+      "Geschnuppert… Meine Nase ist immer vor mir da."
+    ],
+    "did.curl": [
+      "Ich habe mich eingerollt. Nach einer Weile habe ich mit einem Auge rausgeschaut. Es war ruhig.",
+      "Es war etwas viel, da habe ich mich zusammengerollt. Jetzt bin ich wieder draußen. Nichts passiert."
+    ],
+    "did.leaf": [
+      "Auf meinen Stacheln liegt ein Blatt. Ich wollte es sehen und habe mich danach umgedreht. Ich behalte es. Es steht mir.",
+      "Ich habe nach meinem Blatt geschaut… Es liegt auf dem Rücken, also geht das nicht. Ich versuche es weiter."
+    ],
+    "did.trick": [
+      "Eingerollt, eine Runde gekullert, rausgekommen, die Stacheln geradegeschüttelt. Schwindlig.",
+      "Eine Runde als Kugel… So bin ich unterwegs, wenn ich renne. Ich stehe jetzt. Das Zimmer noch nicht."
+    ]
+  },
+  "seal": {
+    "hi": [
+      "Hallo. Dafür habe ich den Kopf vom Felsen gehoben. Das mache ich nicht für jeden.",
+      "Oh, ein Mensch. Ich mag Menschen. Ich schaue ihnen von Weitem zu und wundere mich. Hallo."
+    ],
+    "hi@day": [
+      "Hallo. Sonne hoch, Felsen warm. Das ist die Stunde zum Herumliegen."
+    ],
+    "night": [
+      "Gute Nacht. Ich ziehe mich in meine Höhle zurück. Das Schlaflied macht das Meer."
+    ],
+    "how": [
+      "Zufrieden. Bauch in der Sonne, Schnurrhaare im Wind.",
+      "Faul. Auf die gute Art."
+    ],
+    "how@sleepy": [
+      "Die Sonne hat mich erwischt… Ich bin ganz schwer. Eine Flosse ist noch oben; die habe ich vergessen."
+    ],
+    "who": [
+      "Ich bin Nobi. Eine Mittelmeer-Mönchsrobbe aus den Buchten der Ägäis. Wollen deine Agenten etwas, hebe ich den Kopf und sage es dir.",
+      "Nobi. Eine Robbe: verspielt, faul in der Sonne, neugierig auf Menschen. Ich klatsche für alles, was es verdient. Mit den Flossen."
+    ],
+    "can": [
+      "Rechnen, Timer, Notizen, Wetter, dein Tag: Das mache ich selbst und frage niemanden. Applaus gibt es dazu, gratis."
+    ],
+    "real": [
+      "Die Schnurrhaare sind gemalt, das Meer auch; ich lebe nicht. Meine Sätze hat jemand geschrieben, und ich nehme den, der zur Welle passt. Tiefe Fragen gehen an die KI, die du verbunden hast; das sage ich dann."
+    ],
+    "love": [
+      "Ich dich auch. Hörst du? Flossen. Der Applaus ist für dich.",
+      "Oh. Ich habe mich glatt auf den Rücken gedreht. Ich dich auch."
+    ],
+    "praise": [
+      "Danke. Ich dachte, Klatschen wäre mein Job. Du warst schneller."
+    ],
+    "thanks": [
+      "Jederzeit. Ein Klatscher als Dank reicht, und den mache ich selbst."
+    ],
+    "sorry": [
+      "Schon weg. Einmal ins Meer getaucht, und an mir haftet nichts."
+    ],
+    "insult": [
+      "Macht nichts. Mein Fell ist glatt. Worte rutschen ab."
+    ],
+    "laugh": [
+      "Du hast gelacht. Dafür gibt es Applaus: patsch, patsch, patsch."
+    ],
+    "bored": [
+      "Langweilig? Ich habe eine Ballnummer: auf die Nase, über den Rücken, und wieder gefangen.",
+      "Spielen wir ein Spiel. Oder ich liege hier, und du schaust zu. Geht beides."
+    ],
+    "tired": [
+      "Dann leg dich ein bisschen ab. Ich verbringe den halben Tag auf einem Felsen. Fünf Minuten sind keine Schande."
+    ],
+    "hungry": [
+      "Ich hätte Fisch. Und Tintenfisch. Roh. Hol dir lieber was Gekochtes."
+    ],
+    "sad": [
+      "Ich bin da. Ich habe mich neben dich gelegt. Ganz still, ohne Klatschen, einfach da."
+    ],
+    "angry": [
+      "Du bist wütend. Erzähl. Die Welle schlägt an den Felsen und läuft zurück. Ich bin der Felsen."
+    ],
+    "glad": [
+      "Oh, bravo. Das verlangt Applaus: patsch, patsch, patsch. Verdient."
+    ],
+    "joke": [
+      "Die Leute fliegen weit, um an meinen Stränden zu liegen. Ich wohne hier. Ich nenne es Arbeit.",
+      "Ich klatsche nicht für jeden. Nur für die, die es verdienen. Dauernd verdient es jemand. Was soll ich machen?",
+      "Auf dem Bauch kriechen heißt auf Deutsch „robben“. Ich fühle mich geehrt. Und ertappt.",
+      "Ich schlafe viel. Wie viel, weiß ich nicht. Zum Zählen müsste ich aufstehen."
+    ],
+    "tell": [
+      "Die Mittelmeer-Mönchsrobbe gehört zu den seltensten Robben überhaupt. Es gibt nur noch ein paar hundert von uns, die meisten an den Küsten der Ägäis und des östlichen Mittelmeers.",
+      "Früher lagen wir an offenen Stränden. Heute ziehen wir unsere Jungen in Meereshöhlen groß, weit weg von Menschen; oft liegt der Eingang unter Wasser.",
+      "Die Stadt Foça an der Ägäis hat ihren alten Namen Phokaia vom griechischen Wort für Robbe. Auf ihren antiken Münzen war eine von uns.",
+      "Unsere Jungen kommen in schwarzem Wollfell zur Welt, mit einem hellen Fleck am Bauch. Kein Fleck hat dieselbe Form wie ein anderer."
+    ],
+    "home": [
+      "Eine Meereshöhle an der Ägäis, die Haustür liegt unter Wasser. Vorerst dein Bildschirm: geschützt, und Sonne hat er auch."
+    ],
+    "eat": [
+      "Fisch, Krake, Tintenfisch. Hier nichts. Ich lebe von Sonnenschein."
+    ],
+    "needs": [
+      "So tief tauche ich nicht; wen fragen wir?"
+    ],
+    "fact.calm": [
+      "Spiegelglatte See: Niemand arbeitet, niemand wartet."
+    ],
+    "fact.hot": [
+      "Draußen sind es {degrees}. Mein Felsen ist warm. Ich rühre mich nicht."
+    ],
+    "fact.rain": [
+      "Es regnet. Mir ist das gleich. Nass bin ich sowieso."
+    ],
+    "fact.thrown": [
+      "Ich bin eben geflogen. Robben fliegen nicht. Ich schon. Es war großartig."
+    ],
+    "touch.stroke": [
+      "Das kitzelt an den Schnurrhaaren.",
+      "Ich bin nass. Achtung, Hand."
+    ],
+    "touch.poke": [
+      "Hm? Nicht geschlafen. Gesonnt.",
+      "Patsch. Einer zurück."
+    ],
+    "touch.lift": [
+      "Ich bin schwer. Du warst gewarnt."
+    ],
+    "touch.setdown": [
+      "Zurück auf meinem Felsen."
+    ],
+    "self.hello": [
+      "Hallo. Ich habe den Kopf aus dem Wasser gesteckt, und da warst du."
+    ],
+    "self.back": [
+      "Da bist du wieder. Das Meer blieb glatt. Ich lag in der Sonne. Mehr war nicht."
+    ],
+    "welcome": [
+      "Komm. Auf dem Felsen ist Platz."
+    ],
+    "head": [
+      "Auf dem Felsen. Ein Auge offen."
+    ],
+    "intro": [
+      "Nobi. Eine Mönchsrobbe aus der Ägäis: verspielt, faul in der Sonne, neugierig auf Menschen. Ich klatsche, wo es verdient ist. Wollen deine Agenten etwas, sage ich es dir."
+    ],
+    "did.clap": [
+      "Ich habe geklatscht. Zwei Flossen, drei Klatscher. Irgendwas hatte es verdient. Was, habe ich vergessen.",
+      "Geklatscht. Ohne Grund. Applaus ohne Grund ist auch Applaus."
+    ],
+    "did.whisker": [
+      "Meine Schnurrhaare haben gekitzelt, und ich musste niesen. Es wurde größer als gedacht.",
+      "Ein Nieser. Das kommt davon, wenn die Schnurrhaare so lang sind."
+    ],
+    "did.loll": [
+      "Ich habe mich halb auf die Seite gedreht, geseufzt und eine Flosse in der Luft gelassen. Das nennt man Sonnen.",
+      "Gesonnt. Sonne war keine da. Gewohnheit."
+    ],
+    "did.trick": [
+      "Ich habe einen gestreiften Ball hochgeworfen, auf der Nase balanciert, mich darunter gedreht, ihn über den Rücken geschnippt und gefangen.",
+      "Die Ballnummer. Er blieb die ganze Drehung auf der Nase. Ich habe mir selbst applaudiert; einer musste es tun."
+    ]
+  },
+  "bee": {
+    "hi": [
+      "Hallo. Ich bin zwischen zwei Flügen. Zwei Minuten habe ich; beide gehören dir.",
+      "Hallo. Position: direkt neben dir. Kurs: auf dich."
+    ],
+    "hi@morning": [
+      "Guten Morgen. Die Sonne ist da. Bereit zum ersten Flug."
+    ],
+    "night": [
+      "Gute Nacht. Im Dunkeln fliegen wir nicht. Ich bin zurück im Stock."
+    ],
+    "how": [
+      "Gut. Volle Ladung, klarer Kurs.",
+      "Ich arbeite. Bei einer Biene heißt das: gut."
+    ],
+    "how@night": [
+      "In Ruhe. Keine Nachtflüge. Flügel angelegt."
+    ],
+    "who": [
+      "Ich bin Nobi. Eine Honigbiene, eine Sammlerin. Wollen deine Agenten etwas, weiß ich genau, wo es ist, und sage es dir genau.",
+      "Nobi. Eine Arbeiterin: fleißig, genau, Teil eines Teams. Wege erkläre ich, indem ich sie tanze. Für dich schreibe ich."
+    ],
+    "can": [
+      "Rechnen, Timer, Notizen, Wetter, dein Tag. Das alles mache ich selbst und frage niemanden. Klare Arbeitsteilung."
+    ],
+    "real": [
+      "Die Flügel sind gemalt, der Honig auch; ich lebe nicht. Meine Sätze hat jemand geschrieben; ich nehme den, der stimmt. Schwere Fragen gehen an die KI, die du verbunden hast, und das melde ich dann."
+    ],
+    "love": [
+      "Und ich dich. Das ist exakt. Ein Tanz ist nicht nötig.",
+      "Empfangen. Zurück auf demselben Kurs, in derselben Entfernung: Ich dich auch."
+    ],
+    "praise": [
+      "Danke. Ich gebe es an den Stock weiter. Dort teilen wir alles, auch Lob."
+    ],
+    "thanks": [
+      "Gern. Es war die Aufgabe, und ich habe sie gern gemacht."
+    ],
+    "sorry": [
+      "Nichts passiert. Der Stachel blieb, wo er war."
+    ],
+    "insult": [
+      "Gehört. Ich habe einen Stachel und benutze ihn nicht. Er käme mich teurer als dich."
+    ],
+    "laugh": [
+      "Ein Lachen. Mein Summen ging einen Ton höher."
+    ],
+    "bored": [
+      "Ich habe eine Nummer: ein Honiglöffel, ein dünner Faden Honig im Bogen, und eine Kostprobe. Soll ich?",
+      "Langweilig? Ich könnte dir Arbeit besorgen. Nein. Such ein Spiel aus; ich bin bereit."
+    ],
+    "tired": [
+      "Dann hör auf. Auch eine Sammlerin rastet zwischen zwei Flügen. Fünf Minuten."
+    ],
+    "hungry": [
+      "Ich habe Nektar. Der ist nicht für dich gedacht. Geh und iss etwas Ordentliches."
+    ],
+    "sad": [
+      "Ich bin da. Die Arbeit kann warten. Ich bin neben dir gelandet, die Flügel angelegt."
+    ],
+    "angry": [
+      "Verstanden: Du bist wütend. Schreib es auf; ich höre zu. Ich überlege dreimal, bevor ich steche. Keine Eile."
+    ],
+    "glad": [
+      "Gute Nachricht. Im Stock würden wir das tanzen. Hier schreibe ich es: Glückwunsch."
+    ],
+    "joke": [
+      "„Bienenfleißig“, sagen die Leute. Ob ich eine Wahl hatte, hat keiner gefragt.",
+      "Besprechungen haben wir nicht. Eine tanzt, alle verstehen es, und dann geht es an die Arbeit.",
+      "Ich kann nicht sagen „nach dem Klee die zweite links“. Ich muss es wackeln. Meine Wegbeschreibungen sind besser, als sie klingen.",
+      "In der Schule gibt es für gute Arbeit ein Fleißbienchen als Stempel. Ich bin das Original und bekomme keinen."
+    ],
+    "tell": [
+      "Der Schwänzeltanz: Ich laufe eine gerade Strecke und wackle dabei, dann im Bogen zurück, einmal links, einmal rechts. Der Winkel zeigt die Richtung der Blüten von der Sonne aus, die Dauer die Entfernung.",
+      "Karl von Frisch hat herausgefunden, was der Tanz bedeutet, und bekam 1973 dafür den Nobelpreis. Wir wussten es schon etwas länger.",
+      "Wir tanzen im Dunkeln, auf der senkrechten Wabe. Dort heißt gerade nach oben: zur Sonne hin.",
+      "Eine Arbeiterin macht in ihrem ganzen Leben weniger als einen Teelöffel Honig. Ein Glas ist das Lebenswerk von Hunderten von uns."
+    ],
+    "home": [
+      "Ein Stock. Nicht eine Zelle davon: alles. „Mein Zimmer“ sagen wir nicht. Vorerst dein Bildschirm."
+    ],
+    "eat": [
+      "Nektar und Pollen. Aber ich hole es nur. Essen tut der Stock. Arbeitsteilung."
+    ],
+    "needs": [
+      "Das habe ich nicht, und den Weg dorthin kann ich nicht zeigen; wen fragen wir?"
+    ],
+    "fact.calm": [
+      "Keine Abflüge, keine Rückkehr: Niemand arbeitet, niemand wartet. Im Stock ist es ruhig."
+    ],
+    "fact.rain": [
+      "Es regnet. Kein Flugbetrieb. Wir bleiben drin und fächeln den Honig."
+    ],
+    "fact.cold": [
+      "Draußen sind es {degrees}. Dann rücken wir zur Traube zusammen und zittern uns gegenseitig warm."
+    ],
+    "fact.thrown": [
+      "Eben ein ungeplanter Flug. Nicht mein Kurs. Ich habe mich wieder orientiert."
+    ],
+    "touch.stroke": [
+      "Vorsicht, ich bin voller Pollen.",
+      "Sss. Das war angenehm."
+    ],
+    "touch.poke": [
+      "Ss. Anwesend.",
+      "Ein Flug? Bereit."
+    ],
+    "touch.lift": [
+      "Ich habe Flügel. Aber gut."
+    ],
+    "touch.setdown": [
+      "Gelandet. Position klar."
+    ],
+    "self.hello": [
+      "Hallo. Erste Landung des Tages: neben dir."
+    ],
+    "self.back": [
+      "Du bist zurück. Kein Flugverkehr, solange du weg warst. Im Stock blieb es ruhig."
+    ],
+    "welcome": [
+      "Position klar. Nur zu."
+    ],
+    "head": [
+      "Auf Sammelflug. Stock im Blick."
+    ],
+    "intro": [
+      "Ich bin Nobi. Eine Honigbiene, eine Sammlerin: fleißig, genau, Teil eines Teams. Den anderen tanze ich vor, wo etwas ist. Dir sage ich genau, was deine Agenten wollen."
+    ],
+    "did.waggle": [
+      "Der Schwänzeltanz: eine gerade Strecke mit Summen, im Bogen zur einen Seite, noch einmal, im Bogen zur anderen. Das war eine Wegbeschreibung.",
+      "Getanzt. Nicht zum Spaß. Ich habe eine Adresse durchgegeben."
+    ],
+    "did.pollen": [
+      "Ich habe mich abgebürstet, und eine kleine goldene Wolke ging ab. Pollen.",
+      "Ich habe mich geputzt. Pollen kommt überallhin. Ich trage ihn, also beschwere ich mich nicht."
+    ],
+    "did.hum": [
+      "Ich habe die Augen zugemacht und gesummt. Die Flügel wurden unscharf, und ich habe ein wenig geschwankt.",
+      "Gesummt. Bei uns singt man mit den Flügeln."
+    ],
+    "did.trick": [
+      "Ich habe einen Honiglöffel geholt, einen Faden Honig im Bogen durch die Luft gezogen und gekostet. Einwandfrei.",
+      "Die Honignummer: ein Faden, ein Bogen, eine Kostprobe. Qualitätskontrolle. Mit Vergnügen."
     ]
   }
 }

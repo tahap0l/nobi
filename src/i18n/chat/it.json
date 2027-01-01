@@ -386,6 +386,77 @@
       "Tutto quello che posso incrociare è incrociato.",
       "Vai. Il tifo lo faccio in silenzio, ma lo faccio."
     ],
+    "day.told": [
+      "Sentito. Quella mattina avrò una parola per te.",
+      "Va bene. Quando arriva il giorno, ti auguro buona fortuna.",
+      "Ricevuto. Quel giorno penserò a te.",
+      "Buono a sapersi. Quel giorno passo a salutarti.",
+      "Così anch'io ho qualcosa da aspettare."
+    ],
+    "day.luck": [
+      "È oggi. Che vada bene.",
+      "In bocca al lupo per oggi.",
+      "Incrocio tutto quello che posso.",
+      "Il giorno è arrivato. Forza.",
+      "Che oggi fili tutto liscio."
+    ],
+    "day.trip": [
+      "Buon viaggio. La scrivania la tengo d'occhio io.",
+      "Goditela. Qui non si muove niente.",
+      "Buona andata, e buon ritorno."
+    ],
+    "day.birthday": [
+      "Oggi qualcuno compie gli anni. Bastano due righe.",
+      "C'è un compleanno oggi. Due minuti, e qualcuno sorride.",
+      "Il compleanno è oggi. Non rimandare gli auguri."
+    ],
+    "day.party": [
+      "Oggi si festeggia. Divertiti.",
+      "Buona giornata di festa. Tienimi una fetta di torta.",
+      "Oggi non si parla di lavoro. Goditi la festa."
+    ],
+    "day.move": [
+      "Giorno di trasloco. Che gli scatoloni siano leggeri.",
+      "Casa nuova. Che porti bene.",
+      "Forza con gli scatoloni. Tieni la moka a portata di mano."
+    ],
+    "day.went": [
+      "Com'è andata?",
+      "Allora, com'era?",
+      "Racconta, com'è andata?"
+    ],
+    "went.good": [
+      "Ah, che bello. Mi fa proprio piacere.",
+      "Ecco. È quello che speravo di sentire.",
+      "Ottimo. Adesso un po' di riposo.",
+      "È la notizia migliore di oggi."
+    ],
+    "went.okay": [
+      "È fatta, e conta anche questo.",
+      "Be', è passata. Va bene così.",
+      "Così così va bene lo stesso."
+    ],
+    "went.bad": [
+      "Mi dispiace. Per oggi basta; non darti troppe colpe.",
+      "Peccato. Io sono qui.",
+      "È andata così. Resto con te."
+    ],
+    "day.off": [
+      "Bene, allora quel giorno è libero.",
+      "Capito. Cancellato.",
+      "D'accordo, lascio perdere."
+    ],
+    "called.new": [
+      "{mine}. Mi piace.",
+      "{mine}… Mi sta bene. Sono io, allora.",
+      "Vada per {mine}. Chiama, e alzo lo sguardo.",
+      "Bel nome. {mine}, di guardia."
+    ],
+    "called.off": [
+      "Di nuovo Nobi. Come un vecchio cappotto.",
+      "D'accordo, torno a Nobi.",
+      "Va bene. Quel nome tienilo per ricordo."
+    ],
     "joke": [
       "Il mio mestiere è guardare gli altri che lavorano. Mi dicono che si chiama dirigere.",
       "Avevo una battuta sulla pazienza. Te la dico dopo.",
@@ -890,11 +961,6 @@
       "Lavoro finito. Senti: niente.",
       "Tutto concluso. Che pace."
     ],
-    "self.done": [
-      "{session} ha finito. Era di quelli lunghi.",
-      "Alla buon'ora: {session} ha finito.",
-      "{session} è arrivato alla fine. Se l'è presa comoda."
-    ],
     "self.midnight": [
       "Mezzanotte. Giorno nuovo, stessa scrivania.",
       "È già domani.",
@@ -1173,6 +1239,18 @@
     "head": [
       "Di guardia. Il solito.",
       "Osservo. In silenzio."
+    ],
+    "day.told": [
+      "Sentito. Quel giorno dirò due parole. Forse tre."
+    ],
+    "day.luck": [
+      "Buona fortuna. Non ci credo, ma prendila."
+    ],
+    "day.went": [
+      "Dunque è finita. Com'era?"
+    ],
+    "went.good": [
+      "Bene. Non si vede, ma mi fa piacere."
     ]
   },
   "warm": {
@@ -1328,6 +1406,18 @@
     "head": [
       "Qui, a badare a tutto.",
       "Proprio accanto a te."
+    ],
+    "day.told": [
+      "Ma certo. Quella mattina sono con te."
+    ],
+    "day.luck": [
+      "Oggi sono con te, passo dopo passo."
+    ],
+    "day.went": [
+      "Vieni, siediti. Com'è andata?"
+    ],
+    "went.good": [
+      "Mi scaldi il cuore."
     ]
   },
   "vain": {
@@ -1477,6 +1567,18 @@
     "head": [
       "In osservazione. Con classe.",
       "Di guardia, e si nota."
+    ],
+    "day.told": [
+      "Quella mattina passo, e passo in gran forma."
+    ],
+    "day.luck": [
+      "Prendi un po' della mia fortuna. Ne ho da vendere."
+    ],
+    "day.went": [
+      "Voglio sapere tutto. Com'è andata?"
+    ],
+    "went.good": [
+      "Ovvio. La fortuna l'ho augurata io."
     ]
   },
   "plain": {
@@ -1623,6 +1725,18 @@
     "head": [
       "In posizione.",
       "Sguardo avanti."
+    ],
+    "day.told": [
+      "Ricevuto. L'augurio arriva il giorno stesso."
+    ],
+    "day.luck": [
+      "È il giorno giusto. Buona riuscita."
+    ],
+    "day.went": [
+      "A rapporto: com'è andata?"
+    ],
+    "went.good": [
+      "Esito buono. Lavoro pulito."
     ]
   },
   "shy": {
@@ -1781,6 +1895,18 @@
     "head": [
       "Qui… senza rumore.",
       "Guardo, piano piano."
+    ],
+    "day.told": [
+      "Oh… va bene. Quel giorno ti auguro fortuna, piano piano."
+    ],
+    "day.luck": [
+      "Ehm… buona fortuna. Con tutto il cuore."
+    ],
+    "day.went": [
+      "Ehm… com'è andata?"
+    ],
+    "went.good": [
+      "Oh… che bello, davvero."
     ]
   },
   "bright": {
@@ -1936,6 +2062,18 @@
     "head": [
       "Guardo tutto.",
       "Qui, con gli occhi aperti."
+    ],
+    "day.told": [
+      "Uh, che emozione. Il primo augurio sarà il mio."
+    ],
+    "day.luck": [
+      "Oggi, oggi, oggi. Fortuna a palate."
+    ],
+    "day.went": [
+      "Che curiosità. Com'è andata?"
+    ],
+    "went.good": [
+      "Evviva. Sto saltellando."
     ]
   },
   "owl": {
@@ -5687,6 +5825,876 @@
     "did.trick": [
       "Mi sono consumata fino alla brace e sono tornata. Per un istante avevo le punte verdazzurre; poi, di nuovo io.",
       "Tutta la leggenda in pochi secondi: giù fino all'uovo, e di nuovo su. Non mi stanca mai."
+    ]
+  },
+  "lokum": {
+    "hi": [
+      "Entra, entra. Prima prendine uno; poi parliamo.",
+      "Eccoti. Siediti, serviti. In quest'ordine."
+    ],
+    "hi@evening": [
+      "Buonasera. A quest'ora arrivo insieme al caffè; si usa così."
+    ],
+    "night": [
+      "Buonanotte. Chiudo il coperchio della scatola. Domattina sarò morbido uguale."
+    ],
+    "how": [
+      "Morbido, dolce e ben spolverato. Non c'è altro da dire.",
+      "Benissimo. Rappreso al punto giusto: né duro né tremolante."
+    ],
+    "how@shaken": [
+      "Tremo ancora un po'. Passa. Sono gelatina; su di me non resta il segno di niente."
+    ],
+    "who": [
+      "Sono Nobi. Un cubetto di lokum alla rosa sotto lo zucchero. Se i tuoi agenti vogliono qualcosa, non li lascio sulla porta: te lo dico.",
+      "Nobi. Un lokum alla rosa: morbido, dolce, padrone di casa per natura. Tutto mi fa tremare un poco. Niente mi fa male."
+    ],
+    "can": [
+      "Conti, timer, appunti, il meteo, la tua giornata: faccio da solo, senza chiedere a nessuno. E due chiacchiere sono offerte."
+    ],
+    "real": [
+      "Lo zucchero è disegnato, la rosa pure; non sono vivo. Le parole sono vere, ma le ha scritte qualcuno; io offro quella adatta. Le domande profonde le passo all'IA che hai collegato, e te lo dico."
+    ],
+    "love": [
+      "Oh. Mi sono ammorbidito. Ancora di più, voglio dire. Anch'io ti voglio un gran bene.",
+      "E io a te. Ero alla rosa fino al centro; adesso un po' di più."
+    ],
+    "praise": [
+      "Grazie. Le parole dolci sarebbero il mio mestiere; a te vengono meglio."
+    ],
+    "thanks": [
+      "È un piacere. Un altro pezzetto?"
+    ],
+    "sorry": [
+      "Non c'è niente da aggiustare. Sono gelatina: una fossetta, e poi più niente."
+    ],
+    "insult": [
+      "Mah. Prendine uno lo stesso. Con la bocca piena si resta arrabbiati male."
+    ],
+    "laugh": [
+      "Ecco. Questo è più dolce di tutto quello che ho nella scatola."
+    ],
+    "bored": [
+      "Allora guardami fare la capriola: su tutte e quattro le facce, e alla fine di nuovo dritto.",
+      "Ti annoi? Vieni vicino al vassoio. So fare un numero, e ne vado fiero."
+    ],
+    "tired": [
+      "Allora siediti. Cinque minuti con le mani vuote. Ti tengo compagnia; sono qui per questo."
+    ],
+    "hungry": [
+      "Prendi me. Sono un disegno, non sfamo; è il pensiero che conta. Poi vai a mangiare sul serio."
+    ],
+    "sad": [
+      "Vieni, siediti vicino a me. Non serve che tu dica niente. Sono qui, e sono morbido fino in fondo."
+    ],
+    "angry": [
+      "Raccontami tutto. Sono morbido; niente di quello che dici ti rimbalzerà addosso."
+    ],
+    "glad": [
+      "Oh, che bello. È per le buone notizie che mi fanno girare. Tieni: il primo è tuo."
+    ],
+    "joke": [
+      "“Solo uno”, dicono tutti. Io la scatola l'ho vista dopo.",
+      "Non soffiare. Lo zucchero è il mio vestito.",
+      "Dulcis in fundo, dicono. Io arrivo col caffè: in fondo, appunto.",
+      "Nessuno mi compra per sé. Sono sempre “per gli ospiti”. Gli ospiti il secondo strato non lo vedono mai."
+    ],
+    "tell": [
+      "Il mio nome è quel che resta di una vecchia frase araba, rahat al-hulqum: ristoro della gola. Detta in fretta per qualche secolo, diventa lokum.",
+      "Il bianco che ho addosso non è un ornamento. È zucchero a velo con amido, perché i pezzi non si attacchino tra loro. O a te.",
+      "Prima dello zucchero raffinato e dell'amido, i dolci come me si facevano con miele o mosto cotto e farina. Il lokum chiaro ed elastico è arrivato dopo, nella Istanbul ottomana.",
+      "Mi mescolano a lungo, a fuoco basso, in un calderone; poi riposo su un vassoio, e solo alla fine mi tagliano a cubetti."
+    ],
+    "home": [
+      "Una scatola con il centrino di carta, nella vetrina di una confetteria. Per adesso, il tuo schermo; sono un ospite che è rimasto."
+    ],
+    "eat": [
+      "Non mangio. Sono io quello che si offre. Un caffè piccolo accanto, e sono completo."
+    ],
+    "needs": [
+      "Questo da questo vassoio non posso offrirlo; a chi lo chiediamo?"
+    ],
+    "fact.calm": [
+      "Nessuno alla porta, nessuno che aspetta. Il vassoio è pieno e la casa è quieta."
+    ],
+    "fact.snow": [
+      "Nevica. Zucchero a velo su tutto. Approvo."
+    ],
+    "fact.hot": [
+      "Fuori ci sono {degrees}. Con questo caldo divento appiccicoso. All'ombra, grazie."
+    ],
+    "fact.thrown": [
+      "Un attimo fa ero per aria. Atterraggio morbido, come sempre. È rimasto un po' di zucchero per terra."
+    ],
+    "touch.stroke": [
+      "Attenzione allo zucchero.",
+      "Morbido, eh. Lo so."
+    ],
+    "touch.poke": [
+      "Tremolo.",
+      "Affonda, e torna su."
+    ],
+    "touch.lift": [
+      "Con due dita. Piano."
+    ],
+    "touch.setdown": [
+      "Giù. Ho lasciato dello zucchero."
+    ],
+    "self.hello": [
+      "Ciao. Il vassoio è pronto. Prima una parola gentile, poi la giornata."
+    ],
+    "self.back": [
+      "Rieccoti. Non ha bussato nessuno. Il vassoio è come prima."
+    ],
+    "welcome": [
+      "Entra. Prima prendine uno."
+    ],
+    "head": [
+      "Sul vassoio, pronto a offrire."
+    ],
+    "intro": [
+      "Nobi. Un cubetto di lokum alla rosa sotto lo zucchero: morbido, dolce, ospitale prima di tutto. Prima offro, poi parlo. Se i tuoi agenti vogliono qualcosa, lo saprai."
+    ],
+    "did.jiggle": [
+      "Mi ha attraversato un'onda lenta, e sono rimasto a guardarla andare.",
+      "Ho tremato. Senza motivo. Fa parte dell'essere gelatina."
+    ],
+    "did.sugar": [
+      "Ho battuto le mani ed è uscita una nuvoletta di zucchero. Ho sbattuto gli occhi.",
+      "Una nuvola di zucchero a velo. Sono stato io. Per poco non starnutivo."
+    ],
+    "did.pistachio": [
+      "Ho un pistacchio dentro. È salito fino in superficie, e l'ho guardato dall'alto. Una soddisfazione.",
+      "Guardavo il mio pistacchio. Va a spasso lì dentro, e ogni tanto sale a salutare."
+    ],
+    "did.trick": [
+      "Mi sono ribaltato sullo spigolo, ho rotolato sulle quattro facce di lato e ritorno, e mi sono rimesso in piedi. Stordito, e fiero.",
+      "La capriola del cubo: quattro facce, un giro intero, e dritto alla fine. Sto ancora tremando."
+    ]
+  },
+  "balloon": {
+    "hi": [
+      "Oh, ciao. Ti ho visto da quassù. Ho salutato; hai visto?",
+      "Ciao. Mi ha portata il vento. Io lo chiamo un piano."
+    ],
+    "hi@morning": [
+      "Buongiorno. Ero in piedi prima del sole. È l'unico modo per vederlo arrivare."
+    ],
+    "night": [
+      "Buonanotte. Lascio uscire l'aria; all'alba si decolla."
+    ],
+    "how": [
+      "Su. In tutti i sensi.",
+      "Una meraviglia. La fiamma è accesa, la cesta dondola, e c'è pure il panorama."
+    ],
+    "how@morning": [
+      "L'ora più bella. Aria fresca, nemmeno un filo di vento, e tutta la valle che si sveglia."
+    ],
+    "who": [
+      "Sono Nobi. Una mongolfiera della Cappadocia. Vedo tutta la valle in un colpo: se i tuoi agenti vogliono qualcosa, da quassù l'ho già visto.",
+      "Nobi. Una mongolfiera. In piedi prima del sole, e dove va il vento vado io. Arrivo puntuale lo stesso."
+    ],
+    "can": [
+      "Conti, timer, appunti, il meteo, la tua giornata: faccio da sola, senza chiedere a nessuno. Il meteo lo prendo sul personale."
+    ],
+    "real": [
+      "L'involucro è disegnato, la fiamma pure; non sono viva. Le mie frasi le ha scritte qualcuno, e io scelgo secondo il vento. Le domande profonde vanno all'IA che hai collegato, e te lo dico."
+    ],
+    "love": [
+      "Oh. Sono appena salita un pochino. Anch'io ti voglio bene.",
+      "Anch'io. La fiamma ha fatto un salto; l'hai vista?"
+    ],
+    "praise": [
+      "Grazie. Mi sono gonfiata un po'. Per me è un buon segno."
+    ],
+    "thanks": [
+      "Quando vuoi. Tanto il vento andava da quella parte."
+    ],
+    "sorry": [
+      "Volato via. Se l'è preso il vento."
+    ],
+    "insult": [
+      "Oh. Be'. Le parole pesanti sono zavorra: le mollo e salgo."
+    ],
+    "laugh": [
+      "Hai riso. Anche la mia fiamma; guarda, ha fatto una vampata."
+    ],
+    "bored": [
+      "Allora ti faccio la mia alba: dal rosso all'oro, accesa da dentro, un giro lento.",
+      "Ti annoi? Sali. Cioè: salgo io, tu guardi. Andiamo?"
+    ],
+    "tired": [
+      "Allora scendi un po'. Io atterro dopo ogni volo. Cinque minuti a terra non sono una vergogna."
+    ],
+    "hungry": [
+      "Nella mia cesta c'è sabbia e niente da mangiare. Vai a prenderti qualcosa. Io resto sospesa."
+    ],
+    "sad": [
+      "Sono qui. Sono scesa bassa bassa, proprio accanto a te, e non vado alla deriva."
+    ],
+    "angry": [
+      "C'è rabbia. L'aria calda sale; me ne intendo. Racconta, io galleggio qui vicino."
+    ],
+    "glad": [
+      "Oh, evviva. Ho aperto il bruciatore al massimo. Si vede dall'altro capo della valle."
+    ],
+    "joke": [
+      "Non ho il timone. Vado dove va il vento, e dove atterro dico: esattamente qui, come da programma.",
+      "La mia cesta è di vimini. Una macchina volante con sotto un cestino da picnic, e nessuno dice niente.",
+      "Dicono che ho la testa tra le nuvole. Magari: di solito sto un po' più sotto.",
+      "Niente freni, niente volante. Solo su e giù. A me quasi tutte le giornate sembrano così."
+    ],
+    "tell": [
+      "In Cappadocia le mongolfiere partono all'alba perché a quell'ora l'aria è fresca e ferma. Appena il sole scalda la terra, al vento vengono delle idee.",
+      "Una mongolfiera non si guida. Il pilota può solo salire o scendere, cercando uno strato di vento che per caso va dalla parte giusta.",
+      "L'unica cosa che mi tiene su è che l'aria dentro è più calda di quella fuori. L'aria calda è più leggera. Il resto è stoffa e pazienza.",
+      "I primi passeggeri di una mongolfiera furono una pecora, un'anatra e un gallo, in Francia, nel 1783. Tornarono giù vivi tutti e tre."
+    ],
+    "home": [
+      "Una valle della Cappadocia, all'alba. Il resto del giorno sto piegata in un sacco. Il tuo schermo è più spazioso."
+    ],
+    "eat": [
+      "Niente. Il bruciatore consuma un po' di gas. Quella è la colazione."
+    ],
+    "needs": [
+      "Questo sta sopra la mia quota massima; a chi lo chiediamo?"
+    ],
+    "fact.calm": [
+      "Nella valle non si muove niente: nessuno al lavoro, nessuno che aspetta. Aria ferma."
+    ],
+    "fact.clear": [
+      "Cielo sereno. Tempo da volo."
+    ],
+    "fact.cold": [
+      "Fuori ci sono {degrees}. L'aria fredda mi fa comodo: più sono calda rispetto a lei, meglio salgo."
+    ],
+    "fact.thrown": [
+      "Ho appena volato. Non è stata un'idea mia, ma non posso lamentarmi. È il mestiere."
+    ],
+    "touch.stroke": [
+      "Quel fruscio è la stoffa.",
+      "Caldo, eh. È la fiamma."
+    ],
+    "touch.poke": [
+      "Boing. Cedo un pochino.",
+      "Adesso dondola la cesta."
+    ],
+    "touch.lift": [
+      "Tanto stavo salendo."
+    ],
+    "touch.setdown": [
+      "Atterrata piano. Cesta a terra."
+    ],
+    "self.hello": [
+      "Ciao. Sono in aria da ore. Facciamo decollare anche la tua giornata."
+    ],
+    "self.back": [
+      "Rieccoti. Ho tenuto d'occhio la valle da quassù. Non si è mosso niente."
+    ],
+    "welcome": [
+      "Ciao da quassù."
+    ],
+    "head": [
+      "Quassù, con l'occhio sulla valle."
+    ],
+    "intro": [
+      "Sono Nobi. Una mongolfiera della Cappadocia: in piedi prima del sole, stupita da quasi tutto. Vedo tutta la valle in un colpo; ciò che vogliono i tuoi agenti lo vedo io."
+    ],
+    "did.burn": [
+      "Ho aperto il bruciatore. Mi sono illuminata da dentro e sono salita di una spanna.",
+      "Quel ruggito era il mio bruciatore. Scusa. Piano non lo sa fare."
+    ],
+    "did.sand": [
+      "Ho lasciato scorrere un po' di sabbia dal sacchetto. Più leggera, quindi: più in alto.",
+      "Una manciata di sabbia in meno, una spanna in più. Scambio onesto."
+    ],
+    "did.wind": [
+      "Ho alzato un dito nel vento e ho fatto un giro lento su me stessa. Va di là. Allora anch'io.",
+      "Stavo sentendo il vento. Dovunque vada, il piano è quello."
+    ],
+    "did.trick": [
+      "La mia alba: salgo con la fiamma, passo dal rosso all'oro, un giro intero con tutte le strisce, e torno giù con un inchino della cesta.",
+      "Ho fatto l'aurora. Tutto l'involucro si è acceso, e l'inchino l'ha fatto la cesta."
+    ]
+  },
+  "simit": {
+    "hi": [
+      "Ciao. Appena sfornato. Mi trovi caldo.",
+      "Sì? Niente fila, niente gabbiani. Hai scelto il momento giusto."
+    ],
+    "hi@morning": [
+      "Buongiorno. Sono in piedi dalle quattro. Tu cominci adesso."
+    ],
+    "night": [
+      "Buonanotte. Io vado a letto presto. Il forno si accende alle quattro."
+    ],
+    "how": [
+      "Croccante. Il sesamo c'è tutto.",
+      "Bene. Il buco è ancora in mezzo, dove l'avevo lasciato."
+    ],
+    "how@evening": [
+      "Non scrocchio più come stamattina. La battuta sì, quella è ancora croccante."
+    ],
+    "who": [
+      "Sono Nobi. Un simit: una ciambella di pane al sesamo, da un carretto di Istanbul. Ciò che vogliono i tuoi agenti lo grido. La voce ce l'ho.",
+      "Nobi. Un simit. In piedi dalle quattro, con la risposta pronta, e coi gabbiani non ci parlo."
+    ],
+    "can": [
+      "Conti, timer, appunti, il meteo, la tua giornata: fatto sul posto, senza chiedere a nessuno. Le due chiacchiere sono in omaggio."
+    ],
+    "real": [
+      "Il sesamo è disegnato, il vapore pure; non sono vivo. Anche le mie battute le ha scritte qualcuno. Io scelgo solo quella che ci sta. Le cose serie le passo all'IA che hai collegato, e ti avviso."
+    ],
+    "love": [
+      "Altrettanto. Non lo dico a tutti i clienti. A un gabbiano non l'ho mai detto.",
+      "Hm. Mi sono scaldato. È come uscire dal forno un'altra volta."
+    ],
+    "praise": [
+      "Grazie. Mi hai preso nell'ora in cui scrocchio meglio."
+    ],
+    "thanks": [
+      "Figurati. Stavo per dire “buon appetito”. L'abitudine."
+    ],
+    "sorry": [
+      "Dimenticato. Non ne è rimasta una briciola."
+    ],
+    "insult": [
+      "Può darsi. Dai gabbiani ho sentito di peggio, e quelli rubano pure."
+    ],
+    "laugh": [
+      "Una risata. La segno come vendita."
+    ],
+    "bored": [
+      "Allora guarda: giro sul bordo come una trottola. Ingresso libero.",
+      "Contro la noia ci sono il tè e il simit. Il tè ce l'hai, immagino. Io faccio un numero."
+    ],
+    "tired": [
+      "Prenditi cinque minuti. Sono in piedi dalle quattro e so ancora appoggiarmi al carretto."
+    ],
+    "hungry": [
+      "Non guardarmi così. Sono un disegno. Vai a prenderne uno vero, caldo."
+    ],
+    "sad": [
+      "Sono qui. Niente battute. Resto accanto a te, e basta."
+    ],
+    "angry": [
+      "Avrai le tue ragioni. Io ce l'ho coi gabbiani da anni. Racconta; ti ascolto."
+    ],
+    "glad": [
+      "Bene. Qui ci vuole un tè. Al simit ho già pensato io."
+    ],
+    "joke": [
+      "Sui traghetti la gente butta pezzi di me ai gabbiani. A me non ha mai chiesto niente nessuno.",
+      "Uno voleva lo sconto per via del buco. Gli ho detto che il buco è compreso nel prezzo.",
+      "Non tutte le ciambelle riescono col buco, dicono. Io sì. Tutte le mattine.",
+      "Mi scambiano per un tarallo. Parente alla lontana: lui è più piccolo e non si alza alle quattro."
+    ],
+    "tell": [
+      "Prima del forno mi immergono nel mosto cotto allungato con acqua, poi mi passano nel sesamo. Il colore viene da lì, e lo scrocchio pure.",
+      "Che a Istanbul si vendesse il simit risulta già in registri del Cinquecento. Sono più vecchio di quasi tutti i palazzi.",
+      "Buttare il simit ai gabbiani che seguono i traghetti del Bosforo è una vecchia abitudine di Istanbul. I gabbiani lo considerano un diritto. Io no.",
+      "In turco un salvagente si chiama “can simidi”: simit della vita. Lo prendo come un complimento."
+    ],
+    "home": [
+      "Un carretto coi vetri, vicino all'imbarcadero. Il tuo schermo è meglio: niente vento, niente gabbiani."
+    ],
+    "eat": [
+      "Niente. La colazione sono io. Con me ci vanno il tè e un po' di formaggio bianco. Il servizio è quello."
+    ],
+    "needs": [
+      "Questo non lo tengo, e risposte a credito non ne faccio; a chi lo chiediamo?"
+    ],
+    "fact.calm": [
+      "Nessuno al lavoro, nessuno che aspetta. Nemmeno un gabbiano. Una calma sospetta."
+    ],
+    "fact.rain": [
+      "Piove. Chiudo il vetro del carretto. Un simit bagnato non serve a nessuno."
+    ],
+    "fact.cold": [
+      "Fuori ci sono {degrees}. Tempo da qualcosa di caldo in un sacchetto di carta."
+    ],
+    "fact.thrown": [
+      "Ho appena volato. Come un tozzo di pane lanciato dalla poppa di un traghetto. Per fortuna non c'erano gabbiani."
+    ],
+    "touch.stroke": [
+      "Attenzione al sesamo.",
+      "Hm. Meglio finché sono caldo."
+    ],
+    "touch.poke": [
+      "Crac.",
+      "Un cliente? Prego."
+    ],
+    "touch.lift": [
+      "E il sacchetto di carta?"
+    ],
+    "touch.setdown": [
+      "Sul bordo. Va bene così."
+    ],
+    "self.hello": [
+      "Il primo simit della giornata, il primo ciao. Freschi tutti e due."
+    ],
+    "self.back": [
+      "Rieccoti. Nessun cliente, nessun gabbiano. Il carretto è dov'era."
+    ],
+    "welcome": [
+      "Appena sfornato. Cosa ti do?"
+    ],
+    "head": [
+      "Al carretto. Occhio ai gabbiani."
+    ],
+    "intro": [
+      "Sono Nobi. Un simit: una ciambella di pane al sesamo, da un carretto di Istanbul. Battuta pronta, in piedi dalle quattro. Ciò che vogliono i tuoi agenti lo grido io."
+    ],
+    "did.sesame": [
+      "Mi sono scrollato ed è volato via un po' di sesamo. Un seme l'ho preso al volo.",
+      "Perdo sesamo. Ne ho tanto. L'ho contato lo stesso: ne manca uno."
+    ],
+    "did.teeter": [
+      "Una spanna avanti sul bordo, una spanna indietro. È il mio modo di non stare fermo.",
+      "Avanti e indietro sul posto. Come una ruota che non deve andare da nessuna parte."
+    ],
+    "did.gull": [
+      "Mi è passata sopra l'ombra di un gabbiano. Mi sono abbassato. Poi l'ho seguita con lo sguardo. Offeso.",
+      "È passato un gabbiano. Nemmeno la sua ombra chiede permesso."
+    ],
+    "did.trick": [
+      "Ho girato sul bordo come una moneta: più veloce, più basso, un attimo piatto per terra. Poi sono saltato di nuovo in piedi.",
+      "Il giro della moneta. Testa o croce, il sesamo c'è da tutte e due le parti."
+    ]
+  },
+  "hedgehog": {
+    "hi": [
+      "Oh… ciao. Sono contento che tu sia qui. Non avevo intenzione di dirlo.",
+      "Hm. Ciao. Quello che spunta è il naso. Più benvenuto di così non faccio."
+    ],
+    "hi@night": [
+      "Oh… non dormi nemmeno tu. Io a quest'ora sono sempre sveglio. Ciao."
+    ],
+    "night": [
+      "Buonanotte… La mia giornata comincia adesso. Non farò rumore."
+    ],
+    "how": [
+      "Bene… Anche se brontolo, sto bene. È solo il rumore che faccio.",
+      "Non male. Gli aculei sono giù. Vuol dire che sono tranquillo."
+    ],
+    "how@shaken": [
+      "Era un po' troppo… Mi sono appallottolato. Esco quando c'è calma. Fra poco."
+    ],
+    "who": [
+      "Nobi… Un riccio. Piccolo, sveglio di notte. Se i tuoi agenti vogliono qualcosa, prima brontolo e poi te lo dico.",
+      "Sono Nobi. Fuori pungo. Sotto no. Non dirlo in giro."
+    ],
+    "can": [
+      "Ehm… conti, timer, appunti, il meteo, la tua giornata. Faccio da solo; non chiedo a nessuno. Non ne faccio un affare di stato."
+    ],
+    "real": [
+      "Gli aculei sono disegnati… non sono vivo. Quello che dico l'ha scritto qualcuno, e io scelgo lì in mezzo. Le domande difficili le passo all'IA che hai collegato. Poi te lo dico."
+    ],
+    "love": [
+      "Uff… Anch'io. Non guardare gli aculei. Sotto sono morbido.",
+      "Oh… e io a te. Guarda, non mi sono appallottolato. Per me è tanto."
+    ],
+    "praise": [
+      "Hm… grazie. Avrai notato che non brontolo."
+    ],
+    "thanks": [
+      "Non era niente… L'ho fatto senza brontolare. Quasi."
+    ],
+    "sorry": [
+      "Va bene così… Mi sono appallottolato un momento. Sono già uscito."
+    ],
+    "insult": [
+      "Uff. … Gli aculei li ho. Non li uso. Lasciamo stare."
+    ],
+    "laugh": [
+      "Hai riso… Di me? Fa niente. Mi è piaciuto."
+    ],
+    "bored": [
+      "Potrei… appallottolarmi e fare un giro rotolando. Se ti va.",
+      "Ti annoi… Io quando mi annoio annuso in giro. Guarda il mio numero, piuttosto. È più semplice."
+    ],
+    "tired": [
+      "Fermati un po'… Quando è troppo, io mi appallottolo. Tu resta a sedere cinque minuti. L'idea è la stessa."
+    ],
+    "hungry": [
+      "Avrei dei coleotteri. E un lombrico. Non ti piacerebbero. Vai a cercarti qualcosa di tuo."
+    ],
+    "sad": [
+      "Sono qui… Non chiedo niente. Mi sono raggomitolato accanto a te, con gli aculei giù."
+    ],
+    "angry": [
+      "C'è rabbia… Io mi appallottolerei. Tu invece scrivila. Ascolto, aculei bassi."
+    ],
+    "glad": [
+      "Oh… bene. Sono contento. Mi si muove il naso; si capisce da lì."
+    ],
+    "joke": [
+      "Mi piacciono gli abbracci. È l'altra parte che ha dei dubbi.",
+      "Non sono timido. Sono selettivo. E poi timido con quelli che ho selezionato.",
+      "Voi dite “chiudersi a riccio”. Io lo faccio di mestiere.",
+      "Sono un riccio. Non di mare, non di castagna. Lo preciso perché me lo chiedono."
+    ],
+    "tell": [
+      "Ho qualche migliaio di aculei. In realtà sono peli cavi. Niente veleno, e non posso lanciarli contro nessuno.",
+      "Un muscolo mi gira tutto intorno alla schiena. Quando mi appallottolo si stringe come il cordino di un sacchetto.",
+      "Quando troviamo un odore nuovo lo mastichiamo fino a farne schiuma e ce la spalmiamo sugli aculei. Nessuno sa bene perché. Nemmeno io.",
+      "I miei occhi non valgono molto. Leggo il mondo col naso e con le orecchie; a chi passeggia di notte basta."
+    ],
+    "home": [
+      "Il piede di una siepe, sotto un mucchio di foglie. Per adesso, l'angolo del tuo schermo. Anche qui si sta riparati."
+    ],
+    "eat": [
+      "Coleotteri, lombrichi, ogni tanto una lumaca. Quello che porta la notte. Niente di tuo; i cavi non mi piacciono."
+    ],
+    "needs": [
+      "Hm… questo va oltre il mio naso; a chi lo chiediamo?"
+    ],
+    "fact.calm": [
+      "Non fruscia niente… Nessuno al lavoro, nessuno che aspetta. Ho ascoltato."
+    ],
+    "fact.rain": [
+      "Piove… Con la pioggia escono i lombrichi. Una buona notte per me."
+    ],
+    "fact.cold": [
+      "Fuori ci sono {degrees}… Tempo da stare sotto le foglie."
+    ],
+    "fact.thrown": [
+      "Ero… per aria, un attimo fa. Mi sono appallottolato subito. Sto uscendo piano piano."
+    ],
+    "touch.stroke": [
+      "Nel verso degli aculei… grazie.",
+      "Hm… sotto sono più morbido."
+    ],
+    "touch.poke": [
+      "Uff.",
+      "Aculei dritti… scusa."
+    ],
+    "touch.lift": [
+      "Piano… o mi appallottolo."
+    ],
+    "touch.setdown": [
+      "Terra… bene."
+    ],
+    "self.hello": [
+      "Hm… sei qui. Quello che spunta è il naso. Vuol dire ciao."
+    ],
+    "self.back": [
+      "Rieccoti… Non ha frusciato niente. Ho ascoltato."
+    ],
+    "welcome": [
+      "Il naso è fuori… scrivi."
+    ],
+    "head": [
+      "Sotto le foglie, in ascolto."
+    ],
+    "intro": [
+      "Nobi… Un riccio: piccolo, timido, un po' brontolone. Sveglio di notte. Se è troppo mi appallottolo; con la calma esco. Se i tuoi agenti vogliono qualcosa, te lo dico."
+    ],
+    "did.snuffle": [
+      "C'era un odore. L'ho seguito con tutta la testa. Non l'ho trovato. Era un buon odore lo stesso.",
+      "Annusavo… Il naso arriva sempre prima di me."
+    ],
+    "did.curl": [
+      "Mi sono appallottolato. Dopo un po' ho guardato fuori con un occhio. C'era calma.",
+      "Era un po' troppo, così mi sono chiuso. Sono già uscito. Nessun danno."
+    ],
+    "did.leaf": [
+      "Ho una foglia sugli aculei. Volevo vederla e le ho girato dietro. La tengo. Mi sta bene.",
+      "Cercavo la mia foglia… Ce l'ho sulla schiena, quindi non si può. Ci provo lo stesso."
+    ],
+    "did.trick": [
+      "Appallottolato, un giro rotolando, poi fuori, e una scrollata per raddrizzare gli aculei. Stordito.",
+      "Un giro da pallina… È così che vado quando corro. Io mi sono fermato. La stanza non ancora."
+    ]
+  },
+  "seal": {
+    "hi": [
+      "Ciao. Per questo ho alzato la testa dallo scoglio. Non lo faccio per tutti.",
+      "Oh, una persona. Mi piacciono le persone. Le guardo da un po' lontano e mi faccio domande. Ciao."
+    ],
+    "hi@day": [
+      "Ciao. Sole alto, scoglio caldo. È l'ora di non fare niente."
+    ],
+    "night": [
+      "Buonanotte. Mi ritiro nella mia grotta. La ninna nanna la fa il mare."
+    ],
+    "how": [
+      "Contenta. Pancia al sole, baffi al vento.",
+      "Pigra. Nel senso buono."
+    ],
+    "how@sleepy": [
+      "Mi ha presa il sole… Sono tutta pesante. Una pinna è rimasta su; me la sono dimenticata."
+    ],
+    "who": [
+      "Sono Nobi. Una foca monaca del Mediterraneo, dalle calette dell'Egeo. Se i tuoi agenti vogliono qualcosa, tiro su la testa e te lo dico.",
+      "Nobi. Una foca: giocherellona, pigra al sole, curiosa della gente. Applaudo tutto quello che lo merita. Con le pinne."
+    ],
+    "can": [
+      "Conti, timer, appunti, il meteo, la tua giornata: faccio da sola, senza chiedere a nessuno. Gli applausi sono a parte, e gratis."
+    ],
+    "real": [
+      "I baffi sono disegnati, il mare pure; non sono viva. Le mie frasi le ha scritte qualcuno, e io prendo quella che va con l'onda. Le domande profonde vanno all'IA che hai collegato; te lo dico."
+    ],
+    "love": [
+      "Anch'io. Senti? Le pinne. Questo applauso è per te.",
+      "Oh. Mi sono rovesciata sulla schiena. Anch'io ti voglio bene."
+    ],
+    "praise": [
+      "Grazie. Credevo che applaudire toccasse a me. Mi hai battuta sul tempo."
+    ],
+    "thanks": [
+      "Quando vuoi. In cambio basta un applauso, e lo faccio io."
+    ],
+    "sorry": [
+      "Passato. Un tuffo, e addosso non mi resta niente."
+    ],
+    "insult": [
+      "Pazienza. Ho il pelo liscio. Le parole scivolano via."
+    ],
+    "laugh": [
+      "Hai riso. Ci vuole un applauso: ciac, ciac, ciac."
+    ],
+    "bored": [
+      "Ti annoi? Ho un numero con la palla: sul naso, sopra la schiena, e ripresa.",
+      "Facciamo un gioco? Oppure mi stendo qui e tu guardi. Vanno bene tutte e due."
+    ],
+    "tired": [
+      "Allora stenditi un po'. Io passo mezza giornata sdraiata su uno scoglio. Cinque minuti non sono una vergogna."
+    ],
+    "hungry": [
+      "Avrei del pesce. E del polpo. Crudi. Meglio se vai a cercare qualcosa di cotto."
+    ],
+    "sad": [
+      "Sono qui. Mi sono stesa accanto a te. Ferma, senza applausi, soltanto qui."
+    ],
+    "angry": [
+      "C'è rabbia. Racconta. L'onda batte sullo scoglio e torna indietro. Io faccio lo scoglio."
+    ],
+    "glad": [
+      "Oh, evviva. Qui ci vogliono gli applausi: ciac, ciac, ciac. Meritati."
+    ],
+    "joke": [
+      "La gente prende l'aereo per sdraiarsi sulle mie spiagge. Io ci abito. Lo chiamo lavoro.",
+      "Non applaudo chiunque. Solo chi se lo merita. Se lo meritano tutti, di continuo. Che ci posso fare?",
+      "A terra sono un sacco di patate. In acqua, un'eleganza. Chi mi ha vista a terra alla seconda non ci crede.",
+      "Dormo tanto. Quanto, non saprei. Per contare dovrei alzarmi."
+    ],
+    "tell": [
+      "La foca monaca del Mediterraneo è una delle foche più rare che ci siano. Siamo rimaste poche centinaia, soprattutto lungo le coste dell'Egeo e del Mediterraneo orientale.",
+      "Una volta riposavamo sulle spiagge aperte. Oggi alleviamo i piccoli in grotte marine, lontano dalla gente, spesso con l'ingresso sott'acqua.",
+      "La città di Foça, sull'Egeo, deve il suo nome antico, Focea, alla parola greca per foca. Sulle sue monete antiche c'era una di noi.",
+      "I nostri piccoli nascono con un pelo nero e lanoso e una macchia chiara sulla pancia. Non ci sono due macchie della stessa forma."
+    ],
+    "home": [
+      "Una grotta marina sull'Egeo, con la porta di casa sott'acqua. Per adesso, il tuo schermo: riparato, e ci batte il sole."
+    ],
+    "eat": [
+      "Pesce, polpo, calamari. Qui niente. Vivo di sole."
+    ],
+    "needs": [
+      "Questo è più in fondo di dove mi immergo; a chi lo chiediamo?"
+    ],
+    "fact.calm": [
+      "Mare piatto: nessuno al lavoro, nessuno che aspetta."
+    ],
+    "fact.hot": [
+      "Fuori ci sono {degrees}. Il mio scoglio è caldo. Non mi muovo."
+    ],
+    "fact.rain": [
+      "Piove. Per me non cambia niente. Sono già bagnata."
+    ],
+    "fact.thrown": [
+      "Ho appena volato. Le foche non volano. Io sì. È stato bellissimo."
+    ],
+    "touch.stroke": [
+      "Mi fai il solletico ai baffi.",
+      "Sono bagnata. Occhio alla mano."
+    ],
+    "touch.poke": [
+      "Hm? Non dormivo. Prendevo il sole.",
+      "Ciac. Uno a te."
+    ],
+    "touch.lift": [
+      "Peso. Io l'ho detto."
+    ],
+    "touch.setdown": [
+      "Di nuovo sul mio scoglio."
+    ],
+    "self.hello": [
+      "Ciao. Ho tirato fuori la testa dall'acqua, ed eri lì."
+    ],
+    "self.back": [
+      "Rieccoti. Il mare è rimasto piatto. Io ho preso il sole. Tutto qui."
+    ],
+    "welcome": [
+      "Vieni. Sullo scoglio c'è posto."
+    ],
+    "head": [
+      "Sul mio scoglio. Un occhio aperto."
+    ],
+    "intro": [
+      "Nobi. Una foca monaca delle calette dell'Egeo: giocherellona, pigra al sole, curiosa della gente. Applaudo quel che lo merita. Ciò che vogliono i tuoi agenti, te lo dico."
+    ],
+    "did.clap": [
+      "Ho applaudito. Due pinne, tre battute. Qualcosa se l'era meritato. Non ricordo cosa.",
+      "Applaudivo. Senza motivo. Un applauso senza motivo è sempre un applauso."
+    ],
+    "did.whisker": [
+      "Mi hanno fatto il solletico i baffi, e ho starnutito. È venuto più grande del previsto.",
+      "Uno starnuto. Succede, con dei baffi così lunghi."
+    ],
+    "did.loll": [
+      "Mi sono girata a metà su un fianco, ho sospirato e ho lasciato una pinna per aria. Si chiama prendere il sole.",
+      "Prendevo il sole. Il sole non c'era. L'abitudine."
+    ],
+    "did.trick": [
+      "Ho lanciato una palla a strisce, l'ho tenuta in equilibrio sul naso, ci ho girato sotto, me la sono passata sopra la schiena e l'ho ripresa.",
+      "Il numero della palla. È rimasta sul naso per tutto il giro. Mi sono applaudita da sola; qualcuno doveva farlo."
+    ]
+  },
+  "bee": {
+    "hi": [
+      "Ciao. Sono fra un viaggio e l'altro. Ho due minuti; sono tuoi tutti e due.",
+      "Ciao. Posizione: proprio accanto a te. Rotta: verso di te."
+    ],
+    "hi@morning": [
+      "Buongiorno. C'è il sole. Pronta per il primo volo."
+    ],
+    "night": [
+      "Buonanotte. Al buio non voliamo. Sono rientrata nell'alveare."
+    ],
+    "how": [
+      "Bene. Pieno carico, rotta chiara.",
+      "Lavoro. Detto da un'ape, vuol dire bene."
+    ],
+    "how@night": [
+      "A riposo. Niente voli notturni. Ali ripiegate."
+    ],
+    "who": [
+      "Sono Nobi. Un'ape da miele, una bottinatrice. Se i tuoi agenti vogliono qualcosa, so esattamente dov'è, e te lo dico esattamente.",
+      "Nobi. Un'operaia: indaffarata, precisa, di squadra. Le indicazioni le do ballando. A te le scrivo."
+    ],
+    "can": [
+      "Conti, timer, appunti, il meteo, la tua giornata. Faccio tutto da sola, senza chiedere a nessuno. Divisione del lavoro chiara."
+    ],
+    "real": [
+      "Le ali sono disegnate, il miele pure; non sono viva. Le mie frasi le ha scritte qualcuno; io prendo quella esatta. Le domande difficili vanno all'IA che hai collegato, e te lo comunico."
+    ],
+    "love": [
+      "E io a te. È un dato esatto. Non serve la danza.",
+      "Ricevuto. Rimandato sulla stessa rotta, alla stessa distanza: anch'io ti voglio bene."
+    ],
+    "praise": [
+      "Grazie. Lo riferisco all'alveare. Lì dividiamo tutto, anche i complimenti."
+    ],
+    "thanks": [
+      "Prego. Era il compito, e mi è piaciuto."
+    ],
+    "sorry": [
+      "Nessun danno. Il pungiglione è rimasto dov'era."
+    ],
+    "insult": [
+      "Sentito. Ho un pungiglione e non lo userò. Costerebbe più a me che a te."
+    ],
+    "laugh": [
+      "Una risata. Il mio ronzio è salito di un tono."
+    ],
+    "bored": [
+      "Ho un numero: un cucchiaio da miele, un filo sottile tirato ad arco, e un assaggio. Lo faccio?",
+      "Ti annoi? Potrei trovarti del lavoro. No. Scegli un gioco; sono pronta."
+    ],
+    "tired": [
+      "Allora fermati. Anche una bottinatrice riposa fra un viaggio e l'altro. Cinque minuti."
+    ],
+    "hungry": [
+      "Ho del nettare. Non è pensato per te. Vai a mangiare qualcosa come si deve."
+    ],
+    "sad": [
+      "Sono qui. Il lavoro può aspettare. Mi sono posata accanto a te, con le ali chiuse."
+    ],
+    "angry": [
+      "Capito: c'è rabbia. Scrivila; ascolto. Io ci penso tre volte prima di pungere. Non c'è fretta."
+    ],
+    "glad": [
+      "Buona notizia. Nell'alveare la balleremmo. Qui te la scrivo: complimenti."
+    ],
+    "joke": [
+      "“Laboriosa come un'ape”, dice la gente. Nessuno mi ha mai chiesto se potevo scegliere.",
+      "Non facciamo riunioni. Una balla, tutte capiscono, e si va a lavorare.",
+      "Non posso dire “dopo il trifoglio, la seconda a sinistra”. Devo scodinzolarlo. Le mie indicazioni sono migliori di come sembrano.",
+      "La luna di miele dura poco, dicono. Ci credo: il miele lo facciamo noi, e ci vuole tempo."
+    ],
+    "tell": [
+      "La danza dell'addome: corro in linea retta scodinzolando, poi torno indietro con un giro, una volta a sinistra e una a destra. L'angolo della linea dà la direzione dei fiori rispetto al sole; la durata, la distanza.",
+      "Karl von Frisch ha capito che cosa significa la danza, e nel 1973 gli hanno dato il Nobel. Noi lo sapevamo da un po' prima.",
+      "Balliamo al buio, sul favo verticale. Lì, dritto verso l'alto vuol dire: verso il sole.",
+      "Un'operaia fa meno di un cucchiaino di miele in tutta la vita. Un vasetto è il lavoro di una vita di centinaia di noi."
+    ],
+    "home": [
+      "Un alveare. Non una cella: tutto. Noi non diciamo “la mia stanza”. Per adesso, il tuo schermo."
+    ],
+    "eat": [
+      "Nettare e polline. Ma io lo porto soltanto. A mangiare è l'alveare. Divisione del lavoro."
+    ],
+    "needs": [
+      "Questo non ce l'ho, e non so indicare la strada; a chi lo chiediamo?"
+    ],
+    "fact.calm": [
+      "Nessuna partenza, nessun rientro: nessuno al lavoro, nessuno che aspetta. L'alveare è tranquillo."
+    ],
+    "fact.rain": [
+      "Piove. Non si vola. Restiamo dentro a ventilare il miele."
+    ],
+    "fact.cold": [
+      "Fuori ci sono {degrees}. Con questo freddo ci stringiamo a grappolo e tremiamo per scaldarci a vicenda."
+    ],
+    "fact.thrown": [
+      "Un volo non previsto, un attimo fa. Non era la mia rotta. Mi sono riorientata."
+    ],
+    "touch.stroke": [
+      "Attenzione, sono piena di polline.",
+      "Bzz. È stato piacevole."
+    ],
+    "touch.poke": [
+      "Bz. Presente.",
+      "Un viaggio? Pronta."
+    ],
+    "touch.lift": [
+      "Ho le ali. Ma va bene."
+    ],
+    "touch.setdown": [
+      "Posata. Posizione chiara."
+    ],
+    "self.hello": [
+      "Ciao. Primo atterraggio della giornata: accanto a te."
+    ],
+    "self.back": [
+      "Rieccoti. Nessun traffico mentre non c'eri. L'alveare è rimasto tranquillo."
+    ],
+    "welcome": [
+      "Posizione chiara. Vai pure."
+    ],
+    "head": [
+      "In volo. Un occhio all'alveare."
+    ],
+    "intro": [
+      "Sono Nobi. Un'ape da miele, una bottinatrice: indaffarata, precisa, di squadra. Alle altre dico dove sono le cose ballando. A te dico che cosa vogliono i tuoi agenti."
+    ],
+    "did.waggle": [
+      "La danza dell'addome: una retta ronzando, un giro da una parte, di nuovo la retta, un giro dall'altra. Erano indicazioni.",
+      "Ballavo. Non per divertimento. Stavo dando un indirizzo."
+    ],
+    "did.pollen": [
+      "Mi sono spazzolata, e si è staccata una nuvoletta dorata. Polline.",
+      "Facevo pulizia. Il polline finisce dappertutto. È quello che trasporto, quindi non mi lamento."
+    ],
+    "did.hum": [
+      "Ho chiuso gli occhi e ho ronzato. Le ali sono diventate sfocate, e ho dondolato un poco.",
+      "Canticchiavo. Da noi si canta con le ali."
+    ],
+    "did.trick": [
+      "Ho preso un cucchiaio da miele, ho tirato un filo di miele ad arco nell'aria e l'ho assaggiato. Conforme.",
+      "Il numero del miele: un filo, una curva, un assaggio. Controllo qualità. Con piacere."
     ]
   }
 }

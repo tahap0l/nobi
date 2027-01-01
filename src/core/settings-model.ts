@@ -69,6 +69,7 @@ export type Brake = (typeof BRAKE)[number];
 export const BUDDY_ROAM = ["still", "near", "far"] as const;
 /** Whether it moves: unless the system asks for less movement, or whatever that asks (hold.rs MOTION). */
 export const BUDDY_MOTION = ["auto", "on"] as const;
+export const MASCOT_SHAPE = ["round", "flat"] as const;
 /** Who answers when an AI is asked: whoever is there, one of them, or nobody (mind.rs). */
 export const MINDS = ["auto", "chatgpt", "claude", "codex", "openai", "anthropic", "gemini", "openrouter", "own", "ollama", "off"] as const;
 export const MIND_THOUGHTS = ["quick", "balanced", "thorough"] as const;
@@ -118,6 +119,8 @@ export interface Settings {
   mascotTheme: import("./mascot-theme").MascotTheme;
   /** What it wears: nothing, what the season asks for, or one piece (settings.rs OUTFITS). */
   mascotOutfit: import("./outfit").OutfitPref;
+  /** What it is called (called.ts); "" is Nobi. */
+  mascotName: string;
   /** What it knitted while the user focused, which it wears for the day (knitted.rs). */
   knitted: import("./pastime").Knitted;
   /** Light by day and dark by night: as the system says, by the clock, or always one of them (ui/tone.ts). */
@@ -157,6 +160,8 @@ export interface Settings {
   expandOnFinish: boolean;
   /** The folded island names each edited file, with its line counts, for a moment. */
   editTicker: boolean;
+  /** Each project has a mascot of its own in the small heads of its sessions (core/heads.ts). */
+  projectHeads: boolean;
   /** The desktop mascot, dragged anywhere on screen. */
   buddy: boolean;
   /** Where it was left (physical desktop pixels), kept by Rust; null = the corner. */
@@ -165,10 +170,14 @@ export interface Settings {
   buddySize: number;
   /** How far it goes on its own: not at all, a few steps, or over the whole screen and back (stroll.rs). */
   buddyRoam: (typeof BUDDY_ROAM)[number];
+  /** In the round (src/clay), or flat as it used to be drawn; where the computer can't do the one it is the other. */
+  mascotShape: (typeof MASCOT_SHAPE)[number];
   /** Whether it moves while the system asks for less movement: "on" once the user has chosen that it does (lively.ts). */
   buddyMotion: (typeof BUDDY_MOTION)[number];
   /** Always there, or only while something is needed of the user and when something ends (presence.rs). */
   buddyWhen: "always" | "needed";
+  /** What is still to come today is in a satchel on its back, and before an appointment it looks at its watch (satchel.ts). */
+  buddySatchel: boolean;
   /** What a click on it does: open its bubble, or only poke it. */
   buddyClick: "talk" | "poke";
   /** Sent away for now: 0 = no, -1 = until it is called, or the Unix second it comes back at. Kept by Rust. */
@@ -177,12 +186,13 @@ export interface Settings {
   buddyEdge: "" | "left" | "right";
   /**
    * What the mascot says by itself (nudge.rs): the day, every morning ("ask": it asks whether it should), what
-   * happened while nobody was there, who waits, and the rain when they go out.
+   * happened while nobody was there, who waits, the rain when they go out, and luck on a day they told it about.
    */
   saysMorning: "ask" | "on" | "off";
   saysBack: boolean;
   saysWaits: boolean;
   saysRain: boolean;
+  saysDays: boolean;
   /** How much the mascot says of its own accord (chat.rs `LEVELS`). It answers whatever stands here. */
   talkLevel: TalkLevel;
   /** It has a mind of its own (src/core/muse.ts): how often it thinks, whether it remembers, whether it keeps a diary. */
@@ -355,6 +365,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
   mascotOutfit: "season",
+  mascotName: "",
   knitted: { hats: 0, month: 0, yarn: 0, day: 0 },
   tone: "system",
   islandIdle: "edge",
@@ -379,12 +390,15 @@ export const DEFAULT_SETTINGS: Settings = {
   notShared: false,
   expandOnFinish: false,
   editTicker: true,
+  projectHeads: false,
   buddy: true,
   buddyPos: null,
   buddySize: 100,
   buddyRoam: "near",
+  mascotShape: "round",
   buddyMotion: "auto",
   buddyWhen: "always",
+  buddySatchel: true,
   buddyClick: "talk",
   buddyAway: 0,
   buddyEdge: "",
@@ -392,6 +406,7 @@ export const DEFAULT_SETTINGS: Settings = {
   saysBack: true,
   saysWaits: true,
   saysRain: true,
+  saysDays: true,
   talkLevel: "normal",
   muse: false,
   museOften: "normal",

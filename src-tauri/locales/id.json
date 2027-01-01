@@ -155,6 +155,11 @@
   "Tortoise": "Kura-kura",
   "Squirrel": "Tupai",
   "Phoenix": "Feniks",
+  "Turkish delight": "Lokum",
+  "Hot-air balloon": "Balon udara",
+  "Hedgehog": "Landak",
+  "Monk seal": "Anjing laut biarawan",
+  "Honey bee": "Lebah madu",
   "Nothing": "Polos",
   "By the season": "Sesuai musim",
   "Knitted hat": "Kupluk",
@@ -508,5 +513,15 @@
   "git took too long to make the worktree.": "git terlalu lama membuat worktree.",
   "That worktree isn't there any more.": "Worktree itu sudah tidak ada.",
   "git didn't remove the worktree: {why}": "git tidak menghapus worktree: {why}",
-  "git took too long to remove the worktree.": "git terlalu lama menghapus worktree."
+  "git took too long to remove the worktree.": "git terlalu lama menghapus worktree.",
+  "Port {name} is open.": "Port {name} terbuka.",
+  "Port {name} is free.": "Port {name} kosong.",
+  "The battery is full.": "Baterai penuh.",
+  "The battery is at {name}%.": "Baterai {name}%.",
+  "The download has stopped.": "Unduhan berhenti.",
+  "{name} is downloaded.": "{name} sudah terunduh.",
+  "{name} asks something.": "{name} bertanya sesuatu.",
+  "{name} has failed.": "{name} gagal.",
+  "{name} is done.": "{name} selesai.",
+  "{name} has ended.": "{name} sudah berakhir."
 }

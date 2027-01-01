@@ -4,26 +4,33 @@ import { Agenda } from "../core/agenda";
 import { momentOf, ownMoment } from "../core/agenda-rules";
 import { sinceName, spanTo } from "../core/agenda-said";
 import { Bridge, type AgendaItem, type CalendarEvent, type Nudge } from "../core/bridge";
+import type { How } from "../core/chat";
 import { isEvent, type Entry } from "../core/coming";
 import { Events } from "../core/events";
+import type { Letter } from "../core/letter";
 import type { Facts } from "../core/nudge";
 import { State } from "../core/state";
 import { Timers, type Timer } from "../core/timers";
+import type { Came } from "../core/until";
 import { capital } from "../core/when-said";
 import type { Wish } from "../core/wish";
-import { dateFormat, getLang } from "../i18n/core";
+import { dateFormat, getLang, quoted } from "../i18n/core";
 import { t } from "../i18n/island";
 import { k, kName } from "../i18n/talk";
-import { lineOf } from "./chat";
+import { lineOf, onTheDay, takesUp } from "./chat";
 import { joinName } from "../ui/cards/day-event";
 import { h, icon } from "../ui/dom";
 import { acts, button, say, trouble } from "./does";
+import { hasCome } from "./until";
 import { ICONS } from "./icons";
+import { letterView } from "./letter";
 
 export interface Hands {
   close(): void;
   /** Does something as if the user had typed it. */
   ask(wish: Wish): void;
+  /** There may be more to say to that: the line to type in stands there. */
+  listens(): void;
   /** That was answered: away with it, and with the bubble if it has said nothing else. */
   over(el: HTMLElement): void;
   /** The mascot said that by itself, and the user closes it by hand. `within`: also with a talk it was said into. */
@@ -45,8 +52,10 @@ export function sayingOf(how: string, about: string, hands: Hands): HTMLElement 
   }
   switch (how) {
     case "timer": return timerOver(what as Timer, hands);
+    case "until": return Array.isArray(what) && what.length ? hasCome(what as Came[], hands.close) : null;
     case "note": return Array.isArray(what) && what.length ? allDue(what as Entry[], hands) : null;
-    case "birthday": case "morning": case "back": case "waits": case "rain": case "hello": return nudged(how, what as Facts, hands);
+    case "birthday": case "morning": case "back": case "waits": case "rain": case "hello": case "luck": case "went": return nudged(how, what as Facts, hands);
+    case "letter": return letterView(what as Letter, hands);
     default: return null;
   }
 }
@@ -54,17 +63,28 @@ export function sayingOf(how: string, about: string, hands: Hands): HTMLElement 
 /** Whether it asks, with the first morning, if it should do that every day. */
 export const asksFirst = (how: string): boolean => how === "morning" && State.settings.saysMorning === "ask";
 
+/** What is said to "how did it go?". */
+const HOW = ["good", "okay", "bad"] as const satisfies readonly How[];
+
 /** What it says of its own accord. One press, and it never does so again. */
 function nudged(reason: Nudge, facts: Facts, hands: Hands): HTMLElement {
-  const { name, rows, more, weather, session, minutes } = facts;
+  const { name, rows, more, weather, session, minutes, theirs } = facts;
   const hello = { birthday: name ? kName("k.nudge.birthdayOf", name) : k("k.nudge.birthday"), morning: name ? kName("k.nudge.morning", name) : k("k.hi.morning") };
   // Answered or closed, it has been read; run out, it still stands there for whoever asks what it was.
   const settle = (on: boolean) => () => { void Bridge.nudgeSet(reason, on); hands.over(el); };
   const show = button(k("k.show"), () => { hands.over(el); void Bridge.buddyOpenIsland(); }, true);
   const never = button(k("k.nudge.never"), settle(false));
+  // How it went is taken up, and then it is over; but whoever had a bad day may want to say more.
+  const answered = (how: How) => {
+    el.replaceChildren(say(takesUp(how), "answer big"));
+    if (how === "bad") hands.listens();
+  };
   // A morning with nothing in it is a hello, in its own words.
   const hi = reason === "hello" ? lineOf("self.hello") || k("k.hi.morning") : "";
+  const isTheirs = reason === "luck" || reason === "went" ? theirs : null;
   const el: HTMLElement = h("div", { class: "turn-body" },
+    isTheirs ? say([isTheirs.said && quoted(capital(isTheirs.said)), reason === "luck" ? isTheirs.time : ""].filter(Boolean).join(" · "), "note") : null,
+    isTheirs ? say(onTheDay(reason === "luck" ? "luck" : "went", isTheirs.kind), "answer big") : null,
     reason === "birthday" || reason === "morning" ? say(hello[reason], "answer big") : null,
     hi ? say(hi, "answer big") : null,
     reason === "back" ? say(k("k.nudge.back"), "note") : null,
@@ -77,7 +97,8 @@ function nudged(reason: Nudge, facts: Facts, hands: Hands): HTMLElement {
     weather ? h("div", { class: "sky-line" }, icon(ICONS.weather, 17), say(weather)) : null,
     asksFirst(reason)
       ? h("div", { class: "asks" }, say(k("k.nudge.every"), "note"), acts(button(k("k.yes"), settle(true), true), button(k("k.no"), settle(false))))
-      : acts(...(reason === "birthday" ? [button(k("k.thanks"), () => hands.over(el), true)] : reason === "waits" || rows.some((row) => row.is) ? [show, never] : [never])));
+      : reason === "went" ? acts(...HOW.map((how) => button(k(`k.theirs.${how}`), () => answered(how))))
+      : acts(...(reason === "birthday" ? [button(k("k.thanks"), () => hands.over(el), true)] : reason === "luck" ? [button(k("k.thanks"), () => hands.over(el), true), never] : reason === "waits" || rows.some((row) => row.is) ? [show, never] : [never])));
   hands.onShut(el, () => hands.over(el));
   hands.onEnd((read) => void Bridge.nudgeHeard(reason, read));
   return el;

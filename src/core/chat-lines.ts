@@ -57,11 +57,16 @@ export const POOLS = {
   "fact.timer": a(2, "timer left"), "fact.timers": a(2, "left"), "fact.next": a(3, "what when"),
   "fact.rain": a(3), "fact.snow": a(2), "fact.hot": a(2, "degrees"), "fact.cold": a(2, "degrees"), "fact.clear": a(2),
   "fact.hat": a(2, "n"), "fact.thrown": a(3), "fact.stroked": a(3), "fact.quiet": a(3),
+  // A day of theirs (occasion.ts): they have mentioned it, it is there, it is over, and how it was; or it is off.
+  "day.told": a(4), "day.luck": a(4), "day.trip": a(3), "day.birthday": a(3), "day.party": a(3), "day.move": a(3), "day.went": a(3, "", 60),
+  "went.good": a(3), "went.okay": a(3), "went.bad": a(3), "day.off": a(3),
+  // It is given a name of its own (called.ts), and gives it back.
+  "called.new": a(4, "mine"), "called.off": a(3),
   // Without a bubble, two or three words beside it, when it is touched.
   "touch.stroke": a(6, "", 34), "touch.tickle": a(3, "", 34), "touch.poke": a(5, "", 34), "touch.lift": a(4, "", 34), "touch.setdown": a(4, "", 34),
   "touch.throw": a(4, "", 34), "touch.catch": a(3, "", 34), "touch.shake": a(3, "", 34),
   // Of its own accord.
-  "self.hello": a(4, "", 90), "self.back": a(4, "", 90), "self.calm": a(3, "", 90), "self.done": a(3, "session", 110), "self.midnight": a(3, "", 90), "self.friday": a(3, "", 90),
+  "self.hello": a(4, "", 90), "self.back": a(4, "", 90), "self.calm": a(3, "", 90), "self.midnight": a(3, "", 90), "self.friday": a(3, "", 90),
   "self.hat": a(3, "", 90), "self.woke": a(3, "", 90),
   // Over the empty bubble, over the empty island, and once when it is chosen.
   welcome: a(3, "", 44), head: a(3, "", 34), intro: a(2, "", 170),

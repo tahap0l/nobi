@@ -3,16 +3,19 @@
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
+import { canBeRound } from "../../clay/index";
 import { beLively, LIVELY, livelyOf } from "../../core/lively";
 import type { MascotTheme } from "../../core/mascot-theme";
+import { asName, LONGEST_NAME } from "../../core/called";
 import { Me } from "../../core/me";
-import { tellMe } from "../../core/me-tell";
+import { forgetDay, tellMe } from "../../core/me-tell";
 import { onReducedMotion, prefersReducedMotion } from "../../core/motion";
 import { wornNow } from "../../core/outfit";
-import { SEARCHES, TALK_LEVELS, type Settings } from "../../core/settings-model";
+import { MASCOT_SHAPE, TALK_LEVELS, type Settings } from "../../core/settings-model";
 import { dateFormat, getLang, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
+import { dress } from "../../ui/tone";
 import { api, errText } from "../api";
 import { t, tn, type MsgKey } from "../i18n";
 import { mascotPicker } from "../mascot-picker";
@@ -20,7 +23,7 @@ import { outfitPicker } from "../outfit-picker";
 import { rerender, type Tab } from "../nav";
 import { leaveMuse, museCard } from "../muse";
 import { stageTalk } from "../stage-talk";
-import { settings, update } from "../store";
+import { ifChanged, settings, update } from "../store";
 import { button, card, fmtClock, fmtPct, iconButton, inlineConfirm, row, segmented, select, slider, textInput, toast, toggle } from "../ui";
 
 // ── The stage: a live mascot, and a portrait of everyone else ────────────────
@@ -82,16 +85,28 @@ function stageCard(s: Settings): HTMLElement {
     if (!activity && extra) mascot.emote(extra as OwlEmote);
     act.textContent = t(key);
   };
-  const name = h("span", { class: "mascot-stage-name", text: mascotName(s.mascotTheme) });
-  const trait = h("span", { class: "mascot-stage-trait", text: t(`genel.trait.${s.mascotTheme}`) });
+  // Its name is written where it stands. Without one of its own it goes by what it is.
+  const name = h("input", { type: "text", class: "mascot-stage-name", maxlength: String(LONGEST_NAME), spellcheck: "false", autocomplete: "off", "aria-label": t("called.title"), title: t("called.title"), "data-fk": "mascotName" });
+  const trait = h("span", { class: "mascot-stage-trait" });
+  const is = (theme: MascotTheme) => {
+    const kind = mascotName(theme);
+    name.placeholder = kind;
+    trait.textContent = [s.mascotName && kind, t(`genel.trait.${theme}`)].filter(Boolean).join(" · ");
+  };
+  name.value = s.mascotName;
+  is(s.mascotTheme);
+  name.addEventListener("change", () => {
+    update((x) => (x.mascotName = asName(name.value)));
+    rerender("maskot");
+  });
+  name.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) name.blur(); });
   const talk = stageTalk(s.mascotTheme, () => stage?.mascot ?? null);
   const picker = mascotPicker({
     fk: "mascotTheme",
     label: t("genel.mascotTheme"),
     onPreview: (theme) => {
       stage?.mascot?.setTheme(theme);
-      name.textContent = mascotName(theme);
-      trait.textContent = t(`genel.trait.${theme}`);
+      is(theme);
       talk.meet(theme);
     },
     onChoose: () => {
@@ -125,30 +140,34 @@ function stageCard(s: Settings): HTMLElement {
     ),
     picker,
     clothes,
+    canBeRound()
+      ? row(t("genel.shape"), null, segmented(MASCOT_SHAPE.map((shape) => [shape, t(`genel.shape.${shape}`)] as const), s.mascotShape, (shape) => {
+          update((x) => (x.mascotShape = shape));
+          dress(settings());
+          rerender("maskot");
+        }, { label: t("genel.shape"), fk: "mascotShape" }))
+      : null,
   );
 }
 
 // ── On the desktop ────────────────────────────────────────────────────────────
 
-/** Names that are the same in every language. */
-const SEARCH_NAMES: Record<Settings["search"], string> = {
-  google: "Google", duckduckgo: "DuckDuckGo", bing: "Bing", yandex: "Yandex", ecosia: "Ecosia", startpage: "Startpage",
-};
-
-/** Nowhere to be seen: sent away for a while, or out of sight. Its menu, its shortcut and the mouse do the rest. */
-function whereIsIt(s: Settings): HTMLElement {
+/** Nowhere to be seen: sent away for a while, or out of sight. Its menu, its shortcut and the mouse do the rest. One that stands in its corner can't be lost. */
+function whereIsIt(s: Settings): HTMLElement | null {
   if (s.buddyAway === -1 || s.buddyAway * 1000 > Date.now()) {
     const until = s.buddyAway === -1 ? t("genel.buddy.awayCalled") : t("genel.buddy.awayUntil", { at: fmtClock(s.buddyAway * 1000) });
     return row(until, null, button(t("genel.buddy.back"), { small: true, kind: "primary", fk: "buddyBack", onClick: () => void api.buddyAway("back") }));
   }
-  return row(
-    t("genel.buddy.reset"),
-    null,
-    button(t("genel.buddy.resetButton"), {
-      small: true,
-      fk: "buddyReset",
-      onClick: () => void api.buddyResetPosition().then(() => toast(t("genel.buddy.resetDone"))),
-    }),
+  return ifChanged("buddyPos", () =>
+    row(
+      t("genel.buddy.reset"),
+      null,
+      button(t("genel.buddy.resetButton"), {
+        small: true,
+        fk: "buddyReset",
+        onClick: () => void api.buddyResetPosition().then(() => toast(t("genel.buddy.resetDone"))),
+      }),
+    ),
   );
 }
 
@@ -196,14 +215,9 @@ function deskCard(s: Settings): HTMLElement {
       toggle(s.buddyClick === "talk", (on) => update((x) => (x.buddyClick = on ? "talk" : "poke")), { label: t("asst.click"), fk: "buddyClick" }),
     ),
     row(
-      t("asst.search"),
+      t("genel.buddy.satchel"),
       null,
-      select<Settings["search"]>(
-        SEARCHES.map((id) => [id, SEARCH_NAMES[id]] as const),
-        s.search,
-        (v) => update((x) => (x.search = v)),
-        { label: t("asst.search"), fk: "search", cls: "select-weather" },
-      ),
+      toggle(s.buddySatchel, (on) => update((x) => (x.buddySatchel = on)), { label: t("genel.buddy.satchel"), fk: "buddySatchel" }),
     ),
     whereIsIt(s),
   ];
@@ -231,6 +245,7 @@ function saysCard(s: Settings): HTMLElement {
     one("says.waits", "saysWaits", s.saysWaits, (x, on) => (x.saysWaits = on)),
     // Only who has said when they go out hears of it.
     s.weatherTimes.length ? one("says.rain", "saysRain", s.saysRain, (x, on) => (x.saysRain = on)) : null,
+    one("says.days", "saysDays", s.saysDays, (x, on) => (x.saysDays = on)),
   );
 }
 
@@ -251,8 +266,12 @@ function birthdayPicker(birthday: string): HTMLElement {
   return h("div", { class: "me-birthday" }, ...(order.indexOf("day") < order.indexOf("month") ? [days, months] : [months, days]));
 }
 
+/** "Fri, 8 January". */
+const dayOf = (date: string) => dateFormat({ weekday: "short", day: "numeric", month: "long" }, getLang()).format(new Date(`${date}T12:00`));
+
 export function knowsCard(): HTMLElement {
   const { name, birthday, words } = Me.known();
+  const ahead = Me.ahead();
   const input = textInput({ value: name, label: t("me.name"), fk: "meName", cls: "me-name", onChange: (v) => void tellMe("name", v), onEnter: (_, el) => el.blur() });
   input.maxLength = 60;
   const forget = inlineConfirm({
@@ -260,9 +279,12 @@ export function knowsCard(): HTMLElement {
     question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"), onConfirm: () => api.meForget().then(Me.heard),
   });
   return card(
-    { title: t("me.title"), icon: "user", actions: name || birthday || Object.keys(words).length ? [forget] : undefined },
+    { title: t("me.title"), icon: "user", actions: name || birthday || ahead.length || Object.keys(words).length ? [forget] : undefined },
     row(t("me.name"), null, input),
     row(t("me.birthday"), null, birthdayPicker(birthday)),
+    // The days ahead that they have mentioned to it, in their own words (src/core/occasion.ts).
+    ...ahead.map(({ id, said, date, time }) =>
+      row(quoted(said), null, h("div", { class: "me-word" }, [dayOf(date), time].filter(Boolean).join(" · "), iconButton("close", t("common.remove"), () => void forgetDay(id), { fk: `meDay:${id}` })))),
     ...Object.entries(words).map(([word, program]) =>
       row(quoted(word), null, h("div", { class: "me-word" }, program, iconButton("close", t("common.remove"), () => void tellMe("word", "", word), { fk: `meWord:${word}` })))),
     misreadRow(),

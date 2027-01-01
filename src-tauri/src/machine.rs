@@ -183,6 +183,11 @@ fn look() -> Machine {
     }
 }
 
+/// How full the battery is, in percent; None without one.
+pub fn level() -> Option<u8> {
+    here::battery().map(|battery| battery.level)
+}
+
 /// Whether it runs on its battery. One without, or whose system doesn't say, doesn't.
 pub fn on_battery() -> bool {
     here::battery().is_some_and(|battery| !battery.plugged)

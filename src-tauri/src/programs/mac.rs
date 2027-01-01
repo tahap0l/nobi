@@ -176,6 +176,15 @@ impl Listening {
         Self
     }
 
+    /// Whether anybody does at this one. Only the user's own processes tell.
+    pub fn has(&self, port: u16) -> bool {
+        // Where nobody can look, no port is said to be free.
+        let Ok(mut system) = sysinfo::System::new() else { return true };
+        let nothing = sysinfo::ProcessRefreshKind::nothing();
+        system.refresh_processes_specifics(sysinfo::ProcessesToUpdate::All, true, nothing);
+        system.processes().keys().any(|pid| self.of(pid.as_u32()).contains(&port))
+    }
+
     pub fn of(&self, pid: u32) -> Vec<u16> {
         const ABOUT_A_SOCKET: i32 = 3;
         const ONE: usize = std::mem::size_of::<libc::proc_fdinfo>();

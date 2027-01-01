@@ -6,6 +6,7 @@
 // The data is made up — neutral paths and project names, fit for screenshots.
 
 import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/owl";
+import { still } from "./baykus/still";
 import { Bridge, IslandBridge, type Cling, type KeptNote, type RiskAssessment, type RiskFinding, type RiskLevel, type Seat } from "./core/bridge";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { OUTFITS, type Outfit } from "./core/outfit";
@@ -271,6 +272,20 @@ function sessions(island: Island) {
     s.stateSince -= seconds * 1000;
   }
   State.flash = null;
+}
+
+/** The first session ends its turn with a question to its user. */
+function endsAsking(island: Island) {
+  injectHook(island, {
+    session_id: "a", cwd: P.app, hook_event_name: "Stop", nobi_branch: "settings-tabs",
+    nobi_answer: {
+      text: L(
+        "Ayarlar penceresi artık sekmeli; 14 testin hepsi geçiyor.\n\nArtık kullanılmayan `old/panel.ts` dosyasını da sileyim mi?",
+        "The settings window has tabs now, and all 14 tests pass.\n\nShall I also delete `old/panel.ts`, which nothing uses any more?",
+      ),
+      cut: false,
+    },
+  });
 }
 
 /** What lies on the shelf, `n` of it; the last of the first five has gone meanwhile. */
@@ -657,9 +672,12 @@ function drawn(engine: OwlEngine, size: number, style: string): HTMLCanvasElemen
   });
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.scale(dpr, dpr);
-    ctx.translate((width - size) / 2, 0);
-    engine.draw(ctx, size, height);
+    still(engine, () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.translate((width - size) / 2, 0);
+      engine.draw(ctx, size, height);
+    });
   }
   return canvas;
 }
@@ -732,13 +750,19 @@ function mascotLineup() {
     tortoise: { mood: "idle" },
     squirrel: { mood: "working", activity: "run" },
     phoenix: { mood: "finished" },
+    lokum: { emote: "love" },
+    balloon: { mood: "finished" },
+    simit: { mood: "question" },
+    hedgehog: { mood: "question" },
+    seal: { emote: "happy" },
+    bee: { mood: "working", activity: "search" },
   };
   lineup(
     // Large enough to be looked at, and no row left half empty.
     6,
     (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) })),
     // Antlers and a flag reach up to the row above.
-    1.32,
+    1.34,
   );
 }
 
@@ -947,11 +971,12 @@ export async function runDemo(island: Island, name: string) {
       break;
     case "overview":
       // `&many`: eight of them, one of each kind; `&many=all`: of several agents. `&trees`: agents side by side on one
-      // project. `&left`: the one that is done has left things running.
+      // project. `&left`: the one that is done has left things running. `&question`: one has ended its turn with a question.
       if (params.has("trees")) sideBySide(island, P.web);
       else sessions(island);
       if (params.has("many")) crowd(island, params.get("many") === "all");
       if (params.has("left")) leftRunning("c");
+      if (params.has("question")) endsAsking(island);
       handsOn();
       island.setView("overview");
       break;
@@ -1076,6 +1101,8 @@ export async function runDemo(island: Island, name: string) {
           seven_day: { used: Number(params.get("limit")), resets_at: Math.floor(Date.now() / 1000) + 2 * 86400 },
         });
       }
+      // `&question`: one has ended its turn with a question.
+      if (params.has("question")) endsAsking(island);
       handsOn();
       island.fsm.forcePetit();
       break;
@@ -1194,6 +1221,8 @@ export async function runDemo(island: Island, name: string) {
       }
       // `&limit=<goes|resets|enter>`: its plan's limit is reached.
       if (params.has("limit")) limited(island, params.get("limit"));
+      // `&question` ends the turn with a question to its user.
+      if (params.has("question")) endsAsking(island);
       // `&turn` ends the turn, so the detail shows its summary.
       if (params.has("turn")) {
         const { tasks, left } = State.session("a") ?? {};

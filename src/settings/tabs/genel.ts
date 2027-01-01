@@ -5,7 +5,7 @@ import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { AuditStats } from "../../core/bridge";
 import { wornNow } from "../../core/outfit";
 import { choosePurpose, PURPOSES, type Purpose } from "../../core/purpose";
-import type { Settings } from "../../core/settings-model";
+import { SEARCHES, type Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { dress, TONES } from "../../ui/tone";
 import { api } from "../api";
@@ -21,7 +21,7 @@ import { icon, type IconName } from "../icons";
 import { languagePicker } from "../lang";
 import { app, go, refreshBadges, rerender, rerenderSoon, type Tab, type TabId } from "../nav";
 import { settings, update } from "../store";
-import { button, card, fmtNum, row, segmented, toast, toggle, type BtnOpts } from "../ui";
+import { button, card, fmtNum, row, segmented, select, toast, toggle, type BtnOpts } from "../ui";
 import { providerTitle } from "./ajanlar";
 import { updateOffered } from "./hakkinda";
 
@@ -301,6 +301,11 @@ function glance(s: Settings): HTMLElement {
   );
 }
 
+/** Names that are the same in every language. */
+const SEARCH_NAMES: Record<Settings["search"], string> = {
+  google: "Google", duckduckgo: "DuckDuckGo", bing: "Bing", yandex: "Yandex", ecosia: "Ecosia", startpage: "Startpage",
+};
+
 function basics(s: Settings): HTMLElement {
   return card(
     {},
@@ -332,6 +337,16 @@ function basics(s: Settings): HTMLElement {
           rerender("genel");
         },
         { fk: "tone", label: t("genel.tone") },
+      ),
+    ),
+    row(
+      t("asst.search"),
+      null,
+      select<Settings["search"]>(
+        SEARCHES.map((id) => [id, SEARCH_NAMES[id]] as const),
+        s.search,
+        (v) => update((x) => (x.search = v)),
+        { label: t("asst.search"), fk: "search", cls: "select-weather" },
       ),
     ),
     row(

@@ -3,6 +3,7 @@
 
 import { OwlEngine } from "../baykus/owl";
 import { safely } from "../baykus/safely";
+import { still } from "../baykus/still";
 import type { MascotTheme } from "../core/mascot-theme";
 import { OUTFIT_PREFS, wornNow, type Outfit, type OutfitPref } from "../core/outfit";
 import { h, icon as line, rovingKeys } from "../ui/dom";
@@ -12,8 +13,8 @@ import { settings, update } from "./store";
 const PORTRAIT = 52;
 /** How wide the whole mascot is in it, and where its lower edge would be, as `OwlEngine.draw` has it: it goes on
  *  below the portrait, but the bow some have at their neck has to be seen as well as the tallest hat. */
-const BODY = 52;
-const LOW = 75;
+const BODY = 45;
+const LOW = 78;
 /** A calendar page: what the season asks for. */
 const SEASON = "M4 6.5h16v13H4zM4 10.5h16M8 4v4M16 4v4";
 
@@ -27,13 +28,13 @@ function portrait(theme: MascotTheme, outfit: Outfit | null): HTMLCanvasElement 
   engine.setOutfit(outfit);
   // Let the springs settle before the one drawing.
   for (let i = 0; i < 90; i++) engine.update(1 / 60);
-  safely(canvas, () => {
+  still(engine, () => safely(canvas, () => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, PORTRAIT, PORTRAIT);
     // Down to the chest: a head by itself wears nothing, and the feet are the same in every one.
     ctx.translate(PORTRAIT / 2 - BODY / 2, 0);
     engine.draw(ctx, BODY, LOW);
-  });
+  }));
   return canvas;
 }
 

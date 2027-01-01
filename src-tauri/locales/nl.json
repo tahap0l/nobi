@@ -156,6 +156,11 @@
   "Tortoise": "Schildpad",
   "Squirrel": "Eekhoorn",
   "Phoenix": "Feniks",
+  "Turkish delight": "Turks fruit",
+  "Hot-air balloon": "Luchtballon",
+  "Hedgehog": "Egel",
+  "Monk seal": "Monniksrob",
+  "Honey bee": "Honingbij",
   "Nothing": "Niets",
   "By the season": "Met het seizoen mee",
   "Knitted hat": "Wollen muts",
@@ -515,5 +520,15 @@
   "git took too long to make the worktree.": "git deed er te lang over om de worktree te maken.",
   "That worktree isn't there any more.": "Die worktree is er niet meer.",
   "git didn't remove the worktree: {why}": "git heeft de worktree niet verwijderd: {why}",
-  "git took too long to remove the worktree.": "git deed er te lang over om de worktree te verwijderen."
+  "git took too long to remove the worktree.": "git deed er te lang over om de worktree te verwijderen.",
+  "Port {name} is open.": "Poort {name} is open.",
+  "Port {name} is free.": "Poort {name} is vrij.",
+  "The battery is full.": "De batterij is vol.",
+  "The battery is at {name}%.": "De batterij staat op {name}%.",
+  "The download has stopped.": "De download is gestopt.",
+  "{name} is downloaded.": "{name} is gedownload.",
+  "{name} asks something.": "{name} vraagt iets.",
+  "{name} has failed.": "{name} is mislukt.",
+  "{name} is done.": "{name} is klaar.",
+  "{name} has ended.": "{name} is gestopt."
 }

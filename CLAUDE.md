@@ -114,6 +114,16 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   something. Who is sad gets no joke, no question and no advice, and is never handed to an AI by itself; `crisis` is one text for all characters, and a
   change to it or to the words it is told by is read by somebody who speaks the language. What is said there has `stays: "here"`: it leaves with no
   question. A new phrase must be no wish (`tests/chat-words.test.mjs`).
+- **A day of theirs that somebody mentions** (`src/core/occasion.ts`, `days` in the same word files; `src/talk/ahead.ts` keeps it, `occasion.rs`
+  has the times, `nudge.rs` the moment): luck on that morning, one question after it, then it is forgotten. Rather one missed than one too many; a line with
+  a word of `never` in it (illness, death, a court, a breakup) is let be as a whole, and no such day goes out with a question to anybody.
+- **Good night closes the shop** (`src/core/night.ts`, `src/talk/night.ts`, `bedtime.ts`): three lines at most, one press each, in the evening only, and never for
+  somebody who is having a bad time (`chat.ts` decides that). Awake until they are done is `Wish::Done` in `awake.rs`, for once.
+- **The one thing today is for** (`src/core/one.ts`, `src/talk/one.ts`; `one-said.ts` and `one-words.ts` read it out of a line) is the agenda's star on a note of
+  today and nothing beside it: no list, file or setting of its own. The folded island steps back into the edge all the same.
+- **Tell me when** (`src-tauri/src/until.rs`, `untils.json`; `src/core/until.ts` has the words, `src/island/untils.ts` tells it what an agent does): a port,
+  the battery, a download, a session, a program. Nothing is looked at while nothing is waited for, every watch is over after a day, and it is said once.
+  What can't be seen honestly (a download on macOS) isn't promised.
 - **Its own mind chooses and phrases; what happened is ours to know** (`muse.rs`, `src/core/muse.ts`, `muse-self.ts`, `src/island/muse.ts`; off until switched
   on). Instinct (touch, card, danger) never waits for it. What it is about (`src/baykus/aim.ts`) the rules choose for everybody, and a thought only begins
   another one of the six. A prompt holds sentences of ours and the user's own words out of `mind.json`, fenced: no name, project, title or song; a new
@@ -133,7 +143,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   Nobi's own windows, nothing while somebody waits for the user, and `point::makes_room` clears the island's place at once. The mascot's place
   beside it is a pure function with tests (`point/mascot.rs`): neither it nor its bubble hides the thing. A second look goes along unseen, so it
   is of no more of the screen than the first was (`tests/look-again.test.mjs`).
-- **The screen is looked at when the user presses for it** (`look.rs`), never by a timer, an event or an agent, and what goes along with a
+- **The screen is looked at when the user presses for it, or lets go of the mascot on what it has bent down to** (`look.rs`, `stoop.rs`), never by a timer, an event or an agent, and what goes along with a
   question is what the bubble shows, no more (`src/talk/look.ts`; the reckoning in `src/core/look.ts`). The picture stays in memory. Each
   system has its file in `look/`, which keeps Nobi's three floating windows out of it. On X11 a window's shape is set through `x11.rs` only:
   while the screen is looked at, a new shape waits (`hold_shape`), or the mascot is back in the middle of the picture.
@@ -233,11 +243,20 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **The mascot's manners ask for as little as they need**: `desk.rs` where the windows are and whose, never their titles or a picture;
   `hands.rs` how long ago something was touched, never what. Nothing of it is written down, and no system asks the user a permission for it. A
   window of ours that lets the mouse past (`beside.rs`) takes it again by itself: solid is how it rests.
+- **A mascot is a drawing and a figure** (`src/baykus/` and `src/clay/`): the engine is one, and what it says of a frame both show. The figure is
+  drawn into one WebGL canvas a page has, and from there into the mascot's own; without WebGL, or with `mascotShape` "flat", the drawing stands
+  there, so nothing may exist in the round alone that tells the user something. No model files, no library: solids, cast on the computer, in a
+  worker, kept as long as the page. `Studio.bare` is a computer without a graphics card: WebKit keeps the card's name to itself, and there it is
+  told by the widest line (`isBare`). Measure there, in WebKitGTK and not in Chrome alone, before something is added to every frame.
 - **What a mascot does with its own hands** (`src/core/pastime.ts`, `src/baykus/pastimes.ts`: knitting, the umbrella) shows only while it is calm,
   never over a request, and moves as little as breathing: a run lasts for hours.
+- **What a mascot has with it on the desktop** (`src/baykus/carries.ts`, in the round `src/clay/things/day.ts`; `src/buddy/day.ts` says when): the
+  satchel, the watch and the door go by `agenda/satchel.rs`, which tells the page numbers and a moment and never a title; the hourglass by the
+  timers. All of it is body language: no word, no sound, and with `quiet::reason` or "silent" the satchel alone. The door is a press of the
+  user's: Rust itself knows what stands behind it (`buddy_door`).
 - **Thrown, or on a window** (`fling.rs`, `perch.rs`, `ledge.rs`, `hold.rs`): where the windows are and whose comes from `desk.rs` alone; the
   button is looked at only while a hand has the mascot, and what a window does only while the mascot sits on it. The whole way of a throw is
-  worked out as it begins (`fling.rs`), and each of the 22 is built in its own way there (`build`). It moves no window but its own. In a
+  worked out as it begins (`fling.rs`), and each of them is built in its own way there (`build`). It moves no window but its own. In a
   Wayland session it sits on none: on some windows and not on others would look broken. There and on Windows a mouse carries it without the
   system (`hold::carries`): the page keeps the pointer, and Rust moves the window after it.
 - **What a mascot does between two tricks** (`src/baykus/`, `src/buddy/outings.ts`, `src-tauri/src/stroll.rs`): small things of its own, by the hour, never

@@ -88,7 +88,7 @@ Cevap verince Nobi, ajanlarına göz kulak olsun mu diye sorar. **Bağla…** te
 
 - **Ajanların**: Claude Code (ayrıntısı aşağıda) ve Nobi'nin bu bilgisayarda bulduğu diğerleri, her birinin yanında
   kendi **Bağla…** düğmesi. Nobi ardından adaya kadar bütün yolu kendisi dener, yalnız bir sorun varsa söz eder.
-- **Dil**: Otomatik (Windows diline göre) ya da on yedi dilden biri. **Maskot**: 30 maskottan biri.
+- **Dil**: Otomatik (Windows diline göre) ya da on yedi dilden biri. **Maskot**: 36 maskottan biri.
 - **Yeni sürüm çıkınca haber ver**: sen açana kadar kapalı.
 
 <p align="center">
@@ -466,8 +466,8 @@ ajanda kaydı sen oradan çıkarana kadar kalır: `claude mcp remove --scope use
 **Ayarlar → Hakkında** sayfasındaki butonlar bu dosyaları Dosya Gezgini'nde gösterir.
 
 **Kendi seslerin.** Sesler klasöründeki bir dosya, adını taşıdığı sesin yerine çalar: örneğin `finish.wav`.
-Adlar: `approval`, `danger`, `finish`, `error`, `focus`, `timer`, `reminder`, `hoot`, `allow`, `deny`, `peek`,
-`open`, `close`, `blip`, `tick`, `poke`, `dizzy` ve `talk`. 1 MB'ı geçmeyen wav, mp3, m4a, ogg ve flac olur ve ilk on
+Adlar: `approval`, `danger`, `finish`, `error`, `focus`, `timer`, `reminder`, `knock`, `hoot`, `allow`, `deny`,
+`peek`, `open`, `close`, `blip`, `tick`, `poke`, `dizzy` ve `talk`. 1 MB'ı geçmeyen wav, mp3, m4a, ogg ve flac olur ve ilk on
 saniyesi çalar; çalınamayan bir dosyanın yerine Nobi'nin kendi sesi çalar.
 
 ## 11. Sorun giderme

@@ -1,7 +1,8 @@
 // What the mascot knows about the user, because they told it (src-tauri/src/me.rs): what to call them, their
-// birthday, and which program a word of theirs means. Told it is by `me-tell.ts`, for the bubble and Settings.
+// birthday, which program a word of theirs means, and the days that are ahead of them. Told it is by `me-tell.ts`,
+// for the bubble and Settings.
 
-import { Bridge, IS_TAURI, onEvent, type Known } from "./bridge";
+import { Bridge, IS_TAURI, onEvent, type Known, type Occasion } from "./bridge";
 
 let known: Known = { name: "", birthday: "", words: {} };
 let loaded = false;
@@ -17,6 +18,8 @@ export const Me = {
   },
   /** Nothing in it: it knows nothing. */
   known: () => known,
+  /** The days ahead that they have mentioned (occasion.ts). */
+  ahead: (): readonly Occasion[] => known.ahead ?? [],
   heard(next: Known | null) {
     if (!next) return;
     known = next;

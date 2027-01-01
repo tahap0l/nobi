@@ -30,6 +30,8 @@ commands.allow = [
   "hat_done",
   "nudge_say",
   "nudge_waits",
+  "knock_waits",
+  "letter_has",
   "chat_facts",
   "chat_thought",
   "me_read",
@@ -139,6 +141,9 @@ commands.allow = [
   "timer_set",
   "timer_stop",
   "timer_over",
+  # What is waited for, and that an agent is done with it.
+  "untils",
+  "until_over",
   "update_install",
   "update_open",
   "update_put_away",
@@ -297,6 +302,7 @@ commands.allow = [
   # What the mascot knows about the user.
   "me_read",
   "me_tell",
+  "me_ahead_forget",
   "me_forget",
   # What it remembers and has written, each with a way to forget it.
   "muse_read",
@@ -306,7 +312,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "buddy-commands"
-description = "The desktop mascot: its settings, its size, how large its pixels are, opening the island, saying it is listening, what it draws of its window, so that a click beside it goes to what lies under it, its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, where the mouse is from its face, and its bubble."
+description = "The desktop mascot: its settings, its size, how large its pixels are, opening the island, saying it is listening, what it draws of its window, so that a click beside it goes to what lies under it, its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, bringing up the window it knocks on, opening the letter in its hand, where the mouse is from its face, the door to the next appointment, the timers, and its bubble."
 commands.allow = [
   "boot",
   "page_scale",
@@ -323,9 +329,14 @@ commands.allow = [
   "buddy_fall",
   "buddy_dropped",
   "buddy_travel",
+  "buddy_knocked",
+  "buddy_letter",
   "buddy_stroll",
   "buddy_halt",
   "buddy_cursor",
+  # The door it holds open before an appointment, and the timer its hourglass runs for.
+  "buddy_door",
+  "timers",
   "talk_toggle",
   "talk_soon",
   "chat_thought",
@@ -335,7 +346,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, and what to call the user. It answers no agent's request and changes no setting but five: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, and what the mascot says by itself."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, on the page of the session a letter is from too, and what to call the user; and starting an agent the user names there, in their own terminal, once they have pressed for it. It answers no agent's request and changes no setting but six: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, what the mascot says by itself, and its name."
 commands.allow = [
   "boot",
   "talk_ready",
@@ -391,6 +402,10 @@ commands.allow = [
   "app_there",
   "buddy_do",
   "buddy_open_island",
+  "session_show",
+  # An agent that the user sends the mascot off for, with a press.
+  "launch_place",
+  "launch_note",
   "set_dnd",
   "open_site",
   "misread_add",
@@ -419,9 +434,11 @@ commands.allow = [
   "look_away",
   "point_at",
   "point_away",
-  # What the user tells it of themselves, and what became of a word of its own.
+  # What the user tells it of themselves and of a day ahead of them, and what became of a word of its own.
   "me_read",
   "me_tell",
+  "me_ahead",
+  "me_ahead_forget",
   "nudge_heard",
   # What it remembers of the user goes along with small talk, and something of that may be kept.
   "muse_read",
@@ -433,6 +450,12 @@ commands.allow = [
   # Small talk: what goes on, asked of the island, and how much of it there is to be.
   "chat_facts_wanted",
   "chat_level",
+  "chat_called",
+  # What it is to tell of: set, seen and taken back.
+  "until_set",
+  "until_stop",
+  "until_runs",
+  "untils",
 ]
 
 [[permission]]

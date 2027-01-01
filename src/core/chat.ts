@@ -9,11 +9,14 @@
 import type { Mood } from "../baykus/temper";
 import type { Lang } from "../i18n/core";
 import { asksSomething, isWork } from "./asked";
+import { isBedtime } from "./bedtime";
+import { asCalled } from "./called";
 import { familyOf } from "./character";
 import { factsWorth, varsOf, type ChatFacts } from "./chat-facts";
 import { candidates, filled, type Lines, type PoolName, type Word } from "./chat-lines";
 import { FEELS, INTENTS, wordsIn, type ChatWords, type Intent } from "./chat-words";
 import type { MascotTheme } from "./mascot-theme";
+import type { Kind } from "./occasion";
 import { dense, fold } from "./when";
 
 // ── What was said ────────────────────────────────────────────────────────────
@@ -135,7 +138,7 @@ const SHORT = 7;
 
 /**
  * What somebody says to the mascot, by the words of `lang` and the English ones; null: nothing it knows, or a question
- * for somebody who can think. `names`: what the mascot is called, which may stand in any line.
+ * for somebody who can think. `names`: what the mascot is called, its own name first, which may stand in any line.
  */
 export function hear(raw: string, lang: Lang, names: readonly string[] = []): Heard | null {
   const line = raw.replace(/\s+/g, " ").trim();
@@ -149,6 +152,8 @@ export function hear(raw: string, lang: Lang, names: readonly string[] = []): He
     const what = whole(words, tongue, names);
     if (what) return { what, sure: true };
   }
+  // Called by its name and nothing else: it is there. What it is ("owl") may be anything.
+  if (names[0] && wordsOf(words, lang).join(" ") === wordsOf(names[0], lang).join(" ")) return { what: "there", sure: true };
   // After the words of the language: "hoi hoi" is a hello.
   const laughs = fold(words, lang).replace(/[\s.!…]+/g, "");
   if (LAUGHS.test(laughs) || (lang === "es" && /^a*(?:j+(?:a+|e+|i+|o+|u+)){2,}j*$/.test(laughs))) return { what: "laugh", sure: true };
@@ -236,6 +241,24 @@ export function howIs(raw: string, lang: Lang): { how: How; asks: boolean } | nu
   return null;
 }
 
+/** How something went, in a line that may say more than that: "the exam was awful, really". Null: it doesn't say. */
+export function howWent(raw: string, lang: Lang): How | null {
+  const whole = howIs(raw, lang);
+  if (whole) return whole.how;
+  if (isForTheHead(raw, lang)) return null;
+  let best: { how: How; length: number } | null = null;
+  for (const tongue of lang === "en" ? (["en"] as const) : ([lang, "en"] as const)) {
+    const read = readOf(tongue);
+    if (!read) continue;
+    const said = wordsOf(raw.replace(SIGNS, " "), tongue);
+    // The longest says it: "didn't go well" has a "well" in it.
+    for (const { what, words } of read.how) if (words.length > (best?.length ?? 0) && around(said, words)) best = { how: what, length: words.length };
+  }
+  if (best) return best.how;
+  const felt = hear(raw, lang)?.what;
+  return felt === "glad" ? "good" : felt === "sad" || felt === "angry" ? "bad" : felt === "tired" ? "okay" : null;
+}
+
 // ── What is said to it ───────────────────────────────────────────────────────
 
 /** How the body goes along: a word of `Saying` in src/baykus/saying.ts, and of `Feeling` in temper.ts. */
@@ -256,7 +279,7 @@ export interface Reply {
   felt: Felt | null;
   offers: Offer[];
   /** What it does, too. */
-  does?: "trick" | "day" | "less" | "chatty";
+  does?: "trick" | "day" | "less" | "chatty" | "night";
   /** Something of the user's own is in it: it goes nowhere with the next question. */
   own: boolean;
   /** Nothing of it is to be said any other way: the one text for somebody in danger. */
@@ -276,6 +299,8 @@ export interface Around {
   felt: "thrown" | "stroked" | null;
   /** What to call the user, or "". */
   name: string;
+  /** What the mascot itself is called, where that isn't Nobi (called.ts). */
+  called?: string;
   /** "4:05", "Saturday, 26 December". */
   clock: string;
   day: string;
@@ -308,7 +333,7 @@ const SIDES = ["heads", "tails"] as const;
 const THROWS = ["rock", "paper", "scissors"] as const;
 
 type Expects =
-  | { of: "how" | "day" | "what" | "game" | "coin" | "rps" | "trick" | "chatty" | "yes" | "more" }
+  | { of: "how" | "day" | "what" | "game" | "coin" | "rps" | "trick" | "chatty" | "yes" | "more" | "went" }
   /** Its trick or a game, whichever it has spoken of. */
   | { of: "pastime"; game: boolean }
   | { of: "number"; is: number };
@@ -326,6 +351,10 @@ export function mark(line: string): number {
   for (let i = 0; i < line.length; i++) n = Math.imul(n ^ line.charCodeAt(i), 16777619);
   return n >>> 0;
 }
+
+/** What it says on the day itself: nobody needs luck for somebody else's birthday. */
+const ON_THE_DAY: Partial<Record<Kind, PoolName>> = { trip: "day.trip", birthday: "day.birthday", party: "day.party", move: "day.move" };
+export const luckFor = (kind: Kind): PoolName => ON_THE_DAY[kind] ?? "day.luck";
 
 /** One talk, from the bubble's opening until it is forgotten. */
 export class Chat {
@@ -371,6 +400,7 @@ export class Chat {
       case "coin": case "rps": case "game": case "trick": case "chatty": case "pastime": case "yes": return false;
       case "more": return !isForTheHead(line, lang);
       case "how": case "day": return !!howIs(line, lang);
+      case "went": return !!howWent(line, lang);
       // Whatever they are at: it is wished well. Somebody who can think has more to say to it.
       case "what": return !asks && !isForTheHead(line, lang);
     }
@@ -408,7 +438,7 @@ export class Chat {
       this.said = [...this.said.filter((n) => n !== mark(line)), mark(line)].slice(-KEEPS);
       this.keep({ said: this.said, met: this.met });
     }
-    return filled(line, vars);
+    return asCalled(filled(line, vars), a.called ?? "", a.lang);
   }
 
   /** What it says to `raw`; never null: what it doesn't understand it has heard all the same. */
@@ -425,6 +455,35 @@ export class Chat {
     if (heard) return this.to(heard.what as Intent, a, now);
     if (now < this.low) return this.reply(["more"], a, { gesture: "soft", keep: false, expects: { of: "more" } });
     return this.reply(["listen"], a, { offers: a.asks ? [] : [{ do: "note" }, { do: "search" }, { do: "who" }] });
+  }
+
+  /** They have mentioned a day of theirs: on that day it will have a word for them, and it has it at once if that is today. */
+  mention(kind: Kind, isToday: boolean, a: Around): Reply {
+    this.last = null;
+    return this.reply([isToday ? luckFor(kind) : "day.told"], a, { gesture: isToday ? "cheer" : "yes", felt: "kind", offers: isToday ? [] : [{ do: "note" }] });
+  }
+
+  /** It has a name of its own now, or is Nobi again. */
+  named(name: string, a: Around): Reply {
+    this.last = null;
+    return this.reply([name ? "called.new" : "called.off"], a, { gesture: name ? "wow" : "yes", felt: "name", vars: { mine: name } });
+  }
+
+  /** And that it is off. */
+  calledOff(a: Around): Reply {
+    this.last = null;
+    return this.reply(["day.off"], a, { gesture: "yes" });
+  }
+
+  /** It has asked how a day of theirs went: what is said next may be the answer. */
+  wonders(): void {
+    this.expects = { of: "went" };
+  }
+
+  went(how: How, a: Around): Reply {
+    this.last = null;
+    if (how === "bad") [this.low, this.was] = [a.at.getTime() + LOW_MS, "sad"];
+    return this.reply([`went.${how}`], a, how === "bad" ? { gesture: "soft", keep: false, expects: { of: "more" } } : { gesture: how === "good" ? "cheer" : "shrug" });
   }
 
   private crisis(now: number, a: Around): Reply {
@@ -449,6 +508,10 @@ export class Chat {
       }
       case "what":
         return heard?.sure || isForTheHead(raw, a.lang) ? null : this.reply(["work"], a, { gesture: "yes" });
+      case "went": {
+        const how = howWent(raw, a.lang);
+        return how && this.went(how, a);
+      }
       case "more":
         if (word && !LOW.has(word as Intent) && !["yes", "no", "ok", "thanks"].includes(word)) return null;
         if (word === "thanks") return this.reply(["thanks"], a, { felt: "thanks", gesture: "soft" });
@@ -548,7 +611,10 @@ export class Chat {
       case "talkative": return this.reply([what], a, { ...base, offers: [{ do: "chatty" }], expects: { of: "chatty" } });
       case "yes": return this.reply(["wellyes"], a, base);
       case "no": return this.reply(["wellno"], a, base);
-      case "night": case "bye": this.asked = 0; return this.reply([what], a, base);
+      case "night": case "bye":
+        this.asked = 0;
+        // The day is over, and what it leaves comes along; but not to somebody who is having a bad time.
+        return this.reply([what], a, { ...base, does: what === "night" && !isLow && isBedtime(a.at) ? "night" : undefined });
       default: return this.reply([what], a, { ...base, goesOn: GOES_ON.has(what) });
     }
   }

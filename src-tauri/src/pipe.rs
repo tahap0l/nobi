@@ -618,7 +618,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             crate::trap::remind(&mut payload);
         }
     }
-    crate::quiet::works_in(parents_of(&payload).into_iter().map(|(pid, _)| pid).collect());
+    let above: Vec<u32> = parents_of(&payload).into_iter().map(|(pid, _)| pid).collect();
+    crate::its_window::heard(&event, &payload, above.clone());
+    crate::quiet::works_in(above);
     // Who listens to the microphone the system may take a moment to say: not on this thread.
     let quiet = settings.clone();
     let quiet = tauri::async_runtime::spawn_blocking(move || crate::quiet::reason(&quiet)).await;
@@ -680,6 +682,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         }
         brake::forget_session(str_of(&payload, "session_id"));
         crate::jump::forget(str_of(&payload, "session_id"));
+        crate::its_window::forget(str_of(&payload, "session_id"));
         crate::codex::forget(str_of(&payload, "session_id"));
         crate::pulse::forget(str_of(&payload, "session_id"));
         crate::programs::left(str_of(&payload, "session_id"));

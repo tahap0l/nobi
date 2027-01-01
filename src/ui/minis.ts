@@ -8,8 +8,11 @@
 import { drawOwlMini } from "../baykus/mini";
 import type { OwlMood } from "../baykus/owl";
 import { safely } from "../baykus/safely";
+import { recast } from "../baykus/still";
+import { asksYou } from "../core/attention";
 import { SESSION_QUIET_MS, State, type Session, type SessionState } from "../core/state";
 import { h } from "./dom";
+import { headOf } from "./heads";
 
 const STATE_MOOD: Record<SessionState, OwlMood> = {
   idle: "idle",
@@ -71,20 +74,22 @@ function paint(m: Mini, now: number): void {
   const { session: s, size, canvas, el } = m;
   const mood = sessionMood(s, now);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const key = `${mood}|${State.settings.mascotTheme}|${s.accent}|${dpr}`;
+  const theme = headOf(s);
+  const key = `${mood}|${theme}|${s.accent}|${dpr}`;
   if (key !== m.key) {
     m.key = key;
     canvas.width = canvas.height = Math.round(size * dpr);
     const ctx = canvas.getContext("2d");
     if (ctx) {
-      safely(canvas, () => {
+      recast(canvas, () => safely(canvas, () => {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, size, size);
-        drawOwlMini(ctx, size / 2, size / 2, size, mood, s.accent, 0);
-      });
+        drawOwlMini(ctx, size / 2, size / 2, size, mood, s.accent, 0, theme);
+      }));
     }
-    el.classList.toggle("asks", mood === "approval" || mood === "question");
   }
+  // A question at the end of a turn calls until it has been read.
+  el.classList.toggle("asks", mood === "approval" || (mood === "question" && (s.fresh || !asksYou(s))));
   // Something came of it that the user hasn't looked at: on the pill it gives a hop as that is new, and only then.
   const fresh = s.fresh && !State.paused;
   if (fresh && !el.classList.contains("fresh")) {

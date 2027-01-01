@@ -4,9 +4,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const { Chat, mark } = await import("../src/core/chat.ts");
+const { Chat, howWent, mark } = await import("../src/core/chat.ts");
+const { learnWords } = await import("../src/core/chat-words.ts");
 const { POOLS, WORDS } = await import("../src/core/chat-lines.ts");
 const { factsWorth, readFacts, NO_FACTS } = await import("../src/core/chat-facts.ts");
+
+await learnWords("tr");
 
 /** Every pool says its own name, twice, and its slots. */
 function lines(more = {}) {
@@ -124,6 +127,38 @@ test("somebody who is sad gets no joke, no question and no news, for a while", (
   say(d, "i'm sad");
   say(d, "hahaha");
   assert.deepEqual(say(d, "how are you"), ["how", "ask.how"]);
+});
+
+test("a day of theirs has its word at once if it is today, and else the offer of a note", () => {
+  const c = chat();
+  const told = c.mention("exam", false, around());
+  assert.deepEqual([pools(told), told.offers, told.gesture], [["day.told"], [{ do: "note" }], "yes"]);
+  for (const [kind, pool] of [["exam", "day.luck"], ["meeting", "day.luck"], ["trip", "day.trip"], ["birthday", "day.birthday"], ["party", "day.party"], ["move", "day.move"]]) {
+    const today = c.mention(kind, true, around());
+    assert.deepEqual([pools(today), today.offers, today.gesture], [[pool], [], "cheer"], kind);
+  }
+  assert.deepEqual(pools(c.calledOff(around())), ["day.off"]);
+});
+
+test("how it went is heard in whatever they say to that, and only once", () => {
+  for (const [line, lang, how] of [
+    ["it went really well, I think", "en", "good"], ["the exam didn't go well", "en", "bad"], ["so so", "en", "okay"], ["i passed!", "en", "good"], ["it was awful, really", "en", "bad"],
+    ["çok iyi geçti valla", "tr", "good"], ["sınav hiç iyi geçmedi", "tr", "bad"], ["eh işte", "tr", "okay"], ["what is the weather", "en", null], ["on my way home", "en", null],
+  ]) assert.equal(howWent(line, lang), how, line);
+  const c = chat();
+  c.wonders();
+  assert.equal(c.takes("it went really well, I think", "en", [], 0, true), "mine", "whoever else is there");
+  assert.deepEqual(say(c, "it went really well, I think"), ["went.good"]);
+  c.wonders();
+  assert.equal(c.takes("how do I center a div", "en", [], 0, true), null, "that is no answer");
+  const kept = [];
+  const d = new Chat({ said: [], met: "" }, (memory) => kept.push(memory), () => 0.5);
+  d.wonders();
+  const bad = d.answer("the exam didn't go well", around());
+  assert.deepEqual([pools(bad), bad.gesture, kept], [["went.bad"], "soft", []]);
+  // What they write on is read, and is nobody else's.
+  assert.ok(d.isLow(NOON.getTime()));
+  assert.deepEqual(say(d, "I had studied for weeks"), ["more"]);
 });
 
 test("nothing of who was sad is kept", () => {

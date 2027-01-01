@@ -69,7 +69,7 @@ const SHOTS = [
   { name: "idle-island", path: "?demo=overview&theme=wolf&media=art", size: ISLAND },
   // Fixed scenes (a seeded engine, a fixed number of steps), drawn with motion
   // on: reduced motion would hold the reactions back.
-  { name: "mascots", path: "?demo=mascots", size: { width: 760, height: 800 }, motion: true },
+  { name: "mascots", path: "?demo=mascots", size: { width: 760, height: 880 }, motion: true },
   { name: "activities", path: "?demo=activities", size: { width: 760, height: 222 }, motion: true },
   { name: "reactions", path: "?demo=reactions", size: { width: 760, height: 222 }, motion: true },
   { name: "session", path: "?demo=session&theme=vancat", size: ISLAND },
@@ -198,6 +198,13 @@ function isPicture(file) {
  * the page took to load; and Math.random is a seeded generator (mulberry32).
  */
 const PINNED = `(() => {
+  // As on a computer with a graphics card: this one has none, and its mascots would have fewer corners and no shadows.
+  for (const gl of [WebGLRenderingContext, WebGL2RenderingContext]) {
+    const real = gl.prototype.getParameter;
+    gl.prototype.getParameter = function (what) {
+      return what === 0x9246 ? "a card" : what === gl.ALIASED_LINE_WIDTH_RANGE ? new Float32Array([1, 1]) : real.call(this, what);
+    };
+  }
   const Real = Date;
   let loaded = Infinity;
   addEventListener("load", () => { loaded = performance.now(); }, { once: true });
@@ -242,6 +249,13 @@ const READY = `(async () => {
     );
     if (!ending.length || performance.now() > until) break;
     await Promise.race([Promise.allSettled(ending.map((a) => a.finished)), new Promise((done) => setTimeout(done, 250))]);
+  }
+  // The mascots are cast beside the page, and drawn again when that is done.
+  await (await import("/src/clay/index.ts")).settled();
+  // And so they are in the pages that stand in this one (the languages).
+  for (const { contentWindow: page } of document.querySelectorAll("iframe")) {
+    while (!page.document.querySelector(".view canvas, #root canvas, canvas")) await new Promise((done) => setTimeout(done, 200));
+    await (await new page.Function('return import("/src/clay/index.ts")')()).settled();
   }
   await frame();
   await frame();

@@ -6,37 +6,23 @@
 // reads as a sentence. Linear in the text's length, like everything the island
 // does with an agent's words. Kept in memory with its session, never on disk.
 
+import { questionOf } from "./asks-you";
+import { bare } from "./bare-line";
+
 export interface Answer {
   text: string;
   /** The relay had to cut it (hook/src/main.rs MAX_ANSWER). */
   cut: boolean;
   /** Its first words in one line, without marks. */
   line: string;
+  /** What it asks the person at its end, in one line; nothing for an answer that is only told. */
+  asks?: string;
 }
 
 /** Longest line made: a notification shows less, a row less still. */
 const MAX_LINE = 280;
 /** Lines looked at: the first words are near the top, or there are none. */
 const MAX_LINES = 60;
-
-/** A line of Markdown as text; "" for one that only draws something. */
-function bare(line: string): string {
-  const t = line.trim();
-  // A rule, a table's rule row, the underline of a heading.
-  if (/^[-=*_|:\s]+$/.test(t)) return "";
-  return t
-    .replace(/^#{1,6}\s+/, "")
-    .replace(/^>\s?/, "")
-    .replace(/^(?:[-*+]|\d{1,3}[.)])\s+/, "")
-    .replace(/^\[[ xX]\]\s+/, "")
-    .replace(/!?\[([^\][]*)\]\([^()\s]*\)/g, "$1")
-    .replace(/[`*]+/g, "")
-    .replace(/(^|\s)_{1,2}(?=\S)/g, "$1")
-    .replace(/(\S)_{1,2}(?=\s|[.,;:!?]|$)/g, "$1")
-    .replace(/^\||\|$/g, "")
-    .replace(/\s*\|\s*/g, " · ")
-    .trim();
-}
 
 /** The first words of `markdown` in one line; code blocks are left out. */
 export function firstWords(markdown: string, max = MAX_LINE): string {
@@ -69,5 +55,9 @@ export function firstWords(markdown: string, max = MAX_LINE): string {
 export function readAnswer(raw: unknown): Answer | null {
   const o = raw as { text?: unknown; cut?: unknown } | null | undefined;
   const text = typeof o?.text === "string" ? o.text.trim() : "";
-  return text ? { text, cut: o?.cut === true, line: firstWords(text) } : null;
+  if (!text) return null;
+  const cut = o?.cut === true;
+  // What was cut is its end, and that is where it would ask.
+  const asks = cut ? null : questionOf(text);
+  return { text, cut, line: firstWords(text), ...(asks ? { asks } : {}) };
 }

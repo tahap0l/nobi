@@ -1,6 +1,8 @@
 // What the mascot says by itself: Rust has the moment (src-tauri/src/nudge.rs), the island the facts
 // (src/island/nudges.ts), the bubble the words (src/talk/says.ts).
 
+import type { Occasion } from "./bridge";
+
 /** One line: when, what, and how that stands. */
 export interface FactRow {
   time: string;
@@ -22,4 +24,6 @@ export interface Facts {
   /** Who waits, and for how long. */
   session: string;
   minutes: number;
+  /** The day of theirs that it is about (occasion.ts). */
+  theirs?: Pick<Occasion, "kind" | "said" | "time">;
 }

@@ -148,6 +148,9 @@ impl Default for Hotkeys {
     }
 }
 
+/// How the mascots look (`src/core/settings-model.ts` MASCOT_SHAPE).
+pub const MASCOT_SHAPE: [&str; 2] = ["round", "flat"];
+
 /// When the windows are light and when dark (`src/ui/tone.ts` TONES).
 pub const TONES: [&str; 4] = ["system", "clock", "day", "night"];
 
@@ -226,6 +229,12 @@ pub const MASCOT_THEMES: &[&str] = &[
     "tortoise",
     "squirrel",
     "phoenix",
+    "lokum",
+    "balloon",
+    "simit",
+    "hedgehog",
+    "seal",
+    "bee",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -237,6 +246,8 @@ pub struct Settings {
     pub mascot_theme: String,
     /// What it wears (`OUTFITS`).
     pub mascot_outfit: String,
+    /// What the mascot is called (src/core/called.ts); "" is Nobi.
+    pub mascot_name: String,
     /// What it knitted, which it wears for the day.
     pub knitted: crate::knitted::Knitted,
     /// Light by day, dark by night: "system", "clock", or always "day" or "night" (`TONES`).
@@ -280,6 +291,8 @@ pub struct Settings {
     pub expand_on_finish: bool,
     /// The folded island names each file a session edits, with its line counts, for a moment.
     pub edit_ticker: bool,
+    /// Each project has a mascot of its own in the small heads of its sessions.
+    pub project_heads: bool,
     /// The desktop mascot: a copy of the island's mascot that can be dragged anywhere.
     pub buddy: bool,
     /// Where the desktop mascot was left, physical desktop pixels; null = the corner.
@@ -290,12 +303,16 @@ pub struct Settings {
     /// How far the desktop mascot goes on its own (`stroll::ROAM`): "still", a few
     /// steps "near" where it was left, or "far", over the whole screen and back.
     pub buddy_roam: String,
+    /// Whether the mascots are in the round or flat (`MASCOT_SHAPE`).
+    pub mascot_shape: String,
     /// Whether the desktop mascot moves (`hold::MOTION`): "auto", unless the system asks for less movement, or
     /// "on", whatever that asks. The user's choice, made under *How lively* while the system did.
     pub buddy_motion: String,
     /// When the desktop mascot is there (`presence::WHEN`): "always", or only when
     /// something is "needed" of the user, or has just finished.
     pub buddy_when: String,
+    /// It carries what is still to come today in a satchel, and looks at its watch before an appointment (`agenda/satchel.rs`).
+    pub buddy_satchel: bool,
     /// What a click on it does: "talk" opens its bubble (`talk`), "poke" only pokes it.
     pub buddy_click: String,
     /// Sent away for now: 0 = no, `presence::UNTIL_CALLED`, or the Unix second it
@@ -304,11 +321,13 @@ pub struct Settings {
     /// The side of the screen it hides behind (`presence::EDGES`), or "". Kept by Rust.
     pub buddy_edge: String,
     /// What the mascot says by itself (`nudge.rs`): the day, every morning (`nudge::MORNING`: "ask", it asks whether
-    /// it should), what happened while nobody was there, who waits, and the rain when they go out.
+    /// it should), what ended while nobody was there or looked (`letter.rs`), who waits, the rain when they go out, and
+    /// luck on a day they told it about (`occasion.rs`), which it only keeps while it may speak of it.
     pub says_morning: String,
     pub says_back: bool,
     pub says_waits: bool,
     pub says_rain: bool,
+    pub says_days: bool,
     /// How much the mascot says of its own accord (`chat::LEVELS`): "silent", "little", "normal" or "chatty". It
     /// answers whatever stands here.
     pub talk_level: String,
@@ -484,6 +503,7 @@ impl Default for Settings {
             language: "auto".into(),
             mascot_theme: "owl".into(),
             mascot_outfit: "season".into(),
+            mascot_name: String::new(),
             knitted: Default::default(),
             tone: "system".into(),
             island_media: false,
@@ -504,12 +524,15 @@ impl Default for Settings {
             not_shared: false,
             expand_on_finish: false,
             edit_ticker: true,
+            project_heads: false,
             buddy: true,
             buddy_pos: None,
             buddy_size: 100,
             buddy_roam: "near".into(),
+            mascot_shape: "round".into(),
             buddy_motion: "auto".into(),
             buddy_when: "always".into(),
+            buddy_satchel: true,
             buddy_click: "talk".into(),
             buddy_away: 0,
             buddy_edge: String::new(),
@@ -517,6 +540,7 @@ impl Default for Settings {
             says_back: true,
             says_waits: true,
             says_rain: true,
+            says_days: true,
             talk_level: "normal".into(),
             muse: false,
             muse_often: "normal".into(),
@@ -661,6 +685,9 @@ impl Settings {
         if !crate::stroll::ROAM.contains(&self.buddy_roam.as_str()) {
             self.buddy_roam = "near".into();
         }
+        if !MASCOT_SHAPE.contains(&self.mascot_shape.as_str()) {
+            self.mascot_shape = "round".into();
+        }
         if !crate::hold::MOTION.contains(&self.buddy_motion.as_str()) {
             self.buddy_motion = "auto".into();
         }
@@ -738,6 +765,7 @@ impl Settings {
         if !OUTFITS.contains(&self.mascot_outfit.as_str()) {
             self.mascot_outfit = d.mascot_outfit;
         }
+        self.mascot_name = as_name(&self.mascot_name);
         if !PURPOSES.contains(&self.purpose.as_str()) {
             self.purpose.clear();
         }
@@ -1084,6 +1112,20 @@ impl LoadProblem {
     }
 }
 
+/// The longest name the mascot may have (`LONGEST_NAME` in called.ts).
+pub const LONGEST_NAME: usize = 24;
+
+/// `name` as the mascot may be called: "" for its own one, for what is none, and for a password that somebody has typed there.
+pub fn as_name(name: &str) -> String {
+    let words = name.split_whitespace().collect::<Vec<_>>().join(" ");
+    let plain = |c: &char| !c.is_control() && !"<>{}\"“”„«»「」".contains(*c);
+    let name = words.chars().filter(plain).take(LONGEST_NAME).collect::<String>().trim().to_string();
+    if name.eq_ignore_ascii_case("Nobi") || crate::given::held(&words).is_some() {
+        return String::new();
+    }
+    name
+}
+
 /// A new habit of the island's or the mascot's is a new install's: whoever has a file from before it
 /// keeps what they are used to until they choose otherwise. The mornings ask anybody.
 fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
@@ -1094,9 +1136,12 @@ fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
         (settings.says_back, settings.says_waits, settings.says_rain) = (false, false, false);
     }
     // Who has switched off whatever it says by itself doesn't want it to begin with something else.
-    if !file.contains_key("talkLevel") && settings.says_morning == "off" && !settings.says_back && !settings.says_waits
-    {
+    let is_off = settings.says_morning == "off" && !settings.says_back && !settings.says_waits;
+    if !file.contains_key("talkLevel") && is_off {
         settings.talk_level = "little".into();
+    }
+    if !file.contains_key("saysDays") && is_off {
+        settings.says_days = false;
     }
     if file.contains_key("promptProvider") {
         one_who_answers(&mut settings, file);
@@ -2063,9 +2108,14 @@ mod tests {
         file["purpose"] = "".into();
         file["phoneDone"] = false.into();
         file["talkLevel"] = "normal".into();
+        file["saysDays"] = true.into();
+        file["mascotName"] = "".into();
         file["muse"] = false.into();
         file["museOften"] = "normal".into();
         file["museKeeps"] = true.into();
+        file["mascotShape"] = "round".into();
+        file["projectHeads"] = false.into();
+        file["buddySatchel"] = true.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);
@@ -2729,6 +2779,23 @@ mod tests {
     }
 
     #[test]
+    fn a_name_of_its_own_is_a_word_or_two() {
+        for (said, name) in [
+            ("Boncuk", "Boncuk"),
+            ("  Kara \n Boncuk ", "Kara Boncuk"),
+            ("nobi", ""),
+            ("<b>Pamuk</b>", "bPamuk/b"),
+            ("ボンチュク", "ボンチュク"),
+            ("sk-ant-0000-1111-2222-3333-4444", ""),
+        ] {
+            assert_eq!(as_name(said), name, "{said}");
+        }
+        assert_eq!(as_name(&"ü".repeat(60)).chars().count(), LONGEST_NAME);
+        let s = Settings { mascot_name: " Boncuk\u{7} ".into(), ..Settings::default() };
+        assert_eq!(s.sanitized().mascot_name, "Boncuk");
+    }
+
+    #[test]
     fn the_island_goes_on_as_it_was_after_an_update() {
         // Agenda and calendar became one card: away only for who had put away both.
         for (before, now) in [
@@ -2761,6 +2828,16 @@ mod tests {
             std::fs::write(&file, text).unwrap();
             let s = load_from(&file).settings;
             assert_eq!((s.says_morning.as_str(), s.says_back, s.says_waits), ("ask", says, says), "{text}");
+            // Luck on a day is only wished to who has told it about that day.
+            assert!(s.says_days, "{text}");
+        }
+        for (text, says) in [
+            (r#"{"saysMorning":"off","saysBack":false,"saysWaits":false}"#, false),
+            (r#"{"saysMorning":"off","saysBack":false,"saysWaits":false,"saysDays":true}"#, true),
+            (r#"{"saysMorning":"off","saysBack":true,"saysWaits":false}"#, true),
+        ] {
+            std::fs::write(&file, text).unwrap();
+            assert_eq!(load_from(&file).settings.says_days, says, "{text}");
         }
         // Whether it moves is the system's to say as before, whatever had been chosen while nobody could choose that.
         for (text, motion) in [

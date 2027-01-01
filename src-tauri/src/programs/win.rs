@@ -274,6 +274,11 @@ impl Listening {
         Self(both.iter().flat_map(|(family, address)| in_tcp_table(&listeners(*family), *address)).collect())
     }
 
+    /// Whether anybody does at this one.
+    pub fn has(&self, port: u16) -> bool {
+        self.0.iter().any(|(_, its)| *its == port)
+    }
+
     pub fn of(&self, pid: u32) -> Vec<u16> {
         self.0.iter().filter(|(whose, _)| *whose == pid).map(|(_, port)| *port).collect()
     }

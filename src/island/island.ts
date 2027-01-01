@@ -7,6 +7,7 @@ import { OwlGreeting } from "../baykus/greeting";
 import { safely } from "../baykus/safely";
 import { Stroke } from "../baykus/stroke";
 import { mascot } from "../baykus/temper-link";
+import { asDoing } from "../core/activity";
 import { Agenda } from "../core/agenda";
 import { Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Left, type Seat } from "../core/bridge";
@@ -17,6 +18,7 @@ import { sameLeft } from "../core/left";
 import { prefersReducedMotion } from "../core/motion";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsFor, seenNews } from "../core/news";
+import { asksYou } from "../core/attention";
 import { First } from "../core/first";
 import { Focus } from "../core/focus";
 import { nameAndKind } from "../core/given";
@@ -42,13 +44,18 @@ import { placed, t } from "../i18n/island";
 import { h, icon } from "../ui/dom";
 import { plainly } from "../ui/island-reveal";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
+import { inTheRound } from "../clay/index";
+import { forgetHeads } from "../ui/heads";
 import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
 import { startable } from "../ui/launcher";
 import { handOver } from "../ui/result-card";
 import { hearChat } from "./chat-facts";
 import { hearMind } from "./muse";
+import { hearKnocks } from "./knocks";
+import { hearLetters } from "./letters";
 import { hearNudges } from "./nudges";
+import { watchAgents } from "./untils";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
 import type { buildAssistant } from "../ui/assistant";
@@ -282,7 +289,7 @@ export class Island {
   private lastMood = "";
   /** What the desktop mascot was last told: it shows all sessions, whatever page is open here. */
   private toldMood = "";
-  private toldDoing: Activity | null = null;
+  private toldDoing: string | null = null;
   private toldPastime: string | null = null;
   private readonly lookForRain = watchRain(
     () => State.mode !== "hidden" || State.settings.buddy,
@@ -293,6 +300,7 @@ export class Island {
   private moodOverride: OwlMood | null = null;
   activityOverride: Activity | null = null;
   private lastDoing: Activity | null = null;
+  private lastHelpers = 0;
   /** The island has the keyboard (the assistant's text box is up). */
   private keyboardOn = false;
   /** When the island last gave the keyboard back (performance.now()). */
@@ -399,6 +407,7 @@ export class Island {
     const loadSounds = () => void Bridge.customSounds().then((found) => Sound.setCustom(found?.sounds ?? []));
     loadSounds();
     void onEvent<unknown>("sounds-changed", loadSounds);
+    void onEvent<number>("sits", (minutes) => this.self.sits(minutes));
     // A newer Nobi, when the user asked to be told: said once in passing, then a
     // chip in the header. After an update, its first start says so.
     Update.onChange((now, before) => {
@@ -412,6 +421,9 @@ export class Island {
       }
     });
     hearNudges();
+    watchAgents();
+    hearKnocks();
+    hearLetters();
     hearChat();
     hearMind();
     Update.load();
@@ -1000,7 +1012,8 @@ export class Island {
     if (State.tick || State.said.length || (State.music && (State.mode !== "hidden" || this.aside))) return true;
     // Also a reminder that has stepped back: its bell is nowhere else to be seen.
     if (!State.isQuiet && Agenda.waiting().length + Events.waiting().length) return true;
-    return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
+    // Whoever has read what a turn ended with has had it pointed out to them.
+    return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !asksYou(s) && !isStale(s, now)));
   }
 
   /** What the folded island is just now, by what it has to say and by what lies below it (way.ts). */
@@ -1394,6 +1407,8 @@ export class Island {
     if (!s) return false;
     try {
       const { way, id: note } = await IslandBridge.sessionTell(id, text);
+      // They have seen what they answer.
+      s.fresh = false;
       if (way === "filled") {
         this.says(t("tell.filled"), "info");
         this.goesTo(s);
@@ -1417,6 +1432,7 @@ export class Island {
       this.says(t("tell.failed"), "error");
       return false;
     }
+    s.fresh = false;
     this.says(t("tell.copied"), "info");
     await this.looksForTheWay(id);
     this.goesTo(s);
@@ -2835,6 +2851,11 @@ export class Island {
     return this.pageSession ? State.activityOf([this.pageSession]) : State.activity;
   }
 
+  /** With how many helpers; a demo has three. */
+  private helpers(doing: Activity | null, of = State.sessions): number {
+    return doing !== "agents" ? 0 : this.activityOverride ? 3 : State.helpersOf(of);
+  }
+
   /** What it does with its own hands: it knits while a focus run goes on, and keeps dry while it rains at the user's place. */
   private get pastime(): Pastime | null {
     if (State.paused) return null;
@@ -2931,6 +2952,7 @@ export class Island {
     this.owl.loud = this.talkHears;
     // The engine takes no more than a twentieth of a second at once.
     for (let left = dt; left > 1e-6; left -= 0.05) this.owl.update(Math.min(left, 0.05));
+    inTheRound(State.settings.mascotShape !== "flat");
     this.owl.setSkin(State.settings.mascotTheme);
     safely(this.owlCanvas, () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3140,9 +3162,10 @@ export class Island {
       else if (mood === "error" || mood === "danger") this.self.feel(mood);
     }
     const doing = this.doing(mood);
-    if (doing !== this.lastDoing) {
-      this.lastDoing = doing;
-      this.owl.setActivity(doing);
+    const helpers = this.helpers(doing, this.pageSession ? [this.pageSession] : undefined);
+    if (doing !== this.lastDoing || helpers !== this.lastHelpers) {
+      [this.lastDoing, this.lastHelpers] = [doing, helpers];
+      this.owl.setActivity(doing, helpers);
     }
     const shared = asTold(this.pageSession ? this.moodOfAll : mood, State.onWatch);
     // Somebody is at the island again: the mascot wakes with it.
@@ -3150,7 +3173,8 @@ export class Island {
       this.toldMood = shared;
       void Bridge.toBuddy("buddy-mood", shared);
     }
-    const all = !this.pageSession ? doing : shared === "working" ? State.activity : null;
+    const everywhere = !this.pageSession ? doing : shared === "working" ? State.activity : null;
+    const all = asDoing(everywhere, this.helpers(everywhere));
     if (all !== this.toldDoing) {
       this.toldDoing = all;
       void Bridge.toBuddy("buddy-activity", all);
@@ -3226,6 +3250,7 @@ export class Island {
   /** Applies settings from Rust (boot, or the settings window). */
   applySettings() {
     dress(State.settings);
+    forgetHeads();
     this.wardrobe.choose(State.settings.mascotOutfit, State.settings.knitted);
     this.lookForRain();
     Sound.setEnabled(State.settings.soundEnabled);

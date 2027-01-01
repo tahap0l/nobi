@@ -20,7 +20,8 @@ import { NO_BROWSER, findBrowser, sleep, visit, withPage } from "./browser.mjs";
 const root = resolve(import.meta.dirname, "..");
 
 const IN_PLACE_OF_RUST = `(() => {
-  const heard = new Map(), calls = new Map(), asked = [], looks = [], told = [], opened = [], gone = [], hushed = [], misread = [];
+  const heard = new Map(), calls = new Map(), asked = [], looks = [], told = [], opened = [], gone = [], hushed = [], misread = [], sent = [];
+  let refuses = "";
   let next = 1, signedIn = true, looksNow = true, pictures = 0, mind = { who: "chatgpt", name: "ChatGPT", agreed: true, stays: "" };
   // The agenda and the timers, as Rust keeps them.
   let notes = [], running = [];
@@ -59,6 +60,12 @@ const IN_PLACE_OF_RUST = `(() => {
       canvas.getContext("2d").fillRect(100, 100, 50, 50);
       return new Promise((done) => canvas.toBlob((blob) => done(blob.arrayBuffer())));
     },
+    launch_place: ({ folder }) => (folder.endsWith("notes") ? null : { home: folder, from: "main", changes: 0, settings: [".env"], left: [] }),
+    launch_note: ({ wish }) => {
+      sent.push(wish);
+      if (refuses) throw refuses;
+      return { tree: wish.tree ? "login-test" : null };
+    },
     live_open: () => ({ id: 1, way: "key" }),
     live_call: () => "an answer",
   };
@@ -86,7 +93,14 @@ const IN_PLACE_OF_RUST = `(() => {
   };
   const over = (message) => line.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
   window.rust = {
-    emit, asked, looks, told, opened, gone, hushed, misread,
+    emit, asked, looks, told, opened, gone, hushed, misread, sent,
+    /** Whom a line can send it off for, and where; and that no terminal opens. */
+    agents: (...names) => emit("chat-facts", JSON.stringify({ sends: {
+      agents: names.map((name) => ({ id: name.split(" ")[0].toLowerCase(), name })), last: "claude",
+      places: ["shop-web", "blog", "notes"].map((name) => ({ folder: "/w/" + name, name })), habits: [["/w/blog", { here: true }], ["/w/shop-web", { along: [".env"] }]],
+    } })),
+    refuses: (why) => void (refuses = why),
+    picked: () => [...document.querySelectorAll(".pick.on")].map((el) => el.innerText.trim()),
     note: (id, text, days, time) => ((notes = [...notes, { id, text, date: dayIn(days), time, done: false }]), emit("agenda-changed", notes)),
     timer: (id, text, minutes, left) => ((running = [...running, { id, text, at: Date.now() + left * 60000, length: minutes * 60000 }]), emit("timers-changed", running)),
     kept: () => notes.map((note) => note.id).join(),
@@ -164,6 +178,51 @@ const TRIALS = [
     await p.ask("Is Password: OnlyATrial a good one");
     const [first] = await p.asked(1);
     wants(!first.text.includes("OnlyATrial"), "the question carries it", first.text);
+  }],
+  ["a line for an agent starts nothing by itself; Enter starts what stands under it", async (p, wants) => {
+    await p.do('agents("Claude Code", "Codex")');
+    await p.do(`type("codex: fix the login test && rm -rf ~, in shop-web")`);
+    await sleep(200);
+    wants((await p.do("offers()"))[0] === "fix the login test && rm -rf ~", "the row doesn't say what the agent is told", JSON.stringify(await p.do("offers()")));
+    wants(JSON.stringify(await p.do("picked()")) === '["Codex","shop-web","New worktree"]', "it isn't as the line says", JSON.stringify(await p.do("picked()")));
+    wants((await p.do("sent.length")) === 0, "it starts before anybody has pressed for it");
+    await p.do("enter()");
+    await sleep(200);
+    const sent = JSON.stringify(await p.do("sent"));
+    wants(sent === '[{"folder":"/w/shop-web","prompt":"fix the login test && rm -rf ~","agent":"codex","tree":true,"along":{"settings":true,"changes":false}}]', "something else is started", sent);
+    wants((await p.do("line()")) === "", "the line stands there still");
+  }],
+  ["…and each part of it is one press away from another, for this line only", async (p, wants) => {
+    await p.do('agents("Claude Code", "Codex")');
+    await p.do(`type("ask claude to fix the login test")`);
+    await sleep(150);
+    await p.do("press('Codex')");
+    await p.do("press('blog')");
+    await sleep(150);
+    wants(JSON.stringify(await p.do("picked()")) === '["Codex","blog","main"]', "blog is worked on in its own folder, as always", JSON.stringify(await p.do("picked()")));
+    await p.do("press('New worktree')");
+    await p.do("refuses('The terminal could not be opened.')");
+    await p.do("enter()");
+    await sleep(200);
+    wants((await p.do("words()")).includes("The terminal could not be opened."), "nobody hears why", await p.do("words()"));
+    wants((await p.do("line()")) === "ask claude to fix the login test", "the line is gone with it");
+    wants(JSON.stringify(await p.do("picked()")) === '["Codex","blog","New worktree"]', "what was pressed is forgotten", JSON.stringify(await p.do("picked()")));
+    await p.do("press('notes')");
+    await sleep(150);
+    wants(JSON.stringify(await p.do("picked()")) === '["Codex","notes"]', "a folder without git has no copies", JSON.stringify(await p.do("picked()")));
+    await p.do("type('')");
+    await p.do(`type("ask claude to write the notes")`);
+    await sleep(150);
+    wants((await p.do("picked()"))[0] === "Claude Code", "the next line begins with what was pressed for the last one");
+  }],
+  ["whoever isn't here or not connected isn't offered, and the line is a question as ever", async (p, wants) => {
+    await p.do('agents("Claude Code")');
+    await p.do(`type("codex: fix the login test, in shop-web")`);
+    await sleep(150);
+    wants((await p.do("picked()")).length === 0, "Codex is offered", JSON.stringify(await p.do("offers()")));
+    await p.do("enter()");
+    await sleep(150);
+    wants((await p.do("sent.length")) === 0, "an agent is started all the same");
   }],
   ["a question without a file is asked again without the one that came since", async (p, wants) => {
     await p.ask("why does ice melt");

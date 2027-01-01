@@ -10,7 +10,7 @@ import { h } from "../ui/dom";
 import { acts, button, say, type Row } from "./does";
 
 /** What the bubble does at once with a line, and may have got wrong. What only shows something needs no taking back. */
-const DOES: ReadonlySet<Wish["do"]> = new Set(["timer", "note", "computer", "level", "deed", "own", "open", "site", "watch", "me"]);
+const DOES: ReadonlySet<Wish["do"]> = new Set(["timer", "note", "computer", "level", "deed", "own", "open", "site", "watch", "me", "called", "until", "one"]);
 
 /** The deed's own way back: its button to undo or to stop, wherever it stands in what was said. */
 export const BACK = "back";
@@ -20,7 +20,8 @@ export const BACK = "back";
  * line, without the one that was taken. `again`: the line is to be typed anew.
  */
 export function notMeant(wish: Wish, line: string, said: HTMLElement, others: () => { wish: Wish["do"]; row: Row }[], again: () => void): HTMLElement | null {
-  if (!DOES.has(wish.do) || !line.trim()) return null;
+  // What the day is for was only asked.
+  if (!DOES.has(wish.do) || (wish.do === "one" && wish.said.is === "asked") || !line.trim()) return null;
   const note = (wanted: Wish["do"] | "other") => void Bridge.misreadAdd(line, getLang(), wish.do, wanted).catch(() => {});
   const box = h("div", { class: "not-meant" });
   const first = h("button", { class: "not-meant-button", type: "button", text: k("k.notMeant") });

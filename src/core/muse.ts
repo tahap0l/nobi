@@ -213,9 +213,10 @@ export function isNewLine(line: string, said: readonly string[], lang: Lang): bo
   });
 }
 
+const ENGLISH: ReadonlySet<string> = new Set("the my you your are and with this that have been it's i'm".split(" "));
 /** Small models slip into English, whatever they were asked for. Words that no other language here has, two of them. */
 export const isEnglish = (text: string): boolean =>
-  new Set(text.toLowerCase().match(/(?<![\p{L}'’])(?:the|my|you|your|are|and|with|this|that|have|been|it's|i'm)(?!\p{L})/gu)).size >= 2;
+  new Set((text.toLowerCase().match(/[\p{L}'’]+/gu) ?? []).map((word) => (ENGLISH.has(word) ? word : word.split("'")[0])).filter((word) => ENGLISH.has(word))).size >= 2;
 
 const MOST_LINE = 90;
 /** One line it may say: short, plain, and nothing in it to press or to follow. Whole, or not at all. */

@@ -69,6 +69,9 @@ const DOES = {
   tortoise: [["tuck", "crane", "shimmy"], "top"],
   squirrel: [["stash", "nibble", "flicks"], "acorns"],
   phoenix: [["glow", "plume", "smoulder"], "rebirth"],
+  lokum: [["jiggle", "sugar", "pistachio"], "dice"],
+  balloon: [["burn", "sand", "wind"], "sunrise"],
+  simit: [["sesame", "teeter", "gull"], "spindle"],
 };
 
 test("each of them does what its words are written for, by those names", () => {

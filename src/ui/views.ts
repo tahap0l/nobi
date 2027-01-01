@@ -6,7 +6,7 @@
 // every piece is a text node, and a bug in this file cannot become script.
 
 import type { OwlEmote, OwlMood } from "../baykus/owl";
-import { byNeed, needsUser, rests } from "../core/attention";
+import { asksYou, byNeed, needsUser, rests } from "../core/attention";
 import {
   IslandBridge, type Anchor, type DecisionOptions, type InteractiveResponse, type RiskAssessment, type RiskLevel,
 } from "../core/bridge";
@@ -54,6 +54,7 @@ import { LEVEL_LABEL, levelWord } from "./labels";
 import { startable } from "./launcher";
 import { buildLeftList, type LeftActions } from "./left-list";
 import { limitSummary, stopText } from "./limit-text";
+import { headPicker } from "./heads";
 import { isStale, mini } from "./minis";
 import { buildNews } from "./news-view";
 import { planView } from "./plan";
@@ -64,7 +65,7 @@ import { buildResultCard } from "./result-card";
 import { sayIn, signOf } from "./signs";
 import { headerSign } from "./talk-sign";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
-import { agentName, buildTell, canStopNow, canTell } from "./tell";
+import { agentName, buildAnswer, buildTell, canStopNow, canTell } from "./tell";
 import { turnLine, turnParts } from "./turn-line";
 import { buildWorktree } from "./worktree";
 
@@ -151,6 +152,7 @@ export interface ViewActions extends LeftActions, AskedActions {
 function stateLabel(s: Session): string {
   if (s.limit) return t(s.limit.wantsEnter ? "limit.enterLabel" : "limit.reached");
   if (s.state === "elsewhere") return placed("state.elsewhere", handBackTo(s));
+  if (asksYou(s)) return t("state.asks");
   const left = s.state === "finished" ? stillRunning(s) : 0;
   return left ? t("state.finishedLeft", { n: left }) : t(`state.${s.state}`);
 }
@@ -367,9 +369,10 @@ function buildHeader(actions: ViewActions): ViewHost {
 
 // ── Overview ──────────────────────────────────────────────────────────────────
 
-/** A session that wants something or is at work, one that rests, and the gap between two (.session and .sessions in style.css). */
+/** A session that wants something or is at work, one that rests, one with a box under what it asks, and the gap between two (.session and .sessions in style.css). */
 const ROW_H = 46;
 const REST_H = 30;
+const ASK_H = 86;
 const ROW_GAP = 2;
 /** The list's padding above its first row. */
 const LIST_PAD = 4;
@@ -459,6 +462,8 @@ interface SessionRow {
   act: HTMLButtonElement;
   go: HTMLElement;
   stop: HTMLElement;
+  /** The box under what it asks. */
+  answer: ReturnType<typeof buildAnswer>;
 }
 
 /** How long "Stop all" waits for the press that means it. */
@@ -528,14 +533,14 @@ function buildOverview(actions: ViewActions): ViewHost {
   const rows = new Map<string, SessionRow>();
   const empty = h("p", { class: "more", role: "status" });
   let results: Session[] = [];
-  /** Which rows are the short ones, as they were painted last. */
-  const short = new Set<string>();
+  /** The rows that are shorter or taller than others, as they were painted last. */
+  const sizes = new Map<string, number>();
 
   /** Whole rows only: as many as the panel leaves room for over the cards; past that the list scrolls and the "+N more" line shows. */
   const layout = () => {
     const says = said.el.offsetHeight;
     const fixed = HEADER_H + list.offsetTop + LIST_PAD + (says && says + SAID_GAP) + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
-    const heights = results.length ? results.map((s) => (short.has(s.id) ? REST_H : ROW_H)) : [ROW_H];
+    const heights = results.length ? results.map((s) => sizes.get(s.id) ?? ROW_H) : [ROW_H];
     return { fixed, ...fitRows(heights, CARD_H - fixed, ROW_GAP, MORE_ROW_H) };
   };
 
@@ -579,7 +584,7 @@ function buildOverview(actions: ViewActions): ViewHost {
   list.addEventListener("keydown", (event) => {
     const buttons = rowButtons();
     const at = buttons.findIndex((b) => b.parentElement!.contains(document.activeElement));
-    if (at < 0 || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (at < 0 || event.ctrlKey || event.metaKey || event.altKey || (event.target as Element).matches("input")) return;
     const s = State.session(buttons[at].dataset.sessionId ?? "");
     let next: HTMLElement | undefined;
     if (["ArrowDown", "ArrowUp", "Home", "End", "Tab"].includes(event.key)) walking = true;
@@ -647,18 +652,24 @@ function buildOverview(actions: ViewActions): ViewHost {
       if (State.approvals.some((a) => a.sessionId === s.id)) actions.showCard();
       else actions.focusSession(s.id);
     } });
-    const row = h("div", { class: "session-row" }, button, act, h("span", { class: "row-tools" }, go, stop));
-    return { el: row, button, session: s, head, name, no, tree, state, added, removed, context, age, branch, flag, step, act, go, stop };
+    // Where its agent can be written to, its question is answered in its place.
+    const answer = buildAnswer(actions, s);
+    const row = h("div", { class: "session-row" }, button, act, h("span", { class: "row-tools" }, go, stop), answer.el);
+    return { el: row, button, session: s, head, name, no, tree, state, added, removed, context, age, branch, flag, step, act, go, stop, answer };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
     const s = r.session;
     const stale = !State.paused && isStale(s, now);
     const small = rests(s) || stale;
-    if (small) short.add(s.id);
-    else short.delete(s.id);
     const card = State.approvals.find((a) => a.sessionId === s.id);
     const wants = !State.paused && needsUser(s);
+    const asks = State.paused ? null : asksYou(s);
+    const answers = wants && !!asks && canTell(s);
+    sizes.set(s.id, answers ? ASK_H : small ? REST_H : ROW_H);
+    r.answer.el.hidden = !answers;
+    r.el.classList.toggle("asks", answers);
+    if (answers) r.answer.sync();
     const cls = `session state-${s.state}${State.paused ? " paused" : stale ? " stale" : ""}${s.fresh ? " fresh" : ""}${small ? " rests" : ""}${s.tree ? " in-tree" : ""}`;
     if (r.button.className !== cls) r.button.className = cls;
     r.el.classList.toggle("needs", wants);
@@ -692,7 +703,8 @@ function buildOverview(actions: ViewActions): ViewHost {
     if (r.age.textContent !== since) r.age.textContent = since;
     r.age.title = t("ov.lastEvent", { age: last });
     paintBranch(r.tree, s.tree?.name ?? "", s.branch);
-    paintBranch(r.branch, small ? "" : ownBranch(s));
+    // What it asks has the whole line.
+    paintBranch(r.branch, small || (wants && asks) ? "" : ownBranch(s));
     // Told once the turn is over: what an agent leaves half done on its way is its own business.
     const notes = s.over ? notesOf(s) : [];
     r.flag.hidden = !notes.length;
@@ -705,15 +717,16 @@ function buildOverview(actions: ViewActions): ViewHost {
     }
     const alert = alertLine(s);
     r.step.classList.toggle("is-alert", !!alert);
+    r.step.classList.toggle("is-asked", !alert && wants && !!asks);
     r.step.classList.toggle("is-code", !alert && card?.kind === "permission");
     // What it asks for; once it is done, what it said, which tells more than how many tools it took.
     const step = alert || (card?.kind === "permission" && card.risk.target.replace(/\s+/g, " ").trim())
-      || (s.limit && stopText(s.limit, now)) || (s.state === "finished" && s.answer?.line) || s.failure || State.lastStep(s) || "—";
+      || (s.limit && stopText(s.limit, now)) || asks || (s.state === "finished" && s.answer?.line) || s.failure || State.lastStep(s) || "—";
     if (r.step.title !== signOf(step).text) {
       sayIn(r.step, step, 12);
       r.step.title = signOf(step).text;
     }
-    const act = !wants ? "" : card ? t("ov.answer") : s.parents.length ? t("sd.goto") : "";
+    const act = !wants || answers ? "" : card ? t("ov.answer") : s.parents.length ? t("sd.goto") : "";
     r.act.hidden = !act;
     if (act && r.act.textContent !== act) r.act.textContent = act;
     r.act.classList.toggle("btn-key", !!card);
@@ -786,7 +799,11 @@ function buildOverview(actions: ViewActions): ViewHost {
         live.add(s.id);
         wanted.push(r.el);
       }
-      for (const id of [...rows.keys()]) if (!live.has(id)) rows.delete(id);
+      for (const id of [...rows.keys()]) {
+        if (live.has(id)) continue;
+        rows.delete(id);
+        sizes.delete(id);
+      }
       if (!results.length) {
         // An empty search with no session at all is not "no match".
         const text = raw ? t("ov.noMatches") : t("empty.hooked");
@@ -832,7 +849,14 @@ const REVIEW_ROWS = 5;
 const folderName = (cwd: string) => cwd.split(/[\\/]/).filter(Boolean).pop() ?? cwd;
 
 function buildSession(actions: ViewActions): ViewHost {
-  const owlSlot = h("span", { class: "detail-mini" });
+  // Where every project has a head of its own, a press on it has another one chosen.
+  const owlSlot = h("button", { type: "button", class: "detail-mini" });
+  const heads = headPicker(() => State.notify());
+  owlSlot.addEventListener("click", () => {
+    const s = State.session(shownId);
+    if (s) heads.toggle(s);
+    State.notify();
+  });
   const name = h("span", { class: "detail-name" });
   const no = h("span", { class: "session-no", hidden: true });
   const state = h("span", { class: "session-state" });
@@ -893,7 +917,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const tell = buildTell(actions);
   const alerts = buildAlerts(actions);
   const left = buildLeftList(actions, duration);
-  // It stands still until somebody answers it in a window of its own, or a plan's limit is over: what it is, and the way there.
+  // It stands still until somebody answers it, here or in a window of its own, or a plan's limit is over: what it is, and the way there.
   const asksClock = h("span", { class: "asks-clock", "aria-hidden": "true" }, icon(ICON.clock, 16));
   const asksTitle = h("strong", { class: "asks-title" });
   const asksWhat = h("p", { class: "asks-what" });
@@ -918,6 +942,7 @@ function buildSession(actions: ViewActions): ViewHost {
       newBtn,
       forgetBtn,
     ),
+    heads.el,
     meta,
     // Does it need me, what does it do or what came of it, what did it change; the rest below, and more quietly.
     asksSlot,
@@ -1065,12 +1090,19 @@ function buildSession(actions: ViewActions): ViewHost {
       if (s.id !== shownId) {
         shownId = s.id;
         owlSlot.replaceChildren(mini(s, 28));
+        heads.shut();
         openDiffs.clear();
         stepsOpen = false;
         el.scrollTop = 0;
         key = "";
       }
       lookAtPage(s);
+      owlSlot.disabled = !State.settings.projectHeads;
+      owlSlot.title = owlSlot.disabled ? "" : t("sd.head");
+      if (owlSlot.disabled) owlSlot.removeAttribute("aria-label");
+      else owlSlot.setAttribute("aria-label", t("sd.head"));
+      owlSlot.setAttribute("aria-expanded", String(heads.open));
+      if (owlSlot.disabled && heads.open) heads.shut();
       paintName(name, no, s);
       // Short enough to stand whole, and to take no more room than it needs.
       name.classList.toggle("short", plainName(s).length < 7);
@@ -1079,22 +1111,27 @@ function buildSession(actions: ViewActions): ViewHost {
       newBtn.style.display = s.cwd && startable(s.agent) ? "" : "none";
       paintAnswer(s);
       paintStop(s);
-      const asks = s.state === "elsewhere" && !State.paused;
+      const asked = State.paused ? null : asksYou(s);
+      const asks = (s.state === "elsewhere" || !!asked) && !State.paused;
       const stands = !!s.limit && !State.paused;
+      // The box stands right under what it asks (session.css): by its place on the page alone, or the words being written would lose it.
+      el.classList.toggle("asked", !!asked && canTell(s));
       asksSlot.hidden = !asks && !stands;
       // It goes on by itself: nobody has to do anything.
       asksSlot.classList.toggle("is-calm", stands && !asks && s.limit!.goesOn);
       asksClock.hidden = !stands;
       if (asks || stands) {
+        // The head says already that it asks: here stands what.
+        asksTitle.hidden = !!asked;
         asksTitle.textContent = stateLabel(s);
-        const what = s.limit ? stopText(s.limit, now) : State.lastStep(s);
+        const what = s.limit ? stopText(s.limit, now) : asked ?? State.lastStep(s);
         if (asksWhat.textContent !== what) asksWhat.textContent = what;
         asksWhat.hidden = !what;
-        asksWhat.title = s.limit ? s.failure ?? "" : s.steps[s.steps.length - 1]?.title ?? what;
-        asksGo.hidden = !asks || !s.parents.length;
+        asksWhat.title = s.limit ? s.failure ?? "" : asked ?? s.steps[s.steps.length - 1]?.title ?? what;
+        asksGo.hidden = !asks || !!asked || !s.parents.length;
       }
       // One way there is enough.
-      if (asks) goBtn.style.display = "none";
+      if (asks && !asked) goBtn.style.display = "none";
       alerts.sync(s);
       const card = result.sync(s) ? s.result!.turned! : null;
       tell.sync(s);

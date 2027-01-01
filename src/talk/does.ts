@@ -12,6 +12,7 @@ import type { Act } from "../core/mind";
 import { isSong } from "../core/player";
 import { ruleOf } from "../core/repeat";
 import type { Also } from "../core/note-line";
+import { State } from "../core/state";
 import { Timers, countdown, type Timer } from "../core/timers";
 import { fold, type Repeat } from "../core/when";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
@@ -21,7 +22,10 @@ import { dateFormat, getLang, quoted } from "../i18n/core";
 import { t } from "../i18n/island";
 import { k, kName } from "../i18n/talk";
 import { colorOf } from "../ui/cards/day-event";
-import { h } from "../ui/dom";
+import { h, icon } from "../ui/dom";
+import { takesName } from "./chat";
+import { one } from "./one";
+import { untilName, waitsFor } from "./until";
 import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
 import { computerView } from "./machine";
@@ -36,6 +40,8 @@ export interface Row {
   /** Who does it, where that isn't Nobi. */
   by?: string;
   press(): void;
+  /** What there is to choose about it, while it is the one that Enter means. */
+  under?: HTMLElement;
 }
 
 /** One line for a wish, as it stands before Enter does it. */
@@ -63,6 +69,9 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "site": return { icon: ICONS.site, text: videoIn(wish.url) ? k("k.do.browser") : k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
     case "me": return { icon: ICONS.me, text: wish.what === "name" ? kName("k.do.name", capital(wish.value)) : k("k.do.birthday", { day: dayOfYear(wish.value) }) };
+    case "until": return { icon: ICONS.bell, text: k("k.do.until", { what: untilName(wish.what) }) };
+    case "one": return { icon: ICONS.star, text: wish.said.is === "set" ? k("k.do.one", { text: [wish.said.time, wish.said.text].filter(Boolean).join(" ") }) : k(wish.said.is === "done" ? "k.do.one.done" : "k.do.one.ask") };
+    case "called": return { icon: ICONS.chat, text: wish.name ? k("k.do.called", { name: capital(wish.name) }) : k("k.do.uncalled") };
     case "when": return wish.of === "time" ? { icon: ICONS.timer, text: k("k.do.noTime", { time: wish.said }) } : { icon: ICONS.day, text: k("k.do.noDay", { day: wish.said }) };
     case "ask": return { icon: ICONS.ask, text: k("k.do.ask") };
     case "search": return { icon: ICONS.search, text: k("k.do.search") };
@@ -94,6 +103,12 @@ export function wayBack(el: HTMLButtonElement): HTMLButtonElement {
 }
 
 export const acts = (...all: (Node | null)[]) => h("div", { class: "acts" }, ...all);
+
+/** Something of what was said is kept. Its cross takes that back, and the chip goes with it. */
+export function keptChip(text: string, forget: () => void): HTMLElement {
+  const el = h("div", { class: "kept" }, h("span", { text }), h("button", { type: "button", title: k("k.muse.unkeep"), "aria-label": k("k.muse.unkeep"), onClick: () => { el.remove(); forget(); } }, icon(ICONS.close, 11)));
+  return el;
+}
 
 export async function copy(text: string): Promise<boolean> {
   try {
@@ -231,6 +246,23 @@ async function openApp(name: string): Promise<HTMLElement> {
   return h("div", { class: "turn-body" }, say(k("k.open.unknown", { name })), acts(button(k("k.do.search"), () => void Bridge.openSearch(name))));
 }
 
+/** The mascot is called `name` from now on; "" is Nobi again. It says what it thinks of that. */
+async function calls(name: string): Promise<HTMLElement> {
+  const was = State.settings.mascotName;
+  const set = async (to: string) => {
+    State.settings.mascotName = to;
+    await Bridge.chatCalled(to);
+  };
+  await set(name);
+  const box = h("div", { class: "turn-body" });
+  const undo = button(k("k.undo"), async () => {
+    await set(was);
+    box.replaceChildren(say(k("k.undone"), "answer dim"));
+  });
+  box.append(takesName(name) ?? say(k("k.undone"), "answer dim"), ...(name === was ? [] : [acts(wayBack(undo))]));
+  return box;
+}
+
 // ── All of them ──────────────────────────────────────────────────────────────
 
 /** Does it, and gives what the bubble shows. "ask", "look" and "own" are the page's own (main.ts). */
@@ -253,6 +285,9 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
       await tellMe(wish.what, value);
       return say(wish.what === "name" ? kName("k.me.name", value) : k("k.me.birthday", { day: dayOfYear(value) }));
     }
+    case "called": return calls(capital(wish.name));
+    case "until": return waitsFor(wish.what);
+    case "one": return one(wish.said);
     case "search": {
       await Bridge.openSearch(wish.text);
       return say(k("k.site.opened", { url: quoted(wish.text) }), "answer dim");

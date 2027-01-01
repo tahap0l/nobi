@@ -17,3 +17,8 @@ function told(what: What, value: string, word = ""): Known {
 export async function tellMe(what: What, value: string, word?: string): Promise<void> {
   Me.heard(IS_TAURI ? await Bridge.meTell(what, value, word) : told(what, value, word));
 }
+
+/** That one is none of its business any more. */
+export async function forgetDay(id: number): Promise<void> {
+  Me.heard(IS_TAURI ? await Bridge.meAheadForget(id) : { ...Me.known(), ahead: Me.ahead().filter((one) => one.id !== id) });
+}

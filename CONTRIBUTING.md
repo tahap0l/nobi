@@ -112,7 +112,7 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npm run check:dom` | Fails if the front end (`src/` and the three window pages) writes markup into a page — `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `srcdoc`, `createContextualFragment`, `setHTMLUnsafe` or `DOMParser` — outside a comment. |
 | `npm run check:card` | The approval card in a real browser, under a real mouse and keyboard: which request a press answers while cards come and go under it, that a hold is held to its end, that keys never approve, what “Allow all” takes along. Starts its own dev server; about a minute. Needs Edge, Chrome or Chromium (`NOBI_EDGE` names one that isn't found). |
 | `npm run check:talk` | The mascot's bubble in a real browser with a pretended Rust: what leaves with a question. Passwords stay here, a question keeps to the file it was put with, nobody hears what was said with another account or with a model on this computer. Half a minute. |
-| `npm run check:mascot` | The mascot on the desktop in a real browser with a pretended Rust: that it moves once its user has chosen that, though the system asks for less movement, and keeps still when nobody has; when it falls asleep; that a mouse which only lies there keeps it from nothing; what a hand on it does. A good minute. |
+| `npm run check:mascot` | The mascot on the desktop in a real browser with a pretended Rust: that it moves once its user has chosen that, though the system asks for less movement, and keeps still when nobody has; when it falls asleep; that a mouse which only lies there keeps it from nothing; what a hand on it does; the window it knocks at, the letter it brings. Some minutes. |
 | `npm run pack` | Windows: builds the installer into `release\Nobi-<version>-setup.exe`. |
 | `npm run pack:mac` | macOS: builds the universal disk image into `release/Nobi-<version>-macos-universal.dmg`. |
 | `npm run pack:linux` | Linux: builds the `.deb` and the AppImage into `release/`. |
@@ -159,7 +159,8 @@ yanked.
   try by hand), `question` and `plan`, `ask` (a script's question; `&with=options` or `text` for its answers)
   and `said` (what scripts have said; `&alone`, `&many`, `&folded`), `overview` (`&many`: eight sessions, one
   of each kind; `&page=media`, `day`, `weather`, `focus` or `system` opens that card; `&many=all` the picture
-  on the website, several agents by name; `&trees`: side by side on one project), `agent`, `recap`, `news` (the
+  on the website, several agents by name; `&trees`: side by side on one project; `&question`, with `session`
+  and `compact` too: one has ended its turn with a question), `agent`, `recap`, `news` (the
   card after an update; `&renew` with Claude Code's connection to be renewed, `&voice` with the voice commands
   gone), `session` (`&turn` ends the turn, so the detail shows its summary, and `&shut=renew`, `reload` or
   `restart` with it what would let a message go straight in; `&deleted` has it list what can be restored;
@@ -371,10 +372,13 @@ src-tauri/src/
   cinema.rs · cinema/  the window a video plays in: its page, and what each system needs for it
   buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides
   hold.rs · fling.rs   whether a hand has it, and how it flies when it is let go of; perch.rs it sits on a window,
-                       ledge.rs what there is to stand on
+                       ledge.rs what there is to stand on, stoop.rs what it bends down to when it is held still over it
   desk.rs · desk/      whether something fills its screen; hands.rs whether somebody types; beside.rs clicks beside it
   mascot_menu.rs       the right click on a mascot
-  me.rs · nudge.rs     what the mascot knows about the user, and when it says something by itself
+  me.rs · nudge.rs     what the mascot knows about the user, and when it says something by itself; sitting.rs how long
+                       somebody has been sitting there without a pause
+  knock.rs · letter.rs  it goes to the window an agent waits in (its_window.rs says which one that is), and it brings a
+                       letter when a long run is over; moment.rs finds the pause for both
   talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
   mind.rs · mind/      who answers when the user asks an AI, and with what: nobody before a yes. makers.rs those with a
                        key and Ollama, keys.rs the credential store, models.rs, responses.rs · heard.rs what is sent
@@ -400,7 +404,7 @@ src-tauri/src/
   busy.rs              what holds up the thread that draws every window (NOBI_BUSY=1 prints it)
   agenda.rs · agenda/  notes: those that come again, reminders and their answers; calendars.rs · calendars/ those kept
                        elsewhere: fetch.rs asks for them, ics.rs · rules.rs · zones.rs read them, meeting.rs says what
-                       may be joined, holidays.txt the public holidays
+                       may be joined, holidays.txt the public holidays; satchel.rs what the mascot is told of today
   knitted.rs           what the mascot has knitted this month
   assistant.rs · prompts.rs · sounds.rs · speech.rs
   island.rs · zoom.rs · focus.rs · tray.rs · x11.rs · mac_panel.rs · lib.rs
@@ -417,9 +421,14 @@ src/
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
                        birds.ts · beasts.ts · others.ts draw the animals, figures.ts · things.ts the rest,
                        clothes.ts what they wear, props.ts what they hold, tricks.ts what each does when
-                       left alone, dance.ts how each dances, pastimes.ts the knitting and the umbrella, stroke.ts tells when one is
-                       stroked; lantern.ts draws their light
-  buddy/               the desktop mascot
+                       left alone, dance.ts how each dances, pastimes.ts the knitting and the umbrella, envelope.ts the letter
+                       it brings and the note it is sent off with, carries.ts the satchel, the hourglass, the door and
+                       the watch, stroke.ts tells when one is stroked; lantern.ts draws their light; treats.ts · meadow.ts
+                       the last six to come
+  clay/                the mascots in the round (WebGL): solids.ts · relief.ts shapes, cast.ts makes meshes of them, caster.ts
+                       does it in a worker, studio.ts has the lamp, the shaders and the shadows, figure.ts the bones and what
+                       swings, figures/ one file for each, things/ what they wear, hold and bring along
+  buddy/               the desktop mascot; post.ts what it carries for its user
   talk/                its bubble: the line, what is said, who should answer; live*.ts a talk out loud
   core/                app state, the bridge to Rust, synthesised sounds, voice.ts (each mascot's calls),
                        attention.ts (who needs the user first), headline.ts (what a request comes to),
@@ -431,7 +440,9 @@ src/
                        the mascot asks for), rather.ts · before.ts · never.ts · not.ts · cancel.ts (what stands
                        against a time in it: one taken back, one that is over, one that can't be, what is not to be
                        done, what is taken off), aloud.ts (what of that may be had out loud), character.ts (how each
-                       speaks), mind.ts (what goes along with a question, and what an answer may offer)
+                       speaks), mind.ts (what goes along with a question, and what an answer may offer), letter.ts
+                       (what came of a long run, sealed), send-off.ts (a line that sends the mascot for an agent: who,
+                       what and where), heads.ts (a mascot for each project)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters
@@ -442,8 +453,8 @@ scripts/               packaging, icons, screenshots, the license list, the invi
 
 ### Adding a mascot
 
-A mascot is a drawing, not an animation: the engine (`src/baykus/owl.ts`) gives every character the
-same springs, moods, reactions and things to hold.
+A mascot is a drawing and a figure, not an animation: the engine (`src/baykus/owl.ts`) gives every character the
+same springs, moods, reactions and things to hold, and shows it in the round (`src/clay/`) where the page has WebGL.
 
 1. Draw it as a `Character` (`src/baykus/cast.ts` explains the parts) in `birds.ts`, `beasts.ts` or
    `others.ts`, or in `figures.ts` or `things.ts` when it is no animal, and add it to `CAST`. Your own
@@ -457,7 +468,10 @@ same springs, moods, reactions and things to hold.
    settings and the website follow from its accent, by day and by night.
 4. Dress it: every piece of `src/core/outfit.ts` has to sit on its head without hiding what is its own.
    Where one doesn't, say where it would rather have it (`wears`; `src/baykus/clothes.ts` explains).
-5. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick clicks
+5. Model it: a `Figure` in `src/clay/figures/` and its name in `src/clay/figures/index.ts`. Its parts are solids of our own
+   (`solids.ts`: balls, blocks, ropes, turned profiles), cast into meshes when it is first seen; no model files. Keep it under
+   16,000 corners, let what hangs hang (`loose`), and compare it with its drawing from the front.
+6. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick clicks
    make it dizzy), asleep, and at a high risk. `npx vite --config dev/vite.preview.config.mjs` serves a
    page with every mood at three sizes, slow motion and a timer for the drawing at
    `http://127.0.0.1:1430/dev/baykus.html?skin=<id>` (`&bench`). `npm run test:ts` draws it in every pose,

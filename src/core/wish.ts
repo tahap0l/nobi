@@ -11,6 +11,8 @@ import { asksSomething, isForOneself, isTold, isWork } from "./asked";
 import { countedBack } from "./before";
 import { cancelOf, type Cancel } from "./cancel";
 import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
+import { asName, LONGEST_NAME } from "./called";
+import { CALLED_WORDS } from "./called-words";
 import { ME_WORDS } from "./me-words";
 import { neverIn } from "./never";
 import { saysNot, withoutForget } from "./not";
@@ -18,6 +20,8 @@ import PHRASES from "./own-phrases.json";
 import { rather } from "./rather";
 import { workOut, type Worked } from "./sum";
 import { CODE_WORKS, TOLD_WORDS } from "./told-words";
+import { oneIn, type OneSaid } from "./one-said";
+import { awaitedIn, type Awaited } from "./until";
 import { videoIn, type Video } from "./video";
 import { dense, fold, lengthOf, lengthsIn, readWhen, wakes, withoutLength, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
@@ -63,6 +67,12 @@ export type Wish =
   | { do: "open"; name: string }
   /** What they say of themselves: what to call them, or their birthday ("05-29"). */
   | { do: "me"; what: "name" | "birthday"; value: string }
+  /** To be told of something once it is so (until.ts). */
+  | { do: "until"; what: Awaited }
+  /** The one thing that today is for (one.ts): that is it, what it was, or that it is done. */
+  | { do: "one"; said: OneSaid }
+  /** What the mascot is called from now on (called.ts); "" is its own name again. */
+  | { do: "called"; name: string }
   /** A time of day, or a day, that there is none of: `said` are its words in the line, to be typed anew. */
   | { do: "when"; of: "time" | "day"; said: string }
   | { do: "ask"; text: string }
@@ -91,7 +101,7 @@ interface Shape {
 interface Shapes {
   whole: Map<string, keyof WishWords>;
   own: Map<string, { what: Own; said: string }>;
-  parts: Record<"open" | "remind" | "link" | "timer" | "note" | "volume" | "brightness" | "quiet" | "name" | "maybe" | "birthday", Shape[]>;
+  parts: Record<"open" | "remind" | "link" | "timer" | "note" | "volume" | "brightness" | "quiet" | "name" | "maybe" | "birthday" | "called", Shape[]>;
   weather: string[];
   /** What may stand beside a word for the weather or the day. */
   beside: string[];
@@ -99,6 +109,9 @@ interface Shapes {
   day: { phrase: string; alone: boolean }[];
   call: Set<string>;
   noName: string[];
+  /** Lines that take the mascot's name back, and what is said of a name and is none. */
+  uncalled: Set<string>;
+  notCalled: string[];
   /** Words of a text or a program: what is added to those is no note. */
   text: string[];
   /** What says that something goes into a work of one's own: "to my report", "raporuma". Null: nobody adds to it by a word for a note. */
@@ -119,8 +132,9 @@ function shapesOf(lang: Lang): Shapes {
   const own: Shapes["own"] = new Map();
   for (const what of OWN) for (const phrase of PHRASES[lang][what]) own.set(f(phrase), { what, said: phrase });
   const mine = ME_WORDS[lang];
+  const its = CALLED_WORDS[lang];
   const parts = (name: keyof Shapes["parts"]) =>
-    (name === "name" || name === "maybe" || name === "birthday" ? mine[name].split("|").filter(Boolean).map(f) : all(name)).map((p) => {
+    (name === "called" ? its.give.split("|").map(f) : name === "name" || name === "maybe" || name === "birthday" ? mine[name].split("|").filter(Boolean).map(f) : all(name)).map((p) => {
       const [before, after = ""] = p.split("…");
       return { before, after };
       // The longest first: "remind me to …" before "remind me …".
@@ -129,7 +143,7 @@ function shapesOf(lang: Lang): Shapes {
     whole, own,
     parts: {
       open: parts("open"), remind: parts("remind"), link: parts("link"), timer: parts("timer"), note: parts("note"),
-      volume: parts("volume"), brightness: parts("brightness"), quiet: parts("quiet"), name: parts("name"), maybe: parts("maybe"), birthday: parts("birthday"),
+      volume: parts("volume"), brightness: parts("brightness"), quiet: parts("quiet"), name: parts("name"), maybe: parts("maybe"), birthday: parts("birthday"), called: parts("called"),
     },
     weather: all("weather"),
     // The longest first: "会不会" before "会".
@@ -137,6 +151,7 @@ function shapesOf(lang: Lang): Shapes {
     day: all("day").map((p) => ({ phrase: p.replace("…", "").trim(), alone: p.includes("…") })),
     call: new Set(all("call")),
     noName: mine.noName.split("|").map(f),
+    uncalled: new Set(its.drop.split("|").map(f)), notCalled: its.not.split("|").map(f),
     text: TOLD_WORDS[lang].text.split("|").map(f),
     into: intoWork(lang),
     // "E-mails" before "e-mail": the longer one says it all.
@@ -432,6 +447,13 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   // "Be quiet for an hour", "beni 10 dakika rahatsız etme": so long, and no reminder of it.
   const hush = inside(plain, parts.quiet, lang, (said) => !!howLong(said, now, lang));
   if (hush) return [{ do: "own", what: "quiet", said: plain, ms: Math.min(Math.max(howLong(hush, now, lang)!, QUIET[0]), QUIET[1]) }];
+  const called = aboutIt(plain, now, lang);
+  if (called) return called;
+  const one = oneIn(line, now, lang);
+  if (one) return [{ do: "one", said: one }];
+  const awaited = awaitedIn(line, lang);
+  // Whether there is such a program nobody knows by its words.
+  if (awaited) return awaited.of === "end" ? [{ do: "until", what: awaited }, ...(asksSomething(line, lang) ? [ask] : [])] : [{ do: "until", what: awaited }];
   const me = aboutMe(plain, line, now, lang);
   if (me) return me === "asked" ? [ask] : me.doubt ? [ask, me.wish] : [me.wish];
   const computer = aboutComputer(plain, folded, lang);
@@ -551,6 +573,23 @@ function aboutMe(plain: string, line: string, now: Date, lang: Lang): { wish: Wi
   const later = readWhen(day, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 100), lang);
   const near = [0, 1].some((days) => new Date(when.date + "T00:00").getTime() === new Date(now.getFullYear(), now.getMonth(), now.getDate() + days).getTime());
   return near || later?.date.slice(5) === when.date.slice(5) ? { wish: { do: "me", what: "birthday", value: when.date.slice(5) }, doubt: false } : "asked";
+}
+
+/** "Your name is Boncuk", "sana Pamuk diyeceğim", "forget your name"; null: none of it. */
+function aboutIt(plain: string, now: Date, lang: Lang): Wish[] | null {
+  const { parts, uncalled, notCalled } = shapesOf(lang);
+  // "Can I call you Boncuk?" wants nothing else.
+  const line = plain.replace(/[\s?？]+$/u, "");
+  const folded = fold(line, lang);
+  if (uncalled.has(folded)) return [{ do: "called", name: "" }];
+  const name = inside(line, parts.called, lang)?.replace(/["“”„«»「」]/g, "").trim();
+  if (!name || !NAMES.test(name) || Array.from(name).length > LONGEST_NAME) return null;
+  const said = fold(name, lang);
+  const loose = dense(lang) || lang === "ko";
+  if (loose ? notCalled.some((word) => said.startsWith(word)) : said.split(/[ -]/).some((word) => notCalled.includes(word))) return null;
+  const like = likeName(name, line, true, now, lang);
+  const wish: Wish = { do: "called", name: asName(name) };
+  return like === "none" ? null : like === "doubt" ? [{ do: "ask", text: plain }, wish] : [wish];
 }
 
 /** Whether `name` can be one, said in `line`; `sure`: by words that are said for nothing else. */

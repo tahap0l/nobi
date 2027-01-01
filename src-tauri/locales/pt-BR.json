@@ -160,6 +160,11 @@
   "Tortoise": "Tartaruga",
   "Squirrel": "Esquilo",
   "Phoenix": "Fênix",
+  "Turkish delight": "Manjar turco",
+  "Hot-air balloon": "Balão de ar quente",
+  "Hedgehog": "Ouriço",
+  "Monk seal": "Foca-monge",
+  "Honey bee": "Abelha",
   "Nothing": "Nenhum",
   "By the season": "Conforme a estação",
   "Knitted hat": "Gorro de lã",
@@ -526,5 +531,15 @@
   "git took too long to make the worktree.": "O git demorou demais para criar a worktree.",
   "That worktree isn't there any more.": "Essa worktree não existe mais.",
   "git didn't remove the worktree: {why}": "O git não removeu a worktree: {why}",
-  "git took too long to remove the worktree.": "O git demorou demais para remover a worktree."
+  "git took too long to remove the worktree.": "O git demorou demais para remover a worktree.",
+  "Port {name} is open.": "A porta {name} abriu.",
+  "Port {name} is free.": "A porta {name} está livre.",
+  "The battery is full.": "A bateria está cheia.",
+  "The battery is at {name}%.": "A bateria está em {name}%.",
+  "The download has stopped.": "O download parou.",
+  "{name} is downloaded.": "{name} foi baixado.",
+  "{name} asks something.": "{name} está perguntando algo.",
+  "{name} has failed.": "{name} falhou.",
+  "{name} is done.": "{name} terminou.",
+  "{name} has ended.": "{name} foi encerrado."
 }

@@ -19,6 +19,7 @@ import { EVERYBODY, nameOf, type Who } from "../ui/who";
 import { t, type MsgKey } from "./i18n";
 import { AGENT_PROVIDERS } from "./agent-state";
 import type { TabId } from "./nav";
+import { settings } from "./store";
 
 /** A row on a card: its label and the hint under it. */
 interface IndexRow {
@@ -67,13 +68,16 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.tone": "theme; dark mode; dark; light; night mode; light mode; tema; karanlık mod; koyu; açık tema; gece modu; koyu tema",
   "genel.autostart": "start at login; startup; autostart; launch; başlangıçta aç; otomatik başlat; windows ile başlat",
   "genel.mascotTheme": "mascot; owl; pet; color; colour; maskot; baykuş; renk",
+  "genel.shape": "3d; 2d; flat; 3b; 2b; düz; round; look; görünüm",
   "genel.buddy.title": "hide mascot; turn off mascot; maskotu gizle; maskotu kapat",
   "genel.buddy.reset": "lost; where is; nerede; kayıp",
   "asst.click": "bubble; ask; chat; balon; sor",
+  "genel.buddy.satchel": "bag; appointments; meetings; agenda; watch; door; randevu; toplantı; ajanda; saat; kapı",
   "genel.buddy.size": "size; boyut; büyüt",
   "says.title": "speaks up; bubble; konuşma; balon; sessiz",
   "says.level": "talk; chat; quiet; thoughts; small talk; konuşkan; sohbet; sessiz; laf",
   "says.morning": "morning; briefing; sabah; özet",
+  "says.days": "exam; interview; luck; remember; sınav; mülakat; şans; hatırla",
   "me.title": "memory; remember; privacy; hafıza; hatırla; gizlilik",
   "genel.buddy.lively": "animation; reduce motion; moving about; when it is there; animasyon; gezinme; hareket; ne zaman",
   "speech.voice": "speak; reads out; konuşsun; seslendirme",
@@ -163,7 +167,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
 };
 
 /** The sounds and the notifications there are, in their order on the page. */
-const SOUNDS = ["approval", "danger", "finish", "error", "focus", "timer", "reminder", "hoot", "talk", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
+const SOUNDS = ["approval", "danger", "finish", "error", "focus", "timer", "reminder", "knock", "hoot", "talk", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
 const TOASTS = ["approval", "finished", "error", "waiting"] as const;
 
 /** What else is typed by whoever looks for one of those who can answer. */
@@ -195,6 +199,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.langTitle" },
       { label: "purpose.title", fk: "purpose" },
       { label: "genel.tone", hint: "genel.toneClock" },
+      { label: "asst.search" },
       { label: "genel.autostart" },
     ],
   },
@@ -203,8 +208,9 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   {
     tab: "maskot",
     title: "genel.mascotTheme",
-    rows: [{ label: "genel.mascots.animals" }, { label: "genel.mascots.others" }, { label: "outfit.title" }],
+    rows: [{ label: "genel.mascots.animals" }, { label: "genel.mascots.others" }, { label: "outfit.title" }, { label: "genel.shape" }],
     names: () => [
+      { label: t("called.title"), fk: "mascotName", words: "nickname; call; rename; lakap; ad; isim" },
       ...(Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ label: mascotName(theme) })),
       ...OUTFITS.map((outfit) => ({ label: t(`outfit.${outfit}`) })),
     ],
@@ -216,11 +222,14 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.buddy.lively" },
       { label: "genel.buddy.size" },
       { label: "asst.click" },
-      { label: "asst.search" },
-      { label: "genel.buddy.reset" },
+      { label: "genel.buddy.satchel" },
     ],
+    // Only one that was carried somewhere can be lost there.
+    names: () => (settings().buddyPos ? [{ label: t("genel.buddy.reset"), fk: "buddyReset" }] : []),
   },
-  { tab: "maskot", title: "says.title", rows: [{ label: "says.level" }, { label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.rain" }] },
+  { tab: "maskot", title: "says.title", rows: [{ label: "says.level" }, { label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.days" }],
+    // Only who has said when they go out has that one.
+    names: () => (settings().weatherTimes.length ? [{ label: t("says.rain"), fk: "saysRain" }] : []) },
   { tab: "maskot", title: "muse.title", rows: [{ label: "muse.often" }] },
   { tab: "maskot", title: "muse.keeps", fk: "fold:museKept", rows: [{ label: "muse.keeps.on" }] },
   { tab: "maskot", title: "muse.diary", fk: "fold:musePages" },
@@ -261,6 +270,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.autoClose" },
       { label: "genel.expandOnFinish" },
       { label: "genel.editTicker" },
+      { label: "ada.heads" },
       { label: "genel.stale" },
       { label: "ada.notShared", hint: "ada.notSharedHint", on: ["windows", "macos"] },
     ],

@@ -1,8 +1,10 @@
 // What there is to say when the mascot has a moment to say something by itself (src-tauri/src/nudge.rs): the day
-// that begins, what ended while nobody was there, who waits, the rain. Nothing to tell: nothing is said.
+// that begins, what ended while nobody was there, who waits, the rain, a day they have told it about. Nothing to
+// tell: nothing is said.
 
 import { Agenda, dayKey } from "../core/agenda";
 import { momentOf } from "../core/agenda-rules";
+import { asksYou } from "../core/attention";
 import { Bridge, onEvent, type Nudge } from "../core/bridge";
 import { Events } from "../core/events";
 import { Focus } from "../core/focus";
@@ -15,6 +17,7 @@ import { t } from "../i18n/island";
 import { happens } from "./muse";
 import { colorOf } from "../ui/cards/day-event";
 import { weatherSentence } from "../ui/cards/weather-parts";
+import { inLetter, joinsLetter } from "./letters";
 import { hasOutcome, outcomeOf } from "./phone-line";
 
 /** So many lines are read in passing. */
@@ -40,25 +43,36 @@ function weather(): string {
   return now ? weatherSentence(now, true) : "";
 }
 
-function day(now: Date): Facts | null {
-  const said = facts(ahead(now), { weather: weather() });
+/** `but`: what is said of it in other words already. */
+function day(now: Date, but = ""): Facts | null {
+  const flat = (text: string) => text.toLocaleLowerCase();
+  const said = facts(ahead(now).filter((row) => flat(row.text) !== flat(but)), { weather: weather() });
   return said.rows.length || said.weather ? said : null;
 }
 
-/** What ended since then, and nobody has looked at it: what failed comes first. */
+/** What ended since then, and nobody has looked at it. */
+const endedSince = (since: number): Session[] =>
+  State.sessions.filter((s) => s.fresh && s.stateSince >= since && (s.state === "finished" || s.state === "error" || asksYou(s)));
+
+/** The same in words: what failed comes first, then what asks something. What the mascot has in a letter it tells there. */
 function ended(since: number): Facts | null {
-  const news = State.sessions.filter((s) => s.fresh && s.stateSince >= since && (s.state === "finished" || s.state === "error"))
-    .sort((a, b) => Number(b.state === "error") - Number(a.state === "error") || b.stateSince - a.stateSince);
+  const first = (s: Session) => (s.state === "error" ? 0 : asksYou(s) ? 1 : 2);
+  const news = endedSince(since).filter((s) => !inLetter(s))
+    .sort((a, b) => first(a) - first(b) || b.stateSince - a.stateSince);
   // What came of it, where that was looked at; a turn that broke off is no result.
-  const how = (s: Session) => (s.state === "finished" && hasOutcome(s) && outcomeOf(s)) || t(`state.${s.state}`);
+  const how = (s: Session) => (asksYou(s) && t("state.asks")) || (s.state === "finished" && hasOutcome(s) && outcomeOf(s)) || t(`state.${s.state}`);
   return news.length ? facts(news.map((s) => ({ time: "", text: s.name, is: how(s), bar: `--cal: ${s.accent}` }))) : null;
 }
 
-/** Who has been waiting for the user since when, the longest first. `chain`: its processes, where it asks in its own window. */
+/**
+ * Who has been waiting for the user since when, the longest first. `chain`: its processes, where it asks in its own window.
+ * What a turn ended with waits until it has been read.
+ */
 export function waiting(): { session: string; since: number; chain: number[] }[] {
+  const waits = (s: Session) => s.state === "elsewhere" || (s.state === "question" && (s.fresh || !asksYou(s)));
   return [
     ...State.approvals.map((a) => ({ session: State.session(a.sessionId)?.name ?? "", since: a.receivedAt, chain: [] })),
-    ...State.sessions.filter((s) => s.state === "question" || s.state === "elsewhere").map((s) => ({ session: s.name, since: s.stateSince, chain: s.parents })),
+    ...State.sessions.filter(waits).map((s) => ({ session: s.name, since: s.stateSince, chain: s.parents })),
   ].filter(({ session }) => session).sort((a, b) => a.since - b.since);
 }
 
@@ -80,8 +94,21 @@ function whoWaits(now: number): Facts | null {
   return first ? facts([], { session: first.session, minutes: Math.max(1, Math.round((now - first.since) / 60_000)) }) : null;
 }
 
-/** What the bubble is to say; null: nothing. `since`: when the user went away. */
-export function factsFor(reason: Nudge, since: number, now = new Date()): Facts | null {
+/** A morning ends at that hour (nudge.rs `MORNINGS`). */
+const NOON = 12;
+
+/** A day of theirs that has come, or that is over. Who hears the day every morning hears it with that: one good morning is enough. */
+function theirs(reason: Nudge, about: number | undefined, now: Date): Facts | null {
+  const one = Me.ahead().find(({ id }) => id === about);
+  if (!one) return null;
+  const { kind, said, time } = one;
+  const told = { theirs: { kind, said, time } };
+  const has = reason === "luck" && State.settings.saysMorning === "on" && now.getHours() < NOON ? day(now, said) : null;
+  return has ? { ...has, ...told } : facts([], told);
+}
+
+/** What the bubble is to say; null: nothing. `since`: when the user went away. `about`: which day of theirs it is about. */
+export function factsFor(reason: Nudge, since: number, now = new Date(), about?: number): Facts | null {
   // Whoever waits is told of even now: who focuses, or has sent Nobi to sleep, wants to hear of nothing else.
   if (State.paused || (Focus.hushes && reason !== "waits")) return null;
   switch (reason) {
@@ -90,6 +117,7 @@ export function factsFor(reason: Nudge, since: number, now = new Date()): Facts 
     case "morning": return day(now) ?? ended(since);
     case "back": return ended(since);
     case "waits": return whoWaits(now.getTime());
+    case "luck": case "went": return theirs(reason, about, now);
     // Rust never asks for that: a morning with nothing in it becomes one (`hearNudges`).
     case "hello": return null;
     case "rain": {
@@ -108,10 +136,11 @@ export function hearNudges(): void {
   // Whoever waited when this page was loaded anew is looked at anew.
   void Bridge.nudgeWaits(null);
   window.setInterval(() => lookWhoWaits(), 30_000);
-  void onEvent<{ reason: Nudge; since: number }>("nudge", ({ reason, since }) => {
+  void onEvent<{ reason: Nudge; since: number; about?: number }>("nudge", ({ reason, since, about }) => {
     if (reason === "morning" || reason === "birthday") happens("newday");
     else if (reason === "back") happens("back");
-    const said = factsFor(reason, since);
+    if (reason === "back" && joinsLetter(endedSince(since))) return;
+    const said = factsFor(reason, since, new Date(), about);
     if (said) return void Bridge.nudgeSay(reason, JSON.stringify(said));
     // Nothing to tell is no reason to say nothing to somebody who comes in: a hello, or a word beside it (chat.rs has the
     // last word on both). Whoever focuses hears neither.

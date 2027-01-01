@@ -18,7 +18,7 @@ pub fn moment(minutes: i64) -> String {
     format!("{} {:02}:{:02}", day_key(minutes.div_euclid(1_440)), of_day / 60, of_day % 60)
 }
 
-fn day(moment: &str) -> &str {
+pub fn day(moment: &str) -> &str {
     moment.get(..10).unwrap_or(moment)
 }
 

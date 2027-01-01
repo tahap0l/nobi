@@ -8,6 +8,7 @@
 
 import { activityOf } from "../core/activity";
 import { readAnswer } from "../core/answer";
+import { asksYou } from "../core/attention";
 import { ended, leaves, newRounds, type Ended } from "../core/circles";
 import {
   Bridge, IslandBridge, onEvent, type DeletedFiles, type KeptNote, type NotifyKind, type QuietReason, type RiskAssessment,
@@ -46,6 +47,7 @@ import type { Island } from "./island";
 import { look } from "./left";
 import { boundsBegin, whenLate } from "./bounds";
 import { turnOver } from "./chat-facts";
+import { runOver } from "./letters";
 import { happens } from "./muse";
 import { callBegins, callOver, turnBegins, turnEnds, turnGone } from "./results";
 
@@ -393,7 +395,7 @@ function whilePaused(s: Session | undefined, event: string, p: HookPayload) {
       s.stopping = false;
       s.answer = readAnswer(p.nobi_answer);
       s.failure = event === "Stop" ? null : failureText(p.error, p.last_assistant_message);
-      return State.setState(s, event === "Stop" ? "finished" : p.error === "rate_limit" ? "ratelimit" : "error");
+      return State.setState(s, event === "Stop" ? (s.answer?.asks ? "question" : "finished") : p.error === "rate_limit" ? "ratelimit" : "error");
   }
 }
 
@@ -889,7 +891,7 @@ function handle(island: Island, p: HookPayload) {
       // OpenCode says what came of the call a stop cut short after the turn has ended:
       // nothing works any more, and nothing failed.
       // Nor does a result that comes in after the turn's end begin it again.
-      const late = s.over && (s.state === "finished" || s.state === "error" || s.state === "ratelimit");
+      const late = s.over && (s.state === "finished" || s.state === "error" || s.state === "ratelimit" || asksYou(s) !== null);
       if (!s.stopped && !late) {
         if (!hasCard(s) && !stillAsks(s, p)) State.setState(s, "working");
         if (event === "PostToolUseFailure") State.step(s, t("step.toolFailed"));
@@ -950,7 +952,7 @@ function handle(island: Island, p: HookPayload) {
         // Qwen Code says so the moment a turn ends, which has just been said. And who
         // stopped the agent or compacted the context at its prompt needs no word of it.
         break;
-      } else if (type === "idle_prompt" && s.over && !s.fresh && (s.state === "finished" || s.state === "error" || s.state === "ratelimit")) {
+      } else if (type === "idle_prompt" && s.over && !s.fresh && (s.state === "finished" || s.state === "error" || s.state === "ratelimit" || asksYou(s))) {
         // They have looked at what came of it: the next word is theirs, in their own time.
         break;
       } else if (
@@ -966,7 +968,8 @@ function handle(island: Island, p: HookPayload) {
         if (!(type === "idle_prompt" && s.over && s.state !== "idle")) State.setState(s, "question");
         if (!quiet) island.flash(t("fl.waiting", { name: s.name }), "warn");
         announce("hoot", t("fl.waiting", { name: s.name }), s);
-        toast("waiting", t("fl.waiting", { name: s.name }), msg || t("toast.waitingBody"), showsSession(State, s.id));
+        const asked = asksYou(s);
+        toast("waiting", t("fl.waiting", { name: s.name }), (asked && notifyText(asked)) || msg || t("toast.waitingBody"), showsSession(State, s.id));
       }
       if (msg) State.step(s, msg);
       break;
@@ -1108,29 +1111,40 @@ function beginTurn(s: Session, late = false) {
   s.before = null;
 }
 
-/** The turn is over and came to something: said once, and kept until it has been looked at. */
+/**
+ * The turn is over and came to something, or to a question: said once, and kept until it has been looked at. What ends with
+ * a question isn't done, whatever else the agent has to tell.
+ */
 function finish(island: Island, s: Session) {
+  const asks = s.answer?.asks;
   First.note("turned");
-  turnOver(Date.now() - s.turn.at);
+  if (!asks) turnOver(Date.now() - s.turn.at);
   turnIsOver(s);
   s.fresh = !onItsPage(s);
-  State.setState(s, "finished");
+  State.setState(s, asks ? "question" : "finished");
   const sum = summariseTurn(s.turn, s, Date.now());
   s.lastTurn = hasWork(sum) ? sum : null;
   State.step(s, s.lastTurn ? `${t("step.turnDone")} · ${turnLine(s.lastTurn)}` : t("step.turnDone"));
-  island.react("happy");
+  island.react(asks ? "hoot" : "happy");
   const line = overLine(s);
   // What got loose the agent doesn't speak of: whoever reads that it is done sees that too, a moment later.
   void look([s]);
   if (!known(s)) {
-    announceDone(line, s);
-    // What it said is the news; without it, what it did.
-    toast("finished", line, notifyText(s.answer?.line ?? State.lastStep(s)), showsSession(State, s.id));
+    if (asks) announce("hoot", line, s);
+    else announceDone(line, s);
+    // What it asks or said is the news; without it, what it did.
+    toast(asks ? "waiting" : "finished", line, notifyText(asks ?? s.answer?.line ?? State.lastStep(s)), showsSession(State, s.id));
   }
   if (!State.isQuiet && !Focus.hushes) {
-    if (State.settings.expandOnFinish && !s.inView && !State.approvals.length) island.showSession(s.id);
-    else island.flash(line, "ok", undefined, false, s.id);
+    if (State.settings.expandOnFinish && !s.inView && !State.approvals.length) {
+      const { fresh } = s;
+      island.showSession(s.id);
+      // Its page came up by itself, and nobody may have been there to read what it asks.
+      if (asks) s.fresh = fresh;
+    } else island.flash(line, asks ? "warn" : "ok", undefined, false, s.id);
   }
+  // After a page that came up by itself: whoever has that before them needs no letter.
+  runOver(s, Date.now() - s.turn.at);
   island.afterApprovalChange();
 }
 
@@ -1172,6 +1186,8 @@ function fail(island: Island, s: Session, why: string | null, limit: PlanStop | 
     announce("error", line, s);
     toast("error", line, why ? notifyText(why) : t("toast.errorBody"), showsSession(State, s.id));
   }
+  // Out of its plan's limit it may go on by itself: that is no end.
+  if (!limit) runOver(s, Date.now() - s.turn.at);
   island.afterApprovalChange();
 }
 

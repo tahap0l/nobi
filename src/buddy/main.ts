@@ -28,15 +28,18 @@
 // nothing changes. Gone, it draws nothing at all: Rust only hides its window,
 // and a hidden WebView2 page still gets frames.
 
+import { inTheRound } from "../clay/index";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isAim, isSign, NO_BODY, type Aim, type Body, type Heads, type Rests, type Sign } from "../baykus/aim";
 import { aims } from "../baykus/aim-link";
 import { Answers } from "../baykus/answers";
 import { dreamOf, fresh, isDays, remembers, saw, was, type Days } from "../baykus/dreams";
-import { GROUND, OwlEngine, WAYS, nextFrame, type Activity, type OwlEmote, type OwlMood, type OwlNews, type Touch } from "../baykus/owl";
+import { GROUND, OwlEngine, WAYS, nextFrame, type OwlEmote, type OwlMood, type OwlNews, type Touch } from "../baykus/owl";
+import { safely } from "../baykus/safely";
 import { Stroke } from "../baykus/stroke";
 import { dayOf } from "../baykus/temper";
 import { mascot } from "../baykus/temper-link";
+import { ofDoing } from "../core/activity";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import { keepsStill, livelyOf, RESTS } from "../core/lively";
@@ -49,9 +52,14 @@ import { BUDDY_ROAM, type Settings } from "../core/settings-model";
 import { Sound, type SoundName } from "../core/sound";
 import { guardWebview } from "../core/webview";
 import { DANCE_MS, Spring } from "../core/anim";
+import { DOOR } from "../baykus/carries";
+import type { Day } from "../core/satchel";
+import type { Timer } from "../core/timers";
 import { About, Signs, dozes, regardOf, type World } from "./about";
+import { DayOnIt } from "./day";
 import { covers, outlineOf, rectsOf, type Outline } from "./outline";
 import { Leisure, isThere, pace, type Roam } from "./outings";
+import { Post } from "./post";
 import {
   COMES, GOES, HURRIES, behind, ducking, ducksFrom, glancing, hurriesFrom, hurrying, landings, peeking, peeks, peering, rising, tuckFor, tumbling,
   type Flight,
@@ -305,7 +313,7 @@ function fill(now: number, soon = false) {
   if (hidden) return;
   // In a hand, on its way or changing its size it would be told of too late; without a compositor `cut` does it.
   if (cuts || gone || waiting || carried || dragging || down || moving()) solid.whole();
-  else solid.look(now, canvas.getBoundingClientRect(), (small) => paint(small, FINE), soon);
+  else solid.look(now, canvas.getBoundingClientRect(), (small) => safely(small.canvas, () => paint(small, FINE)), soon);
 }
 
 // ── Coming, going, hiding ───────────────────────────────────────────────────
@@ -340,7 +348,7 @@ function calls(mood: OwlMood): boolean {
 function tuckedTo(): number {
   if (!edge) return 0;
   if (scene?.kind === "go" || gone) return 2;
-  if (dragging || carried || stroll || thrown || talks || away || calls(islandMood) || performance.now() < outUntil) return 0;
+  if (dragging || carried || stroll || thrown || talks || away || owl.carries.door || owl.carries.up || calls(islandMood) || performance.now() < outUntil) return 0;
   return hovered ? 0.6 : 1;
 }
 
@@ -553,7 +561,7 @@ function halfway(there: boolean) {
   stir(true);
 }
 
-/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, its trick, or a dance. The island needs its place: "aside". It hangs in the air: "fall". Something is to be seen on the screen: "show", and "back" from there. */
+/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, its trick, or a dance. The island needs its place: "aside". It hangs in the air: "fall". Something is to be seen on the screen: "show", and "back" from there. Somebody waits in a window nobody looks at: "knock", and off it once that is "answered". It is sent off for an agent: "errand". */
 function told(what: string) {
   if (what === "trick" || what === "dance") {
     byHand = true;
@@ -590,8 +598,10 @@ function told(what: string) {
   }
   // Not out of somebody's hand.
   if (carried || dragging || down) return;
+  if (what === "errand") return post.runsOff();
   if (what === "fall") return void Bridge.buddyFall();
-  if (what !== "edge" && what !== "home" && what !== "come" && what !== "aside" && what !== "show" && what !== "back") return;
+  const knocking = what === "knock" || what === "answered";
+  if (what !== "edge" && what !== "home" && what !== "come" && what !== "aside" && what !== "show" && what !== "back" && !knocking) return;
   // It moves out of the island's way once it has come down.
   if (what === "aside" && thrown) return;
   halt();
@@ -602,7 +612,7 @@ function told(what: string) {
   }
   void Bridge.buddyTravel(what === "come" ? "here" : what, prefersReducedMotion()).then((way) => {
     if (way) {
-      stroll = { from: performance.now(), until: performance.now() + way.ms, flies: way.flies, side: way.flies ? 0 : way.side };
+      stroll = { from: performance.now(), until: performance.now() + way.ms, flies: way.flies, side: way.flies ? 0 : way.side, errand: knocking };
       owl.gait = "walk";
     } else if (what === "come") {
       // It is there already: glad to be called, and not in the way it was glad the last time.
@@ -639,6 +649,72 @@ function performs() {
   }
 }
 
+// ── Somebody waits in the window it stands on ───────────────────────────────
+
+/** It stands there, and a press on it brings that window up (knock.rs). */
+let knocks = false;
+/** It knocks once it has landed, and twice more without a sound (ms); from then on it only stands there. */
+const KNOCKS_IN_MS = [450, 15_000, 50_000] as const;
+let taps: number[] = [];
+
+function atTheWindow(on: boolean) {
+  for (const timer of taps) window.clearTimeout(timer);
+  knocks = on;
+  taps = on ? KNOCKS_IN_MS.map((ms, n) => window.setTimeout(() => taptap(n === 0), ms)) : [];
+}
+
+function taptap(aloud: boolean) {
+  // Beside somebody's words, in a hand or under its bubble it keeps still.
+  if (!knocks || gone || carried || dragging || talks || typing || still()) return;
+  stir(true);
+  owl.attend(0.2, -0.8, 1, 1.5);
+  owl.knock();
+  if (aloud) says("knock");
+}
+
+/** Pressed there: its window comes up, and nobody has to knock any more. Where there is none after all, its bubble opens. */
+function opensTheWindow() {
+  for (const timer of taps) window.clearTimeout(timer);
+  taps = [];
+  owl.triggerEmote("happy");
+  byHand = true;
+  stir(true);
+  void Bridge.buddyKnocked().then((is) => { if (is === false) void Bridge.talkToggle(); });
+}
+
+// ── What it carries ────────────────────────────────────────────────────────
+
+/** On its way for its user it goes on whatever the agents do, and has put down what it had in its hands for their work. */
+function runsErrand(how: "walk" | "run", way: Parameters<typeof setsOut>[1]) {
+  toWork = true;
+  owl.setMood(moodNow());
+  setsOut(how, way);
+  if (stroll) stroll.errand = true;
+}
+
+/** The letter for its user, and the note it is sent off with (post.ts). */
+const post = new Post(owl, {
+  gone: () => gone,
+  atLarge: () => !carried && !down && !thrown && !scene,
+  mayComeOver: () => !stroll && !napping && maySetOut(performance.now(), true),
+  stays: () => still() || roam === "still" || !!edge || carried || !!down,
+  halt: () => { if (!thrown) void Bridge.buddyHalt(); },
+  setsOut: runsErrand,
+  ducks(seconds) {
+    scene = { kind: "peek", at: performance.now(), away: seconds };
+    wake();
+  },
+  showsItself() {
+    outUntil = performance.now() + OUT_MS;
+    window.setTimeout(wake, OUT_MS + 20);
+  },
+  wake,
+  stir(hand) {
+    byHand ||= hand;
+    stir(hand);
+  },
+});
+
 // ── On its own ──────────────────────────────────────────────────────────────
 
 /** How far it may go, and when it next feels like it. */
@@ -646,8 +722,8 @@ let roam: Settings["buddyRoam"] = "still";
 let strollAt = Infinity;
 /** Its user has just chosen that it moves: what it does next is a walk, which nobody takes for anything else. */
 let showsIt = false;
-/** The stroll it is on: from when until when, whether by air, and on foot to which side (0: its feet stand). */
-let stroll: { from: number; until: number; flies: boolean; side: number } | null = null;
+/** The stroll it is on: from when until when, whether by air, and on foot to which side (0: its feet stand). An `errand` is for somebody who waits, and goes on whatever else the island has to tell. */
+let stroll: { from: number; until: number; flies: boolean; side: number; errand?: boolean } | null = null;
 /** What it means to do next, and the side it looked to for it: it looks first, and then goes. */
 let means: { how: string; side: number } | null = null;
 let wentTo = 0;
@@ -682,7 +758,7 @@ const atWork = (mood: OwlMood): boolean => mood === "working" || mood === "think
  * to keep to its place. `forWork`: it goes to look on where the agents work, which is while they do.
  */
 function maySetOut(now: number, forWork = false): boolean {
-  if (edge || scene || thrown) return false;
+  if (edge || scene || thrown || knocks || owl.carries.door || owl.carries.up) return false;
   const near = hovered || (mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR);
   const isHand = near && now - mouseMovedAt < MOUSE_LIES_MS;
   // The island may be asleep while somebody has just woken this one.
@@ -989,7 +1065,7 @@ function atHand(word: string | null) {
 /** A video plays in Nobi's own window. */
 let watches = false;
 /** Somebody has it in use: its bubble is open or thinks, it is talked with, or they watch something with it. */
-const inUse = () => !!talks || owl.voice !== null || watches;
+const inUse = () => !!talks || owl.voice !== null || watches || owl.carries.door || owl.carries.up;
 
 /** Waiting requests, work, a hat on the needles and whoever uses it keep it awake; plain idling does not. */
 function mayDoze(): boolean {
@@ -1058,11 +1134,11 @@ function frame(now: number) {
     return;
   }
   // A hand that keeps still has it: it stops flapping, and hangs there.
-  const held = carried && !still() && now - carriedAt > HELD_MS;
+  const held = carried && !still() && !owl.stoops && now - carriedAt > HELD_MS;
   if (held && !owl.held) felt("hold");
   owl.held = held;
   // Until it hits something it flaps.
-  const wings = (carried && !held) || stroll?.flies || (thrown && thrown.drawn < (thrown.flight.hits[0]?.[0] ?? 0));
+  const wings = (carried && !held && !owl.stoops) || stroll?.flies || (thrown && thrown.drawn < (thrown.flight.hits[0]?.[0] ?? 0));
   owl.flight += ((wings ? 1 : held ? 0.16 : 0) - owl.flight) * Math.min(1, dt * (held ? 4 : 10));
   if (owl.flight < 0.01) owl.flight = 0;
   // The engine takes no more than a twentieth of a second at once.
@@ -1086,7 +1162,8 @@ function draw(now: number) {
   body = (BODY * zoom.value) / 100;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  paint(ctx, ratio);
+  // Whatever becomes of one picture, the next one comes.
+  safely(canvas, () => paint(ctx, ratio));
   cut(now);
   fill(now);
 }
@@ -1240,6 +1317,40 @@ const world: World = {
   sign: signs,
 };
 
+/** What it has with it (day.ts): the day in its satchel, unless its user wants none of that, the hourglass and the door. */
+let bears = true;
+let today: Day | null = null;
+const dayOnIt = new DayOnIt(owl.carries, {
+  now: () => Date.now(),
+  free: () => !asleep && !gone && !napping && !talks && !carried && !down && !stroll && !thrown && !scene && !typing && !owl.saying && asked === null && moodNow() === "idle",
+  act: (name) => {
+    const begun = owl.act(name);
+    if (begun) wake();
+    return begun;
+  },
+  draw: wake,
+  wakes: () => {
+    if (gone || napping) return;
+    outUntil = Math.max(outUntil, performance.now() + OUT_MS);
+    stir(true);
+  },
+  later: (then, ms) => {
+    const timer = window.setTimeout(then, ms);
+    return () => window.clearTimeout(timer);
+  },
+  chance: Math.random,
+});
+
+/** When somebody last pressed that door: a second press right behind it is none on the mascot. */
+let wentInAt = -Infinity;
+/** Whether the pointer is on the door it holds open. */
+function onDoor(e: MouseEvent): boolean {
+  if (!owl.carries.door || tuck.value > 0.5) return false;
+  const box = canvas.getBoundingClientRect();
+  const [x, y] = [(100 * (e.clientX - box.left - WIDE / 2)) / body, (100 * (e.clientY - box.top - FLOOR)) / body + GROUND];
+  return x > DOOR.left - 3 && x < DOOR.right + 3 && y > DOOR.top - 3 && y < DOOR.floor + 2;
+}
+
 // ── It dreams of its day ─────────────────────────────────────────────────────
 
 const DREAMS = "nobi.dreams";
@@ -1369,7 +1480,7 @@ const WORD_COMES_MS = 2_500;
 const wordComes = () => performance.now() - wordAt < WORD_COMES_MS;
 /** Two or three words beside it, without a bubble (src/talk/, "thought"). Not into its talk, and not while somebody waits for the user. */
 function word(what: string): void {
-  if (talks || calls(islandMood) || performance.now() - spokeAt < WORDS_MS) return;
+  if (talks || owl.stoops || calls(islandMood) || performance.now() - spokeAt < WORDS_MS) return;
   spokeAt = wordAt = performance.now();
   // What it kept to itself doesn't stand in the way of the next.
   window.setTimeout(() => void Bridge.chatThought(what).then((said) => { if (said === false) spokeAt = wordAt = -Infinity; }), WORD_MS);
@@ -1447,6 +1558,7 @@ canvas.addEventListener("pointermove", (e) => {
   // Its window may have moved, and not the mouse.
   if (e.screenX !== onScreen[0] || e.screenY !== onScreen[1]) mouseMovedAt = performance.now();
   onScreen = [e.screenX, e.screenY];
+  canvas.classList.toggle("on-door", onDoor(e));
   const box = canvas.getBoundingClientRect();
   const cx = box.left + WIDE / 2;
   const cy = box.top + FLOOR - body * 0.4;
@@ -1578,6 +1690,14 @@ canvas.addEventListener("click", (e) => {
   cancelPoke();
   // The second (or third) press of a double click; after a drag it is a first one.
   if (e.detail > 1 && !draggedBefore) return;
+  if (knocks) return opensTheWindow();
+  if (onDoor(e)) {
+    wentInAt = performance.now();
+    dayOnIt.through();
+    void Bridge.buddyDoor();
+    return;
+  }
+  if (post.has) return post.givesIt();
   if (click === "talk") {
     // Behind the edge it comes out to hear.
     outUntil = performance.now() + OUT_MS;
@@ -1622,7 +1742,7 @@ canvas.addEventListener("wheel", (e) => {
 // system set to a long double-click time) let the first press poke already:
 // its frown gives way to a smile.
 canvas.addEventListener("dblclick", () => {
-  if (draggedBefore || dragged || caught) return;
+  if (draggedBefore || dragged || caught || performance.now() - wentInAt < 1_000) return;
   cancelPoke();
   if (performance.now() - pokedAt < POKE_REGRET_MS) {
     pokedAt = -Infinity;
@@ -1646,6 +1766,7 @@ canvas.addEventListener("dblclick", () => {
 function carriedAlong() {
   carriedAt = performance.now();
   if (!carried) {
+    stoops(false);
     carried = true;
     canvas.classList.add("dragging");
     means = null;
@@ -1658,6 +1779,17 @@ function carriedAlong() {
   untilRest();
   if (landing != null) window.clearTimeout(landing);
   landing = window.setTimeout(landed, LANDING_MS, 1.2);
+}
+
+/** Held still over something it is bent down to that (stoop.rs), and for so long after it was let go of there (ms): its bubble is up by then. */
+const PORES_MS = 2_400;
+let pores: number | null = null;
+function stoops(on: boolean) {
+  if (pores != null) window.clearTimeout(pores);
+  pores = null;
+  if (on === owl.stoops) return;
+  owl.stoops = on;
+  wake();
 }
 
 function landed(hard: number) {
@@ -1694,9 +1826,14 @@ function applySettings(s: Settings) {
   const isFirst = theme === null;
   const newLook = s.mascotTheme !== theme;
   theme = s.mascotTheme;
-  if (newLook) owl.setSkin(s.mascotTheme as MascotTheme);
+  inTheRound(s.mascotShape !== "flat");
+  owl.setSkin(s.mascotTheme as MascotTheme);
   wardrobe.choose(s.mascotOutfit, s.knitted);
   click = s.buddyClick;
+  if (bears !== s.buddySatchel) {
+    bears = s.buddySatchel;
+    dayOnIt.hears(bears ? today : null);
+  }
   // Poked, it answers in the voice it has on the island. All other news is the island's to tell.
   Sound.setEnabled(s.soundEnabled);
   Sound.setVolume(s.soundVolume);
@@ -1743,8 +1880,8 @@ function rested() {
 
 /** The island's mood (`buddy-mood`). */
 function islandSays(mood: OwlMood) {
-  // One on its way to where the agents work goes on while they do.
-  if (mood !== islandMood && !(toWork && atWork(mood))) {
+  // One on its way to where the agents work goes on while they do, and so does one that is out for somebody who waits.
+  if (mood !== islandMood && !(toWork && atWork(mood)) && !stroll?.errand) {
     halt();
     planStroll();
   }
@@ -1842,10 +1979,22 @@ async function main() {
   await onEvent<null>("buddy-go", go);
   await onEvent<string>("buddy-do", told);
   await onEvent<typeof shows>("buddy-shows", showing);
+  await onEvent<boolean>("buddy-knock", atTheWindow);
+  await onEvent<string | null>("buddy-letter", (seal) => post.hasLetter(seal));
   await onEvent<Dropped>("buddy-dropped", (at) => {
     letGo();
     dropped(at);
+    if (owl.stoops) pores = window.setTimeout(stoops, PORES_MS, false);
   });
+  await onEvent<boolean>("buddy-stoops", stoops);
+  await onEvent<Day>("buddy-day", (day) => {
+    today = day;
+    dayOnIt.hears(bears ? day : null);
+  });
+  await onEvent<Timer[]>("timers-changed", (all) => dayOnIt.timers(all));
+  await onEvent<Timer>("timer-rings", () => dayOnIt.rings());
+  await onEvent<null>("timer-heard", () => dayOnIt.heard());
+  dayOnIt.timers((await Bridge.timers()) ?? []);
   await onEvent<Flight>("buddy-flies", flies);
   await onEvent<[number, number]>("buddy-ride", rides);
   await onEvent<boolean>("buddy-air", halfway);
@@ -1862,6 +2011,7 @@ async function main() {
     if (kind !== "soft" && kind !== "think" && !away && !mum) Sound.murmur(seconds ?? 1, kind === "question" ? "up" : kind === "whisper" ? "low" : "down");
   };
   await onEvent<boolean>("buddy-mum", (on) => { mum = on; });
+  await onEvent<number>("sits", (minutes) => self.sits(minutes));
   self.onHush = () => {
     Sound.hush();
     owl.hush();
@@ -1907,8 +2057,8 @@ async function main() {
     if (news === "yawn") owl.yawn();
     else owl.triggerEmote(news);
   });
-  await onEvent<Activity | null>("buddy-activity", (activity) => {
-    owl.setActivity(activity);
+  await onEvent<string | null>("buddy-activity", (word) => {
+    owl.setActivity(...ofDoing(word));
     stir();
   });
   await onEvent<string | null>("buddy-pastime", atHand);
@@ -1938,6 +2088,13 @@ async function main() {
       rides,
       halfway,
       showing,
+      /** `nobiBuddy.knocks(true)`: it stands on the window an agent waits in. */
+      knocks: atTheWindow,
+      /** `nobiBuddy.letter("verified")`: it has a letter with that seal (core/letter.ts); `null`: none any more. */
+      letter: (seal: string | null) => post.hasLetter(seal),
+      stoops,
+      /** `nobiBuddy.day.hears({ left: 4, next: Date.now() + 5 * 60_000, quiet: false })`, `.day.timers([{ id: "a", text: "", at: Date.now() + 60_000, length: 60_000 }])`, `.day.rings()`. */
+      day: dayOnIt,
       hide: (behindOf: Settings["buddyEdge"]) => {
         if (edge) tuckedAt = edge;
         edge = behindOf;

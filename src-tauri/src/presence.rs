@@ -147,6 +147,7 @@ pub fn settle(app: &AppHandle) {
         return;
     }
     crate::stroll::end();
+    crate::knock::leaves(app);
     let _ = app.emit_to(LABEL, "buddy-go", ());
     GONE_BY.poke(app);
 }
@@ -169,6 +170,7 @@ pub fn buddy_gone(app: AppHandle) {
 pub fn ready(app: &AppHandle) {
     stage().out = false;
     settle(app);
+    crate::agenda::satchel::ready(app);
 }
 
 /// The island's word to the mascot, on its way through `buddy_tell`.
@@ -213,7 +215,11 @@ pub fn tick(app: &AppHandle) {
         settle(app);
     }
     crate::nudge::tick(app);
+    crate::knock::tick(app);
+    crate::letter::tick(app);
     crate::chat::tick(app);
+    crate::sitting::tick(app);
+    crate::agenda::satchel::changed(app);
 }
 
 /// Changes what only Rust keeps: in memory, on disk, in every window.
@@ -375,7 +381,7 @@ fn flush(display: &Display, side: &str, y: f64, size: (f64, f64)) -> (f64, f64) 
 /// Where a mascot dropped at `at` slips behind an edge: the side, the place it
 /// then has, and how far past the side it was, in its own widths. None: it
 /// stays where it was dropped.
-fn slips(at: (f64, f64), size: (f64, f64), displays: &[Display]) -> Option<(&'static str, (f64, f64), f64)> {
+pub fn slips(at: (f64, f64), size: (f64, f64), displays: &[Display]) -> Option<(&'static str, (f64, f64), f64)> {
     let display = under(at, size, displays)?;
     let past = |side: &str| {
         let a = display.work;
@@ -479,8 +485,9 @@ pub fn buddy_do(app: AppHandle, what: String) {
 }
 
 /// Off to somewhere on its own: behind the nearer "edge", or back out of it and
-/// "home", "here" beside the pointer, "aside", out of the island's way, or to what
-/// it is to "show" the user on the screen, and "back" from there (`point`).
+/// "home", "here" beside the pointer, "aside", out of the island's way, to what
+/// it is to "show" the user on the screen, and "back" from there (`point`), or to
+/// the window that waits for them, to "knock", and off it once that is "answered".
 /// `less`: the system asks for less movement; keeping still for that, it is there at once.
 /// Answers with what to draw on the way.
 #[tauri::command]
@@ -491,6 +498,8 @@ pub fn buddy_travel(app: AppHandle, place: String, less: bool) -> Option<crate::
         "aside" => return crate::stroll::step_aside(&app, still),
         "show" => return crate::point::goes(&app, still),
         "back" => return crate::point::goes_back(&app, still),
+        "knock" => return crate::knock::goes(&app),
+        "answered" => return crate::knock::goes_back(&app, still),
         _ => {}
     }
     let (at, size) = stand::mascot()?;

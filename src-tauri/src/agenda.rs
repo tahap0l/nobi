@@ -30,6 +30,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
@@ -44,9 +45,11 @@ pub mod calendars;
 mod moments;
 mod reminders;
 mod repeat;
+pub mod satchel;
 
 use moments::Answer;
-use repeat::{day_number, Repeat};
+pub(crate) use repeat::day_number;
+use repeat::Repeat;
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -108,7 +111,7 @@ fn path() -> PathBuf {
 /// A day on the calendar as "YYYY-MM-DD": 2026-02-30 is no day, and an item
 /// dated so could never be shown, ticked or deleted, and would remind at the
 /// next midnight (its key sorts between the 28th and March 1st).
-fn is_date(s: &str) -> bool {
+pub(crate) fn is_date(s: &str) -> bool {
     let b = s.as_bytes();
     if !(b.len() == 10
         && b[4] == b'-'
@@ -131,7 +134,7 @@ fn is_date(s: &str) -> bool {
     (1..=days).contains(&day)
 }
 
-fn is_time(s: &str) -> bool {
+pub(crate) fn is_time(s: &str) -> bool {
     let b = s.as_bytes();
     b.len() == 5
         && b[2] == b':'
@@ -549,8 +552,9 @@ fn open(path: &Path) -> Agenda {
 
 /// The agenda: read from agenda.json the first time it is needed, and again
 /// whenever the file changed since, or could not be read before (a lock let
-/// go, a network home that answers now). The flag says it was read again.
-fn agenda_read() -> (MutexGuard<'static, Agenda>, bool) {
+/// go, a network home that answers now). Whoever reads it may be the first to see that (the mascot's satchel, a
+/// question in the bubble): `CHANGED` keeps it for the one who tells the pages.
+fn agenda() -> MutexGuard<'static, Agenda> {
     static AGENDA: OnceLock<Mutex<Agenda>> = OnceLock::new();
     let mut opened = false;
     let mut agenda = AGENDA
@@ -561,16 +565,15 @@ fn agenda_read() -> (MutexGuard<'static, Agenda>, bool) {
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
     let note = if opened { None } else { agenda.refresh(&path()) };
-    let changed = note.is_some();
     if let Some(note) = note {
+        CHANGED.store(true, Ordering::SeqCst);
         crate::log::line(note);
     }
-    (agenda, changed)
+    agenda
 }
 
-fn agenda() -> MutexGuard<'static, Agenda> {
-    agenda_read().0
-}
+/// It was read again since anybody has told the pages so.
+static CHANGED: AtomicBool = AtomicBool::new(false);
 
 // ── The list ─────────────────────────────────────────────────────────────────
 
@@ -715,6 +718,7 @@ fn commit(app: &AppHandle, agenda: &mut Agenda, next: Vec<Item>) -> Result<Vec<I
     }
     applied?;
     let _ = app.emit("agenda-changed", &agenda.items);
+    satchel::changed(app);
     Ok(agenda.items.clone())
 }
 
@@ -754,7 +758,8 @@ pub fn spawn_reminders(app: AppHandle) {
             crate::presence::tick(&app);
             let now = now();
             let Some(new_day) = reminders.turns(&now) else { continue };
-            let (agenda, changed) = agenda_read();
+            let agenda = agenda();
+            let changed = CHANGED.swap(false, Ordering::SeqCst);
             let items = agenda.at(&now);
             // Changed outside Nobi, or what comes again has a new day: the island shows the list as it is now.
             if (changed || new_day) && agenda.guard != Guard::Unread {

@@ -10,6 +10,7 @@
 // morning, which gets an answer and the day (tests/chat-words.test.mjs).
 
 import type { Lang } from "../i18n/core";
+import type { DayWords } from "./occasion";
 import ENGLISH from "../i18n/hears/en.json";
 
 export const INTENTS = [
@@ -49,6 +50,8 @@ export type ChatWords = Record<Intent, string> & {
    */
   crisisTyped?: string;
   crisisUnlike?: string;
+  /** A day of theirs, mentioned in passing (occasion.ts). */
+  days: DayWords;
 };
 
 /** English is typed in every language: it is always there. The others come with the lines of their language (chat-lines.ts). */

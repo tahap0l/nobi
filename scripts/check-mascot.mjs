@@ -1,7 +1,7 @@
 // The mascot on the desktop, as somebody sees it who sits between its page and Rust: whether it moves when its user has
 // said so and keeps still when nobody has, when it falls asleep, what keeps it from strolling, and what a hand on it does.
 //
-//   npm run check:mascot          # all of it, in a good minute
+//   npm run check:mascot          # all of it, in some minutes
 //   npm run check:mascot -- mouse # only what has that word in its name
 //   NOBI_MASCOT=tea npm run check:mascot   # with another mascot than the owl
 //
@@ -45,6 +45,9 @@ const IN_PLACE_OF_RUST = `(() => {
     /** How long it takes to look at the button, once it carries it. */
     slow: 0,
     stroll: { side: 1, ms: 1200, flies: false },
+    travel: { side: 1, ms: 500, flies: true },
+    /** Whether the window it knocks on comes up. */
+    knocked: true,
     ahead: (ms) => void (ahead += ms),
     /** How often it has asked for this. */
     times: (cmd) => asked.filter((call) => call.cmd === cmd).length,
@@ -96,7 +99,9 @@ const IN_PLACE_OF_RUST = `(() => {
     buddy_ready: () => void setTimeout(() => (emit("buddy-come", null), (rust.there = true))),
     buddy_cursor: () => rust.mouse,
     buddy_stroll: ({ how }) => (how === "look" ? (rust.work ? { side: rust.work, ms: 0, flies: false, pace: 0 } : null) : rust.stroll),
-    buddy_travel: () => ({ side: 1, ms: 500, flies: true }),
+    buddy_travel: () => rust.travel,
+    buddy_knocked: () => rust.knocked,
+    buddy_letter: () => true,
     buddy_lift: () => new Promise((done) => setTimeout(done, rust.slow, true)),
   };
   window.__TAURI_INTERNALS__ = {
@@ -122,6 +127,22 @@ async function overHead(p, times) {
     await sleep(200);
   }
   return most;
+}
+
+/** How far down in the page the top of what is drawn is, in its pixels: twice the looks there are in a breath, and the middle one. */
+async function topOf(p) {
+  const all = [];
+  for (let i = 0; i < 5; i++) {
+    all.push(await p.run(`(() => {
+      const canvas = document.getElementById("mascot"), at = canvas.getBoundingClientRect(), fine = canvas.width / at.width;
+      const [wide, tall] = [Math.round(innerWidth * fine), Math.round(innerHeight * fine)];
+      const dots = canvas.getContext("2d").getImageData(Math.round(-at.left * fine), Math.round(-at.top * fine), wide, tall).data;
+      for (let y = 0; y < tall; y++) for (let x = Math.round(wide * 0.35); x < wide * 0.65; x++) if (dots[4 * (y * wide + x) + 3] > 120) return y / fine;
+      return tall / fine;
+    })()`));
+    await sleep(130);
+  }
+  return all.sort((a, b) => a - b)[2];
 }
 
 /** Each has a page of its own. \`p\` does what a user or Rust does; \`wants\` throws with what went wrong. */
@@ -311,6 +332,68 @@ const TRIALS = [
     await p.mouse("mouseReleased", 0, 0, 3);
     await p.asks("talk_toggle", "the click isn't heard");
   }],
+  ["held still over something it bends down to it and has no word of its own about that, and stands up again", async (p, wants) => {
+    await p.start();
+    await p.mouse("mousePressed");
+    await p.mouse("mouseMoved", 30, 0);
+    await p.asks("buddy_lift", "it isn't carried");
+    await sleep(900);
+    const hangs = await topOf(p);
+    await p.rust("emit('buddy-stoops', true)");
+    await sleep(1100);
+    const stoops = await topOf(p);
+    wants(stoops > hangs + 4, "it doesn't bend down", `its head is at ${hangs}, then at ${stoops}`);
+    // What it says to the hand that lifts it is as ever: from here on it has somebody to listen to.
+    await p.run("(rust.asked.length = 0, 1)");
+    await p.mouse("mouseReleased", 30, 0);
+    await p.rust("emit('buddy-dropped', { edge: '', past: 0 })");
+    await p.rust("emit('buddy-talks', 'open')");
+    await sleep(900);
+    // On the floor it is less tall than in a hand that has it by the head.
+    const stands = await topOf(p);
+    wants(stands > stoops, "it is up before its bubble is there", `its head was at ${stoops}, and is at ${stands}`);
+    wants((await p.rust("times('chat_thought')")) === 0, "it says something into its bubble");
+    await sleep(2800);
+    const after = await topOf(p);
+    wants(after < stands - 3, "it stays bent down", `its head was at ${stands}, and is at ${after}`);
+  }],
+  ["when it is time it holds a door open: a press on that goes in, and one on the mascot is what it always was", async (p, wants) => {
+    await p.start();
+    await p.rust("emit('buddy-day', { left: 3, next: Date.now() + 30000, quiet: false })");
+    await sleep(2200);
+    await p.mouse("mousePressed", 46, 7);
+    await p.mouse("mouseReleased", 46, 7);
+    await p.asks("buddy_door", "the press on the door isn't heard");
+    wants((await p.rust("times('talk_toggle')")) === 0, "it opens its bubble as well");
+    await sleep(1500);
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("talk_toggle", "a click on the mascot isn't heard any more");
+    wants((await p.rust("times('buddy_door')")) === 1, "the door is still there");
+    // With the switch in Settings there is none of it.
+    await p.rust("choose({ buddySatchel: false })");
+    await p.rust("emit('buddy-day', { left: 3, next: Date.now() + 20000, quiet: false })");
+    await sleep(1500);
+    await p.run("(rust.asked.length = 0, 1)");
+    await p.mouse("mousePressed", 46, 7);
+    await p.mouse("mouseReleased", 46, 7);
+    await sleep(300);
+    wants((await p.rust("times('buddy_door')")) === 0, "there is a door for who wants none");
+  }],
+  ["asleep beside its hourglass it draws only as often as the sand can be seen to go", async (p, wants) => {
+    await p.start();
+    const timer = "{ id: 'tea', text: '', at: Date.now() + 1800000, length: 1800000 }";
+    await p.rust("emit('timers-changed', [])");
+    await p.rust(`emit('timers-changed', [${timer}])`);
+    await sleep(1500);
+    await p.rust("ahead(130000)");
+    await sleep(4500);
+    const drawn = await p.rust("frames(3000)");
+    wants(drawn <= 3, "the sand keeps it drawing", `${drawn} drawings in three seconds`);
+    // It rings: up it gets, and nobody has to wait for that.
+    await p.rust(`emit('timer-rings', ${timer})`);
+    wants((await p.rust("frames(1000)")) > 6, "it sleeps through it");
+  }],
   ["a finger leaves it to the system to carry it", async (p, wants) => {
     await p.start();
     for (const [type, by] of [["touchStart", 0], ["touchMove", 12], ["touchMove", 30]]) {
@@ -462,6 +545,101 @@ const TRIALS = [
     await p.asks("buddy_halt", "it walks on while a request waits");
     await sleep(9000);
     wants((await p.rust("ways()")).length === 1, "it sets out again while the request waits", JSON.stringify(await p.rust("ways()")));
+  }],
+  ["an agent waits in another window: it goes there whatever else the island tells, knocks, and a press brings that window up", async (p, wants) => {
+    await p.start({ buddyRoam: "far" });
+    await p.rust("travel = { side: 1, ms: 2500, flies: true }");
+    await p.rust("emit('buddy-do', 'knock')");
+    wants((await p.asks("buddy_travel", "it doesn't ask for the way")).args.place === "knock", "it asks for another way");
+    await sleep(300);
+    await p.rust("emit('buddy-mood', 'working')");
+    await sleep(500);
+    wants((await p.rust("times('buddy_halt')")) === 0, "an agent begins to work, and it stays halfway");
+    await sleep(2000);
+    await p.rust("emit('buddy-knock', true)");
+    await sleep(1200);
+    // Without a graphics card it draws 24 of them a second when it moves, and half as many when it only stands.
+    wants((await p.rust("frames(1200)")) > 20, "it stands there and doesn't knock");
+    await p.rust("ahead(60000)");
+    await sleep(2500);
+    wants((await p.rust("ways()")).length === 0, "it strolls off from there", JSON.stringify(await p.rust("ways()")));
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("buddy_knocked", "a press there brings nothing up");
+    await sleep(600);
+    wants((await p.rust("times('talk_toggle')")) === 0, "its bubble opens as well");
+    // That window has gone meanwhile: then there is its bubble.
+    await p.rust("knocked = false");
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("talk_toggle", "nothing at all comes of a press");
+    // It has its answer, and a press is for its bubble again.
+    await p.rust("emit('buddy-knock', false)");
+    await p.run("(rust.asked.length = 0, 1)");
+    await sleep(700);
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("talk_toggle", "a press doesn't open its bubble any more");
+    wants((await p.rust("times('buddy_knocked')")) === 0, "a press still looks for the window");
+  }],
+  ["a letter: it takes it, comes over to its user with it while the agents work, and a press gives it to them", async (p, wants) => {
+    await p.start({ buddyRoam: "far" });
+    await p.rust("stroll.ms = 2000");
+    await p.rust("emit('buddy-mood', 'working')");
+    await sleep(600);
+    await p.rust("emit('buddy-letter', 'verified')");
+    await p.asks("buddy_stroll", "it stays where it is");
+    wants((await p.rust("ways()")).some(([, to]) => to === "you"), "it goes somewhere else with it", JSON.stringify(await p.rust("ways()")));
+    await sleep(300);
+    await p.rust("emit('buddy-mood', 'thinking')");
+    await sleep(400);
+    wants((await p.rust("times('buddy_halt')")) === 0, "what the agents do stops it halfway");
+    await sleep(1800);
+    // Another run ends: the same letter, with another seal.
+    await p.rust("emit('buddy-letter', 'failed')");
+    await sleep(500);
+    wants((await p.rust("ways()")).filter(([, to]) => to === "you").length === 1, "it comes over a second time", JSON.stringify(await p.rust("ways()")));
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("buddy_letter", "a press doesn't open the letter");
+    await sleep(600);
+    wants((await p.rust("times('talk_toggle')")) === 0, "its bubble opens as well");
+    await p.run("(rust.asked.length = 0, 1)");
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("talk_toggle", "its hand is empty, and a press is still for the letter");
+  }],
+  ["sent off for an agent it runs away with the note, is out of sight for a moment, and comes back without", async (p, wants) => {
+    await p.start({ buddyRoam: "near" });
+    await p.rust("stroll.ms = 900");
+    await p.rust("emit('buddy-do', 'errand')");
+    await p.asks("buddy_stroll", "it stays where it is");
+    wants(JSON.stringify((await p.rust("ways()"))[0]) === '["run","away"]', "it goes about it in another way", JSON.stringify(await p.rust("ways()")));
+    const seen = () => p.run("(() => { const c = document.getElementById('mascot'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n; })()");
+    const whole = await seen();
+    await sleep(2600);
+    const least = Math.min(...await p.run("(async () => { const all = []; for (let i = 0; i < 8; i++) { const c = document.getElementById('mascot'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let j = 3; j < d.length; j += 4) if (d[j] > 200) n++; all.push(n); await new Promise((r) => setTimeout(r, 200)); } return all; })()"));
+    wants(least < 0.25 * whole, "it stands there all the while", `${least} of ${whole} dots`);
+    await sleep(3500);
+    wants((await seen()) > 0.6 * whole, "it doesn't come back");
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("talk_toggle", "a press is still for the note");
+  }],
+  ["told to keep to its place, or to sleep, it has the letter where it is", async (p, wants) => {
+    await p.start({ buddyRoam: "still" });
+    await p.rust("emit('buddy-letter', 'asks')");
+    await sleep(1200);
+    wants((await p.rust("ways()")).length === 0, "it walks where it is to stay", JSON.stringify(await p.rust("ways()")));
+    await p.mouse("mousePressed");
+    await p.mouse("mouseReleased");
+    await p.asks("buddy_letter", "a press doesn't open the letter");
+    await p.start();
+    await p.rust("emit('buddy-do', 'nap')");
+    await sleep(4000);
+    await p.rust("emit('buddy-letter', 'verified')");
+    await sleep(2500);
+    wants((await p.rust("ways()")).length === 0, "sent to sleep, it gets up for a letter");
   }],
   ["at rest it nods off after forty calm seconds; whatever else it is about, two minutes stay two minutes", async (p, wants) => {
     await p.start();

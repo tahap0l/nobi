@@ -9,6 +9,7 @@ import { fire } from "./fake-dom.mjs";
 
 process.env.TZ = "Europe/Istanbul";
 globalThis.location ??= { search: "" };
+window.addEventListener ??= () => {};
 const NOW = new Date(2026, 11, 24, 9, 4);
 mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: NOW });
 const { Agenda } = await import("../src/core/agenda.ts");
@@ -48,7 +49,7 @@ Bridge.buddyOpenIsland = async () => void told.push(["island"]);
 /** The bubble with those facts in it: its lines, its buttons, and what a press leads to. */
 function bubble(reason, facts) {
   const ends = [];
-  const hands = { close() {}, ask() {}, over: () => ends.forEach((then) => then(true)), onShut() {}, onEnd: (then) => ends.push(then) };
+  const hands = { close() {}, ask() {}, listens: () => void told.push(["listens"]), over: () => ends.forEach((then) => then(true)), onShut() {}, onEnd: (then) => ends.push(then) };
   const el = sayingOf(reason, JSON.stringify(facts), hands);
   const all = [...el.descendants()];
   const words = (of) => of.textContent.replace(/\s+/g, " ").trim();
@@ -196,6 +197,40 @@ test("a birthday is wished once, with the day for whoever has it told every morn
   assert.deepEqual([wornNow("crown"), wornNow("none")], ["crown", null], "what the user chose stays on");
   await tellMe("birthday", "");
   assert.notEqual(wornNow("season"), "party");
+});
+
+const EXAM = { id: 7, kind: "exam", said: "my exam", date: DAY, time: "10:30", wished: false };
+
+test("luck is wished with their own words, and with the day for whoever has it told every morning", async () => {
+  Me.heard({ ...Me.known(), ahead: [EXAM, { ...EXAM, id: 8, kind: "birthday", said: "Kerem's birthday" }] });
+  await only(["my exam", "10:30"], ["call the bank", "11:00"]);
+  const said = bubble("luck", factsFor("luck", 0, NOW, 7));
+  assert.deepEqual([said.says, said.rows, said.buttons], [["“My exam” · 10:30", "Good luck!"], [], ["Thanks", "Not this again"]]);
+  State.settings.saysMorning = "on";
+  const whole = factsFor("luck", 0, NOW, 7);
+  assert.deepEqual([whole.rows.map((row) => row.text), whole.more], [["Call the bank"], 0], "the note of the very same is no news beside it");
+  assert.deepEqual(factsFor("luck", 0, new Date(2026, 11, 24, 13, 0), 7).rows, [], "a good morning ends at noon");
+  said.press("Not this again");
+  assert.deepEqual(told.splice(0), [["set", "luck", false], ["heard", "luck", true]]);
+  // Taken back meanwhile: then there is nothing to say of it.
+  Me.heard({ ...Me.known(), ahead: [] });
+  assert.equal(factsFor("luck", 0, NOW, 7), null);
+});
+
+test("how it went is asked once and taken up, and who had a bad day may say more", async () => {
+  Me.heard({ ...Me.known(), ahead: [EXAM] });
+  await only(["call the bank", "11:00"]);
+  State.settings.saysMorning = "on";
+  const facts = factsFor("went", 0, NOW, 7);
+  assert.deepEqual(facts.rows, [], "it is about nothing else");
+  const good = bubble("went", facts);
+  assert.deepEqual([good.says, good.buttons], [["“My exam”", "How did it go?"], ["Good", "So-so", "Not good"]]);
+  good.press("Good");
+  assert.deepEqual(told.splice(0), []);
+  bubble("went", facts).press("Not good");
+  assert.deepEqual(told.splice(0), [["listens"]]);
+  State.paused = true;
+  assert.equal(factsFor("went", 0, NOW, 7), null);
 });
 
 test("who was born on 29 February has a birthday every year", () => {

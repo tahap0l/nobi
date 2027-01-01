@@ -86,7 +86,7 @@ page:
 
 - **Your agents**: Claude Code (details below) and the others Nobi finds on this computer, each with a **Connect…**
   of its own. Nobi then tries the whole way to the island by itself, and speaks of it only when something is wrong.
-- **Language**: Automatic (follows Windows) or one of seventeen. **Mascot**: one of 30.
+- **Language**: Automatic (follows Windows) or one of seventeen. **Mascot**: one of 36.
 - **Tell me about new versions**: off until you switch it on.
 
 <p align="center">
@@ -462,8 +462,8 @@ The buttons on **Settings → About** show these files in File Explorer.
 
 **Your own sounds.** A file in the sounds folder plays in the place of the sound it is named after:
 `finish.wav`, say. The names are `approval`, `danger`, `finish`, `error`, `focus`, `timer`, `reminder`,
-`hoot`, `allow`, `deny`, `peek`, `open`, `close`, `blip`, `tick`, `poke`, `dizzy` and `talk`. It takes wav, mp3, m4a,
-ogg and flac of 1 MB at most and plays the first ten seconds; where a file can't be played, Nobi's own sound
+`knock`, `hoot`, `allow`, `deny`, `peek`, `open`, `close`, `blip`, `tick`, `poke`, `dizzy` and `talk`. It takes wav,
+mp3, m4a, ogg and flac of 1 MB at most and plays the first ten seconds; where a file can't be played, Nobi's own sound
 does.
 
 ## 11. Troubleshooting

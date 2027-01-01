@@ -5,7 +5,9 @@
 import { Bridge, IslandBridge, onEvent } from "../core/bridge";
 import type { IslandFacts } from "../core/chat-facts";
 import { workday } from "../core/long-day";
+import { LONG_TURN_MS } from "../core/letter";
 import { State } from "../core/state";
+import { sendsNow } from "../ui/launcher";
 import { happens } from "./muse";
 import { waiting } from "./nudges";
 
@@ -25,16 +27,14 @@ export function factsNow(now = Date.now()): IslandFacts {
   };
 }
 
-/** A turn of so many minutes is worth a word when it is over; and once all is over that went on for an hour, the quiet is. */
-const LONG_TURN_MS = 10 * 60_000;
+/** Once all is over that went on for an hour, the quiet is worth a word. Of a long turn the mascot brings a letter (letters.ts). */
 const LONG_RUN_MS = 60 * 60_000;
 const CALM_MS = 5 * 60_000;
 let calm: number | undefined;
 
-/** A turn has ended by itself, after `ms`. Whether that is a moment for a word is Rust's to say (chat.rs). */
+/** A turn has ended by itself, after `ms`. */
 export function turnOver(ms: number, now = Date.now()): void {
   const goesOn = () => State.sessions.some((s) => s.state === "working" || s.state === "thinking") || waiting().length > 0;
-  if (ms >= LONG_TURN_MS) void Bridge.chatThought("done");
   happens(ms >= LONG_TURN_MS ? "long" : "finished", now);
   window.clearTimeout(calm);
   if (workday.lasts(now) < LONG_RUN_MS || goesOn()) return;
@@ -50,9 +50,10 @@ export function hearChat(): void {
     const now = new Date();
     const facts = factsNow();
     // The bubble doesn't wait for the history: it hears of the rest at once, and of that when it has come.
-    void Bridge.chatFacts(JSON.stringify(facts));
+    const sends = sendsNow();
+    void Bridge.chatFacts(JSON.stringify({ ...facts, sends }));
     const week = await IslandBridge.recap(aWeekUpTo(now), now.getTimezoneOffset()).catch(() => null);
     const today = week?.days[6];
-    if (today && today.allow + today.deny) void Bridge.chatFacts(JSON.stringify({ ...facts, decided: { allowed: today.allow, denied: today.deny } }));
+    if (today && today.allow + today.deny) void Bridge.chatFacts(JSON.stringify({ ...facts, sends, decided: { allowed: today.allow, denied: today.deny } }));
   });
 }
