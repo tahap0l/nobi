@@ -1495,8 +1495,12 @@ export class Island {
   private large(picture: NonNullable<typeof State.picture>) {
     State.picture = picture;
     State.detailId = picture.session;
-    this.setView(State.approvals.length ? "approval" : "picture");
-    this.takesKeys();
+    // A request that waits comes first, and gets no keys for this; the picture is there when it has been answered.
+    if (State.approvals.length) this.setView("approval");
+    else {
+      this.setView("picture");
+      this.takesKeys();
+    }
     State.notify();
   }
 
@@ -2925,7 +2929,9 @@ export class Island {
     // it is cut at the island's lower edge, so it never hangs below a pill that
     // has not grown yet (a closing island is never thinner than the pill).
     const stays = this.stepsAside ? 0 : 1;
-    this.owlStays = prefersReducedMotion() ? stays : this.owlStays + clamp(stays - this.owlStays, -dt / ASIDE_S, dt / ASIDE_S);
+    const step = prefersReducedMotion() ? 1 : dt / ASIDE_S;
+    // To the very number: what is off by a hair would be on its way for ever.
+    this.owlStays = Math.abs(stays - this.owlStays) <= step ? stays : this.owlStays + Math.sign(stays - this.owlStays) * step;
     const shown = greetingOn ? 0 : clamp((this.height.value - 14) / 16, 0, 1) * this.owlStays;
     const opacity = shown >= 1 ? "1" : shown.toFixed(3);
     if (this.owlCanvas.style.opacity !== opacity) this.owlCanvas.style.opacity = opacity;

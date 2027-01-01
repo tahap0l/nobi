@@ -2,8 +2,9 @@
 //! stand on the session's page, a changed one beside what it was before (`src/ui/made.ts`).
 //!
 //! Two know of them. What the turn left in its project the trees say that are taken as it begins and ends (`snap.rs`),
-//! and they have the picture as it was. And while it goes on, a call may say that it has saved one (`pictures.rs` of the
-//! relay): that is believed only of a file that this turn has written, in the project or in a folder for temporary files.
+//! and they have the picture as it was. And while it goes on, a call may say that it has saved one (`pictures.rs` of
+//! the relay): that is believed only of a file that this turn has written, in the project or in a folder for temporary
+//! files.
 //!
 //! An agent's picture may be anybody's. The page knows each by a number and gets nothing that `picture_head` hasn't
 //! passed; it never names a file. Nothing of them is kept: each is read from where it lies, when somebody looks.
@@ -114,7 +115,8 @@ pub fn begins(session: &str) {
 
 /// A call of the turn is over, and these names of pictures stood in it. Those that it wrote are told of at once.
 pub fn heard(app: &AppHandle, session: &str, cwd: &str, names: &Value) {
-    let names: Vec<PathBuf> = names.as_array().into_iter().flatten().filter_map(Value::as_str).map(PathBuf::from).collect();
+    let names: Vec<PathBuf> =
+        names.as_array().into_iter().flatten().filter_map(Value::as_str).map(PathBuf::from).collect();
     if names.is_empty() || session.is_empty() {
         return;
     }
@@ -274,7 +276,9 @@ mod tests {
     impl Bench {
         fn new(name: &str) -> Self {
             // Not in the folder for temporary files: that is one a picture may lie in.
-            let at = Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join(format!("made-{name}-{}", std::process::id()));
+            let at = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("target")
+                .join(format!("made-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&at);
             std::fs::create_dir_all(at.join("shop")).unwrap();
             Self(std::fs::canonicalize(at).unwrap())
@@ -307,7 +311,15 @@ mod tests {
         bench.put("shop/notes.txt", b"x");
         assert_eq!(of("out/chart.png").as_deref(), Some("out/chart.png"));
         assert_eq!(of(&shop.join("out/../out/chart.png").to_string_lossy()).as_deref(), Some("out/chart.png"));
-        for not in ["../elsewhere/mine.png", ".nobi/files/a/screenshot.png", "empty.png", "notes.txt", "out", "none.png", r"\\\\server\\share\\x.png"] {
+        for not in [
+            "../elsewhere/mine.png",
+            ".nobi/files/a/screenshot.png",
+            "empty.png",
+            "notes.txt",
+            "out",
+            "none.png",
+            r"\\\\server\\share\\x.png",
+        ] {
             assert_eq!(of(not), None, "{not}");
         }
         let there = std::env::temp_dir().join(format!("nobi-made-{}.png", std::process::id()));
@@ -365,7 +377,13 @@ mod tests {
 
     #[test]
     fn the_last_one_stands_first_and_a_new_one_in_its_place_is_another() {
-        let one = |name: &str, at: u64| Picture { id: format!("{name}{at}"), file: name.into(), path: name.into(), stamp: (at, 1), tree: None };
+        let one = |name: &str, at: u64| Picture {
+            id: format!("{name}{at}"),
+            file: name.into(),
+            path: name.into(),
+            stamp: (at, 1),
+            tree: None,
+        };
         let mut all = Vec::new();
         for (name, at) in [("a", 1), ("c", 3), ("b", 2), ("a", 4), ("c", 3)] {
             add(&mut all, one(name, at));
@@ -384,7 +402,15 @@ mod tests {
         let at = turns()[s].asked;
         begins(s);
         assert_eq!(turns()[s].began, at);
-        with(s, |turn| turn.pictures.push(Picture { id: "x".into(), file: "x".into(), path: "x".into(), stamp: (at + 5, 1), tree: None }));
+        with(s, |turn| {
+            turn.pictures.push(Picture {
+                id: "x".into(),
+                file: "x".into(),
+                path: "x".into(),
+                stamp: (at + 5, 1),
+                tree: None,
+            })
+        });
         asked(s);
         assert_eq!(turns()[s].pictures.len(), 1);
         with(s, |turn| turn.pictures[0].stamp.0 = at.saturating_sub(STEP * 2));

@@ -11,6 +11,7 @@ import { t } from "../i18n/island";
 import { HEADER_H, VIEW_GAP } from "../island/layout";
 import type { Made } from "../core/made";
 import { madeBytes, madeThumb } from "../island/made";
+import { standing } from "../island/thumbs";
 import { h, icon, refocus } from "./dom";
 import { plainly } from "./island-reveal";
 import { agentName } from "./tell";
@@ -50,7 +51,7 @@ const tile = (s: Session, made: Made, press: () => void, cls = "made-tile"): HTM
     h("span", { class: "made-print" }, ...inside(s, made)));
 
 /** What a tile shows now, so that it is drawn again only when that is something else. */
-const stands = (s: Session, made: Made) => [made.id, madeThumb(s.id, made, false)?.length, made.was ? madeThumb(s.id, made, true)?.length : 0];
+const stands = (s: Session, made: Made) => [made.id, standing(madeThumb(s.id, made, false)), made.was && standing(madeThumb(s.id, made, true))];
 
 /** The row on a session's page. */
 export function buildMade(actions: Pick<MadeActions, "openMade">): { el: HTMLElement; sync(s: Session): void } {

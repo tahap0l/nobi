@@ -804,7 +804,8 @@ impl Turns {
         if !mode.starts_with("100") {
             return Err(No::Broken);
         }
-        let size = git.say(&["cat-file", "-s", &object]).ok().and_then(|size| size.parse::<u64>().ok()).ok_or(No::Gone)?;
+        let size =
+            git.say(&["cat-file", "-s", &object]).ok().and_then(|size| size.parse::<u64>().ok()).ok_or(No::Gone)?;
         if size > most {
             return Err(No::Large);
         }

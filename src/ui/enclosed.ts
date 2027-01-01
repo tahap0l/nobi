@@ -7,6 +7,7 @@ import type { Session } from "../core/state";
 import { getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
 import { canTake, lying, thumbOf } from "../island/enclosed";
+import { standing } from "../island/thumbs";
 import { base64 } from "../talk/shrink";
 import { h, icon, refocus } from "./dom";
 
@@ -96,7 +97,7 @@ export function buildEnclosed(actions: EnclosedActions, box: HTMLTextAreaElement
       if (!takes && !adds.hidden) turn(false);
       const its = takes ? lying(s) : [];
       const small = its.map((file) => thumbOf(s.id, file));
-      const next = JSON.stringify([s.id, its, small.map((one) => one?.length ?? one)]);
+      const next = JSON.stringify([s.id, its, small.map(standing)]);
       if (next === drawn) return;
       // Another session's page: what was unfolded there says nothing here.
       if (!drawn.startsWith(`["${s.id}"`)) turn(false);

@@ -1,6 +1,6 @@
-//! What a picture says of itself before anybody unpacks it: what kind it is, and how large. A page would unpack whatever
-//! it is given, and a file of a few kilobytes can hold thirty thousand pixels a side. So none gets to a page that this
-//! hasn't read, and passed (`shown`). What an ending says counts for nothing.
+//! What a picture says of itself before anybody unpacks it: what kind it is, and how large. A page would unpack
+//! whatever it is given, and a file of a few kilobytes can hold thirty thousand pixels a side. So none gets to a page
+//! that this hasn't read, and passed (`shown`). What an ending says counts for nothing.
 
 use std::path::Path;
 

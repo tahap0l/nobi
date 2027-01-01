@@ -67,7 +67,7 @@ export function buildPicture(actions: PictureActions): ViewHost {
   const why = h("p");
   const allow = h("button", { type: "button", class: "btn btn-small", text: t("pic.allow"), onclick: () => actions.letLook() });
   const trouble = h("div", { class: "pic-trouble", role: "status", hidden: true }, why, allow);
-  const frame = h("div", { class: "pic-frame", tabindex: "-1", "data-keys-first": "" }, base, ink, trouble);
+  const frame = h("div", { class: "pic-frame", role: "group", "aria-label": t("tell.look"), tabindex: "-1", "data-keys-first": "" }, base, ink, trouble);
   const el = h("div", { class: "view view-picture" },
     h("div", { class: "detail-head" }, h("button", { type: "button", class: "icon-btn", title: t("sd.back"), "aria-label": t("sd.back"), onclick: () => actions.leavePicture() }, icon(BACK, 14)),
       name, h("span", { class: "grow" }), other, undo, pen, done),

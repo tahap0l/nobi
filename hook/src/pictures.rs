@@ -1,4 +1,4 @@
-//! Where a call says that there is a picture: a screenshot that a browser's tool has saved, a chart that a script wrote.
+//! Where a call says that there is a picture: a screenshot that a browser's tool saved, a chart that a script wrote.
 //!
 //! A result is read here and goes no further (`result.rs`). Of it only names go on, those that end as a picture's file
 //! does, and only of a call that may have made one: a command, or a tool of somebody's server. Whether there is such a
@@ -9,26 +9,40 @@ use serde_json::Value;
 /// So many of one call, and no longer.
 const MOST: usize = 8;
 const LONGEST: usize = 1_000;
+/// So many endings are looked at: the agent waits meanwhile, and a file without line ends may be full of them.
+const LOOKED_AT: usize = 200;
 const ENDINGS: [&str; 5] = [".png", ".jpg", ".jpeg", ".webp", ".gif"];
 /// What a file is to hold, or had: whatever is named in there is a word of its text.
 const TEXTS: [&str; 6] = ["content", "new_string", "old_string", "edits", "patch", "new_source"];
 
 type Fields = serde_json::Map<String, Value>;
 
+#[derive(Default)]
+struct Found {
+    names: Vec<String>,
+    looked_at: usize,
+}
+
+impl Found {
+    fn is_enough(&self) -> bool {
+        self.names.len() >= MOST || self.looked_at >= LOOKED_AT
+    }
+}
+
 /// The pictures that the event `map` names, in its call and in the `result` of that.
 pub fn named(map: &Fields, result: &str) -> Vec<String> {
     let input = &map.get("tool_input").unwrap_or(&Value::Null);
     let tool = map.get("tool_name").and_then(Value::as_str).unwrap_or_default().to_lowercase();
-    let mut all = Vec::new();
+    let mut all = Found::default();
     asked(input, &mut all);
     let runs = input["command"].is_string() || input["command"].is_array();
     if runs || tool.starts_with("mcp") || tool.contains("screenshot") {
         result.lines().for_each(|line| paths(line, &mut all));
     }
-    all
+    all.names
 }
 
-fn asked(value: &Value, all: &mut Vec<String>) {
+fn asked(value: &Value, all: &mut Found) {
     match value {
         Value::String(text) => text.lines().for_each(|line| paths(line, all)),
         Value::Array(items) => items.iter().for_each(|item| asked(item, all)),
@@ -40,13 +54,14 @@ fn asked(value: &Value, all: &mut Vec<String>) {
 }
 
 /// The names of pictures in a line, as they stand there.
-fn paths(line: &str, all: &mut Vec<String>) {
+fn paths(line: &str, all: &mut Found) {
     let small = line.to_ascii_lowercase();
     let mut from = 0;
-    while let Some(dot) = small[from..].find('.').map(|at| from + at).filter(|_| all.len() < MOST) {
+    while let Some(dot) = small[from..].find('.').map(|at| from + at).filter(|_| !all.is_enough()) {
         from = dot + 1;
         let Some(ending) = ENDINGS.iter().find(|ending| small[dot..].starts_with(*ending)) else { continue };
         let end = dot + ending.len();
+        all.looked_at += 1;
         if small[end..].starts_with(|c: char| c.is_alphanumeric() || matches!(c, '_' | '-')) {
             continue;
         }
@@ -56,7 +71,8 @@ fn paths(line: &str, all: &mut Vec<String>) {
         let breaks = |c: char| c.is_whitespace() || "\"'`()[]{}<>|;,=".contains(c);
         let word = before.rfind(breaks).map_or(0, |at| at + before[at..].chars().next().map_or(1, char::len_utf8));
         // In quotation marks, or from the top of a drive, a name may have spaces in it.
-        let quoted = line[end..].chars().next().filter(|c| "\"'`".contains(*c)).and_then(|c| before.rfind(c)).map(|at| at + 1);
+        let quoted =
+            line[end..].chars().next().filter(|c| "\"'`".contains(*c)).and_then(|c| before.rfind(c)).map(|at| at + 1);
         let whole = top(before);
         for start in [quoted, Some(word), whole].into_iter().flatten() {
             keep(&before[start..], all);
@@ -75,12 +91,13 @@ fn top(line: &str) -> Option<usize> {
     starts.map(|(at, _)| at).filter(|at| line.is_char_boundary(at + 1)).filter(begins).last()
 }
 
-fn keep(path: &str, all: &mut Vec<String>) {
+fn keep(path: &str, all: &mut Found) {
     let path = path.strip_prefix("file://").unwrap_or(path);
     let fits = path.len() <= LONGEST && !path.contains("://") && !path.chars().any(char::is_control);
     // No more than its ending is no name.
-    if fits && !path.starts_with('.') | path.contains('/') && all.len() < MOST && !all.iter().any(|known| known == path) {
-        all.push(path.to_string());
+    let is_named = !path.starts_with('.') || path.contains('/');
+    if fits && is_named && !all.is_enough() && !all.names.iter().any(|known| known == path) {
+        all.names.push(path.to_string());
     }
 }
 
@@ -96,20 +113,26 @@ mod tests {
     #[test]
     fn a_screenshot_is_named_by_whoever_saved_it() {
         // Playwright's server, and the one for Chrome's own tools.
-        let playwright = json!({ "tool_name": "mcp__playwright__browser_take_screenshot", "tool_input": { "type": "png" } });
+        let playwright =
+            json!({ "tool_name": "mcp__playwright__browser_take_screenshot", "tool_input": { "type": "png" } });
         let said = "### Result\n- [Screenshot of viewport](./page-2027-01-01T10-00-00-000Z.png)\n### Ran Playwright code\n```js\nawait page.screenshot({ path: './page-2027-01-01T10-00-00-000Z.png' });";
         assert_eq!(of(playwright, said), ["./page-2027-01-01T10-00-00-000Z.png"]);
         let chrome = json!({ "tool_name": "mcp__chrome-devtools__take_screenshot", "tool_input": { "filePath": "/tmp/after fix.png" } });
         assert_eq!(of(chrome, "Saved screenshot to /tmp/after fix.png."), ["fix.png", "/tmp/after fix.png"]);
-        let other = json!({ "tool_name": "playwright-browser_take_screenshot", "tool_input": { "filename": "home.jpeg" } });
+        let other =
+            json!({ "tool_name": "playwright-browser_take_screenshot", "tool_input": { "filename": "home.jpeg" } });
         assert_eq!(of(other, "data:image/png;base64,AAAA"), ["home.jpeg"]);
     }
 
     #[test]
     fn a_command_names_what_it_writes() {
-        let run = |command: &str, out: &str| of(json!({ "tool_name": "Bash", "tool_input": { "command": command } }), out);
+        let run =
+            |command: &str, out: &str| of(json!({ "tool_name": "Bash", "tool_input": { "command": command } }), out);
         assert_eq!(run("chrome --headless --screenshot=/tmp/shot.png http://localhost:3000", ""), ["/tmp/shot.png"]);
-        assert_eq!(run("python plot.py", "wrote \"out/sales chart.PNG\" (40 KB)"), ["out/sales chart.PNG", "chart.PNG"]);
+        assert_eq!(
+            run("python plot.py", "wrote \"out/sales chart.PNG\" (40 KB)"),
+            ["out/sales chart.PNG", "chart.PNG"]
+        );
         assert_eq!(run("cp a.png b.webp", ""), ["a.png", "b.webp"]);
         assert_eq!(run("type x", "Saved C:\\Users\\a b\\x.gif"), ["b\\x.gif", "C:\\Users\\a b\\x.gif"]);
         // No address, no other kind, and nothing that only looks like an ending.
@@ -134,16 +157,18 @@ mod tests {
     fn a_long_line_full_of_pictures_takes_no_time() {
         let line = "https://a.test/x.png,".repeat(25_000);
         let begun = std::time::Instant::now();
-        let mut all = Vec::new();
+        let mut all = Found::default();
         paths(&line, &mut all);
-        assert!(all.is_empty() && begun.elapsed().as_millis() < 1_000, "{:?}", begun.elapsed());
+        assert!(all.names.is_empty() && begun.elapsed().as_millis() < 1_000, "{:?}", begun.elapsed());
     }
 
     #[test]
     fn a_line_in_any_writing_is_gone_through() {
-        for line in ["ekran görüntüsü: çıktı.png", "截图.png", "“önce.jpg”", "é.é.png é", "/é", "C:"] {
-            let mut all = Vec::new();
+        for line in ["ekran görüntüsü: çıktı.png", "截图.png", "“önce.jpg”", "é.é.png é", "/é", "C:"]
+        {
+            let mut all = Found::default();
             paths(line, &mut all);
+            let all = all.names;
             assert!(all.iter().all(|path| path.ends_with("png") || path.ends_with("jpg")), "{line}: {all:?}");
         }
     }

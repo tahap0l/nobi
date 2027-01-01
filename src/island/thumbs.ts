@@ -19,6 +19,9 @@ export async function unpacked(bytes: ArrayBuffer): Promise<HTMLImageElement> {
   return img;
 }
 
+/** What is to be seen of one just now, to be told from what was: nothing yet, a sign, or a picture. */
+export const standing = (thumb: string | null | undefined): number => (thumb ? thumb.length : thumb === null ? -1 : 0);
+
 export class Thumbs {
   /** By number. Null: there can be none; undefined: it is being made. */
   private readonly all = new Map<string, string | null | undefined>();

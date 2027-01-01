@@ -20,7 +20,7 @@
 .made-tile .made-print { width: 74px; height: 57px; padding: 3px; gap: 1px; border-radius: var(--r-mark); }
 .made-tiny .made-print { width: 32px; height: 24px; padding: 2px; border-radius: var(--r-mark); }
 .made-tile:hover .made-print { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(20, 20, 24, 0.16), 0 3px 8px rgba(var(--shadow), 0.4); }
-.made-half { position: relative; border-radius: 0; display: grid; place-items: center; flex: 1; min-width: 0; overflow: hidden; background: #ecebe8; color: #77746c; }
+.made-half { position: relative; display: grid; place-items: center; flex: 1; min-width: 0; overflow: hidden; background: #ecebe8; color: #77746c; }
 /* One picture in two halves: what was to its left, what is to its right. */
 .made-half img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
 .changed .made-half img { width: calc(200% + 1px); max-width: none; }

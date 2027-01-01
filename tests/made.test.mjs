@@ -68,6 +68,17 @@ test("one that was there before stands beside itself, and one nobody can show ha
   assert.deepEqual(fetched.slice(-3).sort(), ["a broken", "a logo", "a logo before"]);
 });
 
+test("one that can't be shown has its sign as soon as that is known", async () => {
+  const s = session([one("broken-5")]);
+  const row = buildMade({ openMade() {} });
+  const signs = () => [...row.el.descendants()].filter((n) => n.tagName === "SVG" || n.tagName === "svg").length;
+  row.sync(s);
+  assert.equal(signs(), 0, "it is on its way");
+  await settle();
+  row.sync(s);
+  assert.equal(signs(), 1);
+});
+
 test("while a request waits none of them is to be seen anywhere", async () => {
   const s = session([one("chart")]);
   const [row, tiny] = [buildMade({ openMade() {} }), buildTinyMade(s, { openMade() {} })];

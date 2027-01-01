@@ -155,6 +155,20 @@ test("what went nowhere lies in the box again, with its pictures", async () => {
   assert.deepEqual([lying(s).map(({ id }) => id), s.draft], [["p1"], "Like this"]);
 });
 
+test("a picture nobody can show here goes along by its name", async () => {
+  const was = IslandBridge.sessionFilesPicture;
+  IslandBridge.sessionFilesPicture = async () => { throw "large"; };
+  const { s, sync, all } = page();
+  lies("a", [{ ...PICTURE, id: "huge" }]);
+  sync();
+  assert.equal(all("tell-file").length, 0);
+  await settle();
+  sync();
+  assert.equal(all("tell-file")[0].textContent, "screenshot.png");
+  assert.equal(lying(s).length, 1);
+  IslandBridge.sessionFilesPicture = was;
+});
+
 test("a message that waits says what goes along with it", () => {
   const { s, sync, one } = page();
   s.told = [{ id: 1, text: "", files: ["screenshot.png", "plan.md"] }];

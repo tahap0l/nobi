@@ -252,7 +252,8 @@ pub fn sweep(dir: &Path) {
     for old in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let at = old.metadata().and_then(|meta| meta.modified()).ok();
         let is_over = at.and_then(|at| at.elapsed().ok()).is_some_and(|age| age > KEPT);
-        if is_over && old.file_type().is_ok_and(|kind| kind.is_dir()) && is_own(&old.path()) && as_it_came(&old.path()) {
+        if is_over && old.file_type().is_ok_and(|kind| kind.is_dir()) && is_own(&old.path()) && as_it_came(&old.path())
+        {
             let _ = std::fs::remove_dir_all(old.path());
         }
     }
@@ -334,7 +335,11 @@ pub fn words_on_the_way(agent: &Agent, files: &[Given], place: &Place, in_its_bo
     let told = |file: &Given| {
         let hands = on_the_way(file.hands(agent), agent, in_its_box);
         // What a mention brings along from anywhere needs no copy.
-        let place = Place { copies: place.copies.clone().filter(|_| hands.inside()), folder: place.folder.clone(), moved: None };
+        let place = Place {
+            copies: place.copies.clone().filter(|_| hands.inside()),
+            folder: place.folder.clone(),
+            moved: None,
+        };
         let path = settled(file, hands, &place).to_string_lossy().into_owned();
         match hands {
             Hands::Mentions | Hands::MentionsInside => word(hands, path),

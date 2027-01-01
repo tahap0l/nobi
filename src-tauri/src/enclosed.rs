@@ -315,7 +315,11 @@ impl Letter {
     pub fn told(&self, in_its_box: bool) -> String {
         let whole = tell::with(&self.wrote, &self.words(in_its_box));
         // Right behind a mention Claude Code offers files, and would take Enter for the pick of one.
-        if in_its_box && self.has_files() { whole + " " } else { whole }
+        if in_its_box && self.has_files() {
+            whole + " "
+        } else {
+            whole
+        }
     }
 
     /// It has gone as message `id`: what went along is in the box no longer. `by_hand`: it waits on the clipboard.
