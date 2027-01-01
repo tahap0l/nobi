@@ -152,6 +152,7 @@ uniform float uFade;
 uniform float uMarks;
 uniform vec2 uGlass;
 uniform vec2 uFades;
+uniform vec4 uUpTo;
 float grain(vec3 p) {
   p = fract(p * vec3(0.1031, 0.11369, 0.13787));
   p += dot(p, p.yzx + 19.19);
@@ -183,6 +184,8 @@ float high(vec3 p) {
   return noise(p * vec3(1.0, 0.34, 1.0) * uSkin.y) + 0.5 * noise(p * vec3(2.1, 0.7, 2.1) * uSkin.y);
 }
 void main() {
+  // Only there below a plane of its own: what is poured into something.
+  if (uUpTo.xyz != vec3(0.0) && dot(vHome, uUpTo.xyz) > uUpTo.w) discard;
   vec3 n = normalize(vN);
   // The far side of glass is looked at from within: it faces whoever looks through it.
   if (uGlass.x > 0.0 && !gl_FrontFacing) n = -n;
@@ -681,7 +684,7 @@ export class Studio {
     return k;
   }
 
-  part(mesh: Mesh, bone: M4, stuff: Stuff, bend: readonly number[] = NONE, root: readonly number[] = NONE, tint: readonly number[] = CLEAR, fade = 1): void {
+  part(mesh: Mesh, bone: M4, stuff: Stuff, bend: readonly number[] = NONE, root: readonly number[] = NONE, tint: readonly number[] = CLEAR, fade = 1, upTo: readonly number[] = CLEAR): void {
     const { gl } = this;
     if (this.shading && (stuff.clear || fade < 0.5)) return;
     const clay = this.shading ? this.shade!.program : this.clay;
@@ -702,6 +705,7 @@ export class Studio {
     gl.uniform1f(clay.at("uMarks"), stuff.marks ?? 0);
     gl.uniform2f(clay.at("uGlass"), stuff.clear ?? 0, stuff.glows ?? 0);
     gl.uniform2f(clay.at("uFades"), stuff.fades?.[0] ?? 0, stuff.fades?.[1] ?? 0);
+    gl.uniform4f(clay.at("uUpTo"), upTo[0], upTo[1], upTo[2], upTo[3]);
     if (!stuff.clear) return gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
     // Its far side first, then the near one; and it hides nothing.
     gl.depthMask(false);
