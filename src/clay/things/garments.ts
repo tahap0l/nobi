@@ -412,7 +412,7 @@ function watchOn(f: Figure): { chain: Bit; at: V3 } {
   return once(f, "watch", () => {
     const neck = neckOf(f);
     return {
-      chain: { form: { solid: neck.band(0.9, 0.62, 0.62), under: neck.under, ...about(neck, 4), fine: 1.3, paint: () => rgb(COLOURS.watch.gold) }, stuff: METAL },
+      chain: { form: { solid: neck.band(1.1, 0.95, 0.95), under: neck.under, ...about(neck, 4.4), fine: 1.3, paint: () => rgb(COLOURS.watch.gold) }, stuff: METAL },
       at: neck.hang(max(0.3, neck.aside), 1.5, DROP + CASE),
     };
   });
@@ -450,7 +450,7 @@ function phonesOn(f: Figure): { band: Bit; cups: readonly [V3, V3]; size: number
     const mid = (neck.front + neck.back) / 2;
     // Its band lies round the back of the neck, and ends where the cups hang.
     const whole = neck.band(1.8, 1.5, 1.7);
-    const solid: Solid = (x, y, z) => max(whole(x, y, z), (0.95 - abs(atan2(x, z - mid))) * hypot(x, z - mid));
+    const solid: Solid = (x, y, z) => max(whole(x, y, z), (0.66 - abs(atan2(x, z - mid))) * hypot(x, z - mid));
     return {
       band: { form: { solid, under: neck.under, ...about(neck, 7.5), fine: 1.7, paint: (_x, _y, _z, _nx, ny) => mixed(dark, light, 0.8 * soft(-ny, 0.86, 0.98)) }, stuff: { ...VINYL, gloss: 0.5 } },
       cups: [neck.hang(-0.8, 2.2, 9), neck.hang(0.8, 2.2, 9)], size: clamp(neck.half / 23, 0.78, 1.12),
