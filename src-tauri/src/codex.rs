@@ -105,6 +105,11 @@ fn look() -> Option<(System, Vec<Pid>)> {
     Some((system, all))
 }
 
+/// Whether there is a process that serves this session, and could take a message for it.
+pub fn takes(session: &str) -> bool {
+    served().contains_key(session)
+}
+
 /// Hands `text` to a session that waits for its user, by Codex's own command: it goes to that
 /// session, not to a place on the screen. False where this Codex has no such command, or no
 /// process that would take the message on at once.

@@ -12,7 +12,7 @@ What there is on the island, what a card asks of you, what the mascot can do, an
 - [Requests](#requests): [the approval card](#the-approval-card), [questions, plans and
   batches](#questions-plans-and-batches), [risk levels](#risk-levels), [rules, project trust and the
   ceiling](#rules-project-trust-and-the-ceiling), [rules Nobi suggests](#rules-nobi-suggests), [approvals on
-  your phone](#approvals-on-your-phone), [history](#history)
+  your phone](#approvals-on-your-phone), [working from your phone](#working-from-your-phone), [history](#history)
 - [While agents work](#while-agents-work): [Claude Code in auto mode](#claude-code-in-auto-mode), [getting
   back what an agent deleted](#getting-back-what-an-agent-deleted), [finding a past
   session](#finding-a-past-session), [writing to an agent, and stopping
@@ -625,9 +625,10 @@ A request nobody answers at the computer can come to your phone, through a Teleg
 
 From then on a request goes there once it has waited 20 seconds; choose anything from 5 to 60. A request lives
 for 108 seconds in all, so that is what you have left to answer. LOW and MEDIUM can be allowed on the phone,
-HIGH and CRITICAL only denied, and a question or a plan is only announced. A request that doesn't fit the
-message, or that had a secret taken out, can only be denied there, too: the phone allows only what it shows
-whole. The card on the island stays, and whichever is answered first counts.
+HIGH and CRITICAL only denied, and a question or a plan is only announced, unless you [work from
+there](#working-from-your-phone). A request that doesn't fit the message, or that had a secret taken out, can only
+be denied there, too: the phone allows only what it shows whole. The card on the island stays, and whichever is
+answered first counts.
 
 - **Lock Telegram.** Anyone who can open it can answer for you. Give it a passcode and switch on its two-step
   verification.
@@ -639,6 +640,44 @@ whole. The card on the island stays, and whichever is answered first counts.
 - **Nothing arrives?** The computer has to be awake with Nobi running, and do not disturb and quiet hours hold
   for the phone too. The bot has to be Nobi's alone, as Telegram hands each message to one reader. **Send a
   test message** on the card says what is wrong.
+
+### Working from your phone
+
+**Work from your phone** on the same card (off at first) makes more of your bot: you can write to your agents from
+wherever you are. Its menu has what it understands:
+
+| You send | What comes of it |
+|---|---|
+| `/sessions` | Who is working, waiting or done. Press one to see what its agent said last; what you write from then on goes to it |
+| A message | Goes to the session you picked, or to the one whose message you reply to, as if you had written it on the island |
+| A picture | Goes along to that session, with the words under it |
+| A voice message | Is written down, if you let OpenAI do that for [your dictation](#speaking-instead-of-typing). You read it, and **Send** sends it |
+| `/new` and what it is to do | Choose the agent, the project and whether it gets a worktree, then press **Start**: once, and within two minutes |
+| `/stop` | Stops a session, or all of them |
+| `/changes` | The files a session has changed, with their lines counted. Press one and its diff comes as a file |
+| `/limits`, `/later` | What is left of your limits, and what you planned to start later |
+| `/close` | Switches all of this off |
+
+An agent's question comes with its choices as buttons, or you reply in your own words. So does a question it ends its
+turn with. A plan comes whole: reply with what should be different, or approve it, if all it asks for is LOW or
+MEDIUM and can be read for sure. Pictures an agent has made come when you press their names.
+
+**HIGH and CRITICAL stay at the computer.** Nothing you press or write on the phone allows them. While such a request
+of a session waits, what you write to that session is held back until you have answered on the island, and the bot
+tells you so. And a session you have written to from the phone, or started there, asks at the computer before every
+HIGH or CRITICAL call for as long as it lives, whatever mode its agent is in and whatever you set for the brake.
+
+- **Only you count.** What anybody else tells the bot does nothing, and neither does what is written in a group,
+  forwarded, edited or more than two minutes old. After ten wrong messages within a minute working from the phone
+  switches itself off. The island says so, and only the computer switches it on again.
+- **What you write stays words.** What begins with `/`, `!`, `&` or `#` isn't sent to an agent, and an `@` brings no
+  file along. An agent starts only in a project the launcher offers, never in a folder you type.
+- **An agent that waits** gets your message where it [would from the island](#writing-to-an-agent-and-stopping-it): in
+  Claude Code and in Codex. Any other is written to while it works. The bot says so when nothing can be sent.
+- **Cursor, Amp, Antigravity, Kiro, Devin and Auggie** are shown, and nothing can be written to them from there: nobody
+  can be asked before they act.
+- **What you do there** shows on the island for a moment, and stands in the session's timeline and in the
+  [history](#history) as *From the phone*.
 
 ### History
 

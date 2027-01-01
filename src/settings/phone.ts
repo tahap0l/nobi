@@ -27,6 +27,7 @@ const TROUBLES: Record<string, MsgKey> = {
   offline: "phone.errOffline",
   refused: "phone.errRefused",
   codes: "phone.errCodes",
+  flood: "phone.errFlood",
   store: "phone.errStore",
 };
 
@@ -166,6 +167,7 @@ function connectedView(bot: string, name: string | null): HTMLElement[] {
       ),
     ),
     row(t("phone.done"), null, toggle(s.phoneDone, (v) => update((x) => (x.phoneDone = v)), { label: t("phone.done"), fk: "phoneDone" })),
+    row(t("phone.work"), null, toggle(s.phoneWork, (v) => update((x) => (x.phoneWork = v)), { label: t("phone.work"), fk: "phoneWork" })),
   ];
 }
 

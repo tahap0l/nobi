@@ -490,6 +490,9 @@ pub struct Wish {
     /// What the task is to keep to.
     #[serde(default)]
     pub bounds: crate::bounds::Bounds,
+    /// It is set going from the phone (`phone/work.rs`): no page and no plan can say so.
+    #[serde(skip)]
+    pub phone: bool,
 }
 
 /// A line that is ready to run, the name of the agent's own work tree, and that itself where Nobi has made it.
@@ -572,14 +575,16 @@ struct Started {
     /// The folder it starts in, and the name of its own work tree.
     folder: String,
     tree: Option<String>,
+    /// When: what it is known by until its session is heard from (`bounds::session_of`).
+    at: u64,
 }
 
 fn launch(wish: &Wish, files: &[files::Given]) -> Result<Started, Failure> {
     let Ready { line, tree, made } = prepare(wish, files)?;
     // Before it runs: its first word may come at once.
-    crate::bounds::begins(&line.folder, wish.bounds.clone());
+    let at = crate::bounds::begins(&line.folder, wish.bounds.clone(), wish.phone);
     match start(&line) {
-        Ok(terminal) => Ok(Started { terminal, folder: line.folder, tree }),
+        Ok(terminal) => Ok(Started { terminal, folder: line.folder, tree, at }),
         Err(failure) => {
             crate::bounds::never_began(&line.folder);
             // Nobody will work in it.
@@ -667,6 +672,8 @@ pub struct Sent {
     pub home: String,
     pub folder: String,
     pub tree: Option<String>,
+    #[serde(skip)]
+    pub at: u64,
 }
 
 /// The same for a line typed to the mascot (`src/talk/send-off.ts`), once its user has pressed for it. What lies in the
@@ -679,6 +686,24 @@ pub async fn launch_note(app: AppHandle, wish: Wish) -> Result<Began, String> {
     crate::talk::close(&app);
     let _ = app.emit_to(crate::buddy::LABEL, "buddy-do", "errand");
     Ok(began)
+}
+
+/// The same from the phone (`phone/work.rs`), once its user has pressed *Start* there. Its session is known from the
+/// beginning as one the phone has spoken to (`bounds::begins`): what it does that is HIGH or CRITICAL is asked about
+/// here. Says what it is known by until then, or why it didn't start.
+pub async fn from_phone(app: &AppHandle, wish: Wish) -> Result<u64, String> {
+    let wish = Wish { phone: true, ..wish };
+    can(&wish)?;
+    // Whoever presses here sees in the terminal that a program is gone. There nobody does.
+    let id = wish.agent.clone();
+    let is_here = tauri::async_runtime::spawn_blocking(move || who::here().iter().any(|agent| agent.id == id));
+    if !is_here.await.unwrap_or(false) {
+        let name = who::by_id(&wish.agent).map_or("?", |agent| agent.name());
+        return Err(Failure::NoProgram(name).message());
+    }
+    let (_, sent) = begin(app, wish, false).await?;
+    let _ = app.emit_to(crate::island::WINDOW_LABEL, "sent-off", &sent);
+    Ok(sent.at)
 }
 
 async fn begin(app: &AppHandle, wish: Wish, with_files: bool) -> Result<(Began, Sent), String> {
@@ -700,12 +725,13 @@ fn on_its_way(wish: &Wish, files: Result<Vec<files::Given>, Failure>) -> Result<
     let name = crate::pipe::folder_name(&wish.folder);
     let agent = who::by_id(&wish.agent).map_or("?", |agent| agent.name());
     match files.and_then(|files| launch(wish, &files)) {
-        Ok(Started { terminal, folder, tree }) => {
+        Ok(Started { terminal, folder, tree, at }) => {
             let of_its_own = if tree.is_some() { ", in a worktree" } else { "" };
-            crate::log::line(format!("launch: {agent} in {name} with {terminal}{of_its_own}"));
+            let from = if wish.phone { ", from the phone" } else { "" };
+            crate::log::line(format!("launch: {agent} in {name} with {terminal}{of_its_own}{from}"));
             // Those of before that nothing came of: once this one is on its way.
             std::thread::spawn(worktrees::clear_away);
-            Ok(Sent { agent: wish.agent.clone(), name: agent, home: wish.folder.clone(), folder, tree })
+            Ok(Sent { agent: wish.agent.clone(), name: agent, home: wish.folder.clone(), folder, tree, at })
         }
         Err(failure) => {
             crate::log::line(format!("launch: no {agent} in {name}: {}", failure.log_text()));
@@ -1076,6 +1102,7 @@ mod tests {
             tree: true,
             along: Along::default(),
             bounds: crate::bounds::Bounds::default(),
+            phone: false,
         };
         let own = |path: &str| repo.at(path).to_string_lossy().into_owned();
         let words = |line: &Line| arguments(line, false).unwrap();

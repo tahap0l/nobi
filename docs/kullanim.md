@@ -12,7 +12,7 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
 - [Ajanların istekleri](#ajanların-istekleri): [Onay kartı](#onay-kartı), [Sorular, planlar ve toplu
   onay](#sorular-planlar-ve-toplu-onay), [Risk seviyeleri](#risk-seviyeleri), [Kurallar, proje güveni ve
   tavan](#kurallar-proje-güveni-ve-tavan), [Nobi'nin önerdiği kurallar](#nobinin-önerdiği-kurallar),
-  [Telefondan onay](#telefondan-onay), [Geçmiş](#geçmiş)
+  [Telefondan onay](#telefondan-onay), [Telefondan çalışma](#telefondan-çalışma), [Geçmiş](#geçmiş)
 - [Ajanlar çalışırken](#ajanlar-çalışırken): [Claude Code otomatik
   moddayken](#claude-code-otomatik-moddayken), [Ajanın sildiğini geri alma](#ajanın-sildiğini-geri-alma),
   [Geçmiş bir oturumu bulma](#geçmiş-bir-oturumu-bulma),
@@ -635,7 +635,8 @@ Bilgisayarda kimsenin cevaplamadığı bir istek, kendi Telegram botunla telefon
 
 Bundan sonra bir istek, 20 saniye cevapsız kalınca telefonuna gider; süreyi 5 ile 60 arasında seçebilirsin.
 Bir istek toplam 108 saniye yaşar, cevaplamak için kalan süre budur. Telefondan DÜŞÜK ve ORTA riske izin
-verebilirsin; YÜKSEK ve KRİTİK orada yalnızca reddedilir, bir soru ya da plan ise yalnızca haber verilir.
+verebilirsin; YÜKSEK ve KRİTİK orada yalnızca reddedilir, bir soru ya da plan ise, [telefondan
+çalışmıyorsan](#telefondan-çalışma), yalnızca haber verilir.
 Mesaja sığmayan ya da içinden bir sır çıkarılan istek de orada yalnızca reddedilebilir: telefon ancak
 bütünüyle gösterdiğine izin verir. Adadaki kart yerinde kalır; hangisi önce cevaplanırsa o geçerlidir.
 
@@ -649,6 +650,44 @@ bütünüyle gösterdiğine izin verir. Adadaki kart yerinde kalır; hangisi ön
 - **Bir şey gelmiyor mu?** Bilgisayarın uyanık, Nobi'nin çalışıyor olması gerekir; rahatsız etme ve sessiz
   saatler telefon için de geçerlidir. Botu yalnızca Nobi kullanmalı, çünkü Telegram her mesajı tek bir
   okuyucuya verir. Karttaki **Deneme mesajı gönder** neyin yanlış olduğunu söyler.
+
+### Telefondan çalışma
+
+Aynı karttaki **Telefondan çalış** (başta kapalıdır) botuna daha fazlasını yaptırır: nerede olursan ol ajanlarına
+yazabilirsin. Neden anladığı botun menüsünde durur:
+
+| Gönderdiğin | Ne olur |
+|---|---|
+| `/oturumlar` | Çalışanlar, bekleyenler, bitenler. Birine basınca ajanının son sözünü görürsün; ondan sonra yazdıkların ona gider |
+| Mesaj | Seçtiğin oturuma ya da mesajını yanıtladığın oturuma gider, adada yazmışsın gibi |
+| Resim | Altına yazdığınla birlikte o oturuma gider |
+| Sesli mesaj | [Sesle yazma](#yazmak-yerine-konuşmak) için OpenAI'ı seçtiysen yazıya dökülür. Okursun, **Gönder**'e basınca gider |
+| `/yeni` ve ne yapacağı | Ajanı, projeyi, worktree isteyip istemediğini seç, sonra **Başlat**'a bas: bir kez ve iki dakika içinde |
+| `/dur` | Bir oturumu ya da hepsini durdurur |
+| `/fark` | Bir oturumun değiştirdiği dosyalar, satır sayılarıyla. Birine basınca farkı dosya olarak gelir |
+| `/limit`, `/sonra` | Limitlerinden ne kaldığı ve sonraya planladıkların |
+| `/kapat` | Bunların hepsini kapatır |
+
+Bir ajanın sorusu, seçenekleri düğme olarak gelir; istersen kendi sözlerinle yanıtlarsın. Turunu bitirirken sorduğu
+soru da öyle. Plan bütünüyle gelir: neyin farklı olmasını istediğini yanıt olarak yaz ya da istediklerinin hepsi
+DÜŞÜK veya ORTA ise ve kesin olarak okunabiliyorsa onayla. Bir ajanın yaptığı resimler adlarına basınca gelir.
+
+**YÜKSEK ve KRİTİK bilgisayarda kalır.** Telefonda bastığın ya da yazdığın hiçbir şey onlara izin vermez. Bir
+oturumun böyle bir isteği beklerken ona yazdıkların, sen adada cevap verene kadar bekletilir; bot bunu sana söyler.
+Telefondan yazdığın ya da başlattığın bir oturum da kapanana kadar her YÜKSEK ve KRİTİK işlemi bilgisayarda sorar;
+ajanı hangi modda olursa olsun, freni nasıl ayarlamış olursan ol.
+
+- **Yalnızca sen geçersin.** Başkasının bota yazdığı hiçbir şey bir şey yaptırmaz; bir grupta yazılan, iletilen,
+  düzenlenen ya da iki dakikadan eski olan da öyle. Bir dakikada on yanlış mesajdan sonra telefondan çalışma
+  kendini kapatır. Ada bunu söyler ve yeniden yalnızca bilgisayardan açılır.
+- **Yazdıkların söz olarak kalır.** `/`, `!`, `&` ya da `#` ile başlayan bir şey ajana gönderilmez, `@` de yanında
+  dosya getirmez. Ajan yalnızca başlatıcının önerdiği bir projede başlar, yazdığın bir klasörde değil.
+- **Bekleyen bir ajana** mesajın, [adadan da gidebildiği](#ajana-yazma-ve-durdurma) yerde gider: Claude Code'da ve
+  Codex'te. Ötekilere çalışırken yazılır. Yazılamıyorsa bot bunu söyler.
+- **Cursor, Amp, Antigravity, Kiro, Devin ve Auggie** görünür, ama oradan onlara yazılamaz: bir şey yapmadan önce
+  kimseye sorulamaz.
+- **Orada yaptıkların** bir an adada görünür; oturumun zaman çizelgesinde ve [geçmişte](#geçmiş) *Telefondan* diye
+  durur.
 
 ### Geçmiş
 

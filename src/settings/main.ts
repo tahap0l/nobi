@@ -5,6 +5,7 @@
 import "../tones.css";
 import "../ui/who.css";
 import "../ui/drill.css";
+import "../ui/far-mark.css";
 import "./settings.css";
 import { setPageShown } from "../baykus/embed";
 import { IS_TAURI, type HotkeyStatus, type OutOfReach, type QuietReason } from "../core/bridge";

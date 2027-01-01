@@ -13,7 +13,7 @@ export const whenLate = (tell: typeof late): void => void (late = tell);
 
 /** A turn begins: the first time, somebody looks whether the session is a task with bounds. */
 export function boundsBegin(s: Session): void {
-  if (asked.has(s)) return;
+  if (s.far || asked.has(s)) return;
   asked.add(s);
   void IslandBridge.boundsOf(s.id).then((its) => {
     if (!its) return;

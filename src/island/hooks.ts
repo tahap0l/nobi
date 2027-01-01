@@ -18,6 +18,7 @@ import {
   WORTH_A_WORD, crossed, fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type LimitWindow,
   type PlanName, type WindowKey,
 } from "../core/limits";
+import { farOf, inLine, lineIs, mayBeHeard, type Far } from "../core/far";
 import { pathKey, requestFileKey } from "../core/file-overlap";
 import type { ChecksOver } from "../core/finish";
 import { First } from "../core/first";
@@ -411,7 +412,7 @@ function movesTo(s: Session, tree: TreeName | null, p: HookPayload) {
   if (!tree && !(p.nobi_branch !== undefined && PLACE_EVENTS.has(p.hook_event_name ?? ""))) return;
   if (tree?.of === s.tree?.of && tree?.name === s.tree?.name) return;
   s.tree = tree;
-  if (!s.title) Object.assign(s, uniqueName(s.id, sessionName({ root: p.nobi_root, cwd: s.cwd, agent: s.agent, tree }, t("session.generic"))));
+  if (!s.title) Object.assign(s, uniqueName(s.id, sessionName({ root: p.nobi_root, cwd: s.cwd, agent: s.agent, tree, far: s.far }, t("session.generic"))));
 }
 
 export function sessionFor(p: HookPayload): Session {
@@ -420,7 +421,7 @@ export function sessionFor(p: HookPayload): Session {
   const existing = State.session(id);
   const title = p.nobi_title?.trim() ?? "";
   const tree = treeIn(cwd) ?? (p.nobi_tree ? treeName(p.nobi_tree.of, p.nobi_tree.name) : null);
-  const named = { title, root: p.nobi_root, cwd, agent: p.agent_name, tree };
+  const named = { title, root: p.nobi_root, cwd, agent: p.agent_name, tree, far: farOf(id) };
   const { name, no } = existing ?? uniqueName(id, sessionName(named, t("session.generic")));
   const s = State.touch(id, cwd, name);
   s.no = no;
@@ -429,7 +430,7 @@ export function sessionFor(p: HookPayload): Session {
   // A title that comes later — a `/rename`, or the one Claude Code makes after
   // the first prompts — renames the session. An event without one changes nothing.
   if (title && title !== s.title) {
-    if (existing) Object.assign(s, uniqueName(id, title));
+    if (existing) Object.assign(s, uniqueName(id, sessionName(named, title)));
     s.title = title;
   }
   if (p.nobi_parents?.length) {
@@ -526,6 +527,7 @@ export function leaveToAgent(s: Session, a: Approval): void {
  * assistant, the agenda or another card.
  */
 function toast(kind: NotifyKind, title: string, body: string, shown = State.mode === "expanded", cardOpens = false) {
+  if (!speaker.isHeard()) return;
   void Bridge.notify(kind, title, body, shown, cardOpens);
 }
 
@@ -542,6 +544,25 @@ export function notifyText(text: string): string {
   return Array.from(text.slice(0, 8000)).slice(0, 4000).join("");
 }
 
+/** Whose event is being handled: another machine isn't heard as often as it likes. */
+const speaker = {
+  far: null as Far | null,
+  /** Of this event; null while nobody has asked. */
+  may: null as boolean | null,
+  isHeard(): boolean {
+    this.may ??= !this.far || mayBeHeard(this.far, Date.now());
+    return this.may;
+  },
+  is(far: Far | null, does: () => void) {
+    [this.far, this.may] = [far, null];
+    try {
+      does();
+    } finally {
+      [this.far, this.may] = [null, null];
+    }
+  },
+};
+
 function applyQuiet(p: HookPayload) {
   if (p.nobi_quiet !== undefined) State.quiet = p.nobi_quiet ?? null;
   Sound.quiet = State.isQuiet;
@@ -554,6 +575,7 @@ function applyQuiet(p: HookPayload) {
  * title, which is made from what the user wrote.
  */
 function announce(cue: SoundName, line: string, s: Session | null, urgent = false, kind = NEWS[cue]) {
+  if (!speaker.isHeard()) return;
   Sound.play(cue);
   Speech.say(s ? line.replace(s.name, () => aloud(s)) : line, Sound.length(cue) + 0.15, urgent, kind);
 }
@@ -599,7 +621,7 @@ export function lastCall(island: Pick<Island, "isUnderPointer" | "react">, now: 
 
 export function registerHookHandlers(island: Island) {
   void onEvent<HookPayload>("hook", (payload) => {
-    handle(island, payload);
+    speaker.is(farOf(payload.session_id), () => handle(island, payload));
     State.notify();
   });
   void onEvent<AutoDecision>("auto-decision", (d) => {
@@ -616,6 +638,11 @@ export function registerHookHandlers(island: Island) {
   });
   void onEvent<SelfStarting>("self-starts", (m) => {
     onSelfStarts(island, m);
+    State.notify();
+  });
+  // What the sessions of a machine do nobody knows while the line to it is down.
+  void onEvent<{ kind: Far["kind"]; name: string; up: boolean }>("far-line", ({ up, ...far }) => {
+    lineIs(far, up);
     State.notify();
   });
   tellsWhenLate(island);
@@ -689,7 +716,7 @@ export async function restorePending(island: Island): Promise<number> {
 
 /** Browser preview only (`npm run dev`): feeds a fake event through the real handler. */
 export function injectHook(island: Island, payload: HookPayload) {
-  handle(island, payload);
+  speaker.is(farOf(payload.session_id), () => handle(island, payload));
   State.notify();
 }
 
@@ -1355,7 +1382,9 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     return false;
   }
   // Where nobody but the island asks, turning it away would be a refusal nobody made.
-  if (State.approvals.length >= (p.nobi_here_only ? MOST_HERE_ONLY : MAX_QUEUE)) {
+  // Those of other machines take none of this computer's places (flood.rs has theirs).
+  const waiting = State.approvals.filter((a) => !State.session(a.sessionId)?.far).length;
+  if (!farOf(p.session_id) && waiting >= (p.nobi_here_only ? MOST_HERE_ONLY : MAX_QUEUE)) {
     void Bridge.approvalDecline(requestId, "busy");
     // No room for its card, but it is said where it asks now.
     const s = sessionFor(p);
@@ -1376,7 +1405,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   const said = asksFor(p.risk, p.tool_input ?? {});
   const before = restored ? p.nobi_waited_ms : p.nobi_spent_ms;
   const waited = typeof before === "number" && before > 0 ? before : 0;
-  State.approvals.push({
+  const asks: Approval = {
     kind,
     input: p.tool_input ?? {},
     requestId,
@@ -1402,7 +1431,8 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       kind === "permission"
         ? requestFileKey({ tool: p.tool_name, input: p.tool_input, cwd: p.cwd, realSession: !!p.session_id, risk: p.risk })
         : null,
-  });
+  };
+  State.approvals = inLine(State.approvals, asks);
   // Queued is as good as shown: a person can act on it, so the long wait begins.
   // Rust gives a card only a moment to be acknowledged: one acknowledged later
   // than that was handed back already, and must not stay up as if it waited.

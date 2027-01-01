@@ -340,7 +340,9 @@ mod tests {
 
     #[test]
     fn what_is_kept_goes_after_a_month_and_a_broken_file_is_none() {
-        let file = std::env::temp_dir().join(format!("nobi-finish-ours-{}.json", std::process::id()));
+        // In a folder of its own: the one it lies in becomes its user's alone.
+        let dir = std::env::temp_dir().join(format!("nobi-finish-ours-{}", std::process::id()));
+        let file = dir.join("finish.json");
         let mut book = Book { file: Some(file.clone()), all: vec![ours()] };
         book.save();
         assert_eq!(read(&file, 1_000_000 + MONTH - 1).len(), 1);
@@ -350,6 +352,6 @@ mod tests {
         assert!(!file.exists(), "with the last one goes the file");
         std::fs::write(&file, "{").unwrap();
         assert_eq!(read(&file, 0).len(), 0);
-        let _ = std::fs::remove_file(&file);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

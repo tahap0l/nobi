@@ -15,7 +15,9 @@ let busy = false;
 let last = { what: "", at: -Infinity };
 
 /** Looks at these once. What came of it is in their state, and told if it is news. */
-export async function look(sessions: Session[]): Promise<void> {
+export async function look(all: Session[]): Promise<void> {
+  // What runs on another machine runs there.
+  const sessions = all.filter((s) => !s.far);
   const seen = sessions.length ? await IslandBridge.sessionsLeft(sessions.map(lookAt)) : null;
   let news = false;
   seen?.forEach((left, i) => {
@@ -38,6 +40,7 @@ function every(what: string, wait: number, does: () => Promise<unknown>) {
 
 /** This session's page is open: to be called as often as it is drawn. */
 export function lookAtPage(s: Session) {
+  if (s.far) return;
   every(s.id, PAGE_MS, async () => {
     await look([s]);
     if (!s.over || (s.usage?.context ?? 0) < COMPACT_FROM) return;

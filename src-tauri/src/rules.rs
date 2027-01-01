@@ -84,6 +84,9 @@ pub struct Evaluation {
     /// Which bound of the session's task it crosses, as a sentence (bounds.rs).
     #[serde(skip)]
     pub bound: Option<String>,
+    /// It is HIGH or CRITICAL, and the phone was the last to speak to its session: asked about here, or not run.
+    #[serde(skip)]
+    pub from_phone: bool,
 }
 
 /// "Don't ask again in this session", granted from the card. In memory only:
@@ -1108,7 +1111,7 @@ fn evaluate_at(
 }
 
 /// The judgement, and the bounds the session's task was given: they add a question to what would have gone through,
-/// and take nothing away (bounds.rs).
+/// and take nothing away (bounds.rs). What a session does that was last spoken to from the phone has one of its own.
 fn judge(
     req: &Request,
     learned: &[risk::Finding],
@@ -1120,7 +1123,11 @@ fn judge(
     if eval.outcome == Outcome::Deny {
         return eval;
     }
-    if let Some(why) = crate::bounds::crossed(req.session, req.tool, req.input, &eval.assessment, req.cwd) {
+    eval.from_phone =
+        eval.assessment.level.max(eval.engine_level) >= Level::High && crate::bounds::is_from_phone(req.session);
+    let crossed = crate::bounds::crossed(req.session, req.tool, req.input, &eval.assessment, req.cwd);
+    let phone = eval.from_phone.then(|| crate::bounds::why_here().to_string());
+    if let Some(why) = crossed.or(phone) {
         // Whoever let it through hasn't: what they had to say about it would only puzzle.
         let said = eval.note.take().filter(|_| eval.outcome == Outcome::Ask);
         eval.note = Some(said.map_or_else(|| why.clone(), |note| format!("{why} {note}")));
@@ -1194,6 +1201,7 @@ fn judge_alone(
             always_ask: false,
             by_pattern: false,
             bound: None,
+            from_phone: false,
         }
     };
 

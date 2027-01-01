@@ -201,6 +201,7 @@ const M = {
   "decision.none": ["Cevapsız", "No answer"],
   // Claude Code ran it without asking anybody.
   "decision.ran": ["Sorulmadı", "Unasked"],
+  "decision.phone": ["Telefondan", "From the phone"],
   "kind.command": ["komut", "command"],
   "kind.write": ["dosya yazma", "file write"],
   "kind.read": ["dosya okuma", "file read"],
@@ -1015,6 +1016,7 @@ const M = {
   "phone.connected": ["Bağlı", "Connected"],
   "phone.after": ["Ne zaman gitsin", "When to send"],
   "phone.done": ["İş bitince sonucu da gelsin", "How a task ended comes, too"],
+  "phone.work": ["Telefondan çalış", "Work from your phone"],
   "phone.afterN": ["{n} sn cevaplanmazsa", "After {n} s unanswered"],
   "phone.test": ["Deneme mesajı gönder", "Send a test message"],
   "phone.testSent": ["Deneme mesajı gönderildi", "Test message sent"],
@@ -1043,6 +1045,10 @@ const M = {
   "phone.errCodes": [
     "Çok fazla yanlış kod geldi, bağlama durduruldu. Yeniden bağla.",
     "Too many wrong codes came in, so connecting was stopped. Connect again.",
+  ],
+  "phone.errFlood": [
+    "Bir dakikada çok fazla yanlış mesaj geldi, telefondan çalışma kapatıldı.",
+    "Too many wrong messages came within a minute, so working from your phone was switched off.",
   ],
   "phone.errStore": [
     "Bağlantı işletim sisteminin parola kasasına kaydedilemedi.",
@@ -1982,6 +1988,7 @@ const M = {
   "about.looser.allowKey": ["{keys} düşük riskli isteklere izin verir", "{keys} allows low-risk requests"],
   "about.looser.packages": ["Yeni paketler kurulmadan önce denetlenmez", "New packages are no longer checked before they are installed"],
   "about.looser.phone": ["İsteklere telefondan da izin verilebilir", "Requests can be allowed from the phone, too"],
+  "about.looser.phoneWork": ["Telefondan da çalışılabilir", "Agents can be worked with from the phone, too"],
   "about.looser.events": ["Nobi bazı olayları duymaz; onlar olmadan kart ya da fren çalışmaz", "Nobi doesn't hear of some events; without them the card or the brake doesn't work"],
   "about.looser.history": ["Geçmiş kaydı durur", "The history is no longer kept"],
   "about.importCancelled": ["İçe aktarma iptal edildi.", "Import cancelled."],

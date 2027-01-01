@@ -85,7 +85,16 @@ impl Agent {
 }
 
 /// The user's ssh, which takes them to a machine of theirs (`launch::to_machine`). No agent, and none that is offered.
-pub static SSH: Agent = agent("ssh", "ssh", Takes::Last);
+pub static SSH: Agent = Agent {
+    id: "ssh",
+    program: "ssh",
+    takes: Takes::Last,
+    bare: &[],
+    files: Hands::NamesInside,
+    pictures: Hands::NamesInside,
+    reads: Reads::AsItIs,
+    again: None,
+};
 
 const fn agent(id: &'static str, program: &'static str, takes: Takes) -> Agent {
     let (files, pictures) = (Hands::NamesInside, Hands::NamesInside);

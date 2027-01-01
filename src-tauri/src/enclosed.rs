@@ -192,6 +192,24 @@ pub fn session_given(app: AppHandle, session: Here, name: String, base64: String
     app.emit_to(island::WINDOW_LABEL, "session-given", given).is_ok()
 }
 
+/// A picture that came from the phone (`phone/bench.rs`), for the agent of this session. Its number in the box; None:
+/// nobody can tell that agent of it.
+pub fn brought(app: &AppHandle, session: &Here, bytes: &[u8]) -> Option<String> {
+    agent_of(session)?;
+    let ending = match picture_head::passes(bytes).ok()?.mime {
+        "image/png" => "png",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        _ => "jpg",
+    };
+    let path = files::keep(&dir(), &format!("phone.{ending}"), bytes).ok()?;
+    keeps(app);
+    let one = files::new(path, true)?;
+    let id = one.id().to_string();
+    lay(app, session, vec![one]);
+    lies_there(session, &id).then_some(id)
+}
+
 /// One of them stays here after all.
 #[tauri::command(async)]
 pub fn session_files_drop(app: AppHandle, session: Here, id: String) {
@@ -254,7 +272,7 @@ pub fn session_files_picture(session: Here, id: String) -> Result<Response, No> 
 
 /// A message and what goes along with it.
 pub struct Letter {
-    pub session: Here,
+    pub session: String,
     /// What the user wrote.
     pub wrote: String,
     files: Vec<Given>,
@@ -292,8 +310,7 @@ impl Letter {
             return Err("empty");
         }
         let folder = tell::folder_of(session).unwrap_or_default();
-        let session = Here::named(session).ok_or("not_listening")?;
-        Ok(Self { session, wrote, files, agent, folder, ways: Default::default() })
+        Ok(Self { session: session.into(), wrote, files, agent, folder, ways: Default::default() })
     }
 
     pub fn has_files(&self) -> bool {
@@ -352,7 +369,7 @@ impl Letter {
         if let Some(its) = desk.boxes.get_mut(&*session) {
             its.retain(|one| !files.iter().any(|gone| gone.is(one.id())));
         }
-        desk.went.push_back(Went { id, session: session.into(), by_hand, wrote, told, words, files, copies });
+        desk.went.push_back(Went { id, session, by_hand, wrote, told, words, files, copies });
         let extra = desk.went.len().saturating_sub(MOST_GONE);
         desk.went.drain(..extra);
     }
@@ -394,6 +411,16 @@ fn back(app: &AppHandle, session: &str, which: impl Fn(&Went) -> bool) -> Option
 /// stays gone, or had nothing with it.
 pub fn came_back(app: &AppHandle, session: &str, id: u64, taken: bool) -> bool {
     back(app, session, |went| went.id == id && (taken || went.by_hand)).is_some()
+}
+
+/// The same of message `id`, which nobody has read: the numbers of what lies in the box again.
+pub fn taken_back(app: &AppHandle, session: &str, id: u64) -> Option<Vec<String>> {
+    let its = |desk: &Desk| {
+        desk.went.iter().find(|went| went.session == session && went.id == id).map(|went| went.files.clone())
+    };
+    let files = its(&desk())?;
+    back(app, session, |went| went.id == id)?;
+    Some(files.iter().map(|one| one.id().to_string()).collect())
 }
 
 /// The same of the message that was told as `told`. Returns what the user wrote of it.

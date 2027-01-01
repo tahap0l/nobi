@@ -56,6 +56,18 @@ pub fn are_alike(one: &str, other: &str) -> bool {
     Machine::of(one) == Machine::of(other)
 }
 
+/// The machine a session is on, for where a folder of this computer would stand: `ssh://prod`.
+pub fn place_of(session: &str) -> Option<String> {
+    Machine::of(session).map(|machine| machine.place(""))
+}
+
+/// What a folder on another machine is called in a few words, the machine first: "prod · shop".
+pub fn called(folder: &str) -> Option<String> {
+    let machine = Machine::of(folder)?;
+    let last = folder.trim_end_matches('/').rsplit('/').next().filter(|last| *last != machine.name);
+    Some(last.map_or_else(|| machine.name.clone(), |last| format!("{} \u{b7} {last}", machine.name)))
+}
+
 /// A number for one call, which nobody there could have written down before.
 fn number() -> String {
     let mut bytes = [0u8; 8];
@@ -223,4 +235,38 @@ pub fn far_forget(app: AppHandle, kind: String, name: String) -> Result<(), Stri
 #[tauri::command(async)]
 pub fn far_terminal(name: String) -> bool {
     Machine::new(Kind::Ssh, &name).is_some_and(|machine| crate::launch::to_machine(&machine.name))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_machine_comes_first_where_few_words_do() {
+        for (folder, called_so) in [
+            ("ssh://prod/srv/shop", Some("prod \u{b7} shop")),
+            ("docker://shop-web/w/", Some("shop-web \u{b7} w")),
+            ("ssh://prod", Some("prod")),
+            ("ssh://prod/", Some("prod")),
+            ("/srv/shop", None),
+        ] {
+            assert_eq!(called(folder).as_deref(), called_so, "{folder}");
+        }
+        assert_eq!(place_of("ssh://prod#s-1").as_deref(), Some("ssh://prod"));
+        assert_eq!(place_of("s-1"), None);
+    }
+
+    #[test]
+    fn two_sessions_are_alike_by_their_machine() {
+        assert!(are_alike("s-1", "s-2") && are_alike("ssh://prod#a", "ssh://prod#b"));
+        for other in ["s-1", "ssh://test#a", "docker://prod#a"] {
+            assert!(!are_alike("ssh://prod#a", other), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_number_is_made_for_one_call() {
+        let (one, other) = (number(), number());
+        assert!(one != other && one.len() == 16 && one.bytes().all(|b| b.is_ascii_hexdigit()));
+    }
 }

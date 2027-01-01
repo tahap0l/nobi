@@ -430,7 +430,7 @@ fn hears(agent: &str) -> bool {
 }
 
 /// Whether a terminal may open now that nobody has just asked for.
-fn is_a_moment(s: &Settings) -> bool {
+pub fn is_a_moment(s: &Settings) -> bool {
     !brake::paused() && hands::idle().is_none_or(|idle| idle >= PAUSE) && !quiet::is_taken(s)
 }
 

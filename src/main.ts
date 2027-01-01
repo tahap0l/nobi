@@ -17,6 +17,7 @@ import "./ui/picture.css";
 import "./ui/made.css";
 import "./ui/said.css";
 import "./ui/planned.css";
+import "./ui/far-mark.css";
 import { Bridge, follow, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { LiveNews } from "./core/live";
 import { Lows } from "./core/low";

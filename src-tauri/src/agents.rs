@@ -194,6 +194,12 @@ pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level, can_ask: bo
     }
 }
 
+/// Whether somebody can be asked before this agent makes a call, or the call be refused: by the name its sessions have,
+/// or the one the user knows. Of any other nothing that was set going from the phone could be held (`phone/work.rs`).
+pub fn can_be_held(agent: &str) -> bool {
+    known(if agent == "Claude Code" { "" } else { agent }).is_some_and(|row| row.way != Way::No)
+}
+
 /// Whether nobody hears of such a call of `agent` before it is made, so that it can only be told of. Cursor asks about each
 /// command and each call to an MCP server; of a file it has written there is word afterwards.
 pub fn is_never_asked(agent: &str, tool: &str) -> bool {
@@ -365,6 +371,17 @@ mod tests {
         }
         assert!(!is_never_asked("Cursor", "Bash") && !is_never_asked("Cursor", "mcp__db__query"), "its own requests");
         assert!(is_never_asked("Amp", "Bash"));
+    }
+
+    /// Whoever can be told something from the phone has a hook that can refuse a call.
+    #[test]
+    fn who_can_t_be_held_is_only_shown_on_the_phone() {
+        for agent in ["", "Claude Code", "Codex", "Gemini", "OpenCode", "Goose", "Grok"] {
+            assert!(can_be_held(agent), "{agent}");
+        }
+        for agent in ["Cursor", "Amp", "Antigravity", "Kiro", "Devin", "Auggie", "aider", "Claude"] {
+            assert!(!can_be_held(agent), "{agent}");
+        }
     }
 
     #[test]

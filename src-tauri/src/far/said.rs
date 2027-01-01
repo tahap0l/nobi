@@ -8,7 +8,7 @@
 //! or not there at all. The session's number and every folder in it get a name that means nothing on this computer
 //! (`machine.rs`). The folder as that machine knows it goes beside it, for the engine alone.
 
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value};
 
 use super::machine::Machine;
 
@@ -286,6 +286,8 @@ fn changes(value: Value, making: &mut Making) -> Option<Value> {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::super::machine::Kind;
     use super::*;
 

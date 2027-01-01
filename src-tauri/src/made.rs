@@ -240,6 +240,11 @@ fn bytes(session: &str, id: &str, before: bool) -> Result<Vec<u8>, No> {
     picture_head::shown(&picture.path, MOST_BYTES).map(|(_, bytes)| bytes)
 }
 
+/// The picture with this number as it is, for the phone that was asked for it by its name (`phone/work.rs`).
+pub fn now(session: &Here, id: &str) -> Option<Vec<u8>> {
+    bytes(session, id, false).ok()
+}
+
 /// The picture with this number, or as it was `before` the turn. Why not, where a page can't have it.
 #[tauri::command]
 pub async fn turn_picture(session: Here, id: String, before: bool) -> Result<Response, No> {

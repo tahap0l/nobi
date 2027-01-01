@@ -93,7 +93,7 @@ pub fn one_line(text: &str, most: usize) -> String {
 }
 
 /// Cleaned, and without the passwords, keys and cards in it.
-fn safe(text: &str) -> String {
+pub fn safe(text: &str) -> String {
     masked(&redact(&clean(text)))
 }
 

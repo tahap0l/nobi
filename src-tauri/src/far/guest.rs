@@ -52,11 +52,6 @@ impl Guest {
     pub fn may_be_kept(&self) -> bool {
         self.share().may_be_kept(Instant::now())
     }
-
-    /// Whether the user is told of something that they haven't asked to be told of.
-    pub fn may_tell(&self) -> bool {
-        self.share().may_tell(Instant::now())
-    }
 }
 
 /// What the line says of a relay there.
