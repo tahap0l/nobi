@@ -1,33 +1,37 @@
+// A sheet with one figure on it from all sides, in its moods and in its sizes, beside the flat one it was made after.
+import { OwlEngine } from "./src/baykus/owl";
+import { standOn } from "./src/baykus/ground";
 import { Stage } from "./src/baykus/stage";
-import { Studio } from "./src/clay/studio";
+import { inTheRound, lit, figureOf } from "./src/clay/index";
 import { make, pose, type Pose } from "./src/clay/figure";
-import { owl } from "./src/clay/figures/owl";
+import type { MascotTheme } from "./src/core/mascot-theme";
 const q = new URLSearchParams(location.search);
-if (!q.has("bare")) { const was = WebGLRenderingContext.prototype.getParameter; WebGLRenderingContext.prototype.getParameter = function (k: number) { return k === 0x9246 /* UNMASKED_RENDERER */ ? "a card" : was.call(this, k); }; }
-const studio = Studio.open()!;
+if (!q.has("bare")) { const was = WebGLRenderingContext.prototype.getParameter; WebGLRenderingContext.prototype.getParameter = function (k: number) { return k === 0x9246 ? "a card" : was.call(this, k); }; }
+const who = (q.get("who") ?? "owl") as MascotTheme;
+const day = q.has("day"); standOn(day ? "light" : "dark");
 const c = document.getElementById("c") as HTMLCanvasElement;
-const t0 = performance.now(); const m = make(owl); const took = performance.now() - t0;
-const g = new Stage(); g.ctx = c.getContext("2d")!;
-const base = (): Pose => ({ g, aside: 0, lift: 0, spin: 0, flip: 0, lean: 0, heel: 0, sx: 1, sy: 1, faces: 0, yaw: 0, pitch: 0, roll: 0, headDy: 0, arms: [{ raise: 0, wave: 0, fore: 0 }, { raise: 0, wave: 0, fore: 0 }], eyes: { size: 1, shut: [1, 1], wide: 1, spiral: 0 } });
-const SET: [string, Partial<Stage>, Partial<Pose>][] = [
-  ["rest", {}, {}], ["turned", { gazeX: 0.5 }, { yaw: 0.55, faces: 0.4 }], ["side", {}, { yaw: -1.3, faces: -1.3 }], ["back", {}, { yaw: Math.PI, faces: Math.PI }],
-  ["up", { up: 1, surprise: 1 }, { pitch: -0.35, arms: [{ raise: 1, wave: 0, fore: 0 }, { raise: 1, wave: 0, fore: 0 }] }], ["down, tired", { open: 0.45, down: 0.6, slant: -0.4 }, { pitch: 0.4, roll: 0.12 }], ["stern", { slant: 0.8, open: 0.7, up: 0.5, glow: { color: "#F4505E", a: 1 } }, {}], ["happy", { happy: 1, mouth: 0.7, blush: 1 }, { roll: -0.12, arms: [{ raise: 0.6, wave: 0, fore: 0 }, { raise: 1.1, wave: 0, fore: 0 }] }],
-];
-const S = Number(q.get("s") ?? 300); const dpr = Number(q.get("d") ?? 1);
-const cols = 4;
-c.width = cols * S * dpr; c.height = Math.ceil(SET.length / cols) * S * dpr; c.style.width = `${cols * S}px`;
+const S = Number(q.get("s") ?? 260); const cols = 5;
+const W = cols * S, H = 3 * S + 130; c.width = W; c.height = H;
 const ctx = c.getContext("2d")!;
-ctx.fillStyle = q.get("bg") ?? "#15171c"; ctx.fillRect(0, 0, c.width, c.height);
-const t1 = performance.now();
-SET.forEach(([name, st, po], i) => {
-  Object.assign(g, new Stage(), { ctx, glow: { color: "#DCE6FF", a: 0.3 } }, st);
-  const n = Math.round(S * dpr);
-  const hex = g.glow.color; const v = [1, 3, 5].map((k) => (parseInt(hex.slice(k, k + 2), 16) / 255) ** 2.2) as [number, number, number];
-  const lamp = { glow: v, strong: g.glow.a * 1.6, day: 0 };
-  studio.begin(n, n, 150, 150, lamp, -4);
-  pose(studio, owl as never, { ...base(), ...po }, lamp);
-  ctx.drawImage(studio.canvas, 0, 0, n, n, (i % cols) * n, Math.floor(i / cols) * n, n, n);
-  ctx.fillStyle = "#888"; ctx.font = `${11 * dpr}px sans-serif`; ctx.fillText(name, (i % cols) * n + 8, Math.floor(i / cols) * n + 16 * dpr);
-});
-ctx.getImageData(0, 0, 1, 1);
-(window as unknown as { done: unknown }).done = { cast: Math.round(took), draw: Math.round(performance.now() - t1), parts: m.parts.map((p) => [p.part.on, p.mesh.data.length / 11, p.mesh.index.length / 3]) };
+const fig = figureOf(who)!; const studio = lit()!;
+const t0 = performance.now(); const cast = make(fig, studio.bare ? 1.9 : 1); const took = Math.round(performance.now() - t0);
+ctx.fillStyle = day ? "#eef1f7" : "#15171c"; ctx.fillRect(0, 0, W, H);
+const say = (x: number, y: number, t: string) => { ctx.fillStyle = day ? "#777" : "#888"; ctx.font = "11px sans-serif"; ctx.fillText(t, x + 8, y + 15); };
+const engine = (f: (e: OwlEngine) => void, secs = 2.5, flat = false, look: [number, number] = [0, 0]) => { const e = new OwlEngine(5); e.setSkin(who); e.ambient = true; e.ambientIdle = false; e.reducedMotion = false; e.lookX = look[0]; e.lookY = look[1]; f(e); for (let i = 0; i < secs * 60; i++) e.update(1 / 60); return (x: number, y: number) => { inTheRound(!flat); ctx.save(); ctx.translate(x + S * 0.17, y); e.draw(ctx, S * 0.66, S); ctx.restore(); inTheRound(true); }; };
+const still = (po: Partial<Pose>, st: Partial<Stage> = {}) => (x: number, y: number) => {
+  const g = Object.assign(new Stage(), { ctx, glow: { color: "#DCE6FF", a: 0.3 } }, st);
+  const n = S; const lamp = { glow: [0.72, 0.79, 1] as const, strong: 0.48, day: day ? 1 : 0 };
+  studio.begin(n, n, 152, 152, lamp, 0);
+  pose(studio, fig, { g, aside: 0, lift: 0, spin: 0, flip: 0, lean: 0, heel: 0, sx: 1, sy: 1, faces: 0, yaw: 0, pitch: 0, roll: 0, headDy: 0, arms: [{ raise: 0, wave: 0, fore: 0 }, { raise: 0, wave: 0, fore: 0 }], eyes: { size: 1, shut: [1, 1], wide: 1, spiral: 0 }, accent: null, tint: [0, 0, 0, 0], ...po }, cast);
+  ctx.drawImage(studio.canvas, 0, 0, n, n, x, y, n, n);
+};
+const cells: [string, (x: number, y: number) => void][] = [
+  ["flat, as it was", engine(() => {}, 1, true)], ["front", still({})], ["three quarters", still({ yaw: 0.7, faces: 0.7 })], ["side", still({ yaw: -1.5, faces: -1.5 })], ["back", still({ yaw: Math.PI, faces: Math.PI })],
+  ["happy", engine((e) => { e.triggerEmote("happy"); }, 0.9)], ["talks", engine((e) => { e.setMood("listening"); e.say("tell" as never, 4); }, 1.3)], ["danger", engine((e) => e.setMood("danger"), 2)], ["asleep", engine((e) => e.setMood("sleeping"), 4)], ["walks", engine((e) => { e.walk = 1; e.shadow = 1; }, 1.37)],
+  ["flies", engine((e) => { e.flight = 1; }, 1)], ["looks up, left", engine(() => {}, 2, false, [-1, 1])], ["love, collar", engine((e) => { e.accent = "#3B9EFF"; e.triggerEmote("love"); }, 0.8)], ["works", engine((e) => { e.setMood("working"); e.setActivity("write"); }, 3)], ["arms to the front", still({ arms: [{ raise: 0.1, wave: 0, fore: 0.85 }, { raise: 0.1, wave: 0, fore: 0.85 }], yaw: -0.35, faces: -0.35 }, { mouth: 0.8 })],
+];
+cells.forEach(([name, f], i) => { const [x, y] = [(i % cols) * S, Math.floor(i / cols) * S]; f(x, y); say(x, y, name); });
+// As large as it is on the desktop, in the island, in a row and in the pill.
+make(fig, 1.8); let x = 20; const y = 3 * S;
+for (const [n, bust] of [[108, false], [72, false], [56, true], [36, true], [24, true], [18, true]] as const) for (const mood of ["idle", "danger"] as const) { const e = new OwlEngine(5); e.setSkin(who); e.reducedMotion = false; e.ambientIdle = false; e.setMood(mood); for (let i = 0; i < 100; i++) e.update(1 / 60); ctx.save(); ctx.translate(x, y + 5); if (bust) e.drawBust(ctx, n / 2, 60, n); else e.draw(ctx, n, n * 1.1); ctx.restore(); x += n + 14; }
+(window as unknown as { done: unknown }).done = { cast: took, corners: cast.parts.concat(cast.clear).reduce((n, p) => n + p.mesh.data.length / 11, 0), faces: cast.parts.concat(cast.clear).reduce((n, p) => n + p.mesh.index.length / 3, 0) };

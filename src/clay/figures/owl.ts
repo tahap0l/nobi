@@ -158,9 +158,9 @@ export const owl: Figure = {
     { on: "head", form: { solid: head, under: disc.form.solid, from: [-45, -53, -41], to: [45, 20, 47], fine: 2.5, paint: headPaint }, stuff: DOWN },
     disc, tuft, beakLow, maw, beakTop,
   ],
-  head,
+  head: join(0, head, disc.form.solid),
   eye: {
-    x: 14.6, y: -15, r: 11, sunk: 0.02, ahead: 0.5,
+    x: 14.6, y: -15, r: 11.2, sunk: 0.24, ahead: 0.5,
     iris: rgb(C.iris), rim: rgb(C.irisRim), pupil: rgb(C.pupil), lid: rgb(C.lid), face: mixed(rgb(C.light), rgb("#E9C08A"), 0.5), line: rgb(C.line),
   },
   shoulder: [29.5, 8, 3],

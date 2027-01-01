@@ -5,8 +5,8 @@
 import type { Stage } from "../baykus/stage";
 import { NECK_Y } from "../baykus/stage";
 import { castForm, type Form, type Mesh, type Rgb } from "./cast";
-import { facing, front, turning, type Solid, type V3 } from "./solids";
-import type { EyeLook, Lamp, M4, Stuff, Studio } from "./studio";
+import { facing, front, ring, turning, type Solid, type V3 } from "./solids";
+import { patch, type EyeLook, type M4, type Stuff, type Studio } from "./studio";
 
 const GROUND = 51;
 const MIDDLE = 3;
@@ -24,6 +24,10 @@ export interface Pose {
   /** Each arm: how far it is raised, waved and brought to the front. */
   arms: readonly [Arm, Arm];
   eyes: { size: number; shut: readonly [number, number]; wide: number; spiral: number };
+  /** The session's colour, for its collar. */
+  accent: Rgb | null;
+  /** The colour it takes on, and how far (0..1): for the parts that change (`Part.changes`). */
+  tint: readonly [number, number, number, number];
 }
 export interface Arm { raise: number; wave: number; fore: number }
 
@@ -36,9 +40,14 @@ export interface Part {
   /** What it bends about, and how far this frame (rad about x, y, z at its free end). */
   root?: V3;
   bend?: (p: Pose, side: number) => V3;
-  /** Moved and turned as a whole against its bone. */
-  moves?: (p: Pose, side: number) => { at?: V3; turn?: V3; about?: V3; size?: number } | null;
+  /** Moved, turned and sized as a whole against its bone, about `about` (or its root); null: it isn't there just now. */
+  moves?: (p: Pose, side: number) => Move | null;
+  /** Takes on the colour of what is going on, with a mascot that does (`Character.changes`). */
+  changes?: boolean;
+  /** So much of it shows, 0..1, where that is not all of it. */
+  shows?: (p: Pose, side: number) => number;
 }
+export interface Move { at?: V3; turn?: V3; about?: V3; size?: number | V3 }
 
 export interface EyeKind {
   x: number; y: number; r: number;
@@ -46,46 +55,134 @@ export interface EyeKind {
   sunk?: number; ahead?: number;
   tall?: number; tilt?: number; slit?: number;
   iris: Rgb; right?: Rgb; rim: Rgb; pupil: Rgb; lid: Rgb; face: Rgb; line: Rgb;
+  /** One eye in the middle instead of two. */
+  single?: boolean;
+  /** It shines by itself, as on a screen, 0..1. */
+  lamp?: number;
+  /** What it sits in moves with it: a turret, a stalk. As `Part.moves`, on the head. */
+  rides?: (p: Pose, side: number) => Move;
+  /** So far its pupil goes to either side, 1 as the owl's. */
+  reach?: number;
+}
+
+/** A mouth painted on the head. A beak is made of parts instead. */
+export interface MouthKind {
+  y: number;
+  /** Half its width; how high it is wide open; how thick its line; how much it is two bows under a nose (1) or one (0). */
+  wide: number; tall?: number; thick?: number; two?: number;
+  /** How far its corners are up when nothing is the matter. */
+  curl?: number;
+  line: Rgb; inside: Rgb; tongue: Rgb;
 }
 
 export interface Figure {
   parts: readonly Part[];
-  /** The head as one solid: its eyes are set on it. */
+  /** The head as one solid: its eyes are set on it, its mouth and cheeks painted, its hats put on. */
   head: Solid;
   eye: EyeKind;
+  mouth?: MouthKind;
+  /** Where its cheeks redden: to the right, their size and colour. */
+  cheeks?: { x: number; y: number; r: number; color: Rgb };
+  /** The ring round its neck that has the session's colour: how high, how wide, how deep for that, how thick. */
+  collar?: { y: number; r: number; deep?: number; thick?: number; z?: number };
   shoulder: V3;
   /** A wing lies along its body with its broad side out, and turns that to you as it is raised: so far (rad). */
   folds?: number;
+  /** Where its feet stand, and how far to the front. One without any has no parts on "foot". */
   foot: V3;
   /** As balls, for the light they take from each other: the head's and the body's middle and size. */
   headBall: readonly [number, number, number, number];
   bodyBall: readonly [number, number, number, number];
 }
 
-interface Made {
+export interface Made {
   parts: { part: Part; mesh: Mesh }[];
+  /** Those of glass, which come last. */
+  clear: { part: Part; mesh: Mesh }[];
   eyeAt: V3;
   eyeTurn: V3;
+  mouth: Mesh | null;
+  cheek: Mesh | null;
+  collar: Mesh | null;
 }
 
-const made = new WeakMap<Figure, Made>();
 /** What is likely to hide the rest comes first. */
 const ORDER: Record<Bone, number> = { head: 0, limb: 1, foot: 2, body: 3 };
 
-/** Its meshes: made when it is first seen, and kept. */
-export function make(f: Figure, coarse = 1): Made {
-  let m = made.get(f);
-  if (m) return m;
+/** Casts a figure, one part at a time: whoever has no time may stop in between. */
+function* casting(f: Figure, coarse: number): Generator<void, Made> {
   const { x, y, r, sunk = 0.24, ahead = 0.55 } = f.eye;
   const z = front(f.head, x, y);
   const n = facing(f.head, x, y, z, 1.5);
-  m = {
-    parts: [...f.parts].sort((a, b) => ORDER[a.on] - ORDER[b.on]).map((part) => ({ part, mesh: castForm(part.form, coarse) })),
+  const all: { part: Part; mesh: Mesh }[] = [];
+  for (const part of [...f.parts].sort((a, b) => ORDER[a.on] - ORDER[b.on])) {
+    all.push({ part, mesh: castForm(part.form, coarse) });
+    yield;
+  }
+  const { mouth, cheeks, collar } = f;
+  return {
+    parts: all.filter((one) => !one.part.stuff.clear),
+    clear: all.filter((one) => one.part.stuff.clear),
     eyeAt: [x, y, z - sunk * r],
     eyeTurn: [-Math.asin(Math.max(-1, Math.min(1, n[1]))) * (1 - ahead), Math.atan2(n[0], n[2]) * (1 - ahead), 0],
+    mouth: mouth ? patch(f.head, 0, mouth.y + 1.5, mouth.wide + 2, (mouth.tall ?? 6) + 2.5) : null,
+    cheek: cheeks ? patch(f.head, cheeks.x, cheeks.y, cheeks.r, cheeks.r * 0.66) : null,
+    collar: collar ? castForm({
+      solid: ((c): Solid => { const s = ring([0, 0, 0], collar.r, c, "y", c * 1.25); return (a, b, d) => s(a, b - collar.y, (d - (collar.z ?? 0)) / (collar.deep ?? 0.9)) * (collar.deep ?? 0.9); })(collar.thick ?? 1.9),
+      from: [-collar.r - 4, collar.y - 5, -collar.r - 6], to: [collar.r + 4, collar.y + 5, collar.r + 8], fine: 1.5, paint: () => [1, 1, 1],
+    }, coarse) : null,
   };
-  made.set(f, m);
+}
+
+const made = new WeakMap<Figure, Map<number, Made>>();
+const kept = (f: Figure): Map<number, Made> => { let m = made.get(f); if (!m) made.set(f, (m = new Map())); return m; };
+
+/** Its meshes: cast when they are first asked for, and kept. */
+export function make(f: Figure, coarse = 1): Made {
+  let m = kept(f).get(coarse);
+  if (m) return m;
+  const casts = casting(f, coarse);
+  for (;;) {
+    const step = casts.next();
+    if (step.done) { m = step.value; break; }
+  }
+  kept(f).set(coarse, m);
   return m;
+}
+
+const waiting: { f: Figure; coarse: number; casts: Generator<void, Made> }[] = [];
+let busy = false;
+
+/** The same for who can wait: null until it has been cast, a part now and a part then, so that nothing stands still meanwhile. */
+export function soon(f: Figure, coarse: number): Made | null {
+  const m = kept(f).get(coarse);
+  if (m) return m;
+  if (!waiting.some((one) => one.f === f && one.coarse === coarse)) waiting.push({ f, coarse, casts: casting(f, coarse) });
+  if (!busy) {
+    busy = true;
+    const go = () => {
+      const until = performance.now() + 7;
+      while (waiting.length && performance.now() < until) {
+        const [one] = waiting;
+        const step = one.casts.next();
+        if (!step.done) continue;
+        kept(one.f).set(one.coarse, step.value);
+        waiting.shift();
+        for (const told of heard) told();
+      }
+      busy = waiting.length > 0;
+      if (busy) setTimeout(go, 4);
+    };
+    setTimeout(go, 0);
+  }
+  return null;
+}
+
+const heard = new Set<() => void>();
+/** Called each time a figure is there that was waited for: pictures that don't move are drawn again then. */
+export function onCast(told: () => void): () => void {
+  heard.add(told);
+  return () => void heard.delete(told);
 }
 
 // ── Matrices, in columns ─────────────────────────────────────────────────────
@@ -114,9 +211,15 @@ export const BARE = 1.9;
 const LIMB_REST = 0.12;
 const LIMB_TURN = 2.05;
 
-/** Draws it into the studio's sheet, which has been laid out for it (`Studio.begin`). */
-export function pose(studio: Studio, f: Figure, p: Pose, _lamp: Lamp, bust = false): void {
-  const m = make(f, studio.bare ? BARE : 1);
+const sized = (by: number | V3 | undefined): M4 => (by === undefined ? one() : typeof by === "number" ? size(by, by, by) : size(by[0], by[1], by[2]));
+const moved = (bone: M4, move: Move, root: V3 = [0, 0, 0]): M4 =>
+  chain(bone, at(...(move.at ?? [0, 0, 0])), about(move.about ?? root, times(turned(move.turn ?? [0, 0, 0]), sized(move.size))));
+
+/** How wide the grid is for a picture of that size, where there is a graphics card and where there is none. */
+export const grainOf = (studio: Studio, units: number): number => (studio.bare ? BARE : units > 1.6 ? 1.8 : 1);
+
+/** Draws it into the studio's sheet, which has been laid out for it (`Studio.begin`). `bust`: its head alone. */
+export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false): void {
   const { g } = p;
   const root = bust ? one() : chain(
     at(p.aside, -p.lift, 0),
@@ -125,7 +228,8 @@ export function pose(studio: Studio, f: Figure, p: Pose, _lamp: Lamp, bust = fal
   );
   const body = times(root, turned([0, p.faces, 0]));
   const head = chain(root, at(0, NECK_Y + p.headDy, 0), turned([0, 0, p.roll]), turned([0, p.yaw, 0]), turned([p.pitch, 0, 0]), at(0, -NECK_Y, 0));
-  const bones = new Map<string, M4>([["body", body], ["body-", times(body, size(-1, 1, 1))], ["head", head], ["head-", times(head, size(-1, 1, 1))]]);
+  const other = size(-1, 1, 1);
+  const bones = new Map<string, M4>([["body", body], ["body-", times(body, other)], ["head", head], ["head-", times(head, other)]]);
   if (!bust) {
     for (const side of [-1, 1] as const) {
       const a = p.arms[side < 0 ? 0 : 1];
@@ -146,49 +250,69 @@ export function pose(studio: Studio, f: Figure, p: Pose, _lamp: Lamp, bust = fal
   }
   const hb = through(head, [f.headBall[0], f.headBall[1], f.headBall[2]]);
   const bb = through(body, [f.bodyBall[0], f.bodyBall[1], f.bodyBall[2]]);
-  const ball = (i: number, b: V3 | null, r: number) => { const n = studio.near; n[4 * i] = b?.[0] ?? 0; n[4 * i + 1] = b?.[1] ?? 0; n[4 * i + 2] = b?.[2] ?? 0; n[4 * i + 3] = b ? r : 0; };
+  const ball = (i: number, b: V3, r: number) => { const n = studio.near; n[4 * i] = b[0]; n[4 * i + 1] = b[1]; n[4 * i + 2] = b[2]; n[4 * i + 3] = r; };
   const light = (on: Bone) => {
     studio.near.fill(0);
+    if (bust) return;
     if (on === "body") ball(0, hb, f.headBall[3]);
     else if (on === "limb") { ball(0, hb, f.headBall[3]); ball(1, bb, f.bodyBall[3] * 0.8); }
     else if (on === "foot") ball(0, bb, f.bodyBall[3]);
   };
-  let lit: Bone | null = null;
-  for (const { part, mesh } of m.parts) {
-    if (bust && part.on !== "head") continue;
-    if (lit !== part.on) light((lit = part.on));
+  const here = 1 - g.gone;
+  let now: Bone | null = null;
+  const draw = ({ part, mesh }: { part: Part; mesh: Mesh }) => {
+    if (bust && part.on !== "head") return;
+    if (now !== part.on) light((now = part.on));
     for (const side of part.both ? [1, -1] : [1]) {
+      const much = part.shows?.(p, side) ?? 1;
+      if (much < 0.01) continue;
       let bone = bones.get(side < 0 ? `${part.on}-` : part.on)!;
       const move = part.moves?.(p, side);
       if (part.moves && !move) continue;
-      if (move) bone = chain(bone, at(...(move.at ?? [0, 0, 0])), about(move.about ?? part.root ?? [0, 0, 0], times(turned(move.turn ?? [0, 0, 0]), size(move.size ?? 1, move.size ?? 1, move.size ?? 1))));
-      studio.part(mesh, bone, part.stuff, part.bend?.(p, side), part.root, undefined, 1 - g.gone);
+      if (move) bone = moved(bone, move, part.root);
+      studio.part(mesh, bone, part.stuff, part.bend?.(p, side), part.root, part.changes ? p.tint : undefined, here * much);
     }
+  };
+  m.parts.forEach(draw);
+  if (m.collar && p.accent && !bust) {
+    light("body");
+    now = null;
+    studio.part(m.collar, moved(body, { at: [0, 0.6 * p.headDy, 0], turn: [0.25 * p.pitch, 0, 0.4 * p.roll], about: [0, f.collar!.y, 0] }), COLLAR, undefined, undefined, [p.accent[0], p.accent[1], p.accent[2], 1], here);
   }
   light("head");
-  const e = f.eye;
-  for (const side of [1, -1]) {
+  now = null;
+  const { eye: e, mouth, cheeks } = f;
+  for (const side of e.single ? [1] : [1, -1]) {
     const bone = chain(
-      head, at(m.eyeAt[0] * side, m.eyeAt[1], m.eyeAt[2]), turned([m.eyeTurn[0], m.eyeTurn[1] * side, 0]), turned([0, 0, -side * (e.tilt ?? 0)]),
+      e.rides ? moved(side < 0 ? times(head, other) : head, e.rides(p, side)) : side < 0 ? times(head, other) : head,
+      side < 0 ? other : one(),
+      at(m.eyeAt[0] * side, m.eyeAt[1], m.eyeAt[2]), turned([m.eyeTurn[0], m.eyeTurn[1] * side, 0]), turned([0, 0, -side * (e.tilt ?? 0)]),
       size(e.r * p.eyes.size, e.r * p.eyes.size * (e.tall ?? 1), e.r * p.eyes.size),
     );
     const pupil = 0.56 * p.eyes.wide * (1 - p.eyes.spiral) * (1 - g.love);
     const reach = Math.max(0, 1 - pupil - 0.06);
-    let [ox, oy] = [g.gazeX * 0.42, -g.gazeY * 0.42];
+    let [ox, oy] = [(g.gazeX + side * g.apart) * 0.42 * (e.reach ?? 1), -g.gazeY * 0.42 * (e.reach ?? 1)];
     const d = Math.hypot(ox, oy);
     if (d > reach) { ox *= reach / d; oy *= reach / d; }
     const isSlit = e.slit ?? 0;
     const narrow = 1 + (0.42 + 0.58 * Math.min(1, Math.max(0, (p.eyes.wide - 0.5)) * 1.1) - 1) * isSlit;
     const look: EyeLook = {
       iris: irisOf(side > 0 ? e.right ?? e.iris : e.iris, g), rim: e.rim, pupil: e.pupil, lid: e.lid, face: e.face, line: e.line,
-      at: [ox, oy], size: pupil, slit: narrow, isSlit, around: 1 + 1.25 / e.r, side,
-      open: Math.max(0, g.open * p.eyes.shut[side < 0 ? 0 : 1]), slant: g.slant, happy: g.happy, love: g.love, spiral: p.eyes.spiral, turn: g.still ? 0 : g.t * 7 * side,
+      at: [ox, oy], size: pupil, slit: narrow, isSlit, around: 1.13, side, lamp: e.lamp,
+      open: Math.max(0, g.open * p.eyes.shut[side < 0 ? 0 : 1]), slant: e.single ? 0 : g.slant, happy: g.happy, love: g.love, spiral: p.eyes.spiral, turn: g.still ? 0 : g.t * 7 * side,
       lash: Math.max(0.055, 0.75 / e.r),
     };
-    studio.eyeball(bone, e.r * p.eyes.size, look, 1 - g.gone);
+    studio.eyeball(bone, e.r * p.eyes.size, look, here);
   }
+  if (cheeks && m.cheek && g.blush > 0.02) for (const side of [1, -1]) studio.cheek(m.cheek, side < 0 ? times(head, other) : head, cheeks.color, cheeks.r, 0.72 * Math.min(1, g.blush), here);
+  if (mouth && m.mouth) {
+    const curl = (mouth.curl ?? 1.7) + 1.5 * g.happy - 2.6 * Math.min(1, Math.abs(g.slant)) - 1.2 * g.error;
+    studio.mouth(m.mouth, head, { line: mouth.line, inside: mouth.inside, tongue: mouth.tongue, wide: mouth.wide, open: Math.min(1.05, g.mouth), tall: mouth.tall ?? 6, curl, two: mouth.two ?? 0, thick: mouth.thick ?? 0.62 }, here);
+  }
+  m.clear.forEach(draw);
 }
 
+const COLLAR: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.5 };
 const AMBER: Rgb = [1, 0.42, 0.02];
 const RED: Rgb = [0.86, 0.03, 0.03];
 function irisOf(own: Rgb, g: Stage): Rgb {

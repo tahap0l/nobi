@@ -4,6 +4,7 @@
 
 import type { Mesh } from "./cast";
 import { STRIDE } from "./cast";
+import { facing, front, type Solid } from "./solids";
 
 /** How far away the eye is that looks, in units: far enough that nothing bulges, near enough that it is a thing in a room. */
 const AWAY = 360;
@@ -43,7 +44,7 @@ vec3 shown(vec3 c) {
   // Bright places give way softly instead of running white, as on film.
   // The strongest of its three parts says how far, so that an amber stays amber.
   float m = max(max(c.r, c.g), max(c.b, 0.001));
-  c = mix(c * ((1.0 - exp(-1.5 * m)) / m), 1.0 - exp(-1.5 * max(c, 0.0)), 0.25);
+  c = mix(c * ((1.0 - exp(-1.16 * m)) / m), 1.0 - exp(-1.16 * max(c, 0.0)), 0.22);
   return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
 }
 vec3 lit(vec3 base, vec3 n, float sky, float gloss, float sheen) {
@@ -118,6 +119,7 @@ uniform vec4 uSkin;
 uniform vec4 uTint;
 uniform float uFade;
 uniform float uMarks;
+uniform vec2 uGlass;
 float grain(vec3 p) {
   p = fract(p * vec3(0.1031, 0.11369, 0.13787));
   p += dot(p, p.yzx + 19.19);
@@ -161,9 +163,72 @@ void main() {
     n = normalize(n - g * uSkin.z * uSkin.w * flat1);
     c *= 1.0 + (h - 0.5) * 0.34 * uSkin.w * flat1 * (uSkin.x > 1.5 && uSkin.x < 2.5 ? 0.5 : 1.0);
   }
-  if (uMarks > 0.0) c = mix(c, c * c * 0.9 + c * vec3(0.3, 0.2, 0.14), uMarks * smoothstep(0.62, 0.8, high(vHome)) * uSkin.w);
+  if (uMarks > 0.0) c = mix(c, c * c * 0.5 + c * vec3(0.34, 0.25, 0.18), uMarks * smoothstep(0.62, 0.8, high(vHome)) * uSkin.w);
   c = mix(c, uTint.rgb, uTint.a);
-  gl_FragColor = vec4(shown(lit(c, n, sky, uEdge.y, uSkin.x > 0.5 ? 1.0 : 0.45)), 1.0) * uFade;
+  vec3 l = lit(c, n, sky, uEdge.y, uSkin.x > 0.5 ? 1.0 : 0.45);
+  l = mix(l, c * 1.15 + c * c * 0.5, uGlass.y);
+  float a = 1.0;
+  if (uGlass.x > 0.0) {
+    // Glass shows most of itself where one looks along it, and the lamp in it.
+    vec3 v = normalize(vec3(0.0, 0.0, ${AWAY.toFixed(1)}) - vAt);
+    float away = 1.0 - max(dot(n, v), 0.0);
+    float shine = pow(max(dot(n, normalize(KEY + v)), 0.0), 160.0) + 0.5 * pow(max(dot(n, normalize(FILL + v)), 0.0), 60.0);
+    a = clamp(1.0 - uGlass.x + uGlass.x * (0.9 * away * away + shine), 0.0, 1.0);
+    l += vec3(1.0) * shine * 0.9;
+  }
+  gl_FragColor = vec4(shown(l), 1.0) * uFade * a;
+}
+`;
+
+// What is painted on a face: a mouth that smiles, talks and yawns, and cheeks that blush. It lies on a patch of the head itself.
+const PAINT = `${LIGHT}
+varying vec3 vHome;
+varying vec3 vC;
+varying float vSky;
+uniform vec3 uLine;
+uniform vec3 uInside;
+uniform vec3 uTongue;
+uniform vec4 uMouth;
+uniform vec4 uHow;
+uniform float uFade;
+void main() {
+  // vC.xy: where on the patch, in units, from its middle.
+  vec2 p = vC.xy;
+  float px = uHow.z;
+  vec3 n = normalize(vN);
+  vec4 c = vec4(0.0);
+  if (uHow.w > 0.5) {
+    float r = length(p * vec2(1.0, 1.55)) / uMouth.x;
+    float a = uMouth.y * smoothstep(1.0, 0.25, r);
+    c = vec4(lit(uLine, n, 1.0, 0.0, 0.4), 1.0) * a;
+    gl_FragColor = vec4(shown(c.rgb / max(a, 0.001)), 1.0) * a * uFade;
+    return;
+  }
+  float w = uMouth.x;
+  float open = uMouth.y;
+  float curl = uMouth.z;
+  float two = uMouth.w;
+  float u = clamp(abs(p.x) / w, 0.0, 1.0);
+  // One bow, or two that meet under the nose; its corners go up with joy.
+  float bow = curl * (1.0 - u * u);
+  float pair = curl * 0.8 * sin(3.14159 * u) - curl * 0.1;
+  float y = mix(bow, pair, two * (1.0 - min(1.0, open * 4.0))) - curl * 0.5;
+  float end = max(abs(p.x) - w, 0.0);
+  float thick = uHow.x;
+  float line = 1.0 - smoothstep(thick - px, thick + px, length(vec2(end, p.y - y)));
+  float tall = open * uHow.y;
+  float hole = 0.0;
+  if (open > 0.02) {
+    vec2 q = vec2(p.x / (w * (0.74 + 0.12 * open)), (p.y - 0.42 * tall) / (tall * 0.62 + 0.7));
+    float d = (length(q) - 1.0) * min(w * 0.74, tall * 0.62 + 0.7);
+    hole = 1.0 - smoothstep(-px, px, d);
+    vec3 in1 = mix(uInside, uTongue, smoothstep(0.1, 0.22, 1.0 - length((p - vec2(0.0, 0.95 * tall)) / vec2(w * 0.55, tall * 0.5 + 0.3))));
+    in1 *= 0.55 + 0.45 * smoothstep(-1.0, 0.6, q.y);
+    c = vec4(in1, 1.0) * hole;
+    line *= 1.0 - min(1.0, open * 6.0);
+  }
+  c = mix(c, vec4(uLine, 1.0), line);
+  gl_FragColor = vec4(shown(c.rgb / max(c.a, 0.001)), 1.0) * c.a * uFade;
 }
 `;
 
@@ -184,6 +249,7 @@ uniform vec4 uMood;
 uniform vec4 uMore;
 uniform vec3 uToEye;
 uniform float uFade;
+uniform float uLamp;
 float heart(vec2 p, float s) {
   p /= s;
   p.y += 0.06;
@@ -191,6 +257,10 @@ float heart(vec2 p, float s) {
   return length(vec2(p.x, p.y + 0.3 * sqrt(a) - 0.02)) - 0.44;
 }
 void main() {
+  if (vSky < 0.5) {
+    gl_FragColor = vec4(shown(lit(mix(uRim, uLid, 0.35), normalize(vN), 0.7, 0.2, 0.3)), 1.0) * uFade;
+    return;
+  }
   vec2 p = vHome.xy;
   float side = uShape.z;
   float R = uShape.y;
@@ -243,6 +313,7 @@ void main() {
   e = mix(e, vec3(1.25), (win * 0.96 + lamp * 0.6) * (1.0 - 0.7 * uMood.w));
   e += vec3(0.5, 0.62, 0.8) * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.5;
   e += uGlow * uEdge.x * 0.12 * pow(1.0 - max(dot(n, v), 0.0), 2.0);
+  e = mix(e, c * 1.35 + uIris * 0.12, uLamp);
   // What is skin: the lid from above, joy from below.
   float skin = 1.0 - smoothstep(-px, px, under);
   float shut = 1.0 - smoothstep(0.0, 0.14, uMood.x);
@@ -271,7 +342,7 @@ void main() {
   float wide = uMore.y * 1.9;
   float end = length(max(vec2(abs(p.x) - 0.8, 0.0), 0.0));
   out1 = mix(out1, uLine, arc * (1.0 - smoothstep(wide - px, wide + px, length(vec2(smile * 0.72, end)))));
-  float edge = 1.0 - smoothstep(R - 1.5 * px, R + 0.5 * px, seen);
+  float edge = 1.0 - smoothstep(R * 1.02, R * 1.02 + px, seen);
   gl_FragColor = vec4(shown(out1), 1.0) * edge * uFade;
 }
 `;
@@ -287,6 +358,10 @@ export interface Stuff {
   gloss: number;
   /** How dark the tips of its feathers are, 0 to 1. */
   marks?: number;
+  /** Glass and water: how much of what is behind it shows, 0 to 1. It is drawn after everything else. */
+  clear?: number;
+  /** It gives light of its own, 0 to 1. */
+  glows?: number;
 }
 
 export interface Lamp {
@@ -306,6 +381,14 @@ export interface EyeLook {
   open: number; slant: number; happy: number; love: number; spiral: number; turn: number;
   /** How thick a lash is, against the iris. */
   lash: number;
+  /** It shines by itself, as on a screen, 0 to 1. */
+  lamp?: number;
+}
+
+export interface MouthLook {
+  line: readonly number[]; inside: readonly number[]; tongue: readonly number[];
+  /** Half its width, how far open (0..1) and how high that is, how far its corners go up, how much it is two bows under a nose (0..1), how thick its line. */
+  wide: number; open: number; tall: number; curl: number; two: number; thick: number;
 }
 
 interface Program {
@@ -332,6 +415,7 @@ export class Studio {
   private readonly gl: WebGLRenderingContext;
   private clay!: Program;
   private eye!: Program;
+  private paint!: Program;
   private readonly kept = new Map<Mesh, Kept>();
   private dome!: Mesh;
   private now: Program | null = null;
@@ -381,6 +465,7 @@ export class Studio {
     const { gl } = this;
     this.clay = this.program(VERTEX, CLAY);
     this.eye = this.program(VERTEX, EYE);
+    this.paint = this.program(VERTEX, PAINT);
     this.dome = dome();
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
@@ -410,13 +495,14 @@ export class Studio {
   /** A clean sheet of so many pixels for `wide` by `high` units, with their middle in its middle. */
   begin(w: number, h: number, wide: number, high: number, lamp: Lamp, middle = 0): void {
     const { gl, canvas } = this;
-    if (canvas.width < w || canvas.height < h) {
-      canvas.width = Math.max(canvas.width, w);
-      canvas.height = Math.max(canvas.height, h);
+    // Two rows more than it needs, and empty: a picture that is made smaller takes in a little of what is beside it.
+    if (canvas.width < w + 2 || canvas.height < h + 2) {
+      canvas.width = Math.max(canvas.width, w + 2);
+      canvas.height = Math.max(canvas.height, h + 2);
     }
     gl.viewport(0, canvas.height - h, w, h);
     gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(0, canvas.height - h, w, h);
+    gl.scissor(0, canvas.height - h - 2, w + 2, h + 2);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const v = this.view;
     v.fill(0);
@@ -477,7 +563,46 @@ export class Studio {
     gl.uniform4f(clay.at("uTint"), tint[0], tint[1], tint[2], tint[3]);
     gl.uniform1f(clay.at("uFade"), fade);
     gl.uniform1f(clay.at("uMarks"), stuff.marks ?? 0);
+    gl.uniform2f(clay.at("uGlass"), stuff.clear ?? 0, stuff.glows ?? 0);
+    if (!stuff.clear) return gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
+    // Its far side first, then the near one; and it hides nothing.
+    gl.depthMask(false);
+    gl.cullFace(gl.FRONT);
     gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
+    gl.cullFace(gl.BACK);
+    gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
+    gl.depthMask(true);
+  }
+
+  /** A mouth on its patch of the head. */
+  mouth(patch: Mesh, bone: M4, look: MouthLook, fade = 1): void {
+    this.painted(patch, bone, look.line, look.inside, look.tongue, [look.wide, look.open, look.curl, look.two], [look.thick, look.tall, 0.6 * this.units, 0], fade);
+  }
+
+  /** A cheek, `r` wide and so red. */
+  cheek(patch: Mesh, bone: M4, color: readonly number[], r: number, much: number, fade = 1): void {
+    this.painted(patch, bone, color, color, color, [r, much, 0, 0], [0, 0, this.units, 1], fade);
+  }
+
+  private painted(patch: Mesh, bone: M4, line: readonly number[], inside: readonly number[], tongue: readonly number[], mouth: readonly number[], how: readonly number[], fade: number): void {
+    const { gl, paint } = this;
+    this.use(paint);
+    const k = this.bind(patch);
+    gl.frontFace(mirrors(bone) ? gl.CCW : gl.CW);
+    gl.uniformMatrix4fv(paint.at("uBone"), false, bone);
+    gl.uniform4fv(paint.at("uNear"), this.near);
+    gl.uniform3f(paint.at("uBend"), 0, 0, 0);
+    gl.uniform3f(paint.at("uRoot"), 0, 0, 0);
+    gl.uniform2f(paint.at("uEdge"), 0, 0);
+    gl.uniform3f(paint.at("uLine"), line[0], line[1], line[2]);
+    gl.uniform3f(paint.at("uInside"), inside[0], inside[1], inside[2]);
+    gl.uniform3f(paint.at("uTongue"), tongue[0], tongue[1], tongue[2]);
+    gl.uniform4f(paint.at("uMouth"), mouth[0], mouth[1], mouth[2], mouth[3]);
+    gl.uniform4f(paint.at("uHow"), how[0], how[1], how[2], how[3]);
+    gl.uniform1f(paint.at("uFade"), fade);
+    gl.depthMask(false);
+    gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
+    gl.depthMask(true);
   }
 
   eyeball(bone: M4, size: number, look: EyeLook, fade = 1): void {
@@ -503,6 +628,7 @@ export class Studio {
     const l = Math.hypot(a, b, c) || 1;
     gl.uniform3f(eye.at("uToEye"), a / l, b / l, c / l);
     gl.uniform1f(eye.at("uFade"), fade);
+    gl.uniform1f(eye.at("uLamp"), look.lamp ?? 0);
     gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
   }
 }
@@ -516,11 +642,33 @@ const CLEAR = [0, 0, 0, 0] as const;
 /** How far an eye's glass stands out, against its radius. */
 export const BULGE = 0.42;
 
+/** A patch of a solid's front round x, y, `lift` off it: what is painted on it lies as the solid does. Its colour is where on it a place is. */
+export function patch(of: Solid, x: number, y: number, rx: number, ry: number, lift = 0.35): Mesh {
+  const [nx, ny] = [16, 12];
+  const data: number[] = [];
+  const index: number[] = [];
+  for (let j = 0; j <= ny; j++) {
+    for (let i = 0; i <= nx; i++) {
+      const [u, v] = [(2 * i) / nx - 1, (2 * j) / ny - 1];
+      const [px, py] = [x + u * rx, y + v * ry];
+      const z = front(of, px, py, 90, Number.NaN);
+      const at = Number.isNaN(z) ? 0 : z;
+      const n = facing(of, px, py, at, 0.8);
+      data.push(px + n[0] * lift, py + n[1] * lift, at + n[2] * lift, n[0], n[1], n[2], u * rx, v * ry, 0, 1, 0);
+      if (i < nx && j < ny) {
+        const a = j * (nx + 1) + i;
+        index.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1);
+      }
+    }
+  }
+  return { data: new Float32Array(data), index: new Uint16Array(index) };
+}
+
 /** An eye's glass: 1 is the iris's radius, and it reaches a little further for its rim. */
 function dome(): Mesh {
   const rings = 12;
   const round = 36;
-  const R = 1.24;
+  const R = 1.13;
   const data: number[] = [];
   const index: number[] = [];
   const high = (r: number) => BULGE * Math.sqrt(Math.max(0, 1 - (r / (R * 1.06)) ** 2));
@@ -536,6 +684,16 @@ function dome(): Mesh {
         index.push(p, q, p + round, q, q + round, p + round);
       }
     }
+  }
+  // Its side goes back into the head, so that it is a ball and no button when it is seen from there.
+  const base = data.length / STRIDE;
+  for (const z of [high(R), -1.1]) for (let j = 0; j < round; j++) {
+    const a = (j / round) * Math.PI * 2;
+    data.push(R * Math.cos(a), R * Math.sin(a), z, Math.cos(a), Math.sin(a), 0.15, 1, 1, 1, 0, 0);
+  }
+  for (let j = 0; j < round; j++) {
+    const [p, q] = [base + j, base + ((j + 1) % round)];
+    index.push(p, q, p + round, q, q + round, p + round);
   }
   return { data: new Float32Array(data), index: new Uint16Array(index) };
 }

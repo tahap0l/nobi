@@ -14,7 +14,7 @@
 // setting nothing travels, shakes or spins: moods and reactions still show, as
 // changes of expression and badges that fade in place.
 
-import { pose, type Figure, type Pose } from "../clay/figure";
+import { grainOf, make, pose, soon, type Figure, type Made, type Pose } from "../clay/figure";
 import { figureOf, lit } from "../clay/index";
 import type { Studio } from "../clay/studio";
 import { rgb as linear } from "../clay/cast";
@@ -218,6 +218,12 @@ const WAVE_DUR = 1.1;
 const LIMB_REST = 0.12;
 /** So many units its picture in the round is wide: wings, hats and a leap to the side have room in it. */
 const ROUND_W = 160;
+const STILL = { raise: 0, wave: 0, fore: 0 } as const;
+/** How many of a canvas's pixels one of its units is now. */
+function scaleOf(ctx: CanvasRenderingContext2D): number {
+  const m = ctx.getTransform();
+  return Math.hypot(m.a, m.b) || 1;
+}
 const glows = new Map<string, readonly [number, number, number]>();
 /** The island's light as the studio reckons with it. */
 function glowOf(hex: string): readonly [number, number, number] {
@@ -2969,7 +2975,10 @@ export class OwlEngine {
     const C = who.colors;
     const framed = this.frame(ctx, w);
     const round = this.figure ? lit() : null;
-    if (round) return this.drawRound(round, this.figure!, framed, ctx, w, h);
+    // A large one is waited for; a small one is drawn flat until it has been cast.
+    const grain = round && grainOf(round, 100 / (w * scaleOf(ctx)));
+    const cast = grain && (w >= 56 ? make(this.figure!, grain) : soon(this.figure!, grain));
+    if (round && cast) return this.drawRound(round, this.figure!, cast, framed, ctx, w, h);
     const { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean, heel } = framed;
     const s = w / 100;
     const { still, t, d1 } = g;
@@ -3098,7 +3107,7 @@ export class OwlEngine {
    * The same frame in the round (src/clay): the figure is photographed in the page's studio, and what is still drawn
    * lies behind and before it.
    */
-  private drawRound(studio: Studio, figure: Figure, { headDy, roll, shakeX, sx, sy, lag, lift, lean, heel }: Frame, ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  private drawRound(studio: Studio, figure: Figure, cast: Made, { headDy, roll, shakeX, sx, sy, lag, lift, lean, heel }: Frame, ctx: CanvasRenderingContext2D, w: number, h: number): void {
     const g = this.stage;
     const s = w / 100;
     const { still, t, d1 } = g;
@@ -3140,33 +3149,45 @@ export class OwlEngine {
     };
     if (d1 > 0.01 && trick?.back) mirrored(trick.back);
 
-    // On its way it goes where it looks: three quarters round, as far as one that walks past you shows itself.
-    const heads = wrapAngle(g.yaw);
-    const faces = clamp(1.05 * g.pace, -1.05, 1.05) + 0.3 * clamp(heads, -1.2, 1.2);
-    const lids = (side: number) => (side < 0 ? 1 - clamp(sp[P.squint].value, 0, 1) : 1) * (1 - this.blinkClose(side));
-    const spiral = Math.max(clamp(sp[P.spiral].value, 0, 1), this.fDizzy);
-    const how: Pose = {
-      g, aside: shakeX, lift, spin: g.spin, flip: 0, lean, heel, sx, sy,
-      faces, yaw: g.yaw + 0.55 * clamp(g.pace, -1, 1), pitch: -0.16 * this.pitch.value - 0.02 * headDy, roll, headDy,
+    const how = this.posed({
+      aside: shakeX, lift, lean, heel, sx, sy, roll, headDy,
       arms: [
         { raise: wingL, wave: -swing * 0.4 + tap * Math.sin(t * 21), fore: hold * 1.7 + tug + swing },
         { raise: wingR + 1.15 * g.touch, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 1.7 - swing) * free + tug + 1.1 * g.touch },
       ],
-      eyes: { size: clamp(sp[P.eye].value, 0.6, 1.5), shut: [lids(-1), lids(1)], wide: clamp(sp[P.pupil].value, 0.4, 1.5), spiral },
-    };
+    });
     // As many pixels as the canvas has for it, whatever it is scaled by.
-    const scale = Math.hypot(ctx.getTransform().a, ctx.getTransform().b);
+    const scale = scaleOf(ctx);
     const wide = ROUND_W;
     const high = Math.max(ROUND_W, (h / s) * 1.1);
     const [pw2, ph2] = [Math.max(1, Math.round(wide * scale)), Math.max(1, Math.round(high * scale))];
     const lamp = { glow: glowOf(g.glow.color), strong: 1.6 * g.glow.a, day: standsOn() === "light" ? 1 : 0 };
     studio.begin(pw2, ph2, wide, high, lamp);
-    pose(studio, figure, how, lamp);
+    pose(studio, figure, how, cast);
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);
 
     if (d1 > 0.01 && trick?.front) mirrored(trick.front);
     this.drawParticles(ctx, s, h / s, d1);
     ctx.restore();
+  }
+
+  /** The frame as a figure has it; what is not said stands still. */
+  private posed(it: Partial<Pose>): Pose {
+    const g = this.stage;
+    const sp = this.springs;
+    // On its way it goes where it looks: three quarters round, as one shows itself that walks past you.
+    const faces = clamp(1.05 * g.pace, -1.05, 1.05) + 0.3 * clamp(wrapAngle(g.yaw), -1.2, 1.2);
+    const lids = (side: number) => (side < 0 ? 1 - clamp(sp[P.squint].value, 0, 1) : 1) * (1 - this.blinkClose(side));
+    const tint = glowOf(g.glow.color);
+    return {
+      g, aside: 0, lift: 0, spin: g.spin, flip: 0, lean: 0, heel: 0, sx: 1, sy: 1, roll: 0, headDy: 0, arms: [STILL, STILL],
+      faces, yaw: g.yaw + 0.55 * clamp(g.pace, -1, 1), pitch: -0.16 * this.pitch.value,
+      eyes: {
+        size: clamp(sp[P.eye].value, 0.6, 1.5), shut: [lids(-1), lids(1)], wide: clamp(sp[P.pupil].value, 0.4, 1.5),
+        spiral: Math.max(clamp(sp[P.spiral].value, 0, 1), this.fDizzy),
+      },
+      accent: this._accent === null ? null : glowOf(this._accent), tint: [tint[0], tint[1], tint[2], g.tint], ...it,
+    };
   }
 
   /** What it throws on the floor it stands on: smaller and fainter the higher it is, and none at all in the air. */
@@ -3207,6 +3228,19 @@ export class OwlEngine {
     g.d2 = smooth(size, 40, 56);
     g.small = this.fSmall = clamp((34 - size) / 14, 0, 1);
     g.alone = true;
+    const round = this.figure ? lit() : null;
+    const cast = round && soon(this.figure!, grainOf(round, 1 / (s * scaleOf(ctx))));
+    if (round && cast) {
+      // Twice as many pixels as it takes: so small a head is all edges.
+      const wide = 1.3 * Math.max(2 * half, bottom - top);
+      const px = Math.max(8, Math.min(512, Math.round(wide * s * scaleOf(ctx) * (size < 48 ? 2 : 1))));
+      const lamp = { glow: glowOf(g.glow.color), strong: 1.2 * g.glow.a, day: standsOn() === "light" ? 1 : 0 };
+      round.begin(px, px, wide, wide, lamp, (top + bottom) / 2);
+      pose(round, this.figure!, this.posed({ roll, pitch: -0.1 * this.pitch.value, faces: 0 }), cast, true);
+      const far = (wide * s) / 2;
+      ctx.drawImage(round.canvas, 0, 0, px, px, cx - far, cy - far, 2 * far, 2 * far);
+      return;
+    }
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(s, s);
