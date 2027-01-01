@@ -298,11 +298,21 @@ pub struct Due {
     pub next: Option<u64>,
 }
 
-/// `is_on`: whether a run is still on. `hears`: whether Nobi would hear of this agent's sessions.
-pub fn look(all: &mut [Planned], clock: &Clock, is_on: impl Fn(&Run) -> bool, hears: impl Fn(&str) -> bool) -> Due {
+/// `is_on`: whether a run is still on; None: nobody can tell. `hears`: whether Nobi would hear of this agent's sessions.
+pub fn look(
+    all: &mut [Planned],
+    clock: &Clock,
+    is_on: impl Fn(&Run) -> Option<bool>,
+    hears: impl Fn(&str) -> bool,
+) -> Due {
     let mut due = Due::default();
     let mut soon = |at: u64| due.next = Some(due.next.map_or(at, |next: u64| next.min(at)));
     for one in all.iter_mut() {
+        // Its agent is gone, and has said nothing: somebody closed its terminal.
+        if let Some(run) = one.run.as_ref().filter(|run| run.session.is_some() && is_on(run) == Some(false)) {
+            one.over(run.at, "");
+            due.changed = true;
+        }
         // Nobody has heard of it in all that time: an agent that wants to be signed in to says nothing.
         if let Some(run) = one.run.as_ref().filter(|run| run.session.is_none()) {
             let (at, until) = (run.at, run.at + COMES);
@@ -313,7 +323,7 @@ pub fn look(all: &mut [Planned], clock: &Clock, is_on: impl Fn(&Run) -> bool, he
                 soon(until);
             }
         }
-        match one.look(clock, &is_on) {
+        match one.look(clock, &|run| is_on(run) == Some(true)) {
             Look::Rests => {}
             Look::Waits(at) => soon(at),
             Look::Starts => due.starts.push(one.id),

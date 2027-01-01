@@ -1579,8 +1579,8 @@ export const IslandBridge = {
   plannedHeard: (id: number, at: number, session: string) => call<void>("planned_heard", { id, at, session }),
   /** The turn of that run is over; `seal` is "" where nobody knows how. */
   plannedOver: (id: number, at: number, seal: Seal | "", says: string) => call<void>("planned_over", { id, at, seal, says }),
-  /** The turn of a session is over that something waits for; `done`: as it should be. */
-  plannedAfter: (session: string, done: boolean) => call<void>("planned_after", { session, done }),
+  /** The turn of a session is over that something waits for, since `at`; `done`: as it should be. */
+  plannedAfter: (session: string, done: boolean, at: number) => call<void>("planned_after", { session, done, at }),
   /** The limit that one waits for is over at another time than was known. */
   plannedLimit: (id: number, at: number) => call<void>("planned_limit", { id, at }),
   /** How a turn has ended, in one line, for the phone; Rust says whether it goes (phone.rs). */

@@ -19,6 +19,7 @@ import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
 import { pretendLaunch, sideBySide } from "./demo-launch";
 import { pretendMachine } from "./demo-machine";
+import { pretendPlanned } from "./demo-planned";
 import { Music } from "./core/readings";
 import { pretendWeather } from "./demo-weather";
 import { Shelf, type Tile } from "./core/shelf";
@@ -915,6 +916,7 @@ export async function runDemo(island: Island, name: string) {
   pretendControls(params);
   pretendMachine(params);
   pretendLaunch(params, P.web);
+  pretendPlanned(params, P);
   const lacks = params.get("low");
   if (lacks === "battery") window.setTimeout(() => Lows.heard({ battery: 12, disk: null, news: lacks }), 600);
   if (lacks === "disk") window.setTimeout(() => Lows.heard({ battery: null, disk: 3.1e9, news: lacks }), 600);

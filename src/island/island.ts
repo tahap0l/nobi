@@ -31,6 +31,7 @@ import { Shelf, type ShelfNews } from "../core/shelf";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
 import { Murmur } from "../core/murmur";
+import { Plans, type Planned } from "../core/planned";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import { D } from "../core/tempo";
@@ -420,6 +421,8 @@ export class Island {
         }, AFTER_GREETING_MS);
       }
     });
+    // Settings has the list, and one is changed here.
+    void onEvent<number | null>("planned-show", (id) => this.changePlanned(Plans.all().find((one) => one.id === id) ?? null));
     hearNudges();
     watchAgents();
     hearKnocks();
@@ -612,6 +615,7 @@ export class Island {
       toggleDnd: () => void Bridge.setDnd(!State.settings.dnd),
       openAssistant: () => this.openAssistant(),
       newSession: (folder, agent) => this.newSession(folder, agent),
+      changePlanned: (one) => this.changePlanned(one),
       handOver: (id) => void this.handOver(id),
       assistantMood: (m) => {
         this.moodOverride = m;
@@ -807,6 +811,12 @@ export class Island {
   /** The assistant, set to start an agent: in the project of `folder` and as `agent` when they are given. */
   newSession(folder?: string, agent?: string) {
     this.assistant?.startSession(folder, agent);
+    this.openAssistant();
+  }
+
+  /** The assistant, with one that is planned in its box, to be changed; null: to plan one. */
+  changePlanned(one: Planned | null) {
+    this.assistant?.changePlanned(one);
     this.openAssistant();
   }
 

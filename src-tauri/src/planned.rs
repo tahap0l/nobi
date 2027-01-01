@@ -21,7 +21,7 @@ mod tests;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -65,6 +65,8 @@ static SAID: Mutex<BTreeMap<u32, String>> = Mutex::new(BTreeMap::new());
 static WORDS: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 /// A page has asked what is planned: it listens from then on.
 static LISTENS: AtomicBool = AtomicBool::new(false);
+/// When Nobi was started.
+static SINCE: OnceLock<Instant> = OnceLock::new();
 
 fn file() -> PathBuf {
     settings::local_dir().join("planned.json")
@@ -85,6 +87,8 @@ pub struct Shown {
     id: u32,
     name: String,
     wish: Wish,
+    /// What its agent is called.
+    agent: &'static str,
     files: Vec<String>,
     when: When,
     /// When it starts by itself, in ms since 1970; null: it rests, or waits for somebody.
@@ -106,6 +110,7 @@ fn shown(all: &[Planned], clock: &Clock) -> Vec<Shown> {
         id: one.id,
         name: one.name.clone(),
         wish: one.wish.clone(),
+        agent: called(&one.wish),
         files: one.files.iter().map(|file| file.name()).collect(),
         when: one.when.clone(),
         next: one.next(clock),
@@ -296,10 +301,10 @@ pub fn planned_over(app: AppHandle, id: u32, at: u64, seal: String, says: String
     told(&app, book);
 }
 
-/// The turn of this session is over: what waits for that begins. `done`: false where it failed, was stopped or is
-/// gone; then it asks.
+/// The turn of this session is over, since `at`: what waits for that begins, or asks if nobody was there for too long.
+/// `done`: false where it failed, was stopped or is gone; then it asks at once.
 #[tauri::command(async)]
-pub fn planned_after(app: AppHandle, session: String, done: bool) {
+pub fn planned_after(app: AppHandle, session: String, done: bool, at: u64) {
     let mut guard = book();
     let book = guard.get_or_insert_default();
     let waits = |one: &&mut Planned| {
@@ -309,7 +314,7 @@ pub fn planned_after(app: AppHandle, session: String, done: bool) {
     for one in book.all.iter_mut().filter(waits) {
         any = true;
         if done {
-            one.when = When::Time { at: now_ms() };
+            one.when = When::Time { at: at.min(now_ms()) };
         } else {
             one.asks = Some(Why::Broke);
             later(didnt(&one.wish), line_of(one));
@@ -357,7 +362,7 @@ fn start(app: &AppHandle, id: u32, pressed: bool) -> Result<(), String> {
         if !pressed && one.next(&Clock::here()).is_none_or(|at| at > now_ms()) {
             return Ok(());
         }
-        if one.run.as_ref().is_some_and(is_on) {
+        if one.run.as_ref().is_some_and(|run| is_on(run) == Some(true)) {
             return Err(RUNS.into());
         }
         // Written down first: whatever happens from here on, it isn't started a second time.
@@ -406,12 +411,15 @@ fn start(app: &AppHandle, id: u32, pressed: bool) -> Result<(), String> {
     }
 }
 
-/// Whether that run is still on, as far as anybody can tell: nobody has heard of it yet, or its agent's process is there
-/// and the island hasn't said that its turn is over.
-fn is_on(run: &Run) -> bool {
-    match &run.session {
-        None => now_ms().saturating_sub(run.at) < COMES,
-        Some(session) => programs::agent_of(session).is_some_and(pulse::alive),
+/// Whether that run is still on: nobody has heard of it yet, or its agent's process is there and the island hasn't said
+/// that its turn is over. Of one from before Nobi was started nobody can tell for a while: None.
+fn is_on(run: &Run) -> Option<bool> {
+    let Some(session) = &run.session else { return Some(now_ms().saturating_sub(run.at) < COMES) };
+    let is_early = || SINCE.get().is_none_or(|since| since.elapsed() < Duration::from_millis(COMES));
+    match programs::agent_of(session) {
+        Some(agent) => Some(pulse::alive(agent)),
+        None if is_early() => None,
+        None => Some(false),
     }
 }
 
@@ -428,7 +436,7 @@ fn is_a_moment(s: &Settings) -> bool {
 
 /// Looks after them for as long as Nobi runs.
 pub fn spawn(app: AppHandle) {
-    let since = Instant::now();
+    let since = *SINCE.get_or_init(Instant::now);
     let looks = move || {
         up_for_another(&book().get_or_insert_default().all);
         loop {
@@ -478,9 +486,12 @@ fn rest(wait: Option<Duration>) {
 
 // ── What is said of it ───────────────────────────────────────────────────────
 
+fn called(wish: &Wish) -> &'static str {
+    launch::who::by_id(&wish.agent).map_or("?", |agent| agent.name())
+}
+
 fn didnt(wish: &Wish) -> String {
-    let agent = launch::who::by_id(&wish.agent).map_or("?", |agent| agent.name());
-    say!("{agent} didn't start", "{agent} başlamadı", agent = agent)
+    say!("{agent} didn't start", "{agent} başlamadı", agent = called(wish))
 }
 
 /// What one is called, or what it is to do.

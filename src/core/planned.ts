@@ -37,6 +37,8 @@ export interface Planned {
   /** What its user calls it; "": by its words. */
   name: string;
   wish: LaunchWish;
+  /** What its agent is called. */
+  agent: string;
   /** The names of what goes along. */
   files: string[];
   when: Starts;

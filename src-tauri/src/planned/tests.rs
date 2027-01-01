@@ -47,7 +47,7 @@ const DAILY: &str = r#"{"every": "day", "since": "2026-01-01"}"#;
 const WORKDAYS: &str = r#"{"every": "week", "on": [1, 2, 3, 4, 5], "since": "2026-01-01"}"#;
 
 fn due(all: &mut [Planned], clock: &Clock) -> Due {
-    look(all, clock, |_| false, |_| true)
+    look(all, clock, |_| None, |_| true)
 }
 
 /// It is started, as the thread does it.
@@ -195,7 +195,7 @@ fn a_run_that_is_still_on_is_not_joined_by_a_second_one() {
     let nine = istanbul("2026-12-07 09:00");
     starts(&mut all, &nine);
     assert!(all[0].heard(nine.now, "s1") && !all[0].heard(nine.now, "s2"), "the first one heard of is it");
-    let next = look(&mut all, &after(&nine, 24 * HOUR), |run| run.session.as_deref() == Some("s1"), |_| true);
+    let next = look(&mut all, &after(&nine, 24 * HOUR), |run| Some(run.session.as_deref() == Some("s1")), |_| true);
     assert!(next.starts.is_empty() && next.asks.is_empty() && next.changed);
     assert_eq!(all[0].next(&nine), Some(nine.now + 48 * HOUR), "that day is passed over");
     // Its agent is gone, and nobody said how it ended: the next day is for a new one.
@@ -254,8 +254,8 @@ fn a_run_nobody_hears_of_has_failed_and_where_nobody_listens_it_has_just_been() 
         let mut all = planned(again(DAILY, "09:00"), &clock);
         let nine = istanbul("2026-12-07 09:00");
         starts(&mut all, &nine);
-        assert_eq!(look(&mut all, &nine, |_| true, |_| hears).next, Some(nine.now + COMES));
-        assert!(look(&mut all, &after(&nine, COMES), |_| true, |_| hears).changed);
+        assert_eq!(look(&mut all, &nine, |_| Some(true), |_| hears).next, Some(nine.now + COMES));
+        assert!(look(&mut all, &after(&nine, COMES), |_| Some(true), |_| hears).changed);
         assert_eq!((all[0].run.is_none(), all[0].failed), (true, failed));
         assert_eq!(all[0].last.as_ref().unwrap().seal, seal);
     }
@@ -267,6 +267,23 @@ fn the_limit_has_a_moment_to_be_over_in() {
     let mut all = planned(When::Limit { at: noon.now + 2 * HOUR }, &noon);
     assert!(due(&mut all, &after(&noon, 2 * HOUR)).starts.is_empty());
     assert_eq!(due(&mut all, &after(&noon, 2 * HOUR + MINUTE)).starts, [1]);
+}
+
+#[test]
+fn a_run_whose_terminal_was_closed_is_over_and_nobody_knows_how() {
+    let nine = istanbul("2026-12-07 09:00");
+    let mut all = planned(again(DAILY, "09:00"), &istanbul("2026-12-07 08:00"));
+    starts(&mut all, &nine);
+    assert!(all[0].heard(nine.now, "s1"));
+    let ten = after(&nine, HOUR);
+    assert!(!look(&mut all, &ten, |_| None, |_| true).changed, "Nobi has only just come back");
+    assert!(all[0].run.is_some());
+    assert!(look(&mut all, &ten, |_| Some(false), |_| true).changed);
+    assert_eq!((all[0].run.as_ref(), all[0].failed), (None, 0));
+    assert_eq!(all[0].last.as_ref().map(|last| (last.at, last.seal.as_str())), Some((nine.now, "")));
+    // It was heard of after all.
+    assert!(all[0].over(nine.now, "verified"));
+    assert_eq!(all[0].last.as_ref().map(|last| last.seal.as_str()), Some("verified"));
 }
 
 #[test]
