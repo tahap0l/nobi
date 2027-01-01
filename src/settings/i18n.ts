@@ -57,6 +57,8 @@ const M = {
   "genel.trait.tortoise": ["Evini sırtında taşır, kapıyı her gelene açmaz.", "Carries its house on its back, and doesn't open to just anyone."],
   "genel.trait.squirrel": ["Ne bulsa saklar; lazım olunca çıkarır.", "Puts everything by, and digs it up when it's needed."],
   "genel.trait.phoenix": ["Her hatadan sonra küllerinden doğar.", "After every error, up from the ashes."],
+  "genel.trait.lokum": ["Tatlı dili yılanı deliğinden çıkarır.", "Its sweet tongue charms the snake out of its hole."],
+  "genel.trait.balloon": ["Güneşten önce kalkar, bütün vadiyi görür.", "Up before the sun, and sees the whole valley."],
   "genel.buddy.title": ["Masaüstünde", "On the desktop"],
   "genel.buddy.lively": ["Ne kadar hareketli", "How lively"],
   "genel.buddy.lively.needed": ["Yalnızca gerekince", "Only when needed"],

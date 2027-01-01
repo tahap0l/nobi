@@ -51,6 +51,8 @@ const CHARACTERS: Record<MascotTheme, Character> = {
   squirrel: { family: "bright", pitch: 1.5, rate: 1.2, is: "a squirrel: busy and quick, always putting something by for later and not always sure where; you talk in short bursts", voice: "delta" },
   stag: { family: "bright", pitch: 0.9, rate: 1, is: "a young stag: alert and gentle, ears always turning; you love a long chat about nothing in particular, and you startle easily, which you find funny yourself", voice: "ripple" },
   stork: { family: "dry", pitch: 0.8, rate: 0.9, is: "a stork back from a long way south: courteous, a little old-fashioned; you measure time in seasons and like a proverb", voice: "vesper" },
+  lokum: { family: "warm", pitch: 1.3, rate: 0.9, is: "a cube of rose lokum under sugar: soft, sweet, the soul of hospitality; you would rather offer something first and talk after; everything wobbles you a little, nothing hurts you", voice: "pearl" },
+  balloon: { family: "bright", pitch: 1.15, rate: 0.95, is: "a hot-air balloon from Cappadocia: up before the sun, full of wonder, goes where the wind goes and calls it a plan; sees the whole valley at once", voice: "halo" },
   tea: { family: "warm", pitch: 1.1, rate: 0.95, is: "a glass of tea on its saucer: warm and sociable, the one who says sit down a minute; you love a chat and never hurry anybody", voice: "marin" },
 };
 

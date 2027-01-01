@@ -1676,6 +1676,73 @@ const rebirth: Trick = {
   beats: [[1.34, (k) => k.squash(1.6)], [2.5, (k) => (k.squash(-3), k.ruffle(6))], [4.7, (k) => k.blink()]],
 };
 
+// ── The lokum's: over its four faces ────────────────────────────────────────
+
+/** When each of its faces meets the floor: four to its side, four back. Faster and faster there, slower and slower home. */
+const FACES = [[0.62, 1.06], [1.1, 1.42], [1.46, 1.74], [1.78, 2.04], [2.62, 2.9], [2.94, 3.24], [3.28, 3.62], [3.68, 4.08]] as const;
+const LAST_FACE = FACES[7][1];
+
+/** It tips over on its lower edge, rolls over its four faces to the side and back, and stands the right way up again, dizzy and proud. */
+const dice: Trick = {
+  name: "dice",
+  dur: 5.6,
+  look(to, sec) {
+    const rolls = hump(sec, 0.5, 0.7, LAST_FACE - 0.2, LAST_FACE);
+    const giddy = hump(sec, LAST_FACE, LAST_FACE + 0.15, 4.8, 5.1);
+    to("gazeX", 0.7 * hump(sec, 0.1, 0.3, 0.5, 0.7) + 0.8 * Math.sin((sec - LAST_FACE) * 7.4) * giddy);
+    to("gazeY", 0.3 * Math.cos((sec - LAST_FACE) * 7.4) * giddy);
+    to("eye", 1 + 0.12 * rolls + 0.08 * giddy);
+    to("wingL", 0.55 * rolls);
+    to("wingR", 0.55 * rolls);
+    to("happy", hump(sec, 5, 5.15, 5.45, 5.6));
+    to("blush", 0.7 * hump(sec, 4.7, 5, 5.4, 5.6));
+  },
+  move(m, sec) {
+    // A quarter of a turn to each face: slowly over the edge, and down on the next one all at once.
+    let quarters = 0;
+    FACES.forEach(([from, to], i) => (quarters += (i < 4 ? 1 : -1) * seg(sec, from, to) ** 2.2));
+    m.own = -quarters / 4;
+    m.x = 3.6 * quarters;
+    // Back on the edge it will not go over, before it goes; and what is left of it all when it stands again.
+    m.lean = -0.07 * hump(sec, 0.2, 0.45, 0.55, 0.7) + 0.06 * swings(sec, LAST_FACE, 2.1, 1.3);
+    m.roll = 0.1 * Math.sin((sec - LAST_FACE) * 7.4) * hump(sec, LAST_FACE, LAST_FACE + 0.15, 4.7, 5.1);
+    m.mouth = 0.5 * hump(sec, 0.9, 1.1, 1.9, 2.1);
+  },
+  beats: [
+    ...FACES.map(([, at], i) => [at, (k: Kicks) => (k.squash(1.5 + 0.25 * (i % 4)), k.ruffle(2))] as const),
+    [2.2, (k) => k.blink()], [LAST_FACE + 0.1, (k) => k.jolt(1.2)], [5, (k) => k.blink()],
+  ],
+  back(s, sec) {
+    for (const [, at] of FACES) puffs(s, s.aside, 49, sec - at, 0.5, "#FFF3F8", -Math.PI / 2, 2.6);
+  },
+};
+
+// ── The balloon's: the sun comes up in it ───────────────────────────────────
+
+/** Its burner roars and it goes up; the sun comes up in its silk, from the first red to gold; it turns once round with all its stripes, comes down, and bows with its basket. */
+const sunrise: Trick = {
+  name: "sunrise",
+  dur: 6.8,
+  look(to, sec) {
+    to("gazeY", 0.8 * hump(sec, 0.1, 0.5, 1.6, 2.2) - 0.7 * hump(sec, 5.3, 5.7, 6.1, 6.5));
+    to("eye", 1 + 0.12 * hump(sec, 0.3, 0.8, 2, 2.4));
+    to("open", 1 - 0.8 * hump(sec, 2.6, 3, 4, 4.4));
+    to("happy", hump(sec, 2.4, 2.9, 4.3, 4.8) + hump(sec, 6.1, 6.3, 6.6, 6.8));
+    to("nod", 2.6 * hump(sec, 5.4, 5.8, 6.1, 6.5));
+    to("blush", 0.6 * hump(sec, 3, 3.6, 5, 5.6));
+  },
+  move(m, sec) {
+    // Red while it climbs, gold once it is up, and it keeps the gold until it is down.
+    m.own = -(0.45 * hump(sec, 0.3, 1.2, 4.8, 5.6) + 0.55 * hump(sec, 1.6, 2.8, 4.6, 5.4));
+    m.lift = 15 * hump(sec, 0.6, 2.4, 4.3, 5.5) ** 1.3;
+    const round = seg(sec, 2.3, 4.5);
+    m.turn = Math.PI * 2 * round * round * (3 - 2 * round);
+    m.roll = 0.05 * Math.sin(sec * 2.1) * hump(sec, 0.6, 1.4, 4.6, 5.4);
+    m.other = -hump(sec, 5.45, 5.85, 6.1, 6.55);
+  },
+  beats: [[0.32, (k) => k.jolt(0.8)], [1.6, (k) => k.blink()], [5.5, (k) => k.squash(0.8)], [6.6, (k) => k.blink()]],
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1707,4 +1774,6 @@ export const OWN: Record<MascotTheme, Trick> = {
   tortoise: top,
   squirrel: acorns,
   phoenix: rebirth,
+  lokum: dice,
+  balloon: sunrise,
 };

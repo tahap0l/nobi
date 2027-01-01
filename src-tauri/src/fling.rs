@@ -69,6 +69,10 @@ fn build(theme: &str) -> Build {
         "squirrel" => (0.6, 0.42, 0.01),
         // Warm air under it: it comes down slowly, and settles.
         "phoenix" => (0.4, 0.16, 0.03),
+        // Jelly: it comes down soft, gives, and stays where its sugar sticks.
+        "lokum" => (1.15, 0.4, 0.008),
+        // Hot air: it hardly falls at all, and drifts on where it touches.
+        "balloon" => (0.11, 0.12, 0.06),
         _ => (1.0, 0.28, 0.03),
     };
     Build { weight, spring, slide }
