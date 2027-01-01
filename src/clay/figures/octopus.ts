@@ -11,13 +11,16 @@ import { eyeOf, halves, studs } from "./common";
 const C = flat.colors;
 /** Wet and smooth: it throws a little of the lamp back. */
 const SKIN: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.3 };
-const { sin, cos, hypot, min, max, PI } = Math;
+const { sin, cos, hypot, min, max } = Math;
 
 // ── The mantle ───────────────────────────────────────────────────────────────
 
 const MANTLE = sym([0, -49], [16, -47.4], [31, -38], [39.4, -20], [38.4, 0], [31, 14], [17, 21.6], [0, 23]);
-/** Its crown hangs a little back, as a sack does. */
-const bell = blown(halves(MANTLE), -48.6, 22.6, (y) => 0.9 + 0.05 * soft(-y, 0, 40), 2.1, (y) => -5 * soft(-y, 2, 46));
+/**
+ * As broad in front as it was drawn, and as full below its eyes as above them, so that they have a face to sit in that
+ * stands upright; its crown hangs a little back, as a sack does.
+ */
+const bell = blown(halves(MANTLE), -48.6, 22.6, (y) => 0.9 + 0.04 * soft(-y, 0, 40) + 0.14 * soft(y, -13, 11), 2.4, (y) => -3 * soft(-y, 2, 46));
 
 /** The pale spots on its crown: the five it was drawn with, and those on the sides and the back of it that nobody saw. */
 const SPOTS: readonly (readonly [x: number, y: number, r: number, back?: 1])[] = [
@@ -25,13 +28,15 @@ const SPOTS: readonly (readonly [x: number, y: number, r: number, back?: 1])[] =
   [14, -30, 4.2, 1], [-17, -33, 3, 1], [-4, -21, 2.2, 1], [27, -17, 2.4, 1], [-28, -19, 3.4, 1], [3, -39, 2, 1], [-9, -8, 1.6, 1], [19, -4, 2, 1],
 ];
 const behind: Solid = (x, y, z) => bell(x, y, -z);
-const spots = studs(bell, SPOTS.map(([x, y, r, back]) => [x, y, back ? -front(behind, x, y) : front(bell, x, y), r] as const), 0.55, 0.6);
+const spots = studs(bell, SPOTS.map(([x, y, r, back]) => [x, y, back ? -front(behind, x, y) : front(bell, x, y), r + 0.5] as const), 0.75, 1.3);
 
 /** What the crown does: it rises with its mood as ears would, and breathes. Its face stays where it is. */
 const crown = ({ g }: Pose) => ({ size: [1, 1 + 0.09 * g.up - 0.08 * g.down + 0.06 * g.flick + 0.012 * g.breath, 1] as const, about: [0, 16, 0] as const });
 /** And its top is soft: it comes after when the rest of it has gone somewhere. */
-const flop = ({ g }: Pose): V3 => [0.32 * g.lag, 0, 0.3 * g.wag + g.quiver];
+const flop = ({ g }: Pose): V3 => [0, 0, 0.22 * g.wag + g.quiver];
 const soften = (_x: number, y: number) => soft(-y, 14, 50);
+/** How its crown swings by its own weight: slowly, and soon at rest. Its spots go with it to a hair. */
+const JELLY = [2.2, 0.3] as const;
 
 const coat: Paint = (() => {
   const base = fading(-49, 23, C.headTop, C.headBottom);
@@ -105,9 +110,9 @@ function arm(on: "body" | "limb", it: Arm, beat: number, after: readonly [number
   for (const u of SUCKERS) {
     const i = Math.round(u * (P.length - 1));
     const [x, y, z, r] = P[i];
-    const s = 0.36 * r + 0.5;
+    const s = 0.25 * r + 0.55;
     for (const row of [-1, 1]) {
-      const [c, w] = [cos(0.8) * (r - 0.35 * s), row * sin(0.8) * (r - 0.35 * s)];
+      const [c, w] = [cos(0.8) * (r - 0.5 * s), row * sin(0.8) * (r - 0.5 * s)];
       cups.push([x + N[i][0] * c + B[i][0] * w, y + N[i][1] * c + B[i][1] * w, z + N[i][2] * c + B[i][2] * w, s]);
     }
   }
@@ -143,19 +148,26 @@ function arm(on: "body" | "limb", it: Arm, beat: number, after: readonly [number
       const sway = g.still ? 0 : g.live * sin(g.t * 1.7 + beat + 0.9 * side);
       const raise = on === "limb" ? min(1.2, arms[side < 0 ? 0 : 1].raise) : 0;
       // Joy curls them up, a low mood lets them hang; what trails, trails.
-      const curl = 0.1 * sway + 0.34 * g.happy + 0.18 * g.up - 0.42 * g.down - 0.5 * g.lag + 0.5 * raise + 0.12 * g.puff + g.quiver;
-      const aside = 0.16 * (g.still ? 0 : g.live * sin(g.t * 1.1 + 2 * beat + side)) + 0.25 * g.wag;
+      // Joy curls them up, a low mood lets them hang; one of them twitches now and then.
+      // Held up, it opens out.
+      const curl = 0.1 * sway + 0.34 * g.happy + 0.18 * g.up - 0.42 * g.down - 0.8 * raise + 0.12 * g.puff + 0.4 * g.twitch(side) + g.quiver;
+      const aside = 0.16 * (g.still ? 0 : g.live * sin(g.t * 1.1 + 2 * beat + side));
       return [-curl * cf, aside, -curl * sf];
     },
-    moves: on === "limb" ? undefined : ({ g, faces }, side) => {
-      // It walks on them, crosswise; and while the rest of it goes up they stay on the floor as long as they reach.
+    // An arm it raises goes out to the side, a little to the front, and no higher: up there is its own head.
+    moves: on === "limb" ? ({ arms }, side) => {
+      const raise = min(1.5, arms[side < 0 ? 0 : 1].raise);
+      return { turn: [-0.3 * min(1, raise), 0, 2.05 * raise - 1.6 * soft(raise, 0, 1.2)], about: [0, 0, 0] };
+    } : ({ g, faces, sit }, side) => {
+      // It walks on them, crosswise. While the rest of it goes up they stay on the floor as long as they reach, and it sits down on them.
       const step = g.footfall(side * reach * sf, after[side < 0 ? 0 : 1]);
       const [dx, dy] = [step.x, step.y];
       const swing = (dx * (side * cos(faces) * cf - sin(faces) * sf)) / reach;
-      const down = (dy + min(7, max(0, g.lift - g.bob)) + 4 * g.aloft) / reach;
+      const down = (dy + min(7, max(0, g.lift - g.bob)) + 4 * g.aloft - 8 * sit) / reach;
       const lift = -down + 0.1 * g.puff;
       return { turn: [-lift * cf, swing, -lift * sf], about: it.at };
     },
+    loose: [1.8, 0.15],
   };
 }
 
@@ -167,24 +179,24 @@ const round = (phi: number, far: number, y: number): V3 => [far * sin(phi), y, f
 const armFore = arm("body", { at: round(0.5, 7, 22), phi: 0.5, long: 47, thick: 6.5, tip: 1.8, dive: 1.12, curl: 2.5, twist: 0.5, lies: true }, 3.7, [0, 0.5]);
 const armSide = arm("body", { at: round(1.32, 10, 20), phi: 1.32, long: 58, thick: 7, tip: 1.8, dive: 1.05, curl: 3, twist: -0.35, lies: true }, 0, [0.5, 0]);
 const armHind = arm("body", { at: round(2.55, 8, 22), phi: 2.55, long: 46, thick: 6.5, tip: 1.8, dive: 1.1, curl: 2.6, twist: -0.5, lies: true }, 5.2, [0.5, 0]);
-const armHand = arm("limb", { at: [0, 0, 0], phi: PI / 2, long: 36, thick: 5.7, tip: 1.6, dive: 1.4, curl: 2.6, twist: -0.3, lies: false }, 1.3, [0, 0]);
+const armHand = arm("limb", { at: [0, 0, 0], phi: 1.45, long: 40, thick: 5.7, tip: 1.6, dive: 1.35, curl: 2.7, twist: 0.4, lies: false }, 1.3, [0, 0]);
 
 const headPaint = coat;
 const FACE_AT: V3 = [15, 6, 30];
 
 export const octopus: Figure = {
   parts: [
-    { on: "head", form: { solid: bell, from: [-44, -53, -44], to: [44, 27, 42], fine: 2.5, paint: headPaint, gives: soften }, stuff: SKIN, root: [0, 14, 0], moves: crown, bend: flop },
-    { on: "head", form: { solid: spots, under: bell, from: [-42, -48, -44], to: [42, 2, 42], fine: 1.2, paint: plain(C.light), gives: soften }, stuff: { ...SKIN, gloss: 0.4 }, root: [0, 14, 0], moves: crown, bend: flop },
+    { on: "head", form: { solid: bell, from: [-44, -53, -44], to: [44, 27, 42], fine: 2.5, paint: headPaint, gives: soften }, stuff: SKIN, root: [0, 14, 0], moves: crown, bend: flop, loose: JELLY },
+    { on: "head", form: { solid: spots, under: bell, from: [-42, -48, -44], to: [42, 2, 42], fine: 1.2, paint: plain(C.light), gives: soften }, stuff: { ...SKIN, gloss: 0.4 }, root: [0, 14, 0], moves: crown, bend: flop, loose: JELLY },
     { on: "body", form: { solid: core, under: (x, y, z) => bell(x, y, z) + 4, from: [-26, -3, -25], to: [26, 41, 25], fine: 2.4, paint: fading(0, 40, C.bodyTop, C.bodyBottom) }, stuff: SKIN },
     armFore, armSide, armHind, armHand,
   ],
   head: bell,
-  eye: eyeOf(C, { x: 15.4, y: -2.4, r: 10, sunk: 0.28, ahead: 0.55, face: headPaint(...FACE_AT, 0, 0, 1) }),
+  eye: eyeOf(C, { x: 15.4, y: -2.4, r: 10, sunk: 0.26, ahead: 0.2, face: headPaint(...FACE_AT, 0, 0, 1) }),
   mouth: { y: 7.6, wide: 4.4, tall: 5.4, thick: 0.95, two: 0, line: rgb(C.line), inside: rgb(C.mouth), tongue: rgb(C.tongue) },
-  cheeks: { x: 22.6, y: 10.4, r: 5.6, color: rgb(C.blush) },
-  collar: { y: 24.5, r: 20, deep: 0.95, thick: 1.8 },
-  shoulder: [23, 15, 0],
+  cheeks: { x: 22.6, y: 10.4, r: 6.4, color: rgb(C.blush) },
+  collar: { y: 24.5, r: 20.5, deep: 0.95, thick: 2.2 },
+  shoulder: [23, 15, 6],
   foot: [12, 0, 8],
   headBall: [0, -13, -2, 37],
   bodyBall: [0, 26, 0, 20],
