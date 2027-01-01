@@ -145,7 +145,7 @@ export const cloud: Figure = {
   },
   mouth: { y: 13.4, wide: 4.5, tall: 5.4, thick: 0.72, curl: 2.5, two: 0, line: rgb(C.line), inside: rgb(C.mouth), tongue: rgb(C.tongue) },
   cheeks: { x: 25.5, y: 8, r: 5.6, color: rgb(C.blush) },
-  collar: { y: 22, r: 44, deep: 0.74, thick: 2.6, z: -3 },
+  collar: { y: 27, r: 38, deep: 0.74, thick: 2.4, z: -3 },
   shoulder: [39, 11, 2],
   foot: [14, 0, 6],
   headBall: [0, 0, 0, 0],
