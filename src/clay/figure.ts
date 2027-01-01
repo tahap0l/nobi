@@ -49,6 +49,8 @@ export interface Part {
   moves?: (p: Pose, side: number) => Move | null;
   /** Takes on the colour of what is going on, with a mascot that does (`Character.changes`). */
   changes?: boolean;
+  /** The colour it takes on this frame and how far (0..1), where that is its own affair: a lamp that burns brighter and dimmer. Goes before `changes`. */
+  tint?: (p: Pose, side: number) => readonly [number, number, number, number];
   /**
    * What bends also swings by its own weight, against everything its bone does: how quickly (times a second; else by its
    * length), and how soon it is at rest (1: at once). 0: it doesn't.
@@ -398,7 +400,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
         bend = bend ? [bend[0] + by[0], bend[1] + by[1], bend[2] + by[2]] : by;
         swings.bent.set(side < 0 ? `${name}-` : name, bend);
       } else if (studio.shading) bend = swings?.bent.get(side < 0 ? `${name}-` : name) ?? bend;
-      studio.part(mesh, bone, part.stuff, bend, part.root, part.changes ? p.tint : undefined, here * much);
+      studio.part(mesh, bone, part.stuff, bend, part.root, part.tint ? part.tint(p, side) : part.changes ? p.tint : undefined, here * much);
     }
   };
   m.parts.forEach(draw);
