@@ -98,14 +98,19 @@ aracın](docs/kurulum.md#başka-bir-araç) oturumlarının adada nasıl görüne
 
 ## Maskotlar
 
-Otuz tane var: baykuştan Kangal'a, robottan çay bardağına ve Zümrüdüanka'ya. Ajanının ne yaptığını ve bir isteğin
-ne kadar riskli olduğunu adada ya da [masaüstünde](docs/kullanim.md#masaüstündeki-maskot) gösterirler. “Nasılsın” de
-ya da bir şaka iste; seçtiğin maskot [kendi diliyle cevap verir](docs/kullanim.md#onunla-sohbet): anında, çevrimdışı,
-hesapsız. İstersen sorularını yanıtlayan yapay zekâ ona [bir akıl](docs/kullanim.md#kendi-aklı) da verir: neyle
-meşgul olacağına kendisi karar verir, anlattığını hatırlar, bir dileği olur ve günlük tutar.
+Otuz altı tane var: baykuştan Kangal'a, robottan arıya ve Kapadokya balonuna; hepsi üç boyutludur, kendi
+ağırlığıyla hareket eder. Ajanının ne yaptığını ve bir isteğin ne kadar riskli olduğunu adada ya da
+[masaüstünde](docs/kullanim.md#masaüstündeki-maskot) gösterirler. “Nasılsın” de ya da bir şaka iste; seçtiğin
+maskot [kendi diliyle cevap verir](docs/kullanim.md#onunla-sohbet): anında, çevrimdışı, hesapsız. İstersen sorularını
+yanıtlayan yapay zekâ ona [bir akıl](docs/kullanim.md#kendi-aklı) da verir: neyle meşgul olacağına kendisi karar
+verir, anlattığını hatırlar, bir dileği olur ve günlük tutar.
+
+Masaüstündeki maskot bir asistandır da. Uzun işin sonucunu mühürlü mektupla getirir, ajanın beklediği pencereyi
+tıklatır, gününü çantasında taşır, toplantının kapısını açar, 3000 portu açılınca haber verir, laf arasında
+söylediğin cuma günü sana şans diler. Onu bir hatanın üstüne bırak, neyi merak ettiğini sorsun.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/mascots-day.webp"><img src="docs/media/tr/mascots.webp" width="760" alt="Beş sırada otuz maskot, her biri başka bir ruh hâlinde: alarmdaki şahin, Kangal ve nazar boncuğu, üç küçük yardımcıyı havada çeviren ahtapot, büyüteçli tilki, kulaklıklı Van kedisi, dizüstü bilgisayarlı robot, tabağında bir çay bardağı, su birikintisinde bir kâğıt gemi, kavanozunda bir Japon balığı ve Zümrüdüanka aralarında"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/mascots-day.webp"><img src="docs/media/tr/mascots.webp" width="760" alt="Altı sırada otuz altı üç boyutlu maskot, her biri başka bir ruh hâlinde: alarmdaki şahin, Kangal ve nazar boncuğu, üç küçük yardımcıyı havada çeviren ahtapot, büyüteçli tilki, kulaklıklı Van kedisi, dizüstü bilgisayarlı robot, tabağında bir çay bardağı, su birikintisinde bir kâğıt gemi, kavanozunda bir Japon balığı ve Zümrüdüanka aralarında"></picture>
 </p>
 
 ## Gizlilik ve güvenlik
