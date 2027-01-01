@@ -165,7 +165,8 @@ yanked.
   gone), `session` (`&turn` ends the turn, so the detail shows its summary, and `&shut=renew`, `reload` or
   `restart` with it what would let a message go straight in; `&deleted` has it list what can be restored;
   `&left` has things still running, `&full` its context nearly full, `&limit=goes`, `resets` or `enter` its
-  plan's limit reached, `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
+  plan's limit reached, `&told` leaves a message waiting, `&files` lays pictures and a file into its box (`&look=one`,
+  `two`, `permission` or `refused`: what its **+** sees of the screen), `&made=10` has it make pictures, `&trap` has it read text that gives orders, `&circle`
   has it going in circles, `&starts` its project run something by itself, `&asks` it ask in its terminal,
   `&failed` end with an error, `&tree` one done in a worktree of its own), `assistant`, `launch` (starting an
   agent; `&tree` chooses a worktree that is there, `&files` has files go along; more in `src/demo-launch.ts`),
@@ -308,6 +309,7 @@ hook/src/post.rs       waits beside a Claude Code session for what the user writ
 hook/src/say.rs        `nobi notify`, `nobi ask` and `nobi progress`, for scripts: the words, the answers, the exit codes
 hook/src/mcp.rs        the same two for agents, as an MCP server; hook/src/sender.rs who says it, by the programs above
 hook/src/result.rs     what came of a call, read here and dropped: failed, the same as before, orders in it
+hook/src/pictures.rs   the names of the pictures a call says it has saved
 hook/src/trap.rs       finds text that gives an agent orders
 hook/src/win.rs        Windows: our SID, the pipe server's owner, the parent-process chain
 hook/src/mac.rs        macOS: the socket, its owner and peer, the parent-process chain
@@ -328,6 +330,8 @@ src-tauri/src/
   agents.rs            what each agent can be made to do, and for how long it waits
   tell.rs · typing.rs  what the user tells an agent, or that it is to stop; typed into tmux and kitty
   post.rs              a message for a Claude Code that waits, handed to the relay beside it
+  enclosed.rs          the pictures and files that go along with a message, and how its agent is told of them
+  made.rs              the pictures an agent has made; picture_head.rs what a picture says of itself before it is unpacked
   claude_mod.rs · claude_mod/register.js  the plugin of ours that Claude Code loads for that
   said.rs              what scripts and agents say and ask on the island: the limits, who waits for which answer
   command.rs           how `nobi` is called on each system, and the link that makes it a command
@@ -412,6 +416,8 @@ src/
   ui/views.ts          island views, including the approval card
   ui/interactive.ts    the question and plan cards
   ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
+  ui/enclosed.ts · ui/picture.ts  what lies in that box; a picture on its way, large, with a pen
+  ui/made.ts           the pictures an agent has made, small on its page and large
   ui/pill.ts           the folded island
   ui/asked.ts · ui/said-rows.ts  what a script or an agent asks, on its card, and what they said, under the sessions
   ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens

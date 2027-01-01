@@ -22,7 +22,7 @@ const { t } = await import("../src/i18n/island.ts");
 const fetched = [];
 IslandBridge.turnPicture = async (session, id, before) => {
   fetched.push(`${session} ${id}${before ? " before" : ""}`);
-  if (id === "broken") throw "broken";
+  if (id.startsWith("broken")) throw "broken";
   return new ArrayBuffer(8);
 };
 const settle = () => new Promise((done) => setTimeout(done, 10));
@@ -88,14 +88,17 @@ test("while a request waits none of them is to be seen anywhere", async () => {
 });
 
 test("the row in the list has the last one that can be seen, once the turn is over", async () => {
-  const s = session([one("broken"), one("chart"), one("logo")]);
+  const s = session([one("broken-4"), one("chart-4"), one("logo-4")]);
   const opened = [];
   const tiny = buildTinyMade(s, { openMade: (...which) => opened.push(which) });
-  tiny.sync(true);
-  await settle();
-  tiny.sync(true);
+  fetched.length = 0;
+  for (let i = 0; i < 3; i++) {
+    tiny.sync(true);
+    await settle();
+  }
+  assert.deepEqual(fetched, ["a broken-4", "a chart-4"], "the others are fetched for nobody");
   fire(all(tiny.el, "made-tiny")[0], "click");
-  assert.deepEqual(opened, [["a", "chart"]]);
+  assert.deepEqual(opened, [["a", "chart-4"]]);
   tiny.sync(false);
   assert.ok(tiny.el.hidden, "not while somebody waits for an answer there");
   s.over = false;

@@ -146,6 +146,11 @@ it says so, with **Stop** beside it.
   deleted, tools used, requests allowed, denied and decided automatically, what ran unasked, and how long it
   took. These are counts, never a file name or a command. Like the answer they are kept in memory, and are
   gone when Nobi closes. A turn that failed says why, and **Try again** tells the agent to.
+- **The pictures it made** in its last turn stand below that as small prints: charts, logos, screenshots of the page it
+  works on, and of one that it replaced, half of each. A click shows one large, with a slider between before and after
+  and a button for its folder. On the list a finished row has the last one at its end. Nobi knows of those the turn
+  left in the project, where it is a git repository, and of those an agent's own call names, as a browser tool's
+  screenshot in a temporary folder. What is broken, or larger than 20 MB or 50 million pixels, has a sign in its place.
 - **Look at this first** names what is worth a look: tests that are gone or switched off, checks that were
   silenced, new packages, a changed workflow, a key written into a file, a file more than a hundred lines
   shorter, work left unfinished. Nobi tells it from the diffs it has seen, and in a git repository from all that the
@@ -705,6 +710,14 @@ the top of the page.
     Code's as well.
   - Codex gets the message by a command of its own, `codex queue`, whatever terminal it is in, if your version
     has that.
+- **A picture or a file goes along:** the **+** in the box has **Screenshot** and **File…**, and you can paste one
+  or drop it on the page. What is on your screen opens large first, without Nobi's own windows: drag a frame round
+  what you mean, or click on it, and only that goes. The pen draws on it, and **Undo** takes back the last thing
+  you did. In the box it stands small; a click opens it again, and it needs no word beside it.
+  - Any of the fifteen agents that [Nobi can start](#starting-an-agent-and-asking-an-ai) takes one; with another there is no **+**.
+  - Typed into Claude Code's own prompt, the picture itself arrives. Everywhere else the agent opens the file, and so
+    that it may, Nobi puts a copy into the project, in `.nobi/files`, which git passes over. In a folder without a
+    repository it may have to ask you first.
 - **Where none of this helps,** the message goes on the clipboard and the session's window comes to the front,
   for you to paste: with any other agent that waits, and in Claude Code with a message that begins with `/`,
   as a plugin may start no command.
@@ -1168,6 +1181,10 @@ second. It puts its glasses on and bends down. Let go, and the bubble shows that
 marked. Move on instead, and it is only carried. Over the bare desktop and the island it doesn't look, nor in a
 Wayland session, nor on a Mac before you have let Nobi see the screen once. Whoever switches *A click on the mascot opens its
 bubble* off has switched this off, too.
+
+**Or have an agent see it:** *Send to shop-web* stands below the questions while that session is on the island. It lays
+what you see into the box on the session's page; with a line typed it goes at once, with the line. Where several run,
+their names stand below it to choose from. A picture you have given the mascot goes the same way.
 
 Nothing is sent before you ask. Look at the picture first, as you would before you send a photo: a chat that is
 open in the background is in it, too, unless you mark a part. The mascot clicks nothing, and may name a button

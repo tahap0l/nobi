@@ -75,14 +75,23 @@ export function buildMade(actions: Pick<MadeActions, "openMade">): { el: HTMLEle
   return { el, sync: paint };
 }
 
-/** The last one that can be seen, tiny, at the end of the session's row in the list. None while anybody waits for an answer. */
+/** The last one that can be seen: of those before it none is fetched for that. Undefined while that isn't known, too. */
+function lastSeen(s: Session): Made | undefined {
+  for (const made of s.pictures) {
+    const thumb = madeThumb(s.id, made, false);
+    if (thumb !== null) return thumb ? made : undefined;
+  }
+  return undefined;
+}
+
+/** That one, tiny, at the end of the session's row in the list. None while anybody waits for an answer. */
 export function buildTinyMade(s: Session, actions: Pick<MadeActions, "openMade">): { el: HTMLElement; sync(calm: boolean): void } {
   const el = h("span", { class: "row-made", hidden: true });
   let drawn = "";
   return {
     el,
     sync(calm) {
-      const made = calm && s.over && !State.approvals.length ? s.pictures.find((one) => madeThumb(s.id, one, false)) : undefined;
+      const made = calm && s.over && !State.approvals.length ? lastSeen(s) : undefined;
       el.hidden = !made;
       const next = made ? JSON.stringify(stands(s, made)) : "";
       if (next === drawn) return;
