@@ -199,7 +199,7 @@ export interface Session {
   /** Its agent's hooks take what the user tells it from here (tell.rs). */
   hears: boolean;
   /** What the user wrote to it and it hasn't read yet, oldest first. */
-  told: { id: number; text: string }[];
+  told: { id: number; text: string; after?: boolean }[];
   /** What stands in the box on its page. */
   draft: string;
   /** What has to happen for a message to go straight in while it waits (claude_mod.rs `why_not`). */

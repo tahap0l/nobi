@@ -1209,10 +1209,11 @@ export async function runDemo(island: Island, name: string) {
       if (params.has("failed")) {
         injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "StopFailure", error: "server_error", last_assistant_message: "API Error: 529 Overloaded. This is a server-side issue, usually temporary. Try again in a moment." });
       }
-      // `&told` leaves a message waiting for its next step.
+      // `&told` leaves a message waiting for its next step, `&told=after` one for the end of its turn.
       if (params.has("told")) {
         const s = State.session("a");
         s?.told.push({ id: 1, text: L("npm yerine pnpm kullan", "use pnpm instead of npm") });
+        if (params.get("told") === "after") s?.told.push({ id: 2, text: L("sonra testleri çalıştır", "then run the tests"), after: true });
       }
       // `&shut=<renew|reload|restart>` had a message of the user's stay outside.
       if (params.has("shut")) {

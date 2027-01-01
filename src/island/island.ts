@@ -590,7 +590,7 @@ export class Island {
         this.backToOverview();
       },
       takeBack: (sessionId, id) => this.takeBack(sessionId, id),
-      tell: (sessionId, text) => this.tell(sessionId, text),
+      tell: (sessionId, text, after) => this.tell(sessionId, text, after),
       untell: (sessionId, id) => this.untell(sessionId, id),
       looksForTheWay: (sessionId) => void this.looksForTheWay(sessionId),
       compact: (sessionId) => void this.compacts(sessionId),
@@ -1409,14 +1409,14 @@ export class Island {
   /**
    * Hands what was written on a session's page to its agent. Where nothing of it
    * takes that, it goes on the clipboard and the session's window comes up, a paste
-   * away, while its page says what would open the way. False: it went nowhere, and
-   * stays in the box.
+   * away, while its page says what would open the way. `after`: for when its turn is
+   * over. False: it went nowhere, and stays in the box.
    */
-  private async tell(id: string, text: string): Promise<boolean> {
+  private async tell(id: string, text: string, after = false): Promise<boolean> {
     const s = State.session(id);
     if (!s) return false;
     try {
-      const { way, id: note } = await IslandBridge.sessionTell(id, text);
+      const { way, id: note } = await IslandBridge.sessionTell(id, text, after);
       // They have seen what they answer.
       s.fresh = false;
       if (way === "filled") {
@@ -1425,7 +1425,7 @@ export class Island {
         return true;
       }
       // Typed, it comes back as a prompt of the session's (its own event).
-      if (way === "queued" && note !== null) s.told.push({ id: note, text });
+      if (way === "queued" && note !== null) s.told.push({ id: note, text, after });
       Sound.play("blip");
       this.react("approve");
       State.notify();

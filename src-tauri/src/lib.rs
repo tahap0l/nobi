@@ -964,8 +964,9 @@ struct Told {
 /// if Claude Code's terminal lets Nobi do that (`typing`), else with the next thing
 /// the agent's hooks are asked (`tell`). A session that waits runs no hooks: a Codex has
 /// a command for it (`codex::queue`), a Claude Code the mod it has loaded (`post`).
+/// `after`: for when the turn that runs is over (`tell::tell_after`).
 #[tauri::command]
-async fn session_tell(session: String, text: String) -> Result<Told, String> {
+async fn session_tell(session: String, text: String, after: bool) -> Result<Told, String> {
     let text = tell::clean(&text);
     if text.is_empty() {
         return Err("empty".into());
@@ -973,7 +974,11 @@ async fn session_tell(session: String, text: String) -> Result<Told, String> {
     its_window::wrote(&session);
     let (to, what) = (session.clone(), text.clone());
     // A terminal takes a moment to answer, and nobody's events are to wait for that.
-    let told = tauri::async_runtime::spawn_blocking(move || told_at_once(&to, &what)).await;
+    let told = tauri::async_runtime::spawn_blocking(move || {
+        let waits = after.then(|| told_after(&to, &what)).flatten();
+        waits.unwrap_or_else(|| told_at_once(&to, &what))
+    })
+    .await;
     match told.unwrap_or(Err("not_listening")) {
         Err("not_listening") => {}
         // It may be in the terminal by now: nobody says it a second time.
@@ -989,6 +994,26 @@ async fn session_tell(session: String, text: String) -> Result<Told, String> {
             queued(&session, &text).map_err(String::from)
         }
         post::Came::Unsaid | post::Came::Nobody => Err("not_listening".into()),
+    }
+}
+
+/// Leaves it for when the session's turn is over, whatever could be typed meanwhile. None when no turn runs: then it
+/// goes as any other does.
+fn told_after(session: &str, text: &str) -> Option<Result<Told, &'static str>> {
+    if tell::agent_of(session).is_none_or(|agent| agent.is_empty()) {
+        // Claude Code's own word goes before its events: Escape ends a turn, and Nobi may have come in the middle of one.
+        match pulse::says(session) {
+            Some(pulse::Says::Idle) => tell::rests(session),
+            Some(pulse::Says::Busy | pulse::Says::Waiting) => tell::at_work(session),
+            _ => {}
+        }
+    }
+    match tell::tell_after(session, text) {
+        Ok(note) => Some(Ok(Told { way: "queued", id: Some(note.id) })),
+        // At work, and its hooks take no word: typed now it would be read too soon.
+        Err("not_listening") if tell::busy().iter().any(|busy| busy == session) => Some(Err("unsure")),
+        Err("not_listening") => None,
+        Err(why) => Some(Err(why)),
     }
 }
 

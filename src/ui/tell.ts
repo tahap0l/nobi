@@ -1,7 +1,7 @@
 // What the user says to an agent from its session's page: a message, or to stop.
 //
-// While the agent works, a message waits for its next step and can be taken back
-// until then; it stands under the box as long as it does. Written to a session that
+// While the agent works, a message waits for its next step, or with the clock beside the arrow for the end of its
+// turn, and can be taken back until then; it stands under the box as long as it does. Written to a session that
 // waits for its user, it is submitted there where that can be done, and goes on the
 // clipboard where it can't (island.ts `tell`). What would open the way stands under
 // the box before anything is written.
@@ -11,8 +11,8 @@ import { t } from "../i18n/island";
 import { h, icon, refocus, submits } from "./dom";
 
 export interface TellActions {
-  /** Hands a message over. False leaves it in the box: it went nowhere. */
-  tell(sessionId: string, text: string): Promise<boolean>;
+  /** Hands a message over, `after`: for when the turn that runs is over. False leaves it in the box: it went nowhere. */
+  tell(sessionId: string, text: string, after?: boolean): Promise<boolean>;
   /** Takes back a message the agent hasn't read yet. */
   untell(sessionId: string, id: number): void;
   /** Looks what would keep a message from going straight in: `Session.shut`. */
@@ -29,6 +29,9 @@ const MAX_HEIGHT = 96;
 const SEND = "M5 12h13M12 5l7 7-7 7";
 const CLOSE = "M18 6 6 18M6 6l12 12";
 const CLOCK = "M12 7v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z";
+
+/** Their hooks take a word only after a step or only as a turn ends, not at both (hook/src/table.rs): nothing to choose there. */
+export const ONE_MOMENT: ReadonlySet<string> = new Set(["Auggie", "Cursor", "Goose", "Kimi", "Kiro"]);
 
 /** An agent's name as it is written to: Claude Code sends none. */
 export function agentName(s: Session): string {
@@ -56,9 +59,9 @@ function opensTheWay(what: NonNullable<Session["shut"]>, renew: () => void): HTM
 
 /**
  * Has a form send what stands in its box: one message after the other, as they were written. `s.draft` is the same text in
- * the session's row and on its page.
+ * the session's row and on its page. Returns what sends it for the end of the turn.
  */
-function sends(form: HTMLElement, box: HTMLTextAreaElement | HTMLInputElement, actions: Pick<TellActions, "tell">, who: () => Session | null, fit: () => void): void {
+function sends(form: HTMLElement, box: HTMLTextAreaElement | HTMLInputElement, actions: Pick<TellActions, "tell">, who: () => Session | null, fit: () => void): () => void {
   /** Done when the message before this one is: they go one by one. */
   let last: Promise<unknown> = Promise.resolve();
   box.addEventListener("input", () => {
@@ -66,15 +69,14 @@ function sends(form: HTMLElement, box: HTMLTextAreaElement | HTMLInputElement, a
     if (s) s.draft = box.value;
     fit();
   });
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
+  const send = (after: boolean) => {
     const s = who();
     const text = box.value.trim();
     if (!s || !text) return;
     // The box is free for the next one at once: Claude Code may take seconds to say that it has this one.
     s.draft = box.value = "";
     fit();
-    last = last.then(() => actions.tell(s.id, text)).catch(() => false).then((went) => {
+    last = last.then(() => (after ? actions.tell(s.id, text, true) : actions.tell(s.id, text))).catch(() => false).then((went) => {
       if (went) return;
       // It went nowhere, and stands there again, before what was written since.
       s.draft = [text, s.draft].filter(Boolean).join("\n");
@@ -82,7 +84,12 @@ function sends(form: HTMLElement, box: HTMLTextAreaElement | HTMLInputElement, a
       box.value = s.draft;
       fit();
     });
+  };
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    send(false);
   });
+  return () => send(true);
 }
 
 const sendButton = () => h("button", { class: "tell-send", type: "submit", title: t("tell.send"), "aria-label": t("tell.send") }, icon(SEND, 14));
@@ -117,10 +124,17 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
     "data-typing": "",
   }) as HTMLTextAreaElement;
   const send = sendButton();
-  const form = h("form", { class: "tell-form", "data-typing": "" }, box, send);
+  const later = h(
+    "button",
+    { class: "icon-btn tell-later", type: "button", hidden: true, title: t("tell.after"), "aria-label": t("tell.after"), onclick: () => atTheEnd() },
+    icon(CLOCK, 15),
+  );
+  const form = h("form", { class: "tell-form", "data-typing": "" }, box, later, send);
   const waiting = h("div", { class: "tell-waiting" });
   const el = h("div", { class: "detail-tell", hidden: true }, form, waiting);
   let shown: Session | null = null;
+  /** A turn runs that a message can wait for the end of. */
+  let runs = false;
   let drawn = "";
   /** For whom the way was last looked for, and with which connections. */
   let looked: [string, unknown] | null = null;
@@ -130,8 +144,9 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
     // Not laid out, it has no height to go by: its line of text gives it one.
     if (box.scrollHeight) box.style.height = `${Math.min(MAX_HEIGHT, box.scrollHeight)}px`;
     send.disabled = !box.value.trim();
+    later.hidden = !runs || send.disabled;
   };
-  sends(form, box, actions, () => shown, fit);
+  const atTheEnd = sends(form, box, actions, () => shown, fit);
   box.addEventListener("keydown", (e) => {
     // Enter picks a word while one is being composed.
     if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
@@ -146,12 +161,14 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
       el.hidden = !canTell(s);
       const other = shown !== s || (hid && !el.hidden);
       shown = s;
-      if (other || box.value !== s.draft) {
+      const works = s.hears && (s.state === "working" || s.state === "thinking" || s.state === "approval");
+      const ran = runs;
+      runs = works && !ONE_MOMENT.has(s.agent);
+      if (other || box.value !== s.draft || ran !== runs) {
         box.value = s.draft;
         // At once: the island takes its height from the page in this same pass.
         fit();
       }
-      const works = s.hears && (s.state === "working" || s.state === "thinking" || s.state === "approval");
       const hint = t(works ? "tell.placeholderBusy" : "tell.placeholder", { agent: agentName(s) });
       if (box.placeholder !== hint) {
         box.placeholder = hint;
@@ -173,7 +190,7 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
           "div",
           { class: "tell-note" },
           icon(CLOCK, 12),
-          h("span", { class: "tell-when", text: t("tell.waits") }),
+          h("span", { class: "tell-when", text: t(note.after ? "tell.after" : "tell.waits") }),
           h("span", { class: "tell-text", text: note.text, title: note.text }),
           h(
             "button",

@@ -1632,11 +1632,12 @@ export const IslandBridge = {
   /**
    * Hands a message to a session's agent: typed into its terminal, or queued for its
    * next step (with the id to take it back by); or it stands in the terminal's own box
-   * now, for the user to send (`filled`, after their Escape). Rejects with `not_listening` when it
-   * can be neither, and with `too_many` while enough of them wait.
+   * now, for the user to send (`filled`, after their Escape). `after`: for when the turn that runs is
+   * over, and until then queued. Rejects with `not_listening` when it can be neither, and with
+   * `too_many` while enough of them wait.
    */
-  sessionTell: (session: string, text: string) =>
-    callOrThrow<{ way: "typed" | "queued" | "filled"; id: number | null }>("session_tell", { session, text }),
+  sessionTell: (session: string, text: string, after: boolean) =>
+    callOrThrow<{ way: "typed" | "queued" | "filled"; id: number | null }>("session_tell", { session, text, after }),
   /**
    * What would let a message go straight into a Claude Code that waits: `renew` the connection, `reload` the
    * session's plugins, or `restart` it. Null when it does, or when nothing the user can do would change it;

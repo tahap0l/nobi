@@ -107,8 +107,8 @@ export interface ViewActions extends LeftActions, AskedActions, PlannedActions {
   forgetSession(id: string): void;
   /** Puts back what a command of the session deleted. */
   takeBack(sessionId: string, id: string): void;
-  /** Hands a message to the session's agent; false when it went nowhere. */
-  tell(sessionId: string, text: string): Promise<boolean>;
+  /** Hands a message to the session's agent, `after`: once its turn is over; false when it went nowhere. */
+  tell(sessionId: string, text: string, after?: boolean): Promise<boolean>;
   /** Takes back a message its agent hasn't read yet. */
   untell(sessionId: string, id: number): void;
   looksForTheWay(sessionId: string): void;
