@@ -5,7 +5,7 @@
 // that is done, sets `onboarded`: it never comes back by itself, and About can reopen it.
 
 import { mountMascot, type EmbeddedMascot } from "../baykus/embed";
-import { wornNow } from "../core/outfit";
+import { dressedNow } from "../core/outfit";
 import { choosePurpose, PURPOSES, type Purpose } from "../core/purpose";
 import { onLangChange } from "../i18n/core";
 import { h } from "../ui/dom";
@@ -199,7 +199,7 @@ function heroMascot(): HTMLElement {
     w.mascotHost = h("div", { class: "wz-mascot", "aria-hidden": "true" });
     try {
       w.mascot = mountMascot(w.mascotHost, settings().mascotTheme);
-      w.mascot.setOutfit(wornNow(settings().mascotOutfit));
+      w.mascot.setOutfit(...dressedNow(settings()));
       w.mascot.wave();
     } catch {
       // No canvas (very old webview): the icon still says hello.

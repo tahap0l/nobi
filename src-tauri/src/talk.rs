@@ -357,7 +357,7 @@ pub fn body_in(at: Pair, size: Pair, hat: bool) -> Rect {
 
 /// Whether there is something on its head. What the season asks for (`src/core/outfit.ts`) may be a hat.
 pub fn wears_a_hat(app: &AppHandle) -> bool {
-    !matches!(crate::current(app).mascot_outfit.as_str(), "none" | "bow" | "shades" | "flower")
+    !matches!(crate::current(app).mascot_outfit.as_str(), "none" | "bow" | "shades" | "flower" | "specs")
 }
 
 /// Place and size in one go, where the system has a call for it: a bubble that grows upwards would jump otherwise.

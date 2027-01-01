@@ -3,9 +3,11 @@
 // on the figure's bones, in the same picture and under the same light.
 
 import type { Character } from "../../baykus/cast";
+import type { Garbed } from "../../baykus/garb";
 import { lookOf, type Bones, type Figure, type Pose } from "../figure";
 import type { Studio } from "../studio";
 import { wearing, type Worn } from "./clothes";
+import { dressed } from "./garments";
 import { Shown, THINGS } from "./kit";
 import { lettered, type Letter } from "./letter";
 import { Air } from "./signs";
@@ -16,8 +18,9 @@ import { armsAt, lightOf, touching, working, type Work } from "./props";
 export interface Carried {
   /** The drawn mascot it is: where a piece suits it and in which colours is said there (`Character.wears`). Null for a figure that is nobody's. */
   who: Character | null;
-  /** What it has on; null: nothing. */
+  /** What it has on its head; null: nothing. And on its body beside that. */
   worn: Worn | null;
+  also?: Garbed | null;
   /** The session's colour: a bow at the neck is that ribbon. */
   accent: string | null;
   /** What it works with and how much of it is there (0..1.1), and headphones, so far on (0..1). */
@@ -53,11 +56,12 @@ export function ready(studio: Studio, f: Figure, p: Pose, has: Carried): Pose {
 export function carry(studio: Studio, bones: Bones, f: Figure, p: Pose, has: Carried, wait = false): boolean {
   const shown = new Shown(studio, bones, p, wait);
   // In the lamp's picture an eye is no eye: nothing shows it again there.
-  working(shown, f, p, has.work, studio.shading ? null : lookOf(f, p, 1));
+  working(shown, f, p, has.worn?.piece === "specs" ? { ...has.work, specs: true } : has.work, studio.shading ? null : lookOf(f, p, 1));
   if (bones.limbs && has.pastime === "umbrella") umbrella(shown, f, p, has.work.w);
   else if (bones.limbs && has.pastime && has.pastime !== "umbrella") knitting(shown, f, p, has.work.w, has.pastime.knit.done, has.pastime.knit.yarn);
   if (has.letter && bones.limbs) lettered(shown, f, p, has.letter);
   if (has.worn) wearing(shown, f, p, has.who, has.worn, has.work.music, has.accent);
+  if (has.also && bones.limbs) dressed(shown, f, p, has.also, has.work.music, has.accent);
   has.air?.show(shown);
   shown.end();
   return !shown.lacks;

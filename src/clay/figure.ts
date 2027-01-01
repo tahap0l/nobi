@@ -3,6 +3,7 @@
 // their shoulders, feet on the floor.
 
 import type { Stage } from "../baykus/stage";
+import type { Outfit } from "../core/outfit";
 import { NECK_Y } from "../baykus/stage";
 import { castForm, STRIDE, type Form, type Mesh, type Rgb } from "./cast";
 import { LIMB_REST, LIMB_TURN, reachOf } from "./reach";
@@ -121,6 +122,12 @@ export interface Figure {
    * `r` it is a ring of its own, for what is not worn on a body (so wide, so deep for that, so far to the front).
    */
   collar?: { y: number; thick?: number; r?: number; deep?: number; z?: number };
+  /**
+   * Where what is worn round a neck lies, where that is not where its collar is or it has none: so high, on its body
+   * as that is there, or with `r` a ring of its own, as `collar` has it. `rides`: it goes with a head that moves by
+   * itself, as `crown` does, and is said in the head's own frame.
+   */
+  throat?: { y: number; r?: number; deep?: number; z?: number; rides?: (p: Pose) => Move };
   shoulder: V3;
   /** A wing lies along its body with its broad side out, and turns that to you as it is raised: so far (rad). */
   folds?: number;
@@ -135,6 +142,10 @@ export interface Figure {
   wears?: Wears;
   /** What a hat, a flower or a bow sits on, where that goes its own way: the mushroom's cap bobs, and what is on it bobs along. */
   crown?: (p: Pose) => Move;
+  /** What is worn before its eyes goes with this, where its face is not where its head's bone is: a fish in a bowl, a head on a long neck. */
+  face?: (p: Pose) => Move;
+  /** How far it has drawn itself in, 0 to 1: an egg, a ball of quills, a head in its shell. What it wears on its body is put away that far. */
+  tucked?: (p: Pose) => number;
   /**
    * What of it is drawn flat, in its own units, behind it and over it: the light that a lamp gives, the steam that
    * rises from a glass. `at`: where the whole of it is this frame, and how its head is held.
@@ -172,7 +183,7 @@ export interface Sits {
   by?: V3;
 }
 /** A place of its own for every hat ("hat"), and for single pieces. */
-export type Wears = Partial<Record<"hat" | "beanie" | "party" | "crown" | "cap" | "beret" | "flower" | "bow" | "shades" | "headphones", Sits>>;
+export type Wears = Partial<Record<"hat" | Outfit | "headphones", Sits>>;
 
 /** Where the ends of what is loose are, and how fast they go; `t` is when that was. */
 export interface Swings {
@@ -419,8 +430,9 @@ export function limbOf(f: Figure, a: Arm, side: number): M4 {
 /** Where a figure's bones are this frame: what it wears and holds is drawn on them (things/). */
 export interface Bones {
   root: M4; body: M4; head: M4;
-  /** Its left limb and its right one; null for a head by itself. */
+  /** Its left limb and its right one; null for a head by itself. So its feet, where it has some. */
   limbs: readonly [M4, M4] | null;
+  feet: readonly [M4, M4] | null;
   /** How much of it is there: a ghost fades. */
   here: number;
   /** What hangs on that bone loses the light that the head and the body take from it. */
@@ -513,7 +525,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
     now = null;
     studio.part(m.collar, moved(body, { at: [0, 0.6 * p.headDy, 0], turn: [0.25 * p.pitch, 0, 0.4 * p.roll], about: [0, f.collar!.y, 0] }), COLLAR, undefined, undefined, [p.accent[0], p.accent[1], p.accent[2], 1], here);
   }
-  const worn: Bones = { root, body, head, limbs: bust ? null : [bones.get("limb-")!, bones.get("limb")!], here, shade: light };
+  const worn: Bones = { root, body, head, limbs: bust ? null : [bones.get("limb-")!, bones.get("limb")!], feet: bust ? null : [bones.get("foot-")!, bones.get("foot")!], here, shade: light };
   // What it has on throws its shadow too; eyes, mouths and glass don't.
   if (studio.shading) return also?.(worn);
   light("head");

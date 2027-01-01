@@ -152,6 +152,8 @@ export const lokum: Figure = {
   foot: [0, 0, 0],
   headBall: [0, CUBE_MID, 0, 40],
   bodyBall: [0, CUBE_MID + 6, 0, 34],
+  // What is worn round a neck goes round all of it, below its mouth.
+  throat: { y: 36.5 },
   whole: "stands",
   // It tips over the edge it stands on, and the floor holds it while it is on it.
   rolls: ({ g }) => ({ at: [hopOf(g)[1], 0, 0], turn: [0, 0, diceOf(g)], about: [0, CUBE_MID, 0] }),

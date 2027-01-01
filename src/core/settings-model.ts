@@ -117,8 +117,10 @@ export interface Settings {
   /** "auto" follows the system's language, as far as Nobi speaks it. */
   language: LangPref;
   mascotTheme: import("./mascot-theme").MascotTheme;
-  /** What it wears: nothing, what the season asks for, or one piece (settings.rs OUTFITS). */
+  /** What it wears on its head: nothing, what the season asks for, or one piece (settings.rs OUTFITS and HATS). */
   mascotOutfit: import("./outfit").OutfitPref;
+  /** And on its body: nothing, or one piece (settings.rs GARMENTS). */
+  mascotGarment: import("./outfit").GarmentPref;
   /** What it is called (called.ts); "" is Nobi. */
   mascotName: string;
   /** What it knitted while the user focused, which it wears for the day (knitted.rs). */
@@ -365,6 +367,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
   mascotOutfit: "season",
+  mascotGarment: "none",
   mascotName: "",
   knitted: { hats: 0, month: 0, yarn: 0, day: 0 },
   tone: "system",

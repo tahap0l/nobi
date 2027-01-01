@@ -260,4 +260,10 @@ export const tortoise: Figure = {
   foot: [0, 0, 0],
   headBall: [40, 4, 9, 0],
   bodyBall: [SHELL_X, 12, 0, 0],
+  // Its neck is where its head is: what is worn round it goes out and in with that.
+  throat: { y: 6.8, r: 9.8, deep: 1, rides: carried },
+  // And so does what it wears on its head or before its eyes.
+  crown: carried,
+  face: carried,
+  tucked,
 };

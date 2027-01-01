@@ -26,13 +26,14 @@ import { Ease, Spring, clamp, lerp, seg } from "../core/anim";
 import type { Seal } from "../core/letter";
 import type { MascotTheme } from "../core/mascot-theme";
 import { prefersReducedMotion } from "../core/motion";
-import type { Outfit } from "../core/outfit";
+import type { Garment, Outfit } from "../core/outfit";
 import { doneOf, type Pastime, type Piece } from "../core/pastime";
 import { isSign, RESTS_LEAST, type Lean, type Sign } from "./aim";
 import { Answers } from "./answers";
 import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
 import { Carries, doorway, hourglass, LOOKS_AT_WATCH, satchel, strap, watch } from "./carries";
 import { Clothes, ceiling } from "./clothes";
+import { Garb, type Fit } from "./garb";
 import { dance } from "./dance";
 import { HALF, envelope as letterAt, note as noteAt } from "./envelope";
 import { Gaze } from "./gaze";
@@ -752,6 +753,8 @@ export class OwlEngine {
   private letter: Seal | "note" | null = null;
   private readonly letterW = new Spring(0, 0.36, 0.66);
   private readonly clothes = new Clothes();
+  /** And what it has on its body beside that. */
+  private readonly garb = new Garb();
   /** What it has with it on the desktop: the day in a satchel, an hourglass, a door (carries.ts). */
   readonly carries = new Carries();
   /** Headphones on while music plays. */
@@ -1056,6 +1059,8 @@ export class OwlEngine {
 
   /** What has yet to be cast of what was last drawn: flat until then. */
   awaits: object | null = null;
+  /** A picture that is taken once and kept: what it has on is cast as it is drawn, however small it is, and not a moment later. */
+  once = false;
 
   /** Whether there is a figure of it, and a studio to show it in. */
   private get inRound(): boolean {
@@ -1299,6 +1304,11 @@ export class OwlEngine {
   /** What it wears; null for nothing. It hops on and off again; on a mascot that has not moved yet it simply is on. `yarn`: a beanie it knitted itself. */
   setOutfit(outfit: Outfit | null, yarn: number | null = null): void {
     this.clothes.put(outfit, this.t === 0, yarn);
+  }
+
+  /** What it wears on its body beside that; null for nothing. It comes and goes as a hat does. */
+  setGarment(garment: Garment | null): void {
+    this.garb.put(garment, this.t === 0);
   }
 
   /** Whether the eyes have something to say, or need to be seen for another reason: dark glasses go up for that. */
@@ -1757,7 +1767,7 @@ export class OwlEngine {
     if (!this.hushW.settled || (this.who.sloshes && !this.slosh.settled)) return false;
     if (!this.stance.settled || !this.petW.settled || !this.tickleW.settled || !this.heldW.settled || !this.scare.settled || !this.joy.settled) return false;
     if (this.holds !== this.prop || !this.propW.settled || !this.helpersW.settled || !this.letterW.settled || !this.musicW.settled) return false;
-    if (Math.abs(this.live - this.liveTo) > 0.002 || !this.clothes.calm) return false;
+    if (Math.abs(this.live - this.liveTo) > 0.002 || !this.clothes.calm || !this.garb.calm) return false;
     for (let i = 0; i < NP; i++) if (!this.springs[i].settled) return false;
     return (
       this.yaw.settled && this.pitch.settled && this.pupilX.settled && this.pupilY.settled &&
@@ -1785,7 +1795,7 @@ export class OwlEngine {
     if (
       this.emote !== null || this.prevEmote !== null || this.lift > 0 || this.liftV !== 0 || this.crouchT >= 0 ||
       this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.knockT >= 0 || this.pokeT >= 0 || this.dizzyT >= 0 || this.flight > 0 ||
-      (this.trick !== null && !this.trick.small) || this.walk !== 0 || this.clothes.hops || this.tumble !== 0
+      (this.trick !== null && !this.trick.small) || this.walk !== 0 || this.clothes.hops || this.garb.hops || this.tumble !== 0
     ) {
       return true;
     }
@@ -1821,7 +1831,7 @@ export class OwlEngine {
     const { flows = 0 } = this.who;
     const own = (typeof flows === "number" ? flows : flows(this.stage)) * this.live;
     let fast = Math.max(
-      DRIFT.breath * this.live * (1 + this.exert), own, this.clothes.speed, v(this.stance, 5), v(this.slosh, 26), v(this.hushW, 30), v(this.petW, 12), v(this.heldW, 10), v(this.scare, 14), v(this.joy, 16), v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
+      DRIFT.breath * this.live * (1 + this.exert), own, this.clothes.speed, this.garb.speed, v(this.stance, 5), v(this.slosh, 26), v(this.hushW, 30), v(this.petW, 12), v(this.heldW, 10), v(this.scare, 14), v(this.joy, 16), v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
       v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40), v(this.tug, 90),
       this.carries.speed, v(this.reach, 20), v(this.stoopW, 40), v(this.propW, 30), v(this.letterW, 30), v(this.musicW, 30), v(this.poise, 60), v(this.drag, 40), v(this.heed, 60), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
@@ -2102,7 +2112,9 @@ export class OwlEngine {
     this.waveAmp.target = this.waveT >= 0 && this.waveT < WAVE_DUR - 0.28 ? 1 : 0;
     this.waveAmp.step(dt);
     const turned = still ? 0 : this.yaw.velocity + 2 * this.springs[P.tilt].velocity;
-    if (this.clothes.step(dt, turned, this.telling)) this.kick(this.squash, 3);
+    const bent = this.prop === "read" || this.stoops;
+    if (this.clothes.step(dt, turned, this.telling, bent, Math.abs(this.lag.value), still)) this.kick(this.squash, 3);
+    this.garb.step(dt, turned, still ? 0 : this.walkW.value);
     if (this.waveAmp.value > 0.001) this.wavePh += slow * 17;
     if (Math.abs(this.walkW.value) <= 0.004) {
       // It sets off with the foot on the side it goes to, and the way it was told to go.
@@ -3067,7 +3079,7 @@ export class OwlEngine {
     g.pupil = clamp(sp[P.pupil].value, 0.4, 1.5);
     g.amber = clamp(sp[P.amber].value, 0, 1);
     g.red = clamp(sp[P.red].value, 0, 1);
-    g.touch = Math.min(1, own.touch * ow + told.touch + this.putsOn);
+    g.touch = Math.min(1, own.touch * ow + told.touch + this.putsOn + this.clothes.pushes);
     g.gone = own.gone * ow;
     g.vigor = this.vigor;
     g.fond = this.fond;
@@ -3184,6 +3196,7 @@ export class OwlEngine {
     // Off the ground there is so much less room above it.
     if (prop === "umbrella") umbrella(g, Math.min(pw, 1), who.shoulder, ceiling(g.small) + lift, who.grip?.(g));
     who.tail?.(g, C);
+    this.garb.behind(g, who);
     if (who.body) {
       who.body.path(ctx, 0.09 * puff * (who.fluff ?? 1), 1, true);
       ctx.fillStyle = g.down2("body", who.body.top, GROUND, C.bodyTop, C.bodyBottom);
@@ -3246,6 +3259,7 @@ export class OwlEngine {
     this.drawLetter(g, wingR + waveWiggle / LIMB_TURN);
     if (!who.belted) neckwear();
     this.clothes.neck(g, who, neckAt, this._accent, this.accentDark);
+    this.garb.front(g, who, this.fit(neckAt), this.musicW.value, this._accent, this.accentDark);
     ctx.restore();
     // On the floor it stands by itself; taken along it goes where the mascot goes.
     ctx.save();
@@ -3350,12 +3364,12 @@ export class OwlEngine {
     const pastime = prop === "umbrella" ? prop : prop === "knit" && this.piece ? { knit: { done: doneOf(this.piece), yarn: this.piece.yarn } } : null;
     // Its signs are things in that picture too; what of them is only drawn comes once it lies on the canvas.
     this.drawParticles(ctx, s, h / s, d1, air);
-    const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames }, pastime, air, letter: this.letter === null ? null : { kind: this.letter, w: clamp(this.letterW.value, 0, 1.1) } };
+    const carried: Carried = { who: this.who, worn: this.clothes.worn, also: this.garb.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames }, pastime, air, letter: this.letter === null ? null : { kind: this.letter, w: clamp(this.letterW.value, 0, 1.1) } };
     const how = ready(studio, figure, posed, carried);
     // What is still being cast is there a moment later: a picture that stands still waits for it.
-    const onIt: OnIt = { who: this.who, load: this.carries.load(), watch: trick === LOOKS_AT_WATCH ? [trickT, trickW] : null, stoops: prop === "read" ? 0 : this.stoopW.value };
+    const onIt: OnIt = { who: this.who, load: this.carries.load(), watch: trick === LOOKS_AT_WATCH ? [trickT, trickW] : null, stoops: prop === "read" || this.clothes.specs ? 0 : this.stoopW.value };
     const also = (bones: Bones) => {
-      const all = [carry(studio, bones, figure, how, carried, w >= 56), bearing(studio, bones, figure, how, onIt, w >= 56)];
+      const all = [carry(studio, bones, figure, how, carried, w >= 56 || this.once), bearing(studio, bones, figure, how, onIt, w >= 56 || this.once)];
       if (all.includes(false)) this.awaits = THINGS;
     };
     studio.shadows(() => pose(studio, figure, how, cast, false, also));
@@ -3367,6 +3381,14 @@ export class OwlEngine {
     air.done();
     ctx.globalAlpha = 1;
     ctx.restore();
+  }
+
+  /** Where its body has room for what it wears there, with its neck at `neck`: the drawn one's measures, and the feet of the figure it is. */
+  private fit(neck: number): Fit {
+    const { who, figure } = this;
+    const feet = figure && figure.parts.some((part) => part.on === "foot") ? figure.foot[0] : null;
+    // A neck beside its body is drawn about its own middle (`Character.throat`).
+    return { neck: who.throat ? 0 : neck, half: Math.min(23, who.head.a * (who.throat ? 1.5 : 0.6)), feet };
   }
 
   /** The frame as a figure has it; what is not said stands still. */
@@ -3438,7 +3460,7 @@ export class OwlEngine {
     if (round && cast) {
       // Twice as many pixels as it takes: so small a head is all edges.
       // With a hat on it the picture is larger about the same middle: the hat is over the head's own square.
-      const hat = this.clothes.worn !== null && this.clothes.worn.piece !== "bow" && this.clothes.worn.piece !== "shades";
+      const hat = this.clothes.worn !== null && !["bow", "shades", "specs"].includes(this.clothes.worn.piece);
       const wide = (hat ? 1.75 : 1.3) * Math.max(2 * half, bottom - top);
       const px = Math.max(8, Math.min(512, Math.round(wide * s * scaleOf(ctx) * (size < 48 ? 2 : 1))));
       const lamp = { glow: glowOf(g.glow.color), strong: 1.2 * g.glow.a, day: standsOn() === "light" ? 1 : 0 };
@@ -3448,7 +3470,7 @@ export class OwlEngine {
       const work = this.prop === "knit" || this.prop === "umbrella" ? null : this.prop;
       const carried: Carried = { who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: clamp(this.propW.value, 0, 1.1), music: this.musicW.value, frames: who.frames } };
       const posed = this.posed({ roll, pitch: -0.1 * this.pitch.value, faces: 0 });
-      const also = (bones: Bones) => void (carry(round, bones, this.figure!, posed, carried, size >= 40) || (this.awaits = THINGS));
+      const also = (bones: Bones) => void (carry(round, bones, this.figure!, posed, carried, size >= 40 || this.once) || (this.awaits = THINGS));
       pose(round, this.figure!, posed, cast, true, also);
       const far = (wide * s) / 2;
       ctx.drawImage(round.canvas, 0, 0, px, px, cx - far, cy - far, 2 * far, 2 * far);
@@ -3587,9 +3609,12 @@ export class OwlEngine {
     this.clothes.draw(g, who, mw, true);
     if (g.c0 < 0.3) return;
     const wide = who.single ? r * 0.6 : r * (eye.socket ?? 1);
-    const lens = Math.max(this.prop === "read" ? this.propW.value : 0, this.stoopW.value);
-    if (lens > 0.02 && who.single) monocle(g, lens, ey, r);
-    else if (lens > 0.02) glasses(g, lens, eye.x, ey, wide, who.frames);
+    // Glasses it wears anyway are the ones it reads with: they have slid down its nose a little by then.
+    const own = this.clothes.specs;
+    const lens = Math.max(this.prop === "read" ? this.propW.value : 0, this.stoopW.value, own ? this.clothes.shows(g) * Math.min(1, own.on) : 0);
+    const low = own ? ey + 0.5 * own.slid * r : ey;
+    if (lens > 0.02 && who.single) monocle(g, lens, low, r);
+    else if (lens > 0.02) glasses(g, lens, eye.x, low, wide, who.frames);
     else if (this.prop === "search") {
       magnifier(g, this.propW.value, eye.x, ey, wide, () => {
         if (who.eyeball) who.eyeball(g, C, who.single ? 0 : 1, r, g.open);

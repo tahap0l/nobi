@@ -256,4 +256,9 @@ export const goldfish: Figure = {
   foot: [0, 0, 0],
   headBall: [0, 15, 0, 0],
   bodyBall: [0, 9, 0, 0],
+  // What it wears on its head or before its eyes swims with it.
+  crown: swims,
+  face: swims,
+  // What is worn round a neck is worn round the bowl's, under its lip.
+  throat: { y: LIP_Y + 4.6, r: 25.6, deep: 1 },
 };

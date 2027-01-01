@@ -8,7 +8,7 @@
 import { clamp, lerp } from "../../core/anim";
 import type { Activity } from "../../baykus/props";
 import { fading, mixed, plain, rgb, soft, type Form } from "../cast";
-import { at, chain, size, standing, through, turned, type Figure, type Pose } from "../figure";
+import { at, chain, moved, size, standing, through, turned, type Figure, type Pose } from "../figure";
 import { reachOf, solidOf } from "../reach";
 import { ball, block, both, front, join, limb, ring, rope, turn, type Solid, type V3 } from "../solids";
 import { BULGE, type EyeLook, type M4, type Stuff } from "../studio";
@@ -205,12 +205,13 @@ function eyes(f: Figure): { x: number; y: number; z: number; r: number } {
   return { x: e.single ? 0 : e.x, y: e.y, z: eyeFront(f), r: e.r * 1.13 };
 }
 
-export function spectacles(shown: Shown, f: Figure, p: Pose, w: number, frame: string): void {
+/** `slid`: how far down its nose they have slid, 0 to 1; `much`: how much of them shows, where that is not for `w` to say. */
+export function spectacles(shown: Shown, f: Figure, p: Pose, w: number, frame: string, slid = 0, much = faded(p, w)): void {
   const e = eyes(f);
-  const fade = faded(p, w);
-  const drop = (1 - clamp(w, 0, 1)) * -8;
+  const fade = much;
+  const drop = (1 - clamp(w, 0, 1)) * -8 + 0.5 * slid * e.r;
   const k = (e.r + 1.7) / RIM;
-  const { head } = shown.bones;
+  const head = f.face ? moved(shown.bones.head, f.face(p)) : shown.bones.head;
   shown.bones.shade("head");
   const tint = tintOf(frame);
   if (f.eye.single) {
@@ -435,6 +436,8 @@ export interface Work {
   music: number;
   /** The frame of its reading glasses, where a dark one would not show on its face. */
   frames?: string;
+  /** It has glasses on anyway: none come with its book. */
+  specs?: boolean;
 }
 
 /**
@@ -499,7 +502,7 @@ export function working(shown: Shown, f: Figure, p: Pose, work: Work, look: EyeL
   const whole = shown.bones.limbs !== null;
   if (work.music > 0.02 && p.g.d1 > 0.01) headphones(shown, f, p, work.music);
   if (prop === null || w <= 0.02 || p.g.d1 <= 0.01) return;
-  if (prop === "read") spectacles(shown, f, p, w, work.frames ?? "#2B2F42");
+  if (prop === "read" && !work.specs) spectacles(shown, f, p, w, work.frames ?? "#2B2F42");
   else if (prop === "search") magnifying(shown, f, p, w, look);
   if (!whole) return;
   if (prop === "write" || prop === "run") laptop(shown, f, p, w, prop === "run");

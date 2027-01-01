@@ -71,6 +71,34 @@ fn clothes() -> [(&'static str, &'static str); 10] {
     ]
 }
 
+/// What came after those for its head (`settings::HATS`), and what it wears on its body (`settings::GARMENTS`).
+fn hats() -> [(&'static str, &'static str); 10] {
+    [
+        ("fes", pick("Fez", "Fes")),
+        ("kalpak", pick("Kalpak", "Kalpak")),
+        ("yazma", pick("Headscarf", "Oyalı yazma")),
+        ("toque", pick("Chef's hat", "Aşçı şapkası")),
+        ("mortar", pick("Graduation cap", "Mezuniyet kepi")),
+        ("wreath", pick("Flower crown", "Çiçek tacı")),
+        ("nightcap", pick("Nightcap", "Uyku külahı")),
+        ("helmet", pick("Miner's helmet", "Madenci bareti")),
+        ("rainhat", pick("Rain hat", "Yağmur şapkası")),
+        ("specs", pick("Reading glasses", "Okuma gözlüğü")),
+    ]
+}
+
+fn garments() -> [(&'static str, &'static str); 7] {
+    [
+        ("scarf", pick("Scarf", "Atkı")),
+        ("bowtie", pick("Bow tie", "Papyon")),
+        ("cape", pick("Cape", "Pelerin")),
+        ("backpack", pick("Backpack", "Sırt çantası")),
+        ("watch", pick("Pocket watch", "Köstekli saat")),
+        ("phones", pick("Headphones", "Kulaklık")),
+        ("patik", pick("Knitted booties", "Patik")),
+    ]
+}
+
 /// The sizes offered by name; the slider in Settings has all of them.
 const SIZES: [u32; 4] = [75, 100, 140, 200];
 
@@ -162,10 +190,21 @@ fn entries(s: &Settings, out: bool, astray: bool, less: bool) -> Vec<Entry> {
         .into_iter()
         .map(|(theme, name)| check(&format!("theme:{theme}"), name, s.mascot_theme == theme))
         .collect();
-    let outfits = clothes()
+    // One for its head and one for its body: "Nothing" is nothing at all, and a piece that has the mark comes off.
+    let bare = s.mascot_garment == "none";
+    let mut outfits: Vec<Entry> = clothes()
         .into_iter()
-        .map(|(outfit, name)| check(&format!("outfit:{outfit}"), name, s.mascot_outfit == outfit))
+        .map(|(outfit, name)| {
+            check(&format!("outfit:{outfit}"), name, s.mascot_outfit == outfit && (outfit != "none" || bare))
+        })
         .collect();
+    outfits.extend(hats().into_iter().map(|(hat, name)| check(&format!("hat:{hat}"), name, s.mascot_outfit == hat)));
+    outfits.push(Entry::Line);
+    outfits.extend(
+        garments()
+            .into_iter()
+            .map(|(garment, name)| check(&format!("garment:{garment}"), name, s.mascot_garment == garment)),
+    );
     let sizes = SIZES
         .into_iter()
         .zip(sizes)
@@ -186,6 +225,21 @@ fn entries(s: &Settings, out: bool, astray: bool, less: bool) -> Vec<Entry> {
         menu.push(item("off", pick("Turn the desktop mascot off", "Masaüstü maskotunu kapat")));
     }
     menu
+}
+
+/// A piece was chosen in the menu, for its head or `on_body`. One it has on comes off; "Nothing" is nothing at all.
+fn put_on(s: &mut Settings, piece: &str, on_body: bool) {
+    if on_body {
+        s.mascot_garment = if s.mascot_garment == piece { "none" } else { piece }.into();
+        return;
+    }
+    let off = s.mascot_outfit == piece && !["none", "season"].contains(&piece);
+    s.mascot_outfit = if off { "none" } else { piece }.into();
+    if piece == "none" {
+        s.mascot_garment = "none".into();
+    }
+    // The hat it knitted comes off for what is chosen by hand.
+    s.knitted = s.knitted.taken_off();
 }
 
 /// Away from where it lives: on a stroll, or left where one ended.
@@ -225,10 +279,8 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
             let _ = app.emit_to(buddy::LABEL, "buddy-do", what);
         }
         Some(("theme", theme)) => change(&|s| s.mascot_theme = theme.into()),
-        Some(("outfit", outfit)) => change(&|s| {
-            s.mascot_outfit = outfit.into();
-            s.knitted = s.knitted.taken_off();
-        }),
+        Some(("outfit" | "hat", outfit)) => change(&|s| put_on(s, outfit, false)),
+        Some(("garment", garment)) => change(&|s| put_on(s, garment, true)),
         Some(("size", percent)) => change(&|s| s.buddy_size = percent.parse().unwrap_or(s.buddy_size)),
         // As the system stood when the menu was opened: that is what the choice was made on.
         Some(("lively", how)) => change(&|s| be_lively(s, how, hold::less())),
@@ -324,6 +376,49 @@ mod tests {
         assert_eq!(on, ["mascot:lively:lively", "mascot:theme:fox", "mascot:outfit:crown", "mascot:size:140"]);
     }
 
+    #[test]
+    fn one_piece_for_the_head_and_one_for_the_body() {
+        let marks = |s: &Settings| -> Vec<String> {
+            ids(&entries(s, true, false, false))
+                .into_iter()
+                .filter(|(id, on)| *on == Some(true) && ["outfit", "hat", "garment"].iter().any(|k| id.contains(k)))
+                .map(|(id, _)| id.trim_start_matches(OURS).to_string())
+                .collect()
+        };
+        let mut s = Settings { mascot_outfit: "crown".into(), ..Settings::default() };
+        put_on(&mut s, "scarf", true);
+        assert_eq!(marks(&s), ["outfit:crown", "garment:scarf"], "beside what is on its head");
+        put_on(&mut s, "fes", false);
+        assert_eq!(marks(&s), ["hat:fes", "garment:scarf"], "one hat takes the place of the other");
+        put_on(&mut s, "cape", true);
+        assert_eq!(marks(&s), ["hat:fes", "garment:cape"], "and one garment that of the other");
+        put_on(&mut s, "fes", false);
+        assert_eq!(marks(&s), ["garment:cape"], "chosen again, it comes off");
+        assert_eq!(s.mascot_outfit, "none");
+        put_on(&mut s, "season", false);
+        assert_eq!(marks(&s), ["outfit:season", "garment:cape"], "the season has the head, the cape stays");
+        put_on(&mut s, "season", false);
+        assert_eq!(s.mascot_outfit, "season", "the season is not taken off by asking for it twice");
+        put_on(&mut s, "cape", true);
+        assert_eq!(marks(&s), ["outfit:season"]);
+        put_on(&mut s, "patik", true);
+        put_on(&mut s, "none", false);
+        assert_eq!(marks(&s), ["outfit:none"], "nothing is nothing at all");
+        assert_eq!((s.mascot_outfit.as_str(), s.mascot_garment.as_str()), ("none", "none"));
+        put_on(&mut s, "patik", true);
+        assert_eq!(marks(&s), ["garment:patik"], "with a bare head, nothing has no mark");
+        // What the menu can choose, the settings keep.
+        for (piece, on_body) in hats().map(|(id, _)| (id, false)).into_iter().chain(garments().map(|(id, _)| (id, true))) {
+            let mut s = Settings::default();
+            put_on(&mut s, piece, on_body);
+            let kept = s.clone().sanitized();
+            assert_eq!((kept.mascot_outfit, kept.mascot_garment), (s.mascot_outfit, s.mascot_garment), "{piece}");
+        }
+        let odd = Settings { mascot_outfit: "scarf".into(), mascot_garment: "fes".into(), ..Settings::default() };
+        let kept = odd.sanitized();
+        assert_eq!((kept.mascot_outfit.as_str(), kept.mascot_garment.as_str()), ("season", "none"), "each in its place");
+    }
+
     /// The choice that has the mark.
     fn marked_in(s: &Settings, less: bool) -> Vec<&'static str> {
         LIVELY.into_iter().filter(|how| is_so_lively(s, *how, less)).map(|(id, ..)| id).collect()
@@ -392,6 +487,8 @@ mod tests {
         };
         assert_eq!(of("theme"), crate::settings::MASCOT_THEMES, "every mascot can be chosen");
         assert_eq!(of("outfit"), crate::settings::OUTFITS, "and everything it can wear");
+        assert_eq!(of("hat"), crate::settings::HATS, "on its head");
+        assert_eq!(of("garment"), crate::settings::GARMENTS[1..], "and on its body");
         assert_eq!(of("lively"), LIVELY.map(|(id, ..)| id));
         assert!(LIVELY.iter().all(|(_, when, roam)| {
             presence::WHEN.contains(when) && roam.is_none_or(|roam| crate::stroll::ROAM.contains(&roam))

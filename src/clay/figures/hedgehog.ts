@@ -298,11 +298,16 @@ export const hedgehog: Figure = {
   mouth: mouthOf(C, { y: 5.6, wide: 3.6, tall: 4.4 }),
   cheeks: { x: 21.5, y: 0.5, r: 5.6, color: rgb(C.blush) },
   collar: { y: 15, r: 17.5, deep: 0.9 },
+  // What it wears round its neck lies on its spines, where it is seen.
+  throat: { y: 15 },
   shoulder: [19.5, 11.5, 7],
   foot: [10.4, 0, 12],
   headBall: [0, -12, 0, 27],
   bodyBall: [0, 27, 0, 21],
   wears: { hat: { at: [0, -40, 0] } },
+  // Rolled up, it is a ball of quills and nothing else: its hat is in there with it.
+  tucked: (p) => halves(curled(p.g))[1],
+  crown: (p) => ({ size: 1 - halves(curled(p.g))[1], about: [0, -34, 0] }),
   // Drawn in, its head is low between its shoulders and its hands are before it; rolled up, its face is at its belly.
   bears: (p) => {
     const c = curled(p.g);

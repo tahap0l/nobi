@@ -23,7 +23,7 @@ import { First } from "../core/first";
 import { Focus } from "../core/focus";
 import { nameAndKind } from "../core/given";
 import { handsOn } from "../core/hands";
-import { Wardrobe, wornNow } from "../core/outfit";
+import { Wardrobe, dressedNow } from "../core/outfit";
 import { asTold, asWord, knits, type Pastime } from "../core/pastime";
 import { rains, watchRain } from "../core/rain";
 import { questions, type SaidAnswer } from "../core/said";
@@ -155,8 +155,9 @@ export class Island {
   private readonly self = mascot();
   /** When a minute of the agents' work last wore on it. */
   private workedAt = 0;
-  private readonly wardrobe = new Wardrobe((outfit, yarn) => {
+  private readonly wardrobe = new Wardrobe((outfit, yarn, also) => {
     this.owl.setOutfit(outfit, yarn);
+    this.owl.setGarment(also);
     this.ensureRunning();
   });
 
@@ -1719,7 +1720,7 @@ export class Island {
    */
   private async saveRecap(model: CardModel, week: string) {
     const name = cardFileName(week);
-    const canvas = name ? await paintRecap(model, State.settings.mascotTheme, wornNow(State.settings.mascotOutfit)) : null;
+    const canvas = name ? await paintRecap(model, State.settings.mascotTheme, ...dressedNow(State.settings)) : null;
     const png = canvas ? pngBase64(canvas) : null;
     if (!name || !png) {
       this.says(t("recap.saveFailed"), "error");
@@ -3251,7 +3252,7 @@ export class Island {
   applySettings() {
     dress(State.settings);
     forgetHeads();
-    this.wardrobe.choose(State.settings.mascotOutfit, State.settings.knitted);
+    this.wardrobe.choose(State.settings.mascotOutfit, State.settings.knitted, State.settings.mascotGarment);
     this.lookForRain();
     Sound.setEnabled(State.settings.soundEnabled);
     Sound.setVolume(State.settings.soundVolume);

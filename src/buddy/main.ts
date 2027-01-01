@@ -1812,8 +1812,9 @@ function landed(hard: number) {
 
 /** The theme last applied, to tell a new look from any other save. */
 let theme: string | null = null;
-const wardrobe = new Wardrobe((outfit, yarn) => {
+const wardrobe = new Wardrobe((outfit, yarn, also) => {
   owl.setOutfit(outfit, yarn);
+  owl.setGarment(also);
   wake();
 });
 
@@ -1828,7 +1829,7 @@ function applySettings(s: Settings) {
   theme = s.mascotTheme;
   inTheRound(s.mascotShape !== "flat");
   owl.setSkin(s.mascotTheme as MascotTheme);
-  wardrobe.choose(s.mascotOutfit, s.knitted);
+  wardrobe.choose(s.mascotOutfit, s.knitted, s.mascotGarment);
   click = s.buddyClick;
   if (bears !== s.buddySatchel) {
     bears = s.buddySatchel;

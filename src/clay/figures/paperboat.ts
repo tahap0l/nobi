@@ -230,4 +230,9 @@ export const paperboat: Figure = {
   foot: [0, 0, 0],
   headBall: [0, 26, 0, 0],
   bodyBall: [0, 30, 0, 0],
+  // What is worn round a neck goes round its sail, where that comes out of the hull.
+  throat: { y: RIM_Y - 5, r: 20.5, deep: 0.46 },
+  // A hat sits on the top of its sail, and goes up and down with that: no lower than its rim, where it lies when the sail is down.
+  wears: { hat: { at: [0, SAIL_Y + 7.5, 0], size: 0.62, turn: [0, 0, 0] } },
+  crown: (p) => ({ at: [0, min((KEEL - SAIL_Y) * (1 - hoist(p)), RIM_Y - SAIL_Y - 12), 0] }),
 };
