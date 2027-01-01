@@ -69,10 +69,10 @@ const FORGET_MS = 5 * 60_000;
 const WAIT_MS = 60 * 60_000;
 /**
  * What the mascot said by itself goes again after this, unless the pointer is on it. What the user asked for (a
- * timer) stays longer than what it says of its own accord, and a note whose time has come wants an answer: then
- * the island's pill holds it.
+ * timer, a letter they opened) stays longer than what it says of its own accord, and a note whose time has come wants an
+ * answer: then the island's pill holds it.
  */
-const SAID_FOR_MS: Record<string, number> = { timer: 25_000, note: 10 * 60_000 };
+const SAID_FOR_MS: Record<string, number> = { timer: 25_000, note: 10 * 60_000, letter: 60_000 };
 const NUDGE_FOR_MS = 12_000;
 /** Two or three words beside it, and as long as they take to read. */
 const BRIEF_MS = 1_900;

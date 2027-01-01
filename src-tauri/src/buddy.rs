@@ -406,6 +406,7 @@ pub fn buddy_ready(app: AppHandle) {
     use tauri::Emitter;
     let _ = app.emit_to(crate::island::WINDOW_LABEL, "buddy-ready", ());
     presence::ready(&app);
+    crate::letter::again(&app);
 }
 
 /// A mascot's size slider is being dragged: the mascot shows the size at once,

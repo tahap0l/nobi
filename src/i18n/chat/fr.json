@@ -921,12 +921,6 @@
       "Le travail est terminé. Écoute : rien.",
       "Fini, tout le lot. Paisible, non ?"
     ],
-    "self.done": [
-      "{session} a fini. Ça en a pris, du temps.",
-      "Enfin terminé : {session}.",
-      "{session} est au bout de sa longue route.",
-      "C'est fait : {session}. Sans se presser."
-    ],
     "self.midnight": [
       "Minuit. Nouveau jour, même bureau.",
       "On est demain.",

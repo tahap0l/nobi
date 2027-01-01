@@ -229,6 +229,7 @@ function saysCard(s: Settings): HTMLElement {
     one("says.morning", "saysMorning", s.saysMorning !== "off", (x, on) => (x.saysMorning = on ? "on" : "off")),
     one("says.back", "saysBack", s.saysBack, (x, on) => (x.saysBack = on)),
     one("says.waits", "saysWaits", s.saysWaits, (x, on) => (x.saysWaits = on)),
+    one("says.letter", "saysLetter", s.saysLetter, (x, on) => (x.saysLetter = on)),
     // Only who has said when they go out hears of it.
     s.weatherTimes.length ? one("says.rain", "saysRain", s.saysRain, (x, on) => (x.saysRain = on)) : null,
   );

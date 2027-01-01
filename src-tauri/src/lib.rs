@@ -60,6 +60,7 @@ mod ledge;
 mod leftover;
 #[cfg(not(windows))]
 mod let_go;
+mod letter;
 mod live;
 mod log;
 mod look;
@@ -79,6 +80,7 @@ mod menu;
 mod migrate;
 mod mind;
 mod misread;
+mod moment;
 #[cfg(target_os = "linux")]
 mod motion;
 mod muse;
@@ -2563,6 +2565,9 @@ pub fn run() {
             nudge::nudge_waits,
             knock::knock_waits,
             knock::buddy_knocked,
+            letter::letter_has,
+            letter::buddy_letter,
+            session_show,
             nudge::nudge_heard,
             nudge::nudge_set,
             chat::chat_thought,
@@ -2806,6 +2811,15 @@ pub fn run() {
         .run(on_run_event);
 }
 
+/// The bubble: that session's page, on the island.
+#[tauri::command(async)]
+fn session_show(app: AppHandle, session: String) {
+    if session.len() <= 200 {
+        revive::wanted(&app, island::WINDOW_LABEL);
+        let _ = app.emit_to(island::WINDOW_LABEL, "session-show", session);
+    }
+}
+
 /// Opens the island as the tray's Open does: what launching Nobi again does.
 pub(crate) fn open_island(app: &AppHandle) {
     revive::wanted(app, island::WINDOW_LABEL);
@@ -2984,6 +2998,7 @@ mod tests {
             | "nudge_say"
             | "nudge_waits"
             | "knock_waits"
+            | "letter_has"
             | "chat_facts"
             | "log_line"
             | "set_collapsed"
@@ -3175,9 +3190,11 @@ mod tests {
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
+            // A letter leads to the session it is from.
+            "session_show" => TALK,
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
             "buddy_gone" | "buddy_lift" | "buddy_let_go" | "buddy_fall" | "buddy_dropped" | "buddy_travel"
-            | "buddy_knocked" => BUDDY,
+            | "buddy_knocked" | "buddy_letter" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
             "buddy_menu" => &["island", "buddy"],
             // No page calls it; the tray quits.

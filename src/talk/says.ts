@@ -6,6 +6,7 @@ import { sinceName, spanTo } from "../core/agenda-said";
 import { Bridge, type AgendaItem, type CalendarEvent, type Nudge } from "../core/bridge";
 import { isEvent, type Entry } from "../core/coming";
 import { Events } from "../core/events";
+import type { Letter } from "../core/letter";
 import type { Facts } from "../core/nudge";
 import { State } from "../core/state";
 import { Timers, type Timer } from "../core/timers";
@@ -19,6 +20,7 @@ import { joinName } from "../ui/cards/day-event";
 import { h, icon } from "../ui/dom";
 import { acts, button, say, trouble } from "./does";
 import { ICONS } from "./icons";
+import { letterView } from "./letter";
 
 export interface Hands {
   close(): void;
@@ -47,6 +49,7 @@ export function sayingOf(how: string, about: string, hands: Hands): HTMLElement 
     case "timer": return timerOver(what as Timer, hands);
     case "note": return Array.isArray(what) && what.length ? allDue(what as Entry[], hands) : null;
     case "birthday": case "morning": case "back": case "waits": case "rain": case "hello": return nudged(how, what as Facts, hands);
+    case "letter": return letterView(what as Letter, hands);
     default: return null;
   }
 }

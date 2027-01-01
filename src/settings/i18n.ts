@@ -292,6 +292,7 @@ const M = {
   "says.morning": ["Günaydın ve günün özeti", "Good morning, and the day"],
   "says.back": ["Sen yokken olanlar", "What happened while you were away"],
   "says.waits": ["Bekleyen ajan", "An agent that waits"],
+  "says.letter": ["Uzun iş bitince bir mektup", "A letter when a long run is over"],
   "says.rain": ["Çıkmadan önce hava", "The weather before you go out"],
   "muse.title": ["Kendi aklı", "A mind of its own"],
   "muse.who": ["Kiminle düşünür", "Who it thinks with"],

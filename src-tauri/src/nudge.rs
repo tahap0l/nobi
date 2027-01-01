@@ -35,6 +35,8 @@ pub enum Reason {
     Rain,
     /// A morning with nothing to tell but a hello.
     Hello,
+    /// A long run that ended. It has a way of its own to come (`letter.rs`): it is here for its switch.
+    Letter,
 }
 
 impl Reason {
@@ -47,6 +49,7 @@ impl Reason {
             Reason::Waits => "waits",
             Reason::Rain => "rain",
             Reason::Hello => "hello",
+            Reason::Letter => "letter",
         }
     }
 }
@@ -119,7 +122,7 @@ const MORNINGS: std::ops::Range<u32> = 5 * 60..12 * 60;
 /// It waits no longer than that for a pause of so many seconds. Nobody hears it who has touched nothing for `GONE`.
 const PATIENCE: i64 = 10 * 60;
 const PAUSE: i64 = 4;
-const GONE: i64 = 5 * 60;
+pub const GONE: Duration = Duration::from_secs(5 * 60);
 const WEEK: i64 = 7 * 24 * 3600;
 /// It asks about the mornings so often.
 const ASKS: u8 = 2;
@@ -187,7 +190,7 @@ impl Memory {
             self.waiting.remove(&reason);
             return Verdict::Drop;
         }
-        if is_early || now.busy || now.idle < PAUSE || now.idle > GONE {
+        if is_early || now.busy || now.idle < PAUSE || now.idle > GONE.as_secs() as i64 {
             return Verdict::Wait;
         }
         self.waiting.remove(&reason);
@@ -222,7 +225,7 @@ impl Memory {
 }
 
 /// Whether the user wants to hear of it at all.
-fn is_wanted(s: &Settings, reason: Reason, asked: u8) -> bool {
+pub fn is_wanted(s: &Settings, reason: Reason, asked: u8) -> bool {
     s.buddy
         && s.talk_level != "silent"
         && match reason {
@@ -232,6 +235,7 @@ fn is_wanted(s: &Settings, reason: Reason, asked: u8) -> bool {
             Reason::Waits => s.says_waits,
             Reason::Rain => s.says_rain && !s.island_weather_city.is_empty(),
             Reason::Hello => matches!(s.talk_level.as_str(), "normal" | "chatty"),
+            Reason::Letter => s.says_letter,
         }
 }
 
@@ -363,7 +367,7 @@ fn look_for_a_moment(app: &AppHandle) {
         ..Now::here(hands::idle().unwrap_or(Duration::from_secs(PAUSE as u64)))
     };
     // Whether somebody is in a call takes a moment to find out: asked last, and only in a pause.
-    let busy = !(PAUSE..=GONE).contains(&now.idle)
+    let busy = !(PAUSE..=GONE.as_secs() as i64).contains(&now.idle)
         || !presence::is_out()
         || talk::is_open()
         || stroll::is_on()
@@ -438,6 +442,7 @@ pub fn nudge_set(app: AppHandle, reason: Reason, on: bool) {
         Reason::Waits => s.says_waits = on,
         Reason::Rain => s.says_rain = on,
         Reason::Hello => s.talk_level = "little".into(),
+        Reason::Letter => s.says_letter = on,
         Reason::Birthday => {}
     });
 }

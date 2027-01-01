@@ -281,6 +281,22 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .sky-line { display: flex; align-items: center; gap: var(--s-3); }
 .sky-line svg { flex: none; width: 17px; color: var(--muted); }
 .rows ~ .sky-line svg { margin: 0 12px 0 11px; }
+/* The letter of a long run (letter.ts). Its seal is the one on the envelope (baykus/envelope.ts), too small for a sign: the word stands beside it. */
+.sealed { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: #7c5230; }
+.sealed[data-seal="verified"] { background: #1f9a5f; }
+.sealed[data-seal="partly"] { background: none; box-shadow: inset 0 0 0 2px #1f9a5f; }
+.sealed[data-seal="untested"] { background: #8490a8; }
+.sealed[data-seal="asks"] { background: #e28a06; }
+.sealed[data-seal="failed"] { background: #d9463d; }
+.letter .from { display: flex; gap: 7px; }
+.letter .all { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
+.letter .ended { display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 6px 8px 7px; border-radius: var(--r-card); text-align: left; }
+.letter .ended:hover { background: var(--raised); }
+.letter .head { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.letter .head b { min-width: 0; color: var(--strong); font-weight: var(--w-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.letter .head .is { flex: none; margin-left: auto; color: var(--muted); font-size: var(--t-small); }
+.letter .all + .note { margin-top: -6px; padding-left: 15px; }
+.letter .says { padding-left: 15px; color: var(--text); font-size: var(--t-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asks { display: flex; flex-direction: column; gap: var(--s-2); margin-top: 3px; padding-top: 11px; border-top: 1px solid var(--line); }
 .row.done span { color: var(--muted); text-decoration: line-through; }
 .dot { flex: none; width: 6px; height: 6px; margin: 0 17px; border-radius: 50%; background: rgb(var(--accent-rgb)); align-self: center; }

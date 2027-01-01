@@ -182,6 +182,7 @@ export interface Settings {
   saysMorning: "ask" | "on" | "off";
   saysBack: boolean;
   saysWaits: boolean;
+  saysLetter: boolean;
   saysRain: boolean;
   /** How much the mascot says of its own accord (chat.rs `LEVELS`). It answers whatever stands here. */
   talkLevel: TalkLevel;
@@ -391,6 +392,7 @@ export const DEFAULT_SETTINGS: Settings = {
   saysMorning: "ask",
   saysBack: true,
   saysWaits: true,
+  saysLetter: true,
   saysRain: true,
   talkLevel: "normal",
   muse: false,

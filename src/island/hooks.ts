@@ -47,6 +47,7 @@ import type { Island } from "./island";
 import { look } from "./left";
 import { boundsBegin, whenLate } from "./bounds";
 import { turnOver } from "./chat-facts";
+import { runOver } from "./letters";
 import { happens } from "./muse";
 import { callBegins, callOver, turnBegins, turnEnds, turnGone } from "./results";
 
@@ -1142,6 +1143,8 @@ function finish(island: Island, s: Session) {
       if (asks) s.fresh = fresh;
     } else island.flash(line, asks ? "warn" : "ok", undefined, false, s.id);
   }
+  // After a page that came up by itself: whoever has that before them needs no letter.
+  runOver(s, Date.now() - s.turn.at);
   island.afterApprovalChange();
 }
 
@@ -1183,6 +1186,8 @@ function fail(island: Island, s: Session, why: string | null, limit: PlanStop | 
     announce("error", line, s);
     toast("error", line, why ? notifyText(why) : t("toast.errorBody"), showsSession(State, s.id));
   }
+  // Out of its plan's limit it may go on by itself: that is no end.
+  if (!limit) runOver(s, Date.now() - s.turn.at);
   island.afterApprovalChange();
 }
 

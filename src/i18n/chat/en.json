@@ -1094,13 +1094,6 @@
       "The work's over. Listen: nothing.",
       "Done, the lot. Peaceful, isn't it."
     ],
-    "self.done": [
-      "{session} is finished. That was a long one.",
-      "{session} got there in the end.",
-      "Done at last: {session}.",
-      "{session} has finished its long run.",
-      "That's {session} done. It took its time."
-    ],
     "self.midnight": [
       "Midnight. New day, same desk.",
       "It's tomorrow.",

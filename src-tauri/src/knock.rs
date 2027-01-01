@@ -10,16 +10,17 @@
 //! The sums stand above, the asking around below. Who waits is the island's to know (`src/island/knocks.ts`); the page
 //! draws the wings and the knocking (`src/buddy/main.ts`).
 
-use std::sync::{mpsc, LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter};
 
 use crate::buddy::{self, LABEL};
+use crate::moment::{self, Lookout};
 use crate::settings::Settings;
 use crate::stroll::{self, Stroll};
-use crate::{audit, hands, hold, its_window, jump, menu, perch, point, presence, quiet, stand, talk};
+use crate::{audit, hold, its_window, jump, perch, presence, quiet, stand, talk};
 
 /// Somebody who waits for the user in a window of its own: which session, and since when (ms since 1970). Another
 /// question of the same session is another wait.
@@ -148,8 +149,12 @@ pub fn has_told() -> bool {
     !book.waits.is_empty() && book.waits.iter().all(|wait| book.went.contains(wait))
 }
 
-/// Nobody has touched anything for so long: no word is being typed, and nothing dragged.
-const PAUSE: Duration = Duration::from_secs(4);
+/// They have been told in some other way (`letter.rs`): it doesn't go for them.
+pub fn spares(sessions: &[String]) {
+    let mut book = book();
+    let told: Vec<Wait> = book.waits.iter().filter(|wait| sessions.contains(&wait.session)).cloned().collect();
+    book.went.extend(told);
+}
 
 struct Here<'a> {
     app: &'a AppHandle,
@@ -162,18 +167,12 @@ impl Asks for Here<'_> {
     }
 
     fn is_busy(&self) -> bool {
-        !presence::is_out()
-            || hold::has_it()
-            || stroll::is_on()
-            || talk::is_open()
-            || menu::is_open()
-            || point::is_away()
+        moment::is_busy()
     }
 
     fn hands(&self) -> bool {
         // Where nobody says who touches what, nobody can tell when it would be in the way.
-        let holds = || hold::Hand::new(false).and_then(|hand| hand.hand()).is_some_and(|(_, down)| down);
-        hands::idle().is_none_or(|idle| idle < PAUSE) || holds()
+        moment::hands().unwrap_or(true)
     }
 
     fn is_quiet(&self) -> bool {
@@ -200,33 +199,9 @@ pub fn tick(app: &AppHandle) {
     }
 }
 
-/// It looks for a moment so often, and for so long; then twice a minute (`tick`).
-const LOOKS: Duration = Duration::from_secs(2);
-const PATIENCE: Duration = Duration::from_secs(10 * 60);
-
-/// One thread, started when somebody waits for the first time; while nobody does it costs nothing.
 fn look_soon(app: &AppHandle) {
-    static LINE: Mutex<Option<mpsc::Sender<()>>> = Mutex::new(None);
-    let mut line = LINE.lock().unwrap_or_else(PoisonError::into_inner);
-    if line.as_ref().is_some_and(|tx| tx.send(()).is_ok()) {
-        return;
-    }
-    let (tx, rx) = mpsc::channel();
-    let app = app.clone();
-    let started = std::thread::Builder::new().name("mascot-knock".into()).spawn(move || {
-        while rx.recv().is_ok() {
-            let mut from = Instant::now();
-            while look(&app) && from.elapsed() < PATIENCE {
-                // Who waits has changed: it begins anew.
-                if rx.recv_timeout(LOOKS).is_ok() {
-                    from = Instant::now();
-                }
-            }
-        }
-    });
-    if started.is_ok() && tx.send(()).is_ok() {
-        *line = Some(tx);
-    }
+    static LOOKOUT: Lookout = Lookout::new();
+    LOOKOUT.soon(app, "mascot-knock", look);
 }
 
 /// Whether there is something to look for yet. What takes a moment to find out is asked with the book closed.
@@ -271,6 +246,8 @@ pub fn goes(app: &AppHandle) -> Option<Stroll> {
             lost(&handle);
         }
     })?;
+    // Whoever it goes to has no need to be written of (`letter.rs`).
+    crate::letter::is_told(app, &wait.session);
     let mut book = book();
     book.went.push(wait.clone());
     book.out = Some(Out { wait, on, back });

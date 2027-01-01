@@ -17,6 +17,7 @@ import type { Checks, Clashes, Given, Now, Ran, Turned } from "./result";
 import type { Said, SaidAnswer } from "./said";
 import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
+import type { Seal } from "./letter";
 import type { LiveSigning, LiveStanding, Way } from "./live";
 import type { Tile } from "./shelf";
 import type { SpeechVoice } from "./speech";
@@ -525,7 +526,7 @@ export interface Known {
 }
 
 /** What the mascot says by itself, and why (nudge.rs `Reason`). */
-export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain" | "hello";
+export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain" | "hello" | "letter";
 
 /** A page that an answer rests on (mind/heard.rs `Source`). */
 export interface Source {
@@ -933,6 +934,10 @@ export const Bridge = {
   nudgeWaits: (chain: number[] | null) => call<void>("nudge_waits", { chain }),
   /** Who waits for the user in a window of its own, the longest first (ms since 1970), and whether the island has something more pressing: the mascot may go there and knock (knock.rs). */
   knockWaits: (waits: { session: string; since: number }[], pressing: boolean) => call<void>("knock_waits", { waits, pressing }),
+  /** What a long run came to, sealed, for the mascot to bring at the next pause (letter.rs); null: nothing any more. */
+  letterHas: (letter: { seal: Seal; sessions: string[]; since: number; about: string } | null) => call<void>("letter_has", { letter }),
+  /** That session's page, on the island. */
+  sessionShow: (session: string) => call<void>("session_show", { session }),
   /** Whether the user has read it, or it ran out. */
   nudgeHeard: (reason: Nudge, read: boolean) => call<void>("nudge_heard", { reason, read }),
   /** "Not this again", or yes and no to the mornings. */
@@ -1012,6 +1017,8 @@ export const Bridge = {
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, less }),
   /** A press on it where it knocks: the window it stands on comes up. False: it is out for nobody. */
   buddyKnocked: () => call<boolean>("buddy_knocked"),
+  /** A press on it with a letter in its hand: that opens. False: it has none. */
+  buddyLetter: () => call<boolean>("buddy_letter"),
   // ── The mascot's bubble (src-tauri/src/talk.rs, mind.rs, timers.rs) ──────
   /** A click on the mascot: the bubble opens, or goes. */
   talkToggle: () => call<void>("talk_toggle"),

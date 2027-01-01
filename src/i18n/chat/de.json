@@ -922,12 +922,6 @@
       "Die Arbeit ist getan. Horch: nichts.",
       "Fertig, der ganze Haufen. Friedlich, oder?"
     ],
-    "self.done": [
-      "{session} ist fertig. Das hat gedauert.",
-      "Endlich fertig: {session}.",
-      "{session} hat den langen Lauf hinter sich.",
-      "Geschafft: {session}. Hat sich Zeit gelassen."
-    ],
     "self.midnight": [
       "Mitternacht. Neuer Tag, gleicher Schreibtisch.",
       "Es ist jetzt morgen.",

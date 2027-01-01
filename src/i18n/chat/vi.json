@@ -1075,13 +1075,6 @@
       "Hết việc. Nghe này: không có gì cả.",
       "Xong hết. Êm ả nhỉ."
     ],
-    "self.done": [
-      "{session} xong rồi. Chuyến này dài đấy.",
-      "{session} rồi cũng tới nơi.",
-      "Cuối cùng cũng xong: {session}.",
-      "{session} đã chạy hết quãng đường dài.",
-      "Vậy là {session} xong. Nó chẳng vội gì."
-    ],
     "self.midnight": [
       "Nửa đêm. Ngày mới, bàn cũ.",
       "Đã là ngày mai rồi.",

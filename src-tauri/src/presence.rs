@@ -214,6 +214,7 @@ pub fn tick(app: &AppHandle) {
     }
     crate::nudge::tick(app);
     crate::knock::tick(app);
+    crate::letter::tick(app);
     crate::chat::tick(app);
 }
 

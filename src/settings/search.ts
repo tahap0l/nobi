@@ -220,7 +220,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.buddy.reset" },
     ],
   },
-  { tab: "maskot", title: "says.title", rows: [{ label: "says.level" }, { label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.rain" }] },
+  { tab: "maskot", title: "says.title", rows: [{ label: "says.level" }, { label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.letter" }, { label: "says.rain" }] },
   { tab: "maskot", title: "muse.title", rows: [{ label: "muse.often" }] },
   { tab: "maskot", title: "muse.keeps", fk: "fold:museKept", rows: [{ label: "muse.keeps.on" }] },
   { tab: "maskot", title: "muse.diary", fk: "fold:musePages" },

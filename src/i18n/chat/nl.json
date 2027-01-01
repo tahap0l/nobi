@@ -922,12 +922,6 @@
       "Het werk zit erop. Luister: niks.",
       "Klaar, de hele boel. Vredig, hè."
     ],
-    "self.done": [
-      "{session} is klaar. Dat duurde even.",
-      "Eindelijk klaar: {session}.",
-      "{session} heeft de lange rit erop zitten.",
-      "Gelukt: {session}. Nam er de tijd voor."
-    ],
     "self.midnight": [
       "Middernacht. Nieuwe dag, zelfde bureau.",
       "Het is nu morgen.",

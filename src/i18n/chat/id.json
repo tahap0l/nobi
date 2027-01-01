@@ -1078,13 +1078,6 @@
       "Kerjaannya habis. Dengar: tidak ada apa-apa.",
       "Tuntas. Tenang, ya."
     ],
-    "self.done": [
-      "{session} selesai. Lama juga yang satu itu.",
-      "{session} sampai juga akhirnya.",
-      "Akhirnya kelar: {session}.",
-      "{session} menuntaskan kerja panjangnya.",
-      "{session} beres. Tidak buru-buru dia."
-    ],
     "self.midnight": [
       "Tengah malam. Hari baru, meja lama.",
       "Sekarang sudah besok.",

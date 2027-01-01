@@ -16,6 +16,7 @@ import { t } from "../i18n/island";
 import { happens } from "./muse";
 import { colorOf } from "../ui/cards/day-event";
 import { weatherSentence } from "../ui/cards/weather-parts";
+import { inLetter, joinsLetter } from "./letters";
 import { hasOutcome, outcomeOf } from "./phone-line";
 
 /** So many lines are read in passing. */
@@ -46,10 +47,14 @@ function day(now: Date): Facts | null {
   return said.rows.length || said.weather ? said : null;
 }
 
-/** What ended since then, and nobody has looked at it: what failed comes first, then what asks something. */
+/** What ended since then, and nobody has looked at it. */
+const endedSince = (since: number): Session[] =>
+  State.sessions.filter((s) => s.fresh && s.stateSince >= since && (s.state === "finished" || s.state === "error" || asksYou(s)));
+
+/** The same in words: what failed comes first, then what asks something. What the mascot has in a letter it tells there. */
 function ended(since: number): Facts | null {
   const first = (s: Session) => (s.state === "error" ? 0 : asksYou(s) ? 1 : 2);
-  const news = State.sessions.filter((s) => s.fresh && s.stateSince >= since && (s.state === "finished" || s.state === "error" || asksYou(s)))
+  const news = endedSince(since).filter((s) => !inLetter(s))
     .sort((a, b) => first(a) - first(b) || b.stateSince - a.stateSince);
   // What came of it, where that was looked at; a turn that broke off is no result.
   const how = (s: Session) => (asksYou(s) && t("state.asks")) || (s.state === "finished" && hasOutcome(s) && outcomeOf(s)) || t(`state.${s.state}`);
@@ -96,8 +101,8 @@ export function factsFor(reason: Nudge, since: number, now = new Date()): Facts 
     case "morning": return day(now) ?? ended(since);
     case "back": return ended(since);
     case "waits": return whoWaits(now.getTime());
-    // Rust never asks for that: a morning with nothing in it becomes one (`hearNudges`).
-    case "hello": return null;
+    // Rust never asks for these: a morning with nothing in it becomes a hello (`hearNudges`), and a letter comes its own way.
+    case "hello": case "letter": return null;
     case "rain": {
       const says = weather();
       return says ? facts([], { weather: says }) : null;
@@ -117,6 +122,7 @@ export function hearNudges(): void {
   void onEvent<{ reason: Nudge; since: number }>("nudge", ({ reason, since }) => {
     if (reason === "morning" || reason === "birthday") happens("newday");
     else if (reason === "back") happens("back");
+    if (reason === "back" && joinsLetter(endedSince(since))) return;
     const said = factsFor(reason, since);
     if (said) return void Bridge.nudgeSay(reason, JSON.stringify(said));
     // Nothing to tell is no reason to say nothing to somebody who comes in: a hello, or a word beside it (chat.rs has the
