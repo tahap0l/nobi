@@ -3185,7 +3185,7 @@ export class OwlEngine {
       this.who.under?.(g, this.who.colors);
       this.who.floor?.(g, this.who.colors);
     }
-    const flat = { aside: shakeX, lift, roll, headDy };
+    const flat = { aside: shakeX, lift, roll, headDy, upright: Math.cos(g.spin) * Math.cos(moves.flip * trickW) };
     figure.behind?.(g, flat);
     g.hat = this.clothes.over(g);
     const mirrored = (draw: NonNullable<Trick["back"]>) => {

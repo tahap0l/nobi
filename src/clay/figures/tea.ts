@@ -175,8 +175,9 @@ const lump: Part = {
 };
 
 /** Wisps over the glass, drawn flat over the picture as its flat self has them: they rise slowly, sway, and are gone before they are high. */
-function steam(s: Stage, { aside, lift, roll, headDy }: Flat): void {
-  const much = steams(s);
+function steam(s: Stage, { aside, lift, roll, headDy, upright }: Flat): void {
+  // None while it is head over heels: it would rise from where the glass is not.
+  const much = steams(s) * soft(upright, 0.6, 0.95);
   if (much <= 0.02 || s.d1 <= 0.01) return;
   const { ctx } = s;
   const color = signColors().huff;

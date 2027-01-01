@@ -139,7 +139,11 @@ export interface Figure {
 }
 
 /** Where a figure is in a frame, for what is drawn flat with it (`Figure.behind`, `over`). */
-export interface Flat { aside: number; lift: number; roll: number; headDy: number }
+export interface Flat {
+  aside: number; lift: number; roll: number; headDy: number;
+  /** How far it is the right way up, 1, or on its head, −1, in a somersault or a cartwheel. */
+  upright: number;
+}
 
 /** Where a piece sits on a head in the round, as far as the head itself does not say it: the middle of its lower edge, how far it is turned (rad about x, y, z) and how large it is. */
 export interface Sits {

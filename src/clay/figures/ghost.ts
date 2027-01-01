@@ -26,7 +26,7 @@ const WAIST = 15;
 // The two overlap, where the lower one is not thin yet: no seam shows.
 // Cut off square, both of them: an end that is rounded off would show as a groove round its waist.
 // The upper part goes on a little way under the hem's top, a hair's breadth inside it: no gap between the two, and no flicker.
-const above: Solid = (x, y, z) => Math.max(whole(x, y, z) + 0.45 * soft(y, WAIST - 1, WAIST + 3), y - WAIST - 4.5);
+const above: Solid = (x, y, z) => Math.max(whole(x, y, z) + 0.9 * soft(y, WAIST - 2.5, WAIST + 1.5), y - WAIST - 4.5);
 const below: Solid = (x, y, z) => Math.max(whole(x, y, z), WAIST + 1.5 - y);
 
 const linen: Paint = (() => {
