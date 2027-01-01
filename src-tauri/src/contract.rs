@@ -285,6 +285,8 @@ const WHOSEVER: &[&str] = &[
     "session_stop",
     "session_tell",
     "session_untell",
+    // How its turn ended, for the phone.
+    "phone_done",
     // A trial in the settings: nobody looks there.
     "rules_test",
 ];

@@ -59,9 +59,11 @@ enum Agent {
 }
 
 impl Agent {
-    /// Those a user has added themselves aside: where they keep their file is only known here.
+    /// Those a user has added themselves aside: where they keep their file is only known here. And those that one file
+    /// isn't enough for.
     fn all() -> impl Iterator<Item = Agent> {
-        std::iter::once(Agent::Claude).chain(Provider::all().map(Agent::Other))
+        let others = Provider::all().filter(|provider| provider.is_one_file());
+        std::iter::once(Agent::Claude).chain(others.map(Agent::Other))
     }
 
     fn id(self) -> &'static str {

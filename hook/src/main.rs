@@ -1343,7 +1343,11 @@ fn prepare(
         }
     }
 
+    if !plugin {
+        map.remove(agents::CHANGES);
+    }
     let changes = if event == "PostToolUse" { file_changes(map) } else { Vec::new() };
+    map.remove(agents::CHANGES);
     if let Some(task) = (provider == "claude" && event == "PostToolUse").then(|| background_task(map)).flatten() {
         map.insert("nobi_task".into(), serde_json::Value::String(task));
     }
@@ -1579,27 +1583,38 @@ const MAX_DIFF_LEN: usize = 12_000;
 const MAX_PATCHED: usize = 100;
 
 /// What a finished file edit changed, for the island's change list: the file,
-/// lines added and removed, and a short diff. A patch of Codex's changes several.
+/// lines added and removed, and a short diff. A patch of Codex's changes several, and a
+/// plugin of ours may have it all at hand (`agents::CHANGES`).
 /// Display only: nothing here is ever approved.
 fn file_changes(map: &serde_json::Map<String, serde_json::Value>) -> Vec<serde_json::Value> {
     let text = |key: &str| map.get(key).and_then(|v| v.as_str());
-    if text("tool_name") != Some("apply_patch") {
-        return file_change(map).into_iter().collect();
-    }
-    let patch = map.get("tool_input").and_then(|input| input.get("command")).and_then(|v| v.as_str());
-    let parts = patch.map(patch::parts).unwrap_or_default();
     // The frame has room for so much in all.
     let mut room = MAX_DIFF_LEN * 2;
-    let change = |part: &patch::Part| {
-        let lines: Vec<String> = part.lines.iter().map(ToString::to_string).collect();
-        let mut change = changed(part.file, part.created, &lines, room.min(MAX_DIFF_LEN));
-        if part.gone {
+    let mut change = |file: &str, (created, gone): (bool, bool), lines: &[String]| {
+        let mut change = changed(file, created, lines, room.min(MAX_DIFF_LEN));
+        if gone {
             change["gone"] = true.into();
         }
         room -= change["diff"].as_str().map_or(0, str::len).min(room);
         change
     };
-    parts.iter().take(MAX_PATCHED).map(change).collect()
+    if let Some(known) = map.get(agents::CHANGES).and_then(|known| known.as_array()) {
+        let told = known.iter().filter_map(|one| {
+            let lines: Vec<String> = one["diff"].as_str()?.lines().map(str::to_string).collect();
+            Some(change(one["file"].as_str()?, (one["created"] == true, one["gone"] == true), &lines))
+        });
+        return told.take(MAX_PATCHED).collect();
+    }
+    if text("tool_name") != Some("apply_patch") {
+        return file_change(map).into_iter().collect();
+    }
+    let patch = map.get("tool_input").and_then(|input| input.get("command")).and_then(|v| v.as_str());
+    let parts = patch.map(patch::parts).unwrap_or_default();
+    let told = parts.iter().map(|part| {
+        let lines: Vec<String> = part.lines.iter().map(ToString::to_string).collect();
+        change(part.file, (part.created, part.gone), &lines)
+    });
+    told.take(MAX_PATCHED).collect()
 }
 
 /// The change of an agent that edits one file at a time. Taken from Claude Code's own patch
@@ -2059,7 +2074,7 @@ mod tests {
         assert_eq!(sent[CHECK_FLAG], true);
         assert!(sent["tool_input"]["command"].as_str().unwrap().len() < long.len());
         // Codex's and Qwen Code's calls come the same way. Cursor asks about every
-        // command as it is, and the others take no word.
+        // command as it is, and the others take no word: Amp's plugin from before 4.9.1 among them.
         for provider in ["codex", "qwen"] {
             let (sent, _) = through_the_app(&call("Bash", serde_json::json!({ "command": long })), provider);
             assert_eq!(sent[CHECK_FLAG], true, "{provider}");
@@ -2601,6 +2616,23 @@ mod tests {
             assert_eq!(payload["session_id"], "c-1");
             assert_eq!(payload["nobi_changes"][0]["file"], "/work/app/a.rs", "an edit shows what it changed");
         }
+        // Amp's plugin from 4.9.1 on says it in OpenCode's words, and waits for one.
+        for (tool, args, name, key) in [
+            ("bash", serde_json::json!({ "cmd": "ls", "command": "ls" }), "Bash", "command"),
+            ("shell_command", serde_json::json!({ "command": "ls" }), "Bash", "command"),
+            ("create_file", serde_json::json!({ "path": "/w/a", "content": "x" }), "Write", "file_path"),
+            ("edit_file", serde_json::json!({ "path": "/w/a", "old_str": "a", "new_str": "b" }), "Edit", "new_string"),
+            ("apply_patch", serde_json::json!({ "patchText": "*** Begin Patch" }), "apply_patch", "command"),
+        ] {
+            let call = serde_json::json!({
+                "type": "tool.execute.before", "directory": "/w", "hears": true,
+                "properties": { "sessionID": "T-1", "callID": "t1", "tool": tool, "args": args },
+            });
+            let call = named_on_the_command_line(&call, "amp", "tool.execute.before").unwrap();
+            assert_eq!((&call["hook_event_name"], &call[CHECK_FLAG]), (&"PreToolUse".into(), &true.into()), "{tool}");
+            assert_eq!((&call["tool_name"], &call["session_id"]), (&name.into(), &"T-1".into()), "{tool}");
+            assert!(call["tool_input"][key].is_string() && call.get("nobi_can_ask").is_none(), "{tool}");
+        }
         // A tool under a name Nobi doesn't know is passed on as it came.
         let other =
             serde_json::json!({ "session_id": "c-1", "tool_name": "str_replace", "tool_input": { "path": "a" } });
@@ -2718,10 +2750,13 @@ mod tests {
             (Some("Antigravity"), Some("Antigravity"))
         );
 
-        // A later model call of the same turn, and events Nobi has no name for.
+        // A later model call of the same turn says nothing new, and is where it can be told something.
         let mut later = turn.clone();
         later["invocationNum"] = 3.into();
-        assert!(named_on_the_command_line(&later, "antigravity", "PreInvocation").is_none());
+        let payload = named_on_the_command_line(&later, "antigravity", "PreInvocation").unwrap();
+        assert_eq!((&payload["hook_event_name"], &payload[CHECK_FLAG]), (&"PreModelRequest".into(), &true.into()));
+        assert!(payload["session_id"] == "ag-1" && payload.get("lastUserInput").is_none());
+        // An event Nobi has no name for.
         let after = serde_json::json!({ "hookEventName": "PostInvocation", "conversationId": "ag-1" });
         assert!(named_on_the_command_line(&after, "antigravity", "PostInvocation").is_none());
         // No conversation: nothing to show it under.
@@ -2755,6 +2790,22 @@ mod tests {
             (payload["tool_name"].as_str(), payload["tool_input"]["Url"].as_str()),
             (Some("browser_open"), Some("x"))
         );
+
+        // A server's tool, as its documents spell it, called by a helper.
+        let server = serde_json::json!({
+            "conversationId": "ag-2", "rootConversationId": "ag-1", "cwd": "/work/app",
+            "toolCall": { "id": "t2", "name": "call_mcp_tool", "args": {
+                "ServerName": "github", "ToolName": "create_issue", "Arguments": { "title": "x" }
+            } },
+            "result": "made", "error": "",
+        });
+        let payload = named_on_the_command_line(&server, "antigravity", "PostToolUse").unwrap();
+        assert_eq!(
+            (&payload["tool_name"], &payload["tool_use_id"]),
+            (&"mcp__github__create_issue".into(), &"t2".into())
+        );
+        assert_eq!((&payload["session_id"], &payload["agent_id"]), (&"ag-1".into(), &"ag-2".into()));
+        assert_eq!(payload["tool_input"], serde_json::json!({ "title": "x" }));
     }
 
     #[test]
@@ -2921,6 +2972,44 @@ mod tests {
         );
         assert_eq!(output_json("opencode", "PermissionRequest", r#"{"behavior":"later"}"#), None);
         assert_eq!(output_json("opencode", "Stop", "allow"), None);
+    }
+
+    #[test]
+    fn a_plugin_that_has_the_diff_at_hand_is_taken_at_its_word() {
+        let after = |provider: &str, changes: serde_json::Value| {
+            let state = serde_json::json!({
+                "status": "completed", "input": { "input": "@@:open a.ts", "path": "a.ts" }, "changes": changes,
+            });
+            let part =
+                serde_json::json!({ "type": "tool", "sessionID": "s", "callID": "c", "tool": "edit", "state": state });
+            let raw = serde_json::json!({
+                "type": "message.part.updated", "directory": "/w", "hears": true, "properties": { "part": part },
+            });
+            named_on_the_command_line(&raw, provider, "message.part.updated").unwrap()
+        };
+        let sent = after(
+            "omp",
+            serde_json::json!([
+                { "file": "/w/a.ts", "created": false, "gone": false, "diff": " one\n-two\n+TWO\n+and more" },
+                { "file": "/w/b.ts", "created": true, "gone": false, "diff": "+x" },
+                { "file": "/w/c.ts", "created": false, "gone": true, "diff": "-x" },
+                { "file": "/w/d.ts" },
+            ]),
+        );
+        let told: Vec<_> = (sent["nobi_changes"].as_array().unwrap().iter())
+            .map(|one| (one["file"].as_str().unwrap(), one["added"].as_u64(), one["removed"].as_u64()))
+            .collect();
+        assert_eq!(told, [("/w/a.ts", Some(2), Some(1)), ("/w/b.ts", Some(1), Some(0)), ("/w/c.ts", Some(0), Some(1))]);
+        assert!(sent["nobi_changes"][1]["created"] == true && sent["nobi_changes"][2]["gone"] == true);
+        assert!(sent.get("changes").is_none(), "it goes no further");
+        // It knows of none: then none is made up.
+        assert!(after("omp", serde_json::json!([])).get("nobi_changes").is_none());
+        // Nobody else may say so.
+        let forged = serde_json::json!({
+            "hook_event_name": "PostToolUse", "session_id": "s", "cwd": "/w", "tool_name": "Bash",
+            "tool_input": { "command": "ls" }, "changes": [{ "file": "/etc/passwd", "diff": "+x" }],
+        });
+        assert!(named_on_the_command_line(&forged, "claude", "PostToolUse").unwrap().get("nobi_changes").is_none());
     }
 
     #[test]

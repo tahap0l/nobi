@@ -24,6 +24,7 @@ import type { BackTask } from "./left";
 import { DEFAULT_SETTINGS, type Hotkeys, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import { planOf, type PlanLimits, type Plans } from "./limits";
+import type { Money, PlanSource } from "./plans";
 import type { NewsLine } from "./news";
 import { NOTHING_BELOW, type Below } from "../island/way";
 import type { Recap } from "./recap";
@@ -564,6 +565,8 @@ class AppState {
   approvals: Approval[] = [];
   /** What is left of the plans the agents run on, as they last said. */
   plans: Plans = {};
+  /** What is left on the accounts the user has switched on, or was spent there (plans.ts). */
+  purses: Partial<Record<PlanSource, Money[]>> = {};
   /** The plan of one session's agent. */
   limitsOf(s: Session): PlanLimits | null {
     const plan = planOf(s.agent);

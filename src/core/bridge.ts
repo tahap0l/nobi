@@ -213,7 +213,8 @@ export interface HookPreview {
 export type KnownAgent =
   | "codex" | "cursor" | "gemini" | "qwen" | "copilot" | "antigravity" | "amp" | "opencode"
   | "kilo" | "mimo" | "pi" | "grok" | "codebuddy" | "zcode" | "kimi" | "vibe" | "commandcode" | "goose"
-  | "qoder" | "kiro" | "devin" | "droid" | "auggie";
+  | "omp" | "dsh" | "hermes" | "cline" | "minimax" | "deepagents"
+  | "qoder" | "kiro" | "devin" | "droid" | "auggie" | "crush" | "junie" | "trae";
 /** …or a tool of the user's own, by the name they gave it (`Settings.otherAgents`). */
 export type AgentProvider = KnownAgent | `other:${string}`;
 

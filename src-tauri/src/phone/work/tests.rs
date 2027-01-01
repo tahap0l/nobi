@@ -86,9 +86,9 @@ fn nobody_but_the_connected_person_does_anything_with_what_they_write_just_now()
                 json!({ "from": { "id": 4242, "first_name": "Deniz" }, "chat": { "id": 4242, "type": "private" } }),
             ),
             stranger(json!({ "from": { "id": 4242 } })),
-            stranger(json!({ "chat": { "id": -100_5, "type": "supergroup" } })),
+            stranger(json!({ "chat": { "id": -1_005, "type": "supergroup" } })),
             stranger(json!({ "chat": { "id": DENIZ, "type": "group" } })),
-            stranger(json!({ "from": Value::Null, "sender_chat": { "id": -100_7, "type": "channel" } })),
+            stranger(json!({ "from": Value::Null, "sender_chat": { "id": -1_007, "type": "channel" } })),
             // A channel's post, and a change to a message, as they come in updates of their own.
             json!({ "channel_post": stranger(json!({}))["message"] }),
             json!({ "edited_message": stranger(json!({ "edit_date": NOW }))["message"] }),
@@ -127,7 +127,7 @@ fn a_press_counts_once_from_the_connected_person_and_for_a_button_that_is_there(
         let stop = s.telegram.key("shop-web");
         // Somebody else presses what stands there, or the same in a group; a word nobody was given; no data at all.
         s.telegram.tell(Telegram::press(4242, 4242, &stop));
-        s.telegram.tell(Telegram::press(DENIZ, -100_5, &stop));
+        s.telegram.tell(Telegram::press(DENIZ, -1_005, &stop));
         s.telegram.tell(Telegram::press(4242, DENIZ, &stop));
         let word = stop.split(':').nth(1).unwrap();
         for odd in ["w", "w:", "w::0", "w:0123:0", "w:0123:all", "x:1", "", ":", "W:0:0"] {
@@ -622,7 +622,7 @@ fn an_agent_starts_on_one_press_for_what_stands_above_it() {
         s.settled().await;
         let wish =
             Wish { agent: "codex".into(), folder: "/w/api".into(), task: "fix the login test".into(), tree: false };
-        assert_eq!(*s.table.started.lock().unwrap(), [wish.clone()], "once");
+        assert_eq!(*s.table.started.lock().unwrap(), std::slice::from_ref(&wish), "once");
         assert_eq!(*s.table.did.lock().unwrap(), [Did::Started { wish, name: "Codex".into() }]);
         // What is written next goes there.
         let mut new = s.table.known.lock().unwrap().clone().unwrap();
@@ -923,10 +923,10 @@ fn pictures_go_both_ways_and_nothing_else_does() {
         assert_eq!((sent.len(), &sent[0]["name"]), (1, &json!("chart.png")));
         // One that is sent there goes to the session that was picked, with what stands under it.
         let png = crate::picture_head::tests::png_of(8, 8);
-        let mut files = s.telegram.files.lock().unwrap();
-        files.insert("photos/file_1.png".into(), png.clone());
-        files.insert("photos/file_2.png".into(), b"#!/bin/sh\nrm -rf ~".to_vec());
-        drop(files);
+        let script = b"#!/bin/sh\nrm -rf ~".to_vec();
+        for (way, bytes) in [("photos/file_1.png", png.clone()), ("photos/file_2.png", script)] {
+            s.telegram.files.lock().unwrap().insert(way.into(), bytes);
+        }
         let photo = |way: &str, caption: &str| {
             let sizes = json!([{ "file_id": "x", "width": 90 }, { "file_id": way, "width": 800, "file_size": 900 }]);
             Telegram::message(json!({ "photo": sizes, "caption": caption }))

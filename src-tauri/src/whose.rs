@@ -291,7 +291,10 @@ mod tests {
         let _home = crate::hooks::TempHome::new("whose-agents");
         std::env::set_var("CODEX_HOME", if cfg!(windows) { r"C:\elsewhere" } else { "/elsewhere" });
         let mut seen = Vec::new();
-        for provider in Provider::all() {
+        // What more than one file is needed for isn't connected there.
+        let (one_file, more): (Vec<_>, Vec<_>) = Provider::all().partition(|provider| provider.is_one_file());
+        assert_eq!(more, [Provider::Dsh, Provider::Hermes]);
+        for provider in one_file {
             let file = on(there(), || provider.file_text());
             assert!(file.starts_with("/home/uzak/.") && !file.contains('\\'), "{file}");
             let change = on(with_files(&[(&file, None)]), || crate::agent_hooks::prepare(provider, true)).unwrap();

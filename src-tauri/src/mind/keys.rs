@@ -130,20 +130,78 @@ fn keep(who: Who, at: &str, key: Option<&str>) -> Result<(), Sorry> {
         // A server that wants none: one that lies there was given for another.
         None => return erase(who).or(Ok(())),
     };
-    kept.map_err(|_| {
-        let why = if cfg!(target_os = "linux") {
-            pick(
-                "Couldn't save the key: that needs GNOME Keyring or KWallet, installed and unlocked.",
-                "Anahtar kaydedilemedi: bunun için GNOME Keyring ya da KWallet kurulu ve açık olmalı.",
-            )
-        } else {
-            pick(
-                "Couldn't save the key in the system credential store.",
-                "Anahtar işletim sisteminin parola kasasına kaydedilemedi.",
-            )
-        };
-        Sorry::new(why, "")
-    })
+    kept.map_err(|_| cannot_keep())
+}
+
+fn cannot_keep() -> Sorry {
+    let why = if cfg!(target_os = "linux") {
+        pick(
+            "Couldn't save the key: that needs GNOME Keyring or KWallet, installed and unlocked.",
+            "Anahtar kaydedilemedi: bunun için GNOME Keyring ya da KWallet kurulu ve açık olmalı.",
+        )
+    } else {
+        pick(
+            "Couldn't save the key in the system credential store.",
+            "Anahtar işletim sisteminin parola kasasına kaydedilemedi.",
+        )
+    };
+    Sorry::new(why, "")
+}
+
+/// An account whose balance alone is asked for (`plans.rs`), with a key that answers no question.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Purse {
+    DeepSeek,
+    Moonshot,
+}
+
+impl Purse {
+    /// What its entry in the credential store is called.
+    fn name(self) -> &'static str {
+        match self {
+            Purse::DeepSeek => "deepseek-balance-key",
+            Purse::Moonshot => "moonshot-balance-key",
+        }
+    }
+}
+
+/// The key for one of them. The store may ask the user, and wait.
+pub fn of_purse(purse: Purse) -> Result<Option<String>, ()> {
+    if let Some(played) = played() {
+        return Ok(played.get(purse.name()).cloned());
+    }
+    match Entry::new(SERVICE, purse.name()).and_then(|entry| entry.get_password()) {
+        Ok(key) => Ok(Some(key)),
+        Err(Error::NoEntry) => Ok(None),
+        Err(err) if there_is_no_store(&err) => Ok(None),
+        Err(_) => Err(()),
+    }
+}
+
+pub fn keep_purse(purse: Purse, key: &str) -> Result<(), Sorry> {
+    if let Some(mut played) = played() {
+        played.insert(purse.name(), key.into());
+        return Ok(());
+    }
+    let kept = Entry::new(SERVICE, purse.name()).and_then(|entry| entry.set_password(key));
+    kept.map_err(|_| cannot_keep())
+}
+
+pub fn forget_purse(purse: Purse) {
+    if let Some(mut played) = played() {
+        played.remove(purse.name());
+        return;
+    }
+    let _ = Entry::new(SERVICE, purse.name()).map(|entry| entry.delete_credential());
+}
+
+/// What was typed, as a key.
+pub fn typed(what: &str) -> Result<String, Sorry> {
+    a_key(what).map(str::to_string).ok_or_else(not_a_key)
+}
+
+fn not_a_key() -> Sorry {
+    Sorry::new(pick("That isn't a key.", "Bu bir anahtar değil."), "")
 }
 
 // ── What the user types ──────────────────────────────────────────────────────
@@ -253,7 +311,7 @@ pub async fn key_save(app: AppHandle, who: String, key: String, address: String)
             let of = at.clone();
             tauri::async_runtime::spawn_blocking(move || read(who, &of).ok().flatten()).await.unwrap_or(None)
         }
-        None => return Err(Sorry::new(pick("That isn't a key.", "Bu bir anahtar değil."), "")),
+        None => return Err(not_a_key()),
     };
     let name = if is_own { makers::server_name(&at) } else { who.called().to_string() };
     let sorry = |trouble: Trouble| Sorry::new(&trouble.words(&name, is_here(&at)), "");

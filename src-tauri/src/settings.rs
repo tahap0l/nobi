@@ -440,6 +440,9 @@ pub struct Settings {
     /// Tools with Claude Code's hooks that Nobi has no name for: the user's name for each,
     /// and its settings file.
     pub other_agents: Vec<crate::agent_hooks::Tool>,
+    /// Who is asked what is left of a plan or on an account (`plans.rs`), by their words there. Nobody unless the user
+    /// says so.
+    pub limits_from: Vec<String>,
 
     // ── Safety ────────────────────────────────────────────────────────────────
     /// How long Allow must be held for a high-risk request, ms.
@@ -639,6 +642,7 @@ impl Default for Settings {
             hooks_installed: false,
             hook_events: default_events(),
             other_agents: Vec::new(),
+            limits_from: Vec::new(),
             island_questions: true,
 
             hold_ms: 1200,
@@ -939,6 +943,7 @@ impl Settings {
         let mut named = std::collections::HashSet::new();
         self.other_agents.retain(|tool| tool.is_sound() && named.insert(tool.name.clone()));
         self.other_agents.truncate(OTHER_AGENTS);
+        self.limits_from = crate::plans::known_of(&self.limits_from);
         // Folders compare as written: a quoted or padded one (an import, a
         // hand-edited file, a path pasted from a terminal) would match nothing.
         for project in &mut self.projects {
@@ -2211,6 +2216,7 @@ mod tests {
         }
         // What has come since the file was written, as on a new install.
         file["otherAgents"] = serde_json::json!([]);
+        file["limitsFrom"] = serde_json::json!([]);
         file["projectNotes"] = true.into();
         file["pastSessions"] = false.into();
         file["purpose"] = "".into();

@@ -1059,6 +1059,8 @@ code.path,
 .can .can-tried { padding-inline: 2px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .agent-list.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; }
 .agent-list > .agent-row { padding: 7px 0; border: 0; }
+/* The key for a balance, below the one it is of. */
+.plan-key { margin: 2px 0 20px; }
 /* A tool Nobi has no name for: its name, its file, and in. */
 .tool-form { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 24fr) auto; align-items: end; gap: 14px; margin-bottom: 20px; }
 .tool-form .field-row { flex-wrap: nowrap; }

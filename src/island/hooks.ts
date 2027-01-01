@@ -15,8 +15,8 @@ import {
   type RiskLevel,
 } from "../core/bridge";
 import {
-  WORTH_A_WORD, crossed, fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type LimitWindow,
-  type PlanName, type WindowKey,
+  PLAN_NAMES, WINDOWS, WORTH_A_WORD, crossed, fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits,
+  type LimitWindow, type PlanLimits, type PlanName, type WindowKey,
 } from "../core/limits";
 import { farOf, inLine, lineIs, mayBeHeard, type Far } from "../core/far";
 import { pathKey, requestFileKey } from "../core/file-overlap";
@@ -30,6 +30,7 @@ import { treeIn, treeName, type TreeName } from "../core/launcher";
 import { backTasks } from "../core/left";
 import { workday } from "../core/long-day";
 import { isGoingOn, planStop, saysLimit, type ToldLimit } from "../core/plan-stop";
+import { asRead, planName, type PlanReading } from "../core/plans";
 import type { Counts } from "../core/result";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
@@ -630,6 +631,10 @@ export function registerHookHandlers(island: Island) {
   });
   void onEvent<RuleSuggested>("rule-suggested", (r) => {
     onRuleSuggested(island, r);
+    State.notify();
+  });
+  void onEvent<PlanReading>("plan-read", (r) => {
+    onPlanRead(island, r);
     State.notify();
   });
   void onEvent<McpChanged>("mcp-changed", (m) => {
@@ -1266,7 +1271,10 @@ export function giveUp(island: Island, now: number): boolean {
 const SHELLS = /^(sh|bash|zsh|dash|fish|cmd|powershell|pwsh|env|nice|sudo|conhost)(\.exe)?$/i;
 
 /** The tool some agents ask their user with, choices and all; a hook there can refuse it, never answer. */
-const ASKS_THERE: Partial<Record<string, string>> = { Codex: "request_user_input", Grok: "ask_user_question" };
+const ASKS_THERE: Partial<Record<string, string>> = {
+  Codex: "request_user_input", Grok: "ask_user_question", "Oh My Pi": "ask", "DeepSeek Harness": "ask_user_question", Hermes: "clarify",
+  Cline: "ask_question", MiniMax: "ask_user", Antigravity: "ask_question",
+};
 
 function turnIsOver(s: Session) {
   if (!s.over) turnEnds(s);
@@ -1491,7 +1499,9 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
 
 function firstQuestion(input: Record<string, unknown> | undefined): string {
   const qs = Array.isArray(input?.questions) ? (input?.questions as { question?: unknown }[]) : [];
-  return typeof qs[0]?.question === "string" ? notifyText(qs[0].question) : "";
+  // Some ask one thing at a time.
+  const question = qs[0]?.question ?? input?.question;
+  return typeof question === "string" ? notifyText(question) : "";
 }
 
 type Usage = Pick<HookPayload, "model" | "context_used" | "cost_usd" | "five_hour" | "seven_day">;
@@ -1515,12 +1525,24 @@ function onUsage(island: Island, sessionId: string, plan: PlanName, u: Usage) {
   const said = (window: Usage["five_hour"]) => limitFromEvent(window, now, sessionId);
   const before = State.plans[plan] ?? null;
   const limits = updateLimits(before, said(u.five_hour), said(u.seven_day), now);
-  if (limits !== before) {
-    State.plans = { ...State.plans, [plan]: limits };
-    keepLimits(now);
-    for (const { key, window } of crossed(before, limits, now)) runsOut(island, plan, key, window);
-  }
+  planIs(island, plan, limits, now);
   State.notify();
+}
+
+function planIs(island: Island, plan: PlanName, limits: PlanLimits | null, now: number) {
+  const before = State.plans[plan] ?? null;
+  if (limits === before) return;
+  State.plans = { ...State.plans, [plan]: limits };
+  keepLimits(now);
+  for (const { key, window } of crossed(before, limits, now)) runsOut(island, plan, key, window);
+}
+
+/** One who was asked what is left has said it, or the user has switched it off (src-tauri/src/plans.rs). */
+export function onPlanRead(island: Island, r: PlanReading) {
+  const now = Date.now();
+  const plan = planName(r.who);
+  if (plan) planIs(island, plan, asRead(r, State.plans[plan] ?? null, now), now);
+  if (r.trouble !== "away") State.purses = { ...State.purses, [r.who]: r.money };
 }
 
 /** A plan's window is nearly used up: said once at each of `WORTH_A_WORD`, the last with a notification. */
@@ -1542,7 +1564,7 @@ let keptAt = 0;
  */
 function keepLimits(now: number) {
   const { plans } = State;
-  const windows = [plans.claude, plans.codex].flatMap((plan) => [plan?.fiveHour, plan?.sevenDay]);
+  const windows = PLAN_NAMES.flatMap((plan) => WINDOWS.map((key) => plans[plan]?.[key]));
   const key = windows.map((w) => `${w?.used}:${w?.resetsAt}`).join("|");
   if (key === keptKey && now - keptAt < 600_000) return;
   keptKey = key;

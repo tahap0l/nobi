@@ -110,7 +110,7 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   (`self-starts.json`).
 - **What the island shows again when it starts:** the folder, name, branch, terminal and process numbers
   of up to 24 sessions on its list, of the agents that don't keep that themselves, as Claude Code does;
-  the last plan limits Claude Code and Codex reported; the last eight folders you started an agent in, and
+  the last plan limits of Claude Code, Codex and the others you switched on; the last eight folders you started an agent in, and
   what you chose for each project there; the folders and agents of the last twelve tasks you gave to several at once
   (not the task); whom you asked last from the island (the place, not the question);
   and which week's recap and which version's news you have seen.
@@ -364,6 +364,24 @@ own use that `gh` would send is switched off for what Nobi has it do (`GH_TELEME
 ticked files go along and how many lines came and went in each, and the changes themselves only where you tick that,
 without what Nobi recognizes as a key.
 
+## Limits and balances
+
+Each of these is off until you switch it on under **Limits and balances** in **Settings → Agents**. Nobi then asks it
+what is left of your plan or on your account: as you switch it on, and as an agent's turn ends, every ten
+minutes at most.
+
+- **Kimi Code and Grok Build CLI** are asked through their own programs on your computer, with the sign-in
+  they have, which Nobi doesn't see; the program asks its own maker. Kimi Code answers on a server it opens
+  on this computer for that moment (`kimi web`), Grok Build CLI by a command (`grok usage`).
+- **OpenRouter** is asked about the key you saved for it in **Settings → AI** (openrouter.ai): how much it may
+  spend and how much of that is spent.
+- **DeepSeek and Kimi's API** are asked for your balance (api.deepseek.com, api.moonshot.ai), each with a key
+  you give for that. It lies in your operating system's credential store, is used for nothing else, and is
+  deleted when you switch the line off.
+
+Nothing of yours goes along but the key. As with any request, these services see your connection's IP address.
+Of the answers, the island remembers how full a plan is for its next start; the amounts are kept in memory only.
+
 ## Optional package check
 
 Off until you switch it on in **Settings → Safety**. When an agent asks to install packages from npm,
@@ -396,7 +414,7 @@ for there goes to the chat: the names of the projects and agents of your open se
 agent said last; the names of the files a session has changed with their lines counted, and the diff or the picture whose
 name you press; what is left of your limits; and when what you planned starts, with which agent and in which project. By
 themselves come an agent's questions and plans, with their text, and what it asks as its turn ends. Titles of sessions,
-your own messages and whole files aren't sent. What looks like a secret is taken out of all of it first. What you write
+your own messages and whole files aren't sent. What looks like a secret is taken out of every text first. What you write
 there, or a picture you send, goes to the agent you wrote to as a message from the island does, and the picture lies here
 as one of those does (`enclosed`, above). A voice message is written down only if you chose OpenAI for
 [speaking instead of typing](#speaking-instead-of-typing): Nobi then fetches it from Telegram and sends it to OpenAI in
@@ -720,8 +738,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   (`wary-sessions.json`); bir projenin kendiliğinden çalıştırdıklarınınki, son 400 proje klasörü için
   (`self-starts.json`).
 - **Adanın açılınca yeniden gösterdikleri:** listesindeki en çok 24 oturumun klasörü, adı, dalı,
-  terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un ve
-  Codex'in bildirdiği son plan limitleri; ajan başlattığın son sekiz klasör ve orada her proje için
+  terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un,
+  Codex'in ve açtığın diğerlerinin son plan limitleri; ajan başlattığın son sekiz klasör ve orada her proje için
   seçtiklerin; birkaç ajana birden verdiğin son on iki işin klasörleri ve ajanları (işin kendisi değil); adadan son
   kimlere sorduğun (soruların değil); hangi haftanın özetini ve hangi sürümün
   yeniliklerini gördüğün.
@@ -971,6 +989,23 @@ yaptırdıkları için kapalıdır (`GH_TELEMETRY`).
 kaç satırın eklenip silindiği gider; değişikliklerin kendisi ancak sen işaretlersen, içlerinde Nobi'nin anahtar olarak
 tanıdıkları olmadan gider.
 
+## Limitler ve bakiyeler
+
+Bunların hepsi, **Ayarlar → Ajanlar**'da **Limitler ve bakiyeler** altında sen açana kadar kapalıdır. Açtığına Nobi,
+planında ya da hesabında ne kaldığını sorar: açtığın anda ve bir ajanın turu bitince, en çok on dakikada bir.
+
+- **Kimi Code ve Grok Build CLI** bilgisayarındaki kendi programlarıyla, içlerindeki oturumla sorulur; Nobi o
+  oturumu görmez. Program kendi üreticisine sorar. Kimi Code'un cevabı o an için bu bilgisayarda açtığı
+  bir sunucudan (`kimi web`), Grok Build CLI'ınki bir komuttan (`grok usage`) gelir.
+- **OpenRouter**'a **Ayarlar → Yapay zekâ**'da kaydettiğin anahtar sorulur (openrouter.ai): ne kadar
+  harcayabildiği ve bunun ne kadarının harcandığı.
+- **DeepSeek'e ve Kimi'nin API'sine** bakiyen sorulur (api.deepseek.com, api.moonshot.ai), her birine bunun
+  için verdiğin bir anahtarla. Anahtar işletim sisteminin parola kasasında durur, başka hiçbir şey için
+  kullanılmaz ve satırı kapatınca silinir.
+
+Anahtardan başka sana ait hiçbir şey gitmez. Her istekte olduğu gibi bu servisler bağlantının IP adresini görür.
+Cevaplardan yalnızca bir planın ne kadar dolduğunu ada sonraki açılışı için hatırlar; tutarlar yalnızca bellekte kalır.
+
 ## İsteğe bağlı paket denetimi
 
 **Ayarlar → Güvenlik**'te sen açana kadar kapalıdır. Bir ajan npm, PyPI ya da crates.io'dan paket kurmak
@@ -1001,7 +1036,7 @@ gider: açık oturumlarının proje ve ajan adları, ne durumda oldukları ve aj
 dosyaların adları ve satır sayıları, adına bastığın fark ya da resim; limitlerinden ne kaldığı; planladıklarının ne
 zaman, hangi ajanla ve hangi projede başlayacağı. Kendiliğinden gelenler, ajanların metinleriyle birlikte soruları ve
 planları, bir de turlarını bitirirken sorduklarıdır. Oturumların başlıkları, kendi mesajların ve dosyaların bütünü
-gönderilmez. Gizli görünen değerler bunların hepsinden önce çıkarılır. Orada yazdığın bir mesaj ya da gönderdiğin bir
+gönderilmez. Gizli görünen değerler her metinden önce çıkarılır. Orada yazdığın bir mesaj ya da gönderdiğin bir
 resim, adadan gönderilen gibi yazdığın ajana gider; resim burada da onlar gibi durur (yukarıdaki `enclosed`). Sesli bir
 mesaj ancak [yazmak yerine konuşmak](#yazmak-yerine-konuşmak) için OpenAI'ı seçtiysen yazıya dökülür: Nobi onu
 Telegram'dan alır ve aynı şekilde OpenAI'a gönderir. Oradan yaptıkların geçmişte, yazdığın ya da başlattığın oturumlar

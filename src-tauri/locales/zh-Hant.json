@@ -14,6 +14,7 @@
   "{path} isn't a file Nobi wrote — Nobi won't overwrite it.": "{path} 不是 Nobi 寫的檔案，Nobi 不會覆蓋它。",
   "{path} already has a \"{key}\" entry Nobi didn't write — Nobi won't touch it.": "{path} 中已有一個不是 Nobi 寫的 \"{key}\" 條目，Nobi 不會動它。",
   "{path} isn't valid TOML ({err}). Fix or move it, then try again — Nobi won't overwrite it.": "{path} 不是有效的 TOML（{err}）。請修復或移走它，然後重試：Nobi 不會覆蓋它。",
+  "Nobi can't read the form {path} is written in, and won't change it.": "Nobi 讀不懂 {path} 的寫法，不會更動它。",
   "Nobi can't change the hooks in {path}: write each of them as a [[hooks]] table, then try again.": "Nobi 無法變更 {path} 中的掛鉤：請把每個掛鉤分別寫成一個 [[hooks]] 表格，然後重試。",
   "{agent} can't be stopped through its hook, so it was only denied": "無法透過掛鉤停止 {agent}，因此只是拒絕",
   "Cursor asked the user itself": "由 Cursor 自己詢問了使用者",

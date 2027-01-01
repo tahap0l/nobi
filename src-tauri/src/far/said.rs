@@ -40,6 +40,7 @@ const EVENTS: &[&str] = &[
     "PreCompact",
     "PostCompact",
     "Interrupt",
+    "PreModelRequest",
     "PostModelRequest",
 ];
 /// Those about a call: without its tool there is nothing to judge.

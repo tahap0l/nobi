@@ -171,6 +171,13 @@ oradadır. Bir de:
   bir Claude Code bu değerler için [durum satırını](kurulum.md#5-claude-codea-bağlama) ister.) Adanın üst satırı
   sınırına daha yakın olan limiti söyler, kapalı ada onu %80'den itibaren gösterir, %80'de ve %95'te de haber
   verir. Son değerler, sıfırlanana kadar Nobi yeniden başlasa da kalır.
+- **Diğerlerinin limitleri ve bakiyeleri.** Codex kendi limitini Claude Code gibi kendisi bildirir. Kimi Code, Grok
+  Build CLI, OpenRouter, DeepSeek ve Kimi'nin API'sine ne kaldığını Nobi sorar; bunun için **Ayarlar → Ajanlar →
+  Limitler ve bakiyeler**'de açman gerekir. Açtığın anda ve bir tur bitince, en çok on dakikada bir sorulur. Kimi Code
+  ile Grok Build CLI kendi programlarıyla cevap verir; OpenRouter **Ayarlar → Yapay zekâ**'daki anahtarınla, DeepSeek
+  ve Kimi'nin API'si yalnızca bunun için verdiğin bir anahtarla sorulur. Plan, oturumlarının sayfasında ve üst
+  satırda Claude Code'unki gibi görünür; günlük ya da aylık işliyorsa öyle yazar. Bir tutar (*DeepSeek · $4,20
+  kaldı*) üst satırda ancak ortada limit yokken durur. Söylemedikleri şey gösterilmez.
 - **Plan limiti.** Bir oturumu durdurduğunda sayfası ne zamana kadar olduğunu söyler. claude.ai planında Claude
   Code bekler ve kendiliğinden devam eder, Nobi de saatini yazar: *14:05 gibi kendiliğinden devam edecek*.
   Bilgisayar o sırada uyuduysa penceresinde Enter'ı bekler. Nobi senin yerine hiçbir şey göndermez.
@@ -765,9 +772,8 @@ değişiklik olarak döner, commit'e hazır (staged) olarak değil.
 
 - **Ne kadar süre:** 7 gün; istersen 1, 30 ya da **Kapalı**. Hepsi birlikte en çok 1 GB yer tutar, dolunca en
   eskiler gider.
-- **Kimin sildikleri:** Antigravity ve Amp dışındaki ajanlarının her komutu; Cursor'un ve Kiro'nun yalnız Nobi'ye
-  sorulan komutları. Nobi'nin çalışıyor olması gerekir; duraklatılmış olması
-  fark etmez.
+- **Kimin sildikleri:** ajanlarının her komutu; Cursor'un ve Kiro'nun yalnız Nobi'ye sorulan komutları. Nobi'nin
+  çalışıyor olması gerekir; duraklatılmış olması fark etmez.
 - **Saklanmayanlar:** yeniden kurulanlar ve derlenenler (`node_modules`), geçici klasördekiler; bir betiğin
   kendi sildikleri; komutun bir değişkenle ya da başka bir komutun çıktısıyla adlandırdığı dosya; başka bir
   bilgisayarda silinenler (`ssh`); atılan bir stash, silinen bir dal, `git clean`'in çalıştığı deponun
@@ -797,7 +803,7 @@ değişiklik olarak döner, commit'e hazır (staged) olarak değil.
   bu bilgisayarda duranları. Claude Code ve Gemini CLI, başka türlü ayarlamadıkça kendilerininkini 30 gün sonra siler;
   orada gitmiş olan burada da bulunmaz.
 
-Bilgisayarından hiçbir şey çıkmaz, bir dizin de tutulmaz: dosyalar sen beklerken okunur, bir gigabayt bir iki saniyede.
+Bilgisayarından hiçbir şey çıkmaz, bir dizin de tutulmaz: dosyalar sen beklerken okunur, bir gigabayt birkaç saniye sürer.
 
 ### Ajana yazma ve durdurma
 
@@ -836,8 +842,7 @@ Adada bir oturumun satırına tıkla: ajanın son söylediğinin altında bir me
 - **Çalışan bütün ajanları durdurmak için** adanın üstündeki kırmızı düğmeye bas, üç saniye içinde bir daha
   bas. Tepsi menüsünde de **Bütün ajanları durdur** var; kısayolu **Ayarlar → Kısayollar**'dadır, sen seçene
   kadar boştur.
-- **Cursor, Antigravity, Amp** ve kendi bağladığın araçlar çalışırken dinlemez: onlarda mesaj hep panoya
-  gider, **Durdur** da yoktur.
+- **Cursor** ve kendi bağladığın araçlar çalışırken dinlemez: onlarda mesaj hep panoya gider, **Durdur** da yoktur.
 
 Ada bazen bir ajanın **dönüp duruyor olabileceğini** söyler: aynı bir ila üç adımı aynı sonuçlarla dört kez
 atmıştır, bir şey beş kez başarısız olmuştur, art arda altı hata almıştır ya da aynı değişikliği üçüncü kez
@@ -969,9 +974,7 @@ maskelenir. Biten bir iş kartından notlara eklenebilir.
   payments`. İçinde `/` olmayan bir ad, nerede durursa dursun adı o olan her şeydir; `*` adın herhangi bir parçasının
   yerine geçer. İkisi ajana da söylenir.
 - **Ağa çıkmadan sorsun** ve **Komuttan önce sorsun**: projenin kendi denetimlerine, iş onların yaptığını
-  değiştirmediyse, izin verilir. Amp bir çağrıdan önce durdurulamaz: o seçiliyken bu ikisi **Ağa çıkınca
-  haber ver** ve **Komut çalıştırınca haber ver** olur, adanın yaptığı da budur. Cursor'ın ajanı sınırların dışında bir
-  dosya yazarsa ada bunu da sonradan söyler.
+  değiştirmediyse, izin verilir. Cursor'ın ajanı sınırların dışında bir dosya yazarsa ada bunu sonradan söyler.
 - **En çok 15 dk,** iki saate kadar: süre geçer ve ajan hâlâ çalışıyorsa ada söyler. Onu durdurmaz.
 
 Bir sınırı aşan sana sorulur, onu kim geçirecek olsa da. Bu yalnızca fazladan bir sorudur: reddeden bir kural yine

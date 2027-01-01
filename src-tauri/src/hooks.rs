@@ -1055,6 +1055,7 @@ pub fn ensure_hook_exe(app: &AppHandle) {
     }
     note_language();
     settle_mod();
+    crate::agent_hooks::settle();
 
     let name = settings::HOOK_EXE;
     let mut candidates: Vec<PathBuf> = Vec::new();
@@ -1534,6 +1535,9 @@ impl TempHome {
             "PI_CODING_AGENT_DIR",
             "KIMI_CODE_HOME",
             "VIBE_HOME",
+            "DSH_HOME",
+            "HERMES_HOME",
+            "MINIMAX_DATA_DIR",
             "APPDATA",
         ];
         let saved = vars.iter().map(|v| (*v, std::env::var_os(v))).collect();
@@ -1553,6 +1557,9 @@ impl TempHome {
             "PI_CODING_AGENT_DIR",
             "KIMI_CODE_HOME",
             "VIBE_HOME",
+            "DSH_HOME",
+            "HERMES_HOME",
+            "MINIMAX_DATA_DIR",
             "APPDATA",
         ] {
             std::env::remove_var(var);

@@ -104,6 +104,7 @@ import type {
 import { validDayStarts } from "./days";
 import { mockLive } from "./mock-live";
 import { mockMind } from "./mock-mind";
+import { PLAN_SOURCES, type PlanReading, type PlanSource } from "../core/plans";
 
 type Group = CategoryInfo["group"];
 type Tag = "" | "secret" | "exfil";
@@ -1894,6 +1895,27 @@ export async function createMockApi(): Promise<Api> {
     devin: "AppData\\Roaming\\devin\\config.json",
     droid: ".factory\\settings.json",
     auggie: ".augment\\settings.json",
+    omp: ".omp\\agent\\extensions\\nobi.js",
+    dsh: ".dsh\\cordis.patch.yml",
+    hermes: ".hermes\\config.yaml",
+    cline: ".cline\\plugins\\nobi.js",
+    minimax: ".minimax\\hooks.json",
+    deepagents: ".deepagents\\hooks.json",
+    crush: ".config\\crush\\crush.json",
+    junie: ".junie\\config.json",
+    trae: ".trae\\hooks.json",
+  };
+  /** What each says that can be asked what is left. ?plans=kimi,deepseek: these are switched on. */
+  const inHours = (hours: number) => Date.now() + hours * 3_600_000;
+  const planReadings: Record<PlanSource, PlanReading> = {
+    kimi: {
+      who: "kimi", money: [], trouble: null,
+      windows: [{ key: "fiveHour", used: 41.5, resetsAt: inHours(2) }, { key: "sevenDay", used: 63, resetsAt: inHours(70) }, { key: "month", used: 38, resetsAt: inHours(400) }],
+    },
+    grok: { who: "grok", windows: [], money: [], trouble: "signedOut" },
+    openrouter: { who: "openrouter", windows: [{ key: "month", used: 25, resetsAt: inHours(400) }], money: [{ amount: 15, currency: "USD", left: true }], trouble: null },
+    deepseek: { who: "deepseek", windows: [], money: [{ amount: 110, currency: "CNY", left: true }], trouble: null },
+    moonshot: { who: "moonshot", windows: [], money: [{ amount: 49.5, currency: "USD", left: true }], trouble: null },
   };
   const agentFile = (provider: AgentProvider) =>
     settings.otherAgents.find(({ name }) => `other:${name}` === provider)?.file ?? `${HOME}\\${AGENT_FILES[provider] ?? `.${provider}\\hooks.json`}`;
@@ -1988,7 +2010,7 @@ export async function createMockApi(): Promise<Api> {
     ],
   };
   /** Connected through a file that is Nobi's alone. */
-  const OWNED: AgentProvider[] = ["copilot", "amp", "opencode", "kilo", "mimo", "pi", "grok", "goose", "kiro"];
+  const OWNED: AgentProvider[] = ["copilot", "amp", "opencode", "kilo", "mimo", "pi", "omp", "cline", "grok", "goose", "kiro"];
   /** What connecting (or removing) an agent would change in its hooks file. */
   const agentDiff = (provider: AgentProvider, install: boolean): string => {
     const status = agentStatus(provider);
@@ -2032,6 +2054,7 @@ export async function createMockApi(): Promise<Api> {
     // `?tone=day|night|clock`: otherwise the browser's own light or dark (sanitize drops anything else).
     tone: (q.get("tone") ?? "system") as Settings["tone"],
     onboarded: q.get("fresh") !== "1",
+    limitsFrom: PLAN_SOURCES.filter((who) => (q.get("plans") ?? "").split(",").includes(who)),
     phoneApprovals: phoneParam !== null && phoneParam !== "pairing",
     phoneWork: phoneParam === "work",
     hooksInstalled: true,
@@ -2310,6 +2333,14 @@ export async function createMockApi(): Promise<Api> {
     pastMore: (id) => past.more(id),
     pastOpen: (id) => past.open(id),
     pastStop: async () => null,
+    plans: async () => Object.values(planReadings).filter((one) => settings.limitsFrom.includes(one.who)),
+    planLook: async (who) => (await delay(700), planReadings[who]),
+    planKeySave: async (who, key) => {
+      await delay(700);
+      if (key.trim().length < 8) throw { text: L(["Bu bir anahtar değil.", "That isn't a key."]), help: "" };
+      return key.includes("wrong") ? { ...planReadings[who], money: [], trouble: "wrongKey" } : planReadings[who];
+    },
+    planForget: async () => null,
     projectNotesCount: async () => 3,
     projectNotesForget: async () => {},
     undoForget: async (id: string | null) => {

@@ -171,6 +171,13 @@ it says so, with **Stop** beside it.
   to paste it in. (An older Claude Code needs [its status line](install.md#5-connect-claude-code) for these
   figures.) The island's header names whichever limit is nearer its cap, the folded island shows it from 80 % on,
   and a word comes at 80 % and at 95 %. The last numbers outlive a restart of Nobi until they reset.
+- **Limits and balances of the others.** Codex says its own like Claude Code. Kimi Code, Grok Build CLI, OpenRouter,
+  DeepSeek and Kimi's API are asked what is left once you switch them on in **Settings → Agents → Limits and
+  balances**: as you do, and as a turn ends, every ten minutes at most. Kimi Code and Grok Build CLI answer through
+  their own programs; OpenRouter is asked with the key you have in **Settings → AI**, DeepSeek and Kimi's API with
+  one you give there for that alone. A plan stands on the page of its sessions and in the header like Claude
+  Code's, with a day or a month where that is how it runs; an amount (*DeepSeek · $4.20 left*) stands in the
+  header when no limit does. What one of them doesn't say isn't shown.
 - **A plan's limit.** When it stops a session, the page says until when. On a claude.ai plan Claude Code waits
   and goes on by itself, and Nobi says when: *Goes on by itself at 14:05*. If the computer slept through that,
   it waits for Enter in its window. Nobi sends nothing for you.
@@ -753,8 +760,8 @@ yours stays on the list; **Put a copy beside it** brings it back under a name of
 
 - **How long:** 7 days; 1, 30 or **Off** if you choose so. All of it takes 1 GB at most, and when that is full
   the oldest go first.
-- **Whose:** every command of your agents but Antigravity's and Amp's; of Cursor's and Kiro's, those that Nobi is
-  asked about. Nobi has to be running; paused is fine.
+- **Whose:** every command of your agents; of Cursor's and Kiro's, those that Nobi is asked about. Nobi has to be
+  running; paused is fine.
 - **Not kept:** what is installed or built again (`node_modules`) and what lies in a temporary folder; what a
   script deletes on its own; a file the command names through a variable or another command's output; what
   goes on another computer (`ssh`); a dropped stash, a deleted branch, another repository inside the one
@@ -783,7 +790,7 @@ you. Switch it on in **Settings → History → Past sessions**. Then ask the ma
   Qwen Code that are on this computer. Claude Code and Gemini CLI delete theirs after 30 days unless you tell them
   otherwise, and what is gone there can't be found.
 
-Nothing leaves your computer, and there is no index: the files are read while you wait, a gigabyte in a second or two.
+Nothing leaves your computer, and there is no index: the files are read while you wait, and a gigabyte of them takes a few seconds.
 
 ### Writing to an agent, and stopping it
 
@@ -826,8 +833,8 @@ the top of the page.
 - **To stop every agent** that is working, press the red button at the top of the island, and once more within
   three seconds. The tray menu has **Stop every agent**, and **Settings → Shortcuts** a shortcut for it, not
   set until you choose one.
-- **Cursor, Antigravity, Amp** and tools of your own don't listen while they work: there a message always goes
-  on the clipboard, and there is no **Stop**.
+- **Cursor** and tools of your own don't listen while they work: there a message always goes on the clipboard, and
+  there is no **Stop**.
 
 Now and then the island says that an agent **may be going in circles**: the same one to three steps four times
 over with the same results, one thing that failed five times, six failures in a row, or the same edit for the
@@ -960,9 +967,8 @@ before it is written down. A finished task can be added to them from its card.
   A name without a `/` is whatever is called so, wherever it lies, and `*` stands for any part of a name. The agent is
   told both.
 - **Asks before the network** and **Asks before a command**: your own checks of the project are let through, unless the
-  task has rewritten what they do. Amp can't be stopped before a call: with it chosen, the two say **Tells when
-  it uses the network** and **Tells when it runs a command**, and that is what the island does. Of a file that Cursor's
-  agent writes outside of its bounds the island tells afterwards, too.
+  task has rewritten what they do. Of a file that Cursor's agent writes outside of its bounds the island tells
+  afterwards.
 - **At most 15 minutes,** up to two hours: when they are over and it still works, the island says so. It isn't stopped.
 
 What crosses a bound is asked about, whoever would have let it through. That is only ever one question more: a rule that
