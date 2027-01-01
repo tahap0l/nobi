@@ -21,6 +21,8 @@ import { weigh, type Bit } from "./src/clay/things/kit";
 import type { MascotTheme } from "./src/core/mascot-theme";
 import { OUTFITS, type Outfit } from "./src/core/outfit";
 import { SIGNS } from "./src/baykus/aim";
+import { SEALS } from "./src/core/letter";
+import { letterThings } from "./src/clay/things/letter";
 
 const q = new URLSearchParams(location.search);
 if (!q.has("bare")) { const was = WebGLRenderingContext.prototype.getParameter; WebGLRenderingContext.prototype.getParameter = function (k: number) { return k === 0x9246 ? "a card" : was.call(this, k); }; }
@@ -206,6 +208,15 @@ if (show === "clothes") {
   for (let i = 0; i < 8; i++) add(`${piece} hops on, ${(0.06 * (i + 1)).toFixed(2)} s`, engine(name, (e) => { e.update(0.5); e.setOutfit(piece); }, 0.06 * (i + 1)));
   for (let i = 0; i < 8; i++) add(`a glad hop, ${(0.1 * (i + 1)).toFixed(1)} s`, engine(name, (e) => { e.setOutfit(piece); for (let k = 0; k < 90; k++) e.update(1 / 60); e.triggerEmote("happy"); }, 0.1 * (i + 1)));
   for (let i = 0; i < 8; i++) add(`a no, ${(0.12 * (i + 1)).toFixed(2)} s`, engine(name, (e) => { e.setOutfit(piece); for (let k = 0; k < 90; k++) e.update(1 / 60); e.triggerEmote("deny"); }, 0.12 * (i + 1)));
+} else if (show === "letter") {
+  // The letter with each of its seals, and the note: as drawn, and in the round from three sides.
+  cols = 5;
+  for (const name of who.split(",")) for (const kind of [...SEALS, "note"] as const) {
+    if (flat(name)) add(`${kind}, as it was drawn`, engine(name as MascotTheme, (e) => e.setLetter(kind), 1.5, true));
+    else add("", () => {});
+    add(`${name}: ${kind}, as the app has it`, engine(name as MascotTheme, (e) => e.setLetter(kind), 1.5));
+    for (const [view, turn] of VIEWS.slice(0, 3)) add(`${name}: ${kind}, ${view}`, still(name, turn, { letter: { kind, w: 1 } }, { arms: [{ raise: 0, wave: 0, fore: 0 }, { raise: 0.5, wave: 0, fore: 0.3 }] }, {}, 150, 0));
+  }
 } else if (show === "engine") {
   cols = 4;
   const name = who as MascotTheme;
@@ -216,7 +227,7 @@ if (show === "clothes") {
 // What each thing weighs: its corners and how long it took to cast.
 const weights: Record<string, string> = {};
 const weighed = (all: Record<string, Bit[]>) => { for (const [name, bits] of Object.entries(all)) { const w = bits.map((bit) => weigh(bit)); weights[name] = `${w.reduce((n, one) => n + one.corners, 0)} (${w.map((one) => one.corners).join("+")}) ${Math.round(w.reduce((n, one) => n + one.ms, 0))} ms`; } };
-if (show === "weigh") { weighed(wardrobe()); weighed(workshop(figure("owl"))); weighed(pastimeThings()); weighed(brought()); }
+if (show === "weigh") { weighed(wardrobe()); weighed(workshop(figure("owl"))); weighed(pastimeThings()); weighed(brought()); weighed(letterThings()); }
 const rows = Math.ceil(cells.length / cols);
 c.width = cols * S; c.height = rows * S;
 const paint = () => {

@@ -12,7 +12,7 @@ export const HALF: readonly [x: number, y: number] = [18, 12.5];
 const SEAL = 7.4;
 
 /** The wax, its light side and its dark one, and the sign in it. What holds in part only is a pale one. */
-const WAX: Record<Seal, readonly [light: string, dark: string, sign: string]> = {
+export const WAX: Record<Seal, readonly [light: string, dark: string, sign: string]> = {
   verified: ["#43C987", "#15804C", "#FFFFFF"],
   partly: ["#EAF8EF", "#B5E0C6", "#15804C"],
   untested: ["#A9B3C7", "#66728C", "#FFFFFF"],
