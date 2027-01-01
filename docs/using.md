@@ -17,7 +17,8 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   it](#writing-to-an-agent-and-stopping-it), [when something an agent read gives it
   orders](#when-something-an-agent-read-gives-it-orders), [when a project starts a program by
   itself](#when-a-project-starts-a-program-by-itself), [packages and MCP servers](#packages-and-mcp-servers),
-  [starting an agent, and asking an AI](#starting-an-agent-and-asking-an-ai), [notices and questions from your
+  [starting an agent, and asking an AI](#starting-an-agent-and-asking-an-ai), [an agent that starts later, or
+  again and again](#an-agent-that-starts-later-or-again-and-again), [notices and questions from your
   scripts](#notices-and-questions-from-your-scripts)
 - [The mascot](#the-mascot): [the mascot on your desktop](#the-mascot-on-your-desktop), [asking the
   mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot)
@@ -693,8 +694,9 @@ Click a session's row on the island: under what the agent said last is a box for
 the top of the page.
 
 - **While it works,** the agent gets your message with the result of the step it is at, or as its turn would
-  have ended, and goes on with it. Until then it waits under the box, where one click takes it back. Two can
-  wait at a time, of 4,000 characters at most.
+  have ended, and goes on with it. The clock beside the arrow keeps one until the turn is over: *then run the
+  tests*. Until it is read a message waits under the box, where one click takes it back. Two can wait at a time,
+  of 4,000 characters at most.
 - **When its turn is over,** Claude Code takes your message at once, as if you had typed it there, whatever
   terminal it runs in; above it stands *Prompt from the nobi plugin*. A draft of yours in the terminal is left
   alone. That takes Claude Code 2.1.287 or newer and a connection that is up to date: a line under the box
@@ -868,6 +870,36 @@ you, stands in the [privacy policy](../PRIVACY.md#the-island-assistant).
   (Windows and macOS).
 - `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev` and `/settings` control Nobi, and ↑ and ↓ bring
   back earlier messages. Esc or ✕ closes the box.
+
+### An agent that starts later, or again and again
+
+**Later.** The clock beside **Start** has an agent begin at a time (`3 am`, `tomorrow 9:30`, `in 2 hours`), when the
+limit resets (Claude Code and Codex, while Nobi knows when that is), or when another session is done. The mascot takes
+it in words: `codex: fix the login test, at 3 am`, `… when my limit resets`, `… when shop-web is done`. What waits stands
+in a quiet line under the sessions, and in **Settings → Agents → Scheduled**. A press opens it, to change it, to start it
+now or to delete it.
+
+- **At its time** your terminal opens with the agent as if you had just pressed Enter, and a notice says so. Nobi waits
+  for a pause in your typing first, and for the end of a call or of a film that fills the screen.
+- **Your computer slept then, or Nobi was closed?** It still starts if both are back within the hour. After that it asks
+  you.
+- **The agent, the folder or the terminal is gone by then?** The line says what is missing, and stays.
+- **The session it waits for breaks off, or you stop it?** Then it doesn't start, and the line asks you.
+- **Keep the computer awake** has the computer stay up for it, from a day before at most and while the agent works.
+
+**Again and again.** *Every day*, *weekdays* or *weekly*, or as you would say it:
+`every weekday at 9: look at last night's CI and tell me what broke`. Each of these has a name, and under
+**Scheduled** stands how its last run went: in one sentence, with the seal of the mascot's
+[letter](#the-mascot-on-your-desktop). There you pause it as well, or start it once in between. Every run is a session
+of its own, in a new worktree if you chose that. One that is still at work isn't started a second time, and three that
+failed in a row pause it; one that only looked and found the tests red has done its work. Four things to begin with
+stand in the launcher, and each is only a text for you to change: *Last night's CI*, *Dependencies*, *The week's log*
+and *New issues*.
+
+**What goes out is what you wrote,** word for word: Nobi fills nothing in later, from no file, no website and no agent's
+answer. What looks like a key is masked as you save it. The agent asks for its permissions like any other. What it asks in
+the night waits on the island, and in the morning the mascot says whose question it is. What it made waits for you, too:
+Nobi commits, pushes, merges and sends none of it. Ten can wait to start once, and ten can come again.
 
 ### Notices and questions from your scripts
 
@@ -1386,6 +1418,8 @@ meanwhile. A small cup on the folded island says that the computer is kept awake
 
 - **Stay awake**, under the mascot's [good night](#chatting-with-it), is for once: until those at work are done, on the battery
   too, and then it may sleep.
+- **Keep the computer awake**, beside a time at which [an agent starts later](#an-agent-that-starts-later-or-again-and-again),
+  is for that one. The cup lets go of it, too.
 - A question that waits for you keeps it awake for ten minutes, a command that runs without a word for two
   hours, one an agent left running in the back for half an hour. An agent that was closed doesn't count.
 - On its battery the computer may sleep all the same, and **While an agent works** isn't lit there. Press it,

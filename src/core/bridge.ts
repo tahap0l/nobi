@@ -9,6 +9,7 @@ import type { GivenBack, LaunchAgent, LaunchFile, LaunchPlace, LaunchWish, Workt
 import type { Hotkeys, MINDS, Settings, TalkLevel, UserRule } from "./settings-model";
 import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
+import type { Asked, Planned } from "./planned";
 import type { Kept } from "./muse";
 import type { Kind } from "./occasion";
 import type { Row } from "./muse-self";
@@ -960,6 +961,18 @@ export const Bridge = {
   launchPlace: (folder: string) => call<LaunchPlace>("launch_place", { folder }),
   /** Starts an agent with a line that was typed to the mascot, as `launchSession` does: only ever at its user's press. Rejects with a sentence to show. */
   launchNote: (wish: LaunchWish) => callOrThrow<{ tree: string | null }>("launch_note", { wish }),
+  // ── What starts later, and again (src-tauri/src/planned.rs, src/core/planned.ts) ──
+  planned: () => call<Planned[]>("planned"),
+  /**
+   * Plans one, or changes one that is there; `files`: with what lies in the launcher. `masked`: what looked like a key
+   * was left out. Rejects with one of `NOT_PLANNED`, or a sentence to show.
+   */
+  plannedPut: (asked: Asked, files: boolean) => callOrThrow<{ id: number; all: Planned[]; masked: boolean }>("planned_put", { asked, files }),
+  plannedDrop: (id: number) => call<Planned[]>("planned_drop", { id }),
+  /** One that comes again rests, or goes on from its next day. */
+  plannedPause: (id: number, on: boolean) => call<Planned[]>("planned_pause", { id, on }),
+  /** Now, whatever its time is. Rejects as `plannedPut` does. */
+  plannedStart: (id: number) => callOrThrow<void>("planned_start", { id }),
   /** That session's page, on the island. */
   sessionShow: (session: string) => call<void>("session_show", { session }),
   /** Whether the user has read it, or it ran out. */
@@ -1560,6 +1573,16 @@ export const IslandBridge = {
   /** A pasted file, in base64. Without one Rust looks what was copied, and returns it where it is words. */
   launchFilesPaste: (name?: string, base64?: string) => call<string>("launch_files_paste", { name, base64 }),
   launchFilesDrop: (id: string) => call<void>("launch_files_drop", { id }),
+  /** One that is planned is being changed: what goes along with it lies in the launcher from now on. */
+  plannedFiles: (id: number) => call<void>("planned_files", { id }),
+  /** The session of the run that began at `at`. */
+  plannedHeard: (id: number, at: number, session: string) => call<void>("planned_heard", { id, at, session }),
+  /** The turn of that run is over; `seal` is "" where nobody knows how, `failed`: nothing came of it. */
+  plannedOver: (id: number, at: number, seal: Seal | "", failed: boolean, says: string) => call<void>("planned_over", { id, at, seal, failed, says }),
+  /** The turn of a session is over that something waits for, since `at`; `done`: as it should be. */
+  plannedAfter: (session: string, done: boolean, at: number) => call<void>("planned_after", { session, done, at }),
+  /** The limit that one waits for is over at another time than was known. */
+  plannedLimit: (id: number, at: number) => call<void>("planned_limit", { id, at }),
   /** How a turn has ended, in one line, for the phone; Rust says whether it goes (phone.rs). */
   phoneDone: (line: string) => call<void>("phone_done", { line }),
   /** The bounds the user gave the task of this session, and when it began (bounds.rs); null: none. */
@@ -1609,11 +1632,12 @@ export const IslandBridge = {
   /**
    * Hands a message to a session's agent: typed into its terminal, or queued for its
    * next step (with the id to take it back by); or it stands in the terminal's own box
-   * now, for the user to send (`filled`, after their Escape). Rejects with `not_listening` when it
-   * can be neither, and with `too_many` while enough of them wait.
+   * now, for the user to send (`filled`, after their Escape). `after`: for when the turn that runs is
+   * over, and until then queued. Rejects with `not_listening` when it can be neither, and with
+   * `too_many` while enough of them wait.
    */
-  sessionTell: (session: string, text: string) =>
-    callOrThrow<{ way: "typed" | "queued" | "filled"; id: number | null }>("session_tell", { session, text }),
+  sessionTell: (session: string, text: string, after: boolean) =>
+    callOrThrow<{ way: "typed" | "queued" | "filled"; id: number | null }>("session_tell", { session, text, after }),
   /**
    * What would let a message go straight into a Claude Code that waits: `renew` the connection, `reload` the
    * session's plugins, or `restart` it. Null when it does, or when nothing the user can do would change it;

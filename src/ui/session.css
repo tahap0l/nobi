@@ -221,6 +221,10 @@
 }
 .tell-send:hover:not(:disabled) { background: var(--key-hover); }
 .tell-send:disabled { background: var(--raised); color: var(--muted); cursor: default; }
+/* For when its turn is over: beside the arrow, and quieter. */
+.tell-later { flex: none; width: 32px; height: 32px; margin-right: -4px; border-radius: 50%; color: var(--text-2); }
+.tell-later[hidden] { display: none; }
+.tell-later:hover { background: var(--raised-hover); }
 .tell-send:focus-visible,
 .tell-back:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .tell-waiting { display: flex; flex-direction: column; gap: 2px; }

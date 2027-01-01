@@ -926,6 +926,16 @@ fn the_lists_both_sides_keep_are_the_same() {
         crate::occasion::LONGEST,
         "occasion.ts LONGEST"
     );
+    // What starts later, why it can't, and how a run has ended.
+    let planned = read("src/core/planned.ts");
+    let (why_not, most, ..) = crate::planned::known_to_the_pages();
+    assert_eq!(strings(&ts_value(&planned, "NOT_PLANNED", &none)), why_not, "planned.ts NOT_PLANNED");
+    assert_eq!(number(&ts_value(&planned, "MOST_PLANNED", &none)) as usize, most, "planned.ts MOST_PLANNED");
+    assert_eq!(
+        strings(&ts_value(&read("src/core/letter.ts"), "SEALS", &none)),
+        crate::letter::SEALS,
+        "letter.ts SEALS"
+    );
     let longest = ts_value(&read("src/core/called.ts"), "LONGEST_NAME", &none);
     assert_eq!(number(&longest) as usize, settings::LONGEST_NAME, "called.ts LONGEST_NAME");
     // The mascots.
@@ -989,6 +999,11 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     let tile = crate::shelf::Tile { id: String::new(), name: String::new(), inside: String::new(), folder: false };
     let tiles = ts_fields(&read("src/core/shelf.ts"), "export interface Tile");
     assert_eq!(rust_fields(&tile), tiles, "shelf.ts `Tile`");
+
+    let (.., one, run) = crate::planned::known_to_the_pages();
+    let planned = read("src/core/planned.ts");
+    assert_eq!(rust_fields(&one), ts_fields(&planned, "export interface Planned"), "planned.ts `Planned`");
+    assert_eq!(rust_fields(&run), ts_fields(&planned, "export interface Run"), "planned.ts `Run`");
 
     // A fresh install's settings, as the browser preview shows them.
     let reasons = ts_value(&model, "DEFAULT_DENY_REASONS", &none);

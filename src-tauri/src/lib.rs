@@ -94,6 +94,7 @@ mod phone;
 mod picker;
 mod pipe;
 mod place;
+mod planned;
 mod point;
 mod post;
 mod practice;
@@ -963,8 +964,9 @@ struct Told {
 /// if Claude Code's terminal lets Nobi do that (`typing`), else with the next thing
 /// the agent's hooks are asked (`tell`). A session that waits runs no hooks: a Codex has
 /// a command for it (`codex::queue`), a Claude Code the mod it has loaded (`post`).
+/// `after`: for when the turn that runs is over (`tell::tell_after`).
 #[tauri::command]
-async fn session_tell(session: String, text: String) -> Result<Told, String> {
+async fn session_tell(session: String, text: String, after: bool) -> Result<Told, String> {
     let text = tell::clean(&text);
     if text.is_empty() {
         return Err("empty".into());
@@ -972,7 +974,11 @@ async fn session_tell(session: String, text: String) -> Result<Told, String> {
     its_window::wrote(&session);
     let (to, what) = (session.clone(), text.clone());
     // A terminal takes a moment to answer, and nobody's events are to wait for that.
-    let told = tauri::async_runtime::spawn_blocking(move || told_at_once(&to, &what)).await;
+    let told = tauri::async_runtime::spawn_blocking(move || {
+        let waits = after.then(|| told_after(&to, &what)).flatten();
+        waits.unwrap_or_else(|| told_at_once(&to, &what))
+    })
+    .await;
     match told.unwrap_or(Err("not_listening")) {
         Err("not_listening") => {}
         // It may be in the terminal by now: nobody says it a second time.
@@ -988,6 +994,26 @@ async fn session_tell(session: String, text: String) -> Result<Told, String> {
             queued(&session, &text).map_err(String::from)
         }
         post::Came::Unsaid | post::Came::Nobody => Err("not_listening".into()),
+    }
+}
+
+/// Leaves it for when the session's turn is over, whatever could be typed meanwhile. None when no turn runs: then it
+/// goes as any other does.
+fn told_after(session: &str, text: &str) -> Option<Result<Told, &'static str>> {
+    if tell::agent_of(session).is_none_or(|agent| agent.is_empty()) {
+        // Claude Code's own word goes before its events: Escape ends a turn, and Nobi may have come in the middle of one.
+        match pulse::says(session) {
+            Some(pulse::Says::Idle) => tell::rests(session),
+            Some(pulse::Says::Busy | pulse::Says::Waiting) => tell::at_work(session),
+            _ => {}
+        }
+    }
+    match tell::tell_after(session, text) {
+        Ok(note) => Some(Ok(Told { way: "queued", id: Some(note.id) })),
+        // At work, and its hooks take no word: typed now it would be read too soon.
+        Err("not_listening") if tell::busy().iter().any(|busy| busy == session) => Some(Err("unsure")),
+        Err("not_listening") => None,
+        Err(why) => Some(Err(why)),
     }
 }
 
@@ -1869,12 +1895,13 @@ fn reset_settings(onboarded: bool, hooks_installed: bool, system_lang: &str) -> 
 
 /// Whether a desktop notification of `kind` may show now. Claude's session
 /// events (approval, finished, error, waiting) follow the chosen event list;
-/// `focus`, the end of the island's own focus timer, and `agenda`, a reminder
-/// (`agenda.rs`), are the user's own timers and need no entry there. Never
-/// while notifications are off or it is quiet, nor while the open island
-/// already shows it if the settings say so.
+/// `focus`, the end of the island's own focus timer, `agenda`, a reminder
+/// (`agenda.rs`), and `planned`, what starts later (`planned.rs`), are the
+/// user's own timers and need no entry there. Never while notifications are
+/// off or it is quiet, nor while the open island already shows it if the
+/// settings say so.
 fn notification_wanted(s: &Settings, kind: &str, island_visible: bool, quiet: bool) -> bool {
-    let listed = matches!(kind, "focus" | "agenda") || s.toast_events.iter().any(|event| event == kind);
+    let listed = matches!(kind, "focus" | "agenda" | "planned") || s.toast_events.iter().any(|event| event == kind);
     s.toast_enabled && listed && !quiet && !(s.toast_only_when_hidden && island_visible)
 }
 
@@ -2408,6 +2435,17 @@ pub fn run() {
             launch::files::launch_files_pick,
             launch::files::launch_files_paste,
             launch::files::launch_files_drop,
+            planned::planned,
+            planned::planned_put,
+            planned::planned_files,
+            planned::planned_drop,
+            planned::planned_pause,
+            planned::planned_start,
+            planned::planned_show,
+            planned::planned_heard,
+            planned::planned_over,
+            planned::planned_after,
+            planned::planned_limit,
             worktrees::launch_place,
             worktrees::worktree_of,
             worktrees::worktree_look,
@@ -2772,6 +2810,7 @@ pub fn run() {
             until::spawn(handle.clone());
             desk::watch(&handle);
             awake::spawn(handle.clone());
+            planned::spawn(handle.clone());
             machine::spawn(handle.clone());
             call::begin(handle.clone());
             update::start(&handle);
@@ -3005,6 +3044,13 @@ mod tests {
             // An agent the mascot is sent off for, once its user has pressed for that, and what a copy of the project begins with.
             "launch_note" => TALK,
             "launch_place" => ISLAND_AND_TALK,
+            // What starts later, as its user has planned it: at the launcher, or in a line to the mascot, who can take it
+            // back there. Settings has the list of it, and the island alone says what came of a run.
+            "planned" | "planned_start" | "planned_pause" => ISLAND_AND_SETTINGS,
+            "planned_put" => ISLAND_AND_TALK,
+            "planned_drop" => &["island", "settings", "talk"],
+            "planned_show" => SETTINGS,
+            "planned_files" | "planned_heard" | "planned_over" | "planned_after" | "planned_limit" => ISLAND,
             "turn_begins" | "turn_ends" | "turn_now" | "turn_mark" | "turn_restore" | "turn_restore_part"
             | "turn_forget" | "tree_bring" | "tree_clashes" | "checks_of" | "check_add" | "check_remove"
             | "checks_wait" | "check_run" | "check_stop" => ISLAND,
@@ -3425,6 +3471,7 @@ mod tests {
         assert!(!notification_wanted(&s, "finished", false, false), "not in the default list");
         assert!(notification_wanted(&s, "focus", false, false), "the user's own timer");
         assert!(notification_wanted(&s, "agenda", false, false), "the user's own reminder");
+        assert!(notification_wanted(&s, "planned", false, false), "what the user has planned");
         assert!(!notification_wanted(&s, "unknown", false, false));
         for kind in ["approval", "focus", "agenda"] {
             assert!(!notification_wanted(&s, kind, false, true), "{kind}: quiet");

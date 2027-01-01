@@ -141,6 +141,8 @@ async function invokeOrNull<T>(cmd: string, args?: Record<string, unknown>): Pro
 
 /** The commands whose shape differs from the Bridge, or that only this window uses. */
 const settingsCommands = {
+  /** The island's launcher comes up with one that is planned, to be changed; null: with a new one. */
+  plannedShow: (id: number | null) => invokeOrNull<void>("planned_show", { id }),
   /** Resolves to the settings Rust kept; rejects with `save_failed: …` or `settings_unreadable`. */
   saveSettings: (settings: Settings) => invokeOrThrow<Settings>("save_settings", { settings }),
   boot: () => Bridge.boot() as Promise<BootInfo | null>,
@@ -288,6 +290,10 @@ type BridgeUsed = Pick<
   | "agentHooksStatus"
   | "outOfReach"
   | "undoRestore"
+  | "planned"
+  | "plannedStart"
+  | "plannedPause"
+  | "plannedDrop"
 >;
 
 export type Api = BridgeUsed &

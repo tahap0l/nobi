@@ -199,7 +199,7 @@ export interface Session {
   /** Its agent's hooks take what the user tells it from here (tell.rs). */
   hears: boolean;
   /** What the user wrote to it and it hasn't read yet, oldest first. */
-  told: { id: number; text: string }[];
+  told: { id: number; text: string; after?: boolean }[];
   /** What stands in the box on its page. */
   draft: string;
   /** What has to happen for a message to go straight in while it waits (claude_mod.rs `why_not`). */
@@ -564,6 +564,8 @@ class AppState {
   cardHeld = false;
   /** What is told of a new version, once: the view `news` (news.ts). */
   news: readonly NewsLine[] = [];
+  /** The sessions that stay however quiet they are: what began by itself is there when its user comes back (island/planned.ts). */
+  stays: ReadonlySet<string> = new Set();
   /** What scripts and agents have said and asked (said.ts), as Rust last told it. */
   said: readonly Said[] = [];
   /** The questions the user has set aside, the one they have turned to, and the last line they have seen. */
@@ -757,7 +759,7 @@ class AppState {
     const cutoff = Date.now() - this.settings.staleMinutes * 60_000;
     const before = this.sessions.length;
     this.sessions = this.sessions.filter(
-      (s) => s.lastEventAt > cutoff || this.approvals.some((a) => a.sessionId === s.id),
+      (s) => s.lastEventAt > cutoff || this.stays.has(s.id) || this.approvals.some((a) => a.sessionId === s.id),
     );
     if (this.detailId && !this.session(this.detailId)) this.detailId = null;
     return this.sessions.length !== before;

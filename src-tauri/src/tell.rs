@@ -3,7 +3,8 @@
 //! An agent's conversation takes no visitors. What all of them do have is the word
 //! their hooks may say after a call and as a turn ends (`hook/src/words.rs`), and
 //! that is where a message goes: written while the agent works, it is read with the
-//! next result, or as the turn would have ended, and the agent goes on with it. A
+//! next result, or as the turn would have ended, and the agent goes on with it; one
+//! that is for when the turn is over (`tell_after`) is read then and no sooner. A
 //! session that is not working runs no hooks. There a message is typed into its
 //! terminal (`typing.rs`), or submitted by the mod that Claude Code has loaded
 //! (`post.rs`), or waits on the clipboard.
@@ -47,6 +48,8 @@ struct Ear {
     /// Its hooks wait for a word.
     hears: bool,
     notes: VecDeque<Note>,
+    /// Those that wait until its turn is over.
+    after: VecDeque<Note>,
     stop: Halt,
     heard: Instant,
 }
@@ -80,7 +83,7 @@ pub fn heard(session: &str, agent: &str, event: &str, hears: bool) -> Vec<Note> 
     }
     let mut ears = ears();
     if event == "SessionEnd" {
-        return ears.remove(session).map(|ear| ear.notes.into()).unwrap_or_default();
+        return ears.remove(session).map(|ear| ear.notes.into_iter().chain(ear.after).collect()).unwrap_or_default();
     }
     if ears.len() >= MOST && !ears.contains_key(session) {
         let oldest = ears.iter().min_by_key(|(_, ear)| ear.heard).map(|(session, _)| session.clone());
@@ -91,6 +94,7 @@ pub fn heard(session: &str, agent: &str, event: &str, hears: bool) -> Vec<Note> 
         busy: false,
         hears: false,
         notes: VecDeque::new(),
+        after: VecDeque::new(),
         stop: Halt::No,
         heard: Instant::now(),
     };
@@ -139,17 +143,26 @@ pub fn clean(text: &str) -> String {
 
 /// Leaves a message for the session. Errors are codes the island turns into words.
 pub fn tell(session: &str, text: &str) -> Result<Note, &'static str> {
+    leave(session, text, |ear| &mut ear.notes)
+}
+
+/// The same for when its turn is over: until then it does what it was asked, and hears nothing of this.
+pub fn tell_after(session: &str, text: &str) -> Result<Note, &'static str> {
+    leave(session, text, |ear| &mut ear.after)
+}
+
+fn leave(session: &str, text: &str, line: fn(&mut Ear) -> &mut VecDeque<Note>) -> Result<Note, &'static str> {
     let text = clean(text);
     if text.is_empty() {
         return Err("empty");
     }
     let mut ears = ears();
     let ear = ears.get_mut(session).filter(|ear| ear.busy && ear.hears).ok_or("not_listening")?;
-    if ear.notes.len() >= MAX_NOTES {
+    if ear.notes.len() + ear.after.len() >= MAX_NOTES {
         return Err("too_many");
     }
     let note = Note { id: NEXT.fetch_add(1, Ordering::Relaxed), text };
-    ear.notes.push_back(note.clone());
+    line(ear).push_back(note.clone());
     Ok(note)
 }
 
@@ -157,9 +170,10 @@ pub fn tell(session: &str, text: &str) -> Result<Note, &'static str> {
 pub fn untell(session: &str, id: u64) -> bool {
     let mut ears = ears();
     let Some(ear) = ears.get_mut(session) else { return false };
-    let before = ear.notes.len();
+    let before = ear.notes.len() + ear.after.len();
     ear.notes.retain(|note| note.id != id);
-    ear.notes.len() < before
+    ear.after.retain(|note| note.id != id);
+    ear.notes.len() + ear.after.len() < before
 }
 
 /// Has the session stop at its next event, and returns the messages it won't get to
@@ -168,7 +182,7 @@ pub fn stop(session: &str) -> Option<Vec<Note>> {
     let mut ears = ears();
     let ear = ears.get_mut(session).filter(|ear| ear.busy && ear.hears)?;
     ear.stop = Halt::Wanted;
-    Some(ear.notes.drain(..).collect())
+    Some(ear.notes.drain(..).chain(ear.after.drain(..)).collect())
 }
 
 /// The sessions a turn is running in, as far as their events say.
@@ -194,10 +208,18 @@ pub fn word(session: &str, event: &str, inner: bool) -> Word {
     if matches!(ear.stop, Halt::Wanted | Halt::Said) {
         return if event == "Stop" { Word::Nothing } else { Word::Stop };
     }
-    if event == "PreToolUse" || inner || ear.notes.is_empty() {
+    if event == "PreToolUse" || inner {
         return Word::Nothing;
     }
-    Word::Notes(ear.notes.drain(..).collect())
+    let mut notes: Vec<Note> = ear.notes.drain(..).collect();
+    if event == "Stop" {
+        notes.extend(ear.after.drain(..));
+    }
+    if notes.is_empty() {
+        Word::Nothing
+    } else {
+        Word::Notes(notes)
+    }
 }
 
 /// The agent's turn is over, by the word it was just given.
@@ -344,6 +366,42 @@ mod tests {
         assert_eq!(heard(s, "SessionEnd", false).len(), 1, "said to be unread");
         assert!(!listens(s));
         assert!(tell("", "x").is_err() && heard("", "UserPromptSubmit", true).is_empty());
+    }
+
+    #[test]
+    fn a_message_for_the_end_of_the_turn_is_read_then_and_no_sooner() {
+        let s = "tell-after-1";
+        assert_eq!(tell_after(s, "hi"), Err("not_listening"));
+        heard(s, "PreToolUse", true);
+        let last = tell_after(s, " Then run the tests.\u{7} ").unwrap();
+        assert_eq!(last.text, "Then run the tests.");
+        for event in ["PostToolUse", "PostToolUseFailure", "PreToolUse"] {
+            assert_eq!(word(s, event, false), Word::Nothing, "{event}: its turn goes on");
+        }
+        // What is for the next step doesn't wait for it, and both together are two.
+        tell(s, "Use pnpm.").unwrap();
+        assert_eq!((tell(s, "c"), tell_after(s, "c")), (Err("too_many"), Err("too_many")));
+        assert_eq!(texts(word(s, "PostToolUse", false)), ["Use pnpm."]);
+        tell(s, "And this.").unwrap();
+        assert_eq!(word(s, "Stop", true), Word::Nothing, "a helper's turn is not the session's");
+        let Word::Notes(notes) = word(s, "Stop", false) else { panic!() };
+        assert_eq!(
+            notes.iter().map(|note| note.text.as_str()).collect::<Vec<_>>(),
+            ["And this.", "Then run the tests."]
+        );
+        assert_eq!(word(s, "Stop", false), Word::Nothing, "once");
+        // Nobody was there to take it: that turn is over, and it is as good as any other now.
+        put_back(s, notes);
+        assert_eq!(texts(word(s, "PostToolUse", false)), ["And this.", "Then run the tests."]);
+
+        // Taken back; given up with a stop; unread as the session ends.
+        let note = tell_after(s, "a").unwrap();
+        assert!(untell(s, note.id) && !untell(s, note.id) && word(s, "Stop", false) == Word::Nothing);
+        let both = vec![tell_after(s, "b").unwrap(), tell(s, "c").unwrap()];
+        assert_eq!(stop(s), Some(both.into_iter().rev().collect()));
+        heard(s, "UserPromptSubmit", true);
+        tell_after(s, "d").unwrap();
+        assert_eq!(heard(s, "SessionEnd", false).len(), 1, "said to be unread");
     }
 
     #[test]
