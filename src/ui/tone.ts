@@ -2,6 +2,7 @@
 // (`src/tones.css` holds the colours). It follows the system unless the user
 // wants otherwise: by the clock, or always one of the two.
 
+import { inTheRound } from "../clay/index";
 import { standOn } from "../baykus/ground";
 import type { MascotTheme } from "../core/mascot-theme";
 import { applyMascotPalette } from "../core/mascot-theme";
@@ -68,7 +69,8 @@ export function onOwnTone(fn: (own: Tone | null) => void): void {
 }
 
 /** Dresses the page: in the tone the user chose, and the mascot's own colours. */
-export function dress(next: { tone: ToneChoice; mascotTheme: MascotTheme }): void {
+export function dress(next: { tone: ToneChoice; mascotTheme: MascotTheme; mascotShape?: "round" | "flat" }): void {
+  inTheRound(next.mascotShape !== "flat");
   choice = TONES.includes(next.tone) ? next.tone : "system";
   theme = next.mascotTheme;
   if (!system) {

@@ -42,6 +42,7 @@ import { placed, t } from "../i18n/island";
 import { h, icon } from "../ui/dom";
 import { plainly } from "../ui/island-reveal";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
+import { inTheRound } from "../clay/index";
 import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
 import { startable } from "../ui/launcher";
@@ -2931,6 +2932,7 @@ export class Island {
     this.owl.loud = this.talkHears;
     // The engine takes no more than a twentieth of a second at once.
     for (let left = dt; left > 1e-6; left -= 0.05) this.owl.update(Math.min(left, 0.05));
+    inTheRound(State.settings.mascotShape !== "flat");
     this.owl.setSkin(State.settings.mascotTheme);
     safely(this.owlCanvas, () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

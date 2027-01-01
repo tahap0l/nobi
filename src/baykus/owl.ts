@@ -14,7 +14,7 @@
 // setting nothing travels, shakes or spins: moods and reactions still show, as
 // changes of expression and badges that fade in place.
 
-import { grainOf, make, pose, soon, type Figure, type Made, type Pose } from "../clay/figure";
+import { grainOf, make, pose, soon, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
 import { figureOf, lit } from "../clay/index";
 import type { Studio } from "../clay/studio";
 import { rgb as linear } from "../clay/cast";
@@ -38,6 +38,7 @@ import { Headroom } from "./headroom";
 import { drawBubble, drawCloud, drawSign, ownTint, type Inks } from "./signs";
 import { NECK_Y, Stage, type Glow } from "./stage";
 import { dayOf, type Mood, type Temper } from "./temper";
+import { ROUND_NUMBERS, ROUND_SMALL } from "./rounds";
 import { EVERYONE, OWN, type Kicks, type Moves, type Trick } from "./tricks";
 import { Whims, drowsy, type Choice } from "./whims";
 
@@ -260,6 +261,8 @@ const OWN_WEIGHT = 4;
 /** It stands for at least so long after a small thing before a number begins, seconds. */
 const BETWEEN = 1.2;
 /** What it does where anything more could not be seen, or is not wanted: no more than a look or a twitch (`stepIdle`). */
+/** How often what only a figure in the round can do comes, against what everybody does: it is new, and it is what it is in the round for. */
+const ROUND_WEIGHT = 1.8;
 const TINY: readonly Choice[] = [
   { name: "glance", weight: 2 }, { name: "tilt", weight: 1.5 }, { name: "ear", weight: 1.5 }, { name: "tail", weight: 1 }, { name: "settle", weight: 1 },
 ];
@@ -571,6 +574,8 @@ function mulberry32(seed: number): () => number {
 export const HALF_RATE_MS = 25;
 /** Every frame, but no more than a hundred a second: a display may show 144 or 240, and each of them a whole drawing. */
 const EVERY_FRAME_MS = 14;
+/** The shortest pause without a graphics card, for a figure in the round. */
+const BARE_PAUSE_MS = 42;
 /** The longest, for a mascot that only breathes: a big one, and one as small as the pill's. */
 const LONG_PAUSE_MS = [50, 110] as const;
 /** So far (px) may the quickest part of it go between two drawings: nobody sees that much, and in the pill less. */
@@ -910,7 +915,7 @@ export class OwlEngine {
   private readonly hushW = new Spring(0, 0.6, 0.9);
   private readonly moves: Moves = {
     mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0, gone: 0, spin: 0, own: 0, other: 0, steps: 0, beat: 0,
-    apart: 0, flush: 0, hue: 0,
+    apart: 0, flush: 0, hue: 0, face: 0, flip: 0, dip: 0, sit: 0, dangle: 0,
   };
   private readonly aim = (part: Param, value: number) => {
     let k = P[part];
@@ -938,6 +943,10 @@ export class OwlEngine {
   private drawn = 0;
   /** What it is in the round, where there is one of it (src/clay). */
   private figure: Figure | null = figureOf("owl");
+  /** What is loose on it, and how it swings just now. */
+  private readonly swings: Swings = { t: 0, ends: new Map(), bent: new Map() };
+  /** Whether it was in the round when it last learnt what to do with itself. */
+  private round = false;
   private drawnTall = 0;
 
   // Per-frame derived values shared by the draw helpers.
@@ -1006,23 +1015,40 @@ export class OwlEngine {
   /** Which mascot to draw. Movement, moods and emotes are the same for all of them. */
   setSkin(theme: MascotTheme): void {
     const who = Object.prototype.hasOwnProperty.call(CAST, theme) ? CAST[theme] : CAST.owl;
-    if (who === this.who) return;
+    if (who === this.who && this.inRound === this.round) return;
     this.who = who;
     this.signs = { ...SIGN_AT, ...who.signs };
     this.inks = {};
     this.theme = who === CAST[theme] ? theme : "owl";
     this.figure = figureOf(this.theme);
+    this.swings.ends.clear();
+    this.swings.bent.clear();
     this.trick = this.pending = null;
     this.learn();
     this.cacheCtx = null; // gradients are per palette
   }
 
+  /** Whether there is a figure of it, and a studio to show it in. */
+  private get inRound(): boolean {
+    return this.figure !== null && lit() !== null;
+  }
+
+  /** The numbers anybody does: in the round there are more of them. Who has no feet leaves out what takes some. */
+  private get numbersOf(): readonly Trick[] {
+    if (!this.inRound) return EVERYONE;
+    const feet = !this.who.glides && !this.who.rooted;
+    return [...EVERYONE, ...ROUND_NUMBERS.filter((trick) => feet || !trick.feet)];
+  }
+
   /** What this one does between its numbers: everybody's small things, its own more often, and the tiny ones. */
   private learn(): void {
     const { everybodys, own } = smallThings(this.theme);
-    this.small = [...everybodys, ...own];
+    this.round = this.inRound;
+    const round = this.round ? ROUND_SMALL : [];
+    this.small = [...everybodys, ...own, ...round];
     this.choices = [
       ...TINY.filter(({ name }) => name !== "tail" || this.who.hasTail),
+      ...round.map(({ name, suits }) => ({ name, weight: ROUND_WEIGHT, suits })),
       ...everybodys.map(({ name, suits }) => ({ name, weight: 1, suits })),
       ...own.map(({ name, suits }) => ({ name, weight: OWN_WEIGHT, suits })),
     ];
@@ -1363,7 +1389,7 @@ export class OwlEngine {
    */
   play(n: number | "own" = "own"): void {
     if (this.fStill || this.playing || !this.free) return;
-    this.start(n === "own" ? OWN[this.theme] : EVERYONE[n % EVERYONE.length], false);
+    this.start(n === "own" ? OWN[this.theme] : this.numbersOf[n % this.numbersOf.length], false);
   }
 
   /** Asked for its trick, or for a dance: whatever small thing it was doing can wait. For how many seconds it is busy with that; 0: it stays as it is. */
@@ -1391,7 +1417,7 @@ export class OwlEngine {
       const own = smallThings(this.theme).own;
       name = (own.find((one) => !this.whims.lately(one.name)) ?? own[0])?.name ?? name;
     }
-    const trick = this.small.find((small) => small.name === name) ?? [OWN[this.theme], ...EVERYONE].find((number) => number.name === name);
+    const trick = this.small.find((small) => small.name === name) ?? [OWN[this.theme], ...this.numbersOf].find((number) => number.name === name);
     if (trick) {
       this.start(trick, false);
       return true;
@@ -1629,7 +1655,7 @@ export class OwlEngine {
     const { everybodys, own } = smallThings(this.theme);
     return {
       number: OWN[this.theme].name,
-      numbers: EVERYONE.map((trick) => trick.name),
+      numbers: this.numbersOf.map((trick) => trick.name),
       own: own.map((trick) => trick.name),
       small: everybodys.map((trick) => trick.name),
       tiny: this.choices.filter(({ name }) => TINY.some((tiny) => tiny.name === name)).map(({ name }) => name),
@@ -1727,6 +1753,12 @@ export class OwlEngine {
    * a second, and in the pill by 1; hands at work, a blink or a look want more.
    */
   pause(w: number): number {
+    const pause = this.pauseFor(w);
+    // Where the processor does a graphics card's work it has every third frame to do it in.
+    return w >= TRICK_SIZE && this.figure && lit()?.bare ? Math.max(pause, BARE_PAUSE_MS) : pause;
+  }
+
+  private pauseFor(w: number): number {
     const small = w < TRICK_SIZE ? 1 : 0;
     if (this.brisk) return small ? HALF_RATE_MS : EVERY_FRAME_MS;
     // What stands over its head, or in its dream: every other frame while it comes and goes.
@@ -2545,8 +2577,9 @@ export class OwlEngine {
       this.nextTrick = this.restsNow * (1 + 0.9 * this.rndIdle()) * drowsy(hour);
       this.idleWait = 0;
       if (this.lastOwn) {
-        const next = this.numbers.pick(EVERYONE.map(({ name, suits }) => ({ name, weight: 1, suits })), hour);
-        this.play(Math.max(0, EVERYONE.findIndex(({ name }) => name === next)));
+        const numbers = this.numbersOf;
+        const next = this.numbers.pick(numbers.map(({ name, suits }) => ({ name, weight: 1, suits })), hour);
+        this.play(Math.max(0, numbers.findIndex(({ name }) => name === next)));
       } else this.play("own");
       this.lastOwn = !this.lastOwn;
       return;
@@ -2638,6 +2671,7 @@ export class OwlEngine {
     const m = this.moves;
     m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = m.touch = m.gone = m.spin = m.own = m.steps = m.beat = 0;
     m.apart = m.flush = m.hue = m.other = 0;
+    m.face = m.flip = m.dip = m.sit = m.dangle = 0;
     if (this.trickT >= trick.dur || (this.trickDropped && this.trickW === 0)) {
       const done = this.trickT >= trick.dur && !this.trickDropped;
       this.trick = null;
@@ -2659,6 +2693,7 @@ export class OwlEngine {
       m.lean = -m.lean;
       m.wag = -m.wag;
       m.spin = -m.spin;
+      m.face = -m.face;
     }
     if (this.trickDropped) return;
     for (const [at, what] of trick.beats ?? []) if (was < at && this.trickT >= at) what(this.kicks);
@@ -3150,7 +3185,7 @@ export class OwlEngine {
     if (d1 > 0.01 && trick?.back) mirrored(trick.back);
 
     const how = this.posed({
-      aside: shakeX, lift, lean, heel, sx, sy, roll, headDy,
+      aside: shakeX, lift, lean, heel, sx, sy, roll, headDy, swings: this.swings,
       arms: [
         { raise: wingL, wave: -swing * 0.4 + tap * Math.sin(t * 21), fore: hold * 1.7 + tug + swing },
         { raise: wingR + 1.15 * g.touch, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 1.7 - swing) * free + tug + 1.1 * g.touch },
@@ -3163,6 +3198,7 @@ export class OwlEngine {
     const [pw2, ph2] = [Math.max(1, Math.round(wide * scale)), Math.max(1, Math.round(high * scale))];
     const lamp = { glow: glowOf(g.glow.color), strong: 1.6 * g.glow.a, day: standsOn() === "light" ? 1 : 0 };
     studio.begin(pw2, ph2, wide, high, lamp);
+    studio.shadows(() => pose(studio, figure, how, cast));
     pose(studio, figure, how, cast);
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);
 
@@ -3176,12 +3212,17 @@ export class OwlEngine {
     const g = this.stage;
     const sp = this.springs;
     // On its way it goes where it looks: three quarters round, as one shows itself that walks past you.
-    const faces = clamp(1.05 * g.pace, -1.05, 1.05) + 0.3 * clamp(wrapAngle(g.yaw), -1.2, 1.2);
+    const { moves, trickW } = this;
+    const own = (v: number) => (this.trickDropped ? wrapAngle(v) * trickW : v);
+    const face = own(moves.face);
+    // Steps on the spot lead nowhere.
+    const way = moves.steps * trickW > 0.01 ? 0 : clamp(g.pace, -1, 1);
+    const faces = 1.05 * way + 0.3 * clamp(wrapAngle(g.yaw), -1.2, 1.2) + face;
     const lids = (side: number) => (side < 0 ? 1 - clamp(sp[P.squint].value, 0, 1) : 1) * (1 - this.blinkClose(side));
     const tint = glowOf(g.glow.color);
     return {
-      g, aside: 0, lift: 0, spin: g.spin, flip: 0, lean: 0, heel: 0, sx: 1, sy: 1, roll: 0, headDy: 0, arms: [STILL, STILL],
-      faces, yaw: g.yaw + 0.55 * clamp(g.pace, -1, 1), pitch: -0.16 * this.pitch.value,
+      g, aside: 0, lift: 0, spin: g.spin, flip: own(moves.flip), lean: 0, dip: moves.dip * trickW, sit: clamp(moves.sit * trickW, 0, 1.2), dangle: moves.dangle * trickW, beat: moves.beat, heel: 0, sx: 1, sy: 1, roll: 0, headDy: 0, arms: [STILL, STILL], swings: null,
+      faces, yaw: g.yaw + 0.55 * way + face, pitch: -0.16 * this.pitch.value,
       eyes: {
         size: clamp(sp[P.eye].value, 0.6, 1.5), shut: [lids(-1), lids(1)], wide: clamp(sp[P.pupil].value, 0.4, 1.5),
         spiral: Math.max(clamp(sp[P.spiral].value, 0, 1), this.fDizzy),
