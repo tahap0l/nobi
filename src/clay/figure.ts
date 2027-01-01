@@ -19,6 +19,8 @@ export interface Pose {
   /** The whole of it: aside, off the ground, head over heels (rad), leant about its feet, and the foot that stays put. */
   aside: number; lift: number; spin: number; flip: number; lean: number; heel: number;
   sx: number; sy: number;
+  /** Bent towards you from its feet (rad); sat down (0..1), and its feet going to and fro then, so far, on that beat. */
+  dip: number; sit: number; dangle: number; beat: number;
   /** Where the body faces, and the head (rad); a nod, a tilt, and how far the head is pulled in. */
   faces: number; yaw: number; pitch: number; roll: number; headDy: number;
   /** Each arm: how far it is raised, waved and brought to the front. */
@@ -208,6 +210,8 @@ const through = (m: M4, [x, y, z]: V3): V3 => [m[0] * x + m[4] * y + m[8] * z + 
 
 /** How much wider the grid is where there is no graphics card. */
 export const BARE = 1.9;
+/** So far down it goes when it sits. */
+const SAT = 8;
 const LIMB_REST = 0.12;
 const LIMB_TURN = 2.05;
 
@@ -222,9 +226,10 @@ export const grainOf = (studio: Studio, units: number): number => (studio.bare ?
 export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false): void {
   const { g } = p;
   const root = bust ? one() : chain(
-    at(p.aside, -p.lift, 0),
-    about([0, MIDDLE, 0], turned([p.flip, 0, p.spin])),
-    about([p.heel, GROUND, 0], chain(turned([0, 0, p.lean]), size(p.sx, p.sy, p.sx))),
+    at(p.aside, -p.lift + SAT * p.sit, 0),
+    about([0, MIDDLE + 14, 0], turned([p.flip, 0, 0])),
+    about([0, MIDDLE, 0], turned([0, 0, p.spin])),
+    about([p.heel, GROUND, 0], chain(turned([p.dip, 0, p.lean]), size(p.sx, p.sy, p.sx))),
   );
   const body = times(root, turned([0, p.faces, 0]));
   const head = chain(root, at(0, NECK_Y + p.headDy, 0), turned([0, 0, p.roll]), turned([0, p.yaw, 0]), turned([p.pitch, 0, 0]), at(0, -NECK_Y, 0));
@@ -244,8 +249,12 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false):
       const at0 = f.foot[0] * side;
       const fall = g.footfall(at0, side < 0 && !g.together ? 0.5 : 0);
       const [c, s] = [Math.cos(p.faces), Math.sin(p.faces)];
-      const [fx, fz] = [at0 * c + f.foot[2] * s, f.foot[2] * c - at0 * s];
-      bones.set(`foot${key}`, chain(root, at(fx + fall.x, GROUND + fall.y, fz), turned([0, 0, fall.turn * Math.abs(c)]), turned([-fall.turn * s, p.faces, 0]), size(side, 1, 1)));
+      // Sat down they lie in front of it with their soles to you, and swing.
+      const out = f.foot[2] + 17 * p.sit;
+      const swing = p.dangle * Math.sin(Math.PI * p.beat * 2 + (side < 0 ? Math.PI : 0));
+      const wide = at0 * (1 + 0.35 * p.sit);
+      const [fx, fz] = [wide * c + out * s, out * c - wide * s];
+      bones.set(`foot${key}`, chain(root, at(fx + fall.x, GROUND + fall.y - (SAT + 3.5) * p.sit, fz), turned([0, 0, fall.turn * Math.abs(c)]), turned([-fall.turn * s, p.faces, 0]), turned([-1.3 * p.sit + 0.5 * swing, 0, 0]), size(side, 1, 1)));
     }
   }
   const hb = through(head, [f.headBall[0], f.headBall[1], f.headBall[2]]);

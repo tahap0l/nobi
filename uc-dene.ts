@@ -22,7 +22,7 @@ const still = (po: Partial<Pose>, st: Partial<Stage> = {}) => (x: number, y: num
   const g = Object.assign(new Stage(), { ctx, glow: { color: "#DCE6FF", a: 0.3 } }, st);
   const n = S; const lamp = { glow: [0.72, 0.79, 1] as const, strong: 0.48, day: day ? 1 : 0 };
   studio.begin(n, n, 152, 152, lamp, 0);
-  pose(studio, fig, { g, aside: 0, lift: 0, spin: 0, flip: 0, lean: 0, heel: 0, sx: 1, sy: 1, faces: 0, yaw: 0, pitch: 0, roll: 0, headDy: 0, arms: [{ raise: 0, wave: 0, fore: 0 }, { raise: 0, wave: 0, fore: 0 }], eyes: { size: 1, shut: [1, 1], wide: 1, spiral: 0 }, accent: null, tint: [0, 0, 0, 0], ...po }, cast);
+  pose(studio, fig, { g, aside: 0, lift: 0, spin: 0, flip: 0, lean: 0, heel: 0, sx: 1, sy: 1, dip: 0, sit: 0, dangle: 0, beat: 0, faces: 0, yaw: 0, pitch: 0, roll: 0, headDy: 0, arms: [{ raise: 0, wave: 0, fore: 0 }, { raise: 0, wave: 0, fore: 0 }], eyes: { size: 1, shut: [1, 1], wide: 1, spiral: 0 }, accent: null, tint: [0, 0, 0, 0], ...po }, cast);
   ctx.drawImage(studio.canvas, 0, 0, n, n, x, y, n, n);
 };
 const cells: [string, (x: number, y: number) => void][] = [
