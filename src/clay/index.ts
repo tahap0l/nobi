@@ -19,6 +19,14 @@ function opened(): Studio | null {
   return studio;
 }
 
+/**
+ * Forgets the studio, so that the next picture opens one anew: for a page that draws pictures to keep and has told
+ * the computer what to say of its graphics card since the first one was opened (src/baykus/app-icon.ts).
+ */
+export function relight(): void {
+  studio = undefined;
+}
+
 /** The studio, if this page has one and it is lit. */
 export function lit(): Studio | null {
   if (!wanted) return null;
