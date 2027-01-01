@@ -119,6 +119,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   a word of `never` in it (illness, death, a court, a breakup) is let be as a whole, and no such day goes out with a question to anybody.
 - **Good night closes the shop** (`src/core/night.ts`, `src/talk/night.ts`, `bedtime.ts`): three lines at most, one press each, in the evening only, and never for
   somebody who is having a bad time (`chat.ts` decides that). Awake until they are done is `Wish::Done` in `awake.rs`, for once.
+- **The one thing today is for** (`src/core/one.ts`, `src/talk/one.ts`; `one-said.ts` and `one-words.ts` read it out of a line) is the agenda's star on a note of
+  today and nothing beside it: no list, file or setting of its own. While there is one the folded island doesn't step back into the edge.
 - **Tell me when** (`src-tauri/src/until.rs`, `untils.json`; `src/core/until.ts` has the words, `src/island/untils.ts` tells it what an agent does): a port,
   the battery, a download, a session, a program. Nothing is looked at while nothing is waited for, every watch is over after a day, and it is said once.
   What can't be seen honestly (a download on macOS) isn't promised.

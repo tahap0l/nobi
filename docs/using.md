@@ -66,7 +66,8 @@ General**. A hidden island costs next to nothing: Nobi only looks now and then w
 **Its looks are up to you.** It is light by day and dark by night, as your computer is or by the clock
 (**Settings → General → Day and night**), and between 80 and 160 % of its usual size (**Settings → Island**).
 While nothing goes on it can also show the time, the weather or your next note instead of stepping back
-(**Settings → Island → While nothing goes on**).
+(**Settings → Island → While nothing goes on**). On a day with [one thing that matters](#asking-the-mascot) it stays out and
+shows that, until it is ticked.
 
 **What you use Nobi for** is chosen in **Settings → General**, and the setup asks for it. **Minimal** is a small island
 that comes for a request or for what matters; **Personal** is the mascot, your day and your AI; **Developer** is the
@@ -1057,6 +1058,7 @@ What the mascot understands by itself, in all seventeen languages, it does at on
 | `tea 4 min`, `set a timer for 5 minutes` | A timer, up to a week long, twenty at a time. It is still there after a restart. When it is over the mascot says so and it rings, in quiet hours and in a call too: three times within twenty seconds, or until you answer it or close the bubble. **Settings → Notifications** switches its sound off. |
 | `call mum on Friday at 3`, `every day at 8 vitamins`, `remind me 10 minutes before the meeting at 3` | A note on the Day card, with a reminder, as early as you say |
 | `not at 3 but at 4 call Sam`, `not in 5 minutes, in 10 minutes remind me` | The time you mean: one that you take back for another is not counted |
+| `today: finish the offer`, `my one thing today is …` | The one thing that today is for: starred on the Day card, over the tiles of the empty bubble with a circle to tick, and on the folded island while nothing goes on, unless you have that show the time, the date, the weather or a limit. There is one: the next takes the star from it. `what was I going to do today?` shows it, `my one thing is done` ticks it |
 | `tell me when port 3000 opens`, `… when port 5173 is free`, `… when the battery is full`, `… when the download is done`, `… when shop-web is done`, `… when ffmpeg is done` | Waits for that and says so once: a port, the battery, a download, a session that finishes, asks or fails, a program that ends. What it has understood stands there with a cross, and over the empty bubble for as long as it waits: a day at most, ten things at a time. In quiet hours, a call or a film it keeps it until after. Downloads are told by the Downloads folder, on Windows and Linux. |
 | `cancel tomorrow's 3 o'clock meeting`, `cancel the 5 minute timer` | Looks in your notes and timers and shows what matches, each with its button. Nothing goes before you press that, and **Undo** brings it back; where nothing matches, it says so. |
 | `what's on tomorrow?`, `will it rain tomorrow?` | Shows your notes of that day; the weather in the town on the Weather card |

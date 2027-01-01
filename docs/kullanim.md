@@ -65,7 +65,8 @@ olduğuna bakar.
 
 **Görünüşü sana kalmış.** Gündüz açık, gece koyu renktir, bilgisayarının ayarına ya da saate göre (**Ayarlar →
 Genel → Gündüz ve gece**); boyutu %80 ile %160 arasında değişir (**Ayarlar → Ada**). Bir şey olmazken kenara
-çekilmek yerine saati, havayı ya da sıradaki notunu da gösterebilir (**Ayarlar → Ada → Bir şey olmazken**).
+çekilmek yerine saati, havayı ya da sıradaki notunu da gösterebilir (**Ayarlar → Ada → Bir şey olmazken**). [Bugünün
+işi](#maskota-sorma) varsa kenara çekilmez, işaretlenene dek onu gösterir.
 
 **Nobi'yi ne için kullandığın** **Ayarlar → Genel**'de seçilir, kurulum da sorar. **Sade**, istekler ve önemli olan için
 gelen küçük bir adadır; **Kişisel**, maskot, günün ve yapay zekândır; **Geliştirici**, ajanlar ve üstünde çalıştıkları
@@ -1060,6 +1061,7 @@ Maskot kendi anladığını, on yedi dilin hepsinde, hemen yapar ve bunun için 
 | `çay 4 dk`, `5 dakika zamanlayıcı kur` | En çok bir haftalık bir sayaç, aynı anda yirmi taneye kadar. Nobi yeniden başlasa da sürer. Süre dolunca maskot söyler ve sayaç çalar, sessiz saatlerde ve görüşmede de: yirmi saniye içinde üç kez ya da sen yanıtlayana, balonu kapatana kadar. Sesini **Ayarlar → Bildirimler** kapatır. |
 | `cuma 15'te annemi ara`, `her gün 8'de vitamin`, `3'teki toplantıdan 10 dk önce hatırlat` | Gün kartında bir not ve hatırlatması, istediğin kadar önce |
 | `3'te değil 4'te Ayşe'yi ara`, `5 dk sonra değil 10 dk sonra hatırlat` | Kastettiğin saat: geri alıp yerine başkasını söylediğin sayılmaz |
+| `bugünün işi: teklifi bitirmek`, `bugün tek işim …` | O günün tek işi: Gün kartında yıldızlı durur, boş balonda kutuların üstünde yuvarlağına basıp bitirirsin, bir şey olmazken kapalı adada da yazar; orada saati, tarihi, havayı ya da sınırı göstermesini seçtiysen yazmaz. Bir tanedir, yenisi yıldızı ondan alır. `bugün ne yapacaktım?` onu gösterir, `bugünün işi bitti` işaretler |
 | `3000 portu açılınca haber ver`, `5173 portu boşalınca …`, `şarj dolunca …`, `indirme bitince …`, `shop-web bitince …`, `ffmpeg bitince …` | Onu bekler ve olunca bir kez söyler: bir port, pil, bir indirme, biten, soru soran ya da hata veren bir oturum, kapanan bir program. Ne anladığı çarpısıyla orada yazar, beklediği sürece boş balonda da durur: en çok bir gün, aynı anda on şey. Sessiz saatte, görüşmede ya da film izlerken sonrasını bekler. İndirmeleri İndirilenler klasöründen anlar; Windows'ta ve Linux'ta. |
 | `yarın 3'teki toplantıyı iptal et`, `5 dk sayacı iptal et` | Notlarına ve sayaçlarına bakar, uyanları her biri kendi düğmesiyle gösterir. Sen o düğmeye basmadan hiçbir şey silinmez, **Geri al** da geri getirir; uyan bir şey yoksa bunu söyler. |
 | `yarın ne var?`, `yarın yağmur var mı?` | O günün notlarını, Hava kartındaki yerin havasını gösterir |
