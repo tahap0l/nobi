@@ -237,6 +237,8 @@ export const tea: Figure = {
   neck: FOOT - 1,
   shoulder: [31, 21.4, 9],
   hand: LUMP,
+  // A hat lies on the lip like a lid, to the left and the front of the spoon; glasses pushed up sit on its waist.
+  wears: { hat: { at: [-7, LIP - 1.2, 7], size: 0.9, turn: [0.1, 0, -0.06] } },
   foot: [0, 0, 0],
   headBall: [0, 4, 0, 27],
   bodyBall: [0, 46, 0, 30],

@@ -171,7 +171,8 @@ export const lantern: Figure = {
     { on: "body", form: { solid: body, under: star.form.solid, from: [-37.5, 8.5, -34], to: [37.5, 51.5, 34], fine: 2.7, paint: (x, y, z) => mixed(pale, mixed(rgb(C.bodyTop), rgb(C.bodyBottom), soft(y, 12, 48)), soft(band(x, y, z / 0.9), 0.1, 1.5)) }, stuff: ENAMEL },
     star, arm, boot, pane,
   ],
-  head: globe,
+  // Its hood is the top of its head: hats sit on that, not on the glass under it.
+  head: join(0, globe, dome),
   eye: {
     x: 14.4, y: -3.6, r: 10, sunk: 0.06, ahead: 0.45, flat: 0.4,
     iris: rgb(C.iris), rim: rgb("#8A3E10"), pupil: rgb(C.pupil), lid: LIT, face: LIT, line: rgb(C.line),

@@ -162,6 +162,8 @@ export const nazar: Figure = {
   collar: { y: 21.4, r: 12.5, deep: 0.9, thick: 2.2 },
   shoulder: [24.5, 13, 0],
   hand: HAND,
+  // Its eye goes almost up to its crown: glasses that are pushed up go further up than on others.
+  wears: { shades: { turn: [1.08, 0, 0] } },
   foot: [10, 0, 2],
   headBall: [0, -14.4, 0, 30],
   bodyBall: [0, 33, 0, 17],
