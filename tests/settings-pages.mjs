@@ -15,7 +15,7 @@ export const FILES = {
   prompts: ["tabs/prompts.ts"],
   guvenlik: ["tabs/guvenlik.ts", "phone.ts"],
   kurallar: ["tabs/kurallar.ts"],
-  gecmis: ["tabs/gecmis.ts", "deletes.ts"],
+  gecmis: ["tabs/gecmis.ts", "deletes.ts", "past.ts"],
   bildirimler: ["tabs/bildirimler.ts"],
   kisayollar: ["tabs/kisayollar.ts"],
   hakkinda: ["tabs/hakkinda.ts"],

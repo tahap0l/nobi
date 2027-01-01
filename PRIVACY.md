@@ -113,7 +113,7 @@ session: its title (the one you gave it with `/rename`, or the one Claude Code m
 in and the id of its first message, all from the start and end of its transcript, and the small file Claude
 Code keeps on each running session (its folder, name, state and times). Of a Codex session: the last line
 that says how full its context and your plan are. Nothing else from a transcript is kept or passed on, and a
-title is not written to history. The branch beside a session is read from its folder's `.git`. Where Nobi
+title is not written to history; when you search your [past sessions](#your-past-sessions), Nobi reads more. The branch beside a session is read from its folder's `.git`. Where Nobi
 has no mark for an AI or an agent, it asks your system for the icon of its program, if that is installed,
 and keeps it in memory only. Which agents are on this computer Nobi tells by their programs and folders, and
 which sessions still run, and in which terminal, by the list of running programs. When a turn ends, or
@@ -191,6 +191,19 @@ you choose 1 or 30, take 1 GB at most, and are never sent anywhere. **Settings �
 there, deletes one of them or all, and switches this off. Uninstalling Nobi leaves the folder unless you
 have it delete the application's data; empty it first, or delete it yourself
 ([where it is](docs/install.md#10-where-things-live)).
+
+## Your past sessions
+
+Once you switch on **Settings → History → Past sessions**, you can ask the mascot, or search there, where you did
+something with an agent before. Only then, and only while it looks, does Nobi read the files in which Claude Code,
+Codex, Gemini CLI and Qwen Code keep your sessions on this computer (`~/.claude/projects`, `~/.codex/sessions`,
+`~/.gemini/tmp` and `~/.qwen/projects`, or where you have moved them). It changes nothing in them, asks no agent, makes
+no copy or index of them, and sends nothing anywhere. What it finds (your line, two lines of the place, the names of
+the files that were changed, the project and the day) stands in the bubble or on that page, with what Nobi recognizes
+as a password, a key or a card number masked. It is in memory only, until the bubble has been closed for five minutes
+or you leave the page. No AI hears of it, nor does the voice you talk with. Only if you press **Ask with this** does
+the place you see go along with your next question, like a text you give the mascot. **Open again** starts the agent
+with that session in your terminal, in its folder.
 
 ## What you ask the mascot
 
@@ -645,7 +658,7 @@ oturumundan: başlığını (`/rename` ile verdiğin ya da Claude Code'un verdi�
 mesajının kimliğini, hepsini oturum kaydının (transcript) başından ve sonundan, bir de Claude Code'un
 çalışan her oturum için tuttuğu küçük dosyayı (klasörü, adı, durumu ve saatleri). Bir Codex oturumundan:
 bağlamının ve planının ne kadar dolduğunu söyleyen son satırı. Kayıttaki başka hiçbir şey saklanmaz ya da
-aktarılmaz, başlık da geçmişe yazılmaz. Oturumun yanındaki dal, klasörünün `.git`'inden okunur. Nobi'de bir
+aktarılmaz, başlık da geçmişe yazılmaz; [geçmiş oturumlarında](#geçmiş-oturumların) ararken Nobi daha çoğunu okur. Oturumun yanındaki dal, klasörünün `.git`'inden okunur. Nobi'de bir
 yapay zekânın ya da ajanın logosu yoksa ve programı kuruluysa, simgesini sisteminden ister ve yalnızca
 bellekte tutar. Nobi hangi ajanların bilgisayarında olduğunu programlarından ve klasörlerinden, hangi
 oturumların sürdüğünü ve hangi terminalde olduklarını çalışan programların listesinden bilir. Bir tur
@@ -719,6 +732,19 @@ içlerinde ne varsa, bir sır da olsa, maskelenmeden durur. 1 ya da 30 günü se
 1 GB yer tutar ve hiçbir yere gönderilmezler. **Ayarlar → Geçmiş** orada ne olduğunu gösterir, birini ya da
 hepsini siler ve bunu kapatır. Nobi'yi kaldırmak, uygulama verilerini de sildirmedikçe klasörü bırakır; önce
 boşalt ya da kendin sil ([nerede olduğu](docs/kurulum.md#10-dosyalar-nerede)).
+
+## Geçmiş oturumların
+
+**Ayarlar → Geçmiş → Geçmiş oturumlar**'ı açarsan, daha önce bir ajanla neyi nerede yaptığını maskota sorabilir ya da
+orada arayabilirsin. Nobi; Claude Code, Codex, Gemini CLI ve Qwen Code'un oturumlarını bu bilgisayarda tuttuğu
+dosyaları (`~/.claude/projects`, `~/.codex/sessions`, `~/.gemini/tmp` ve `~/.qwen/projects` ya da nereye taşıdıysan)
+ancak bu açıkken ve yalnızca ararken okur. İçlerinde hiçbir şeyi değiştirmez, hiçbir ajana sormaz, kopyalarını ya da
+dizinlerini çıkarmaz, hiçbir yere bir şey göndermez. Buldukları (senin satırın, o yerden iki satır, değişen dosyaların
+adları, proje ve gün) balonda ya da o sayfada durur; Nobi'nin parola, anahtar ya da kart numarası olarak tanıdıkları
+maskelenir. Yalnızca bellektedirler: balon kapanalı beş dakika olunca ya da sen sayfadan çıkınca giderler. Hiçbir yapay
+zekâ bunlardan haberdar olmaz, sesli konuştuğun da olmaz. Ancak **Bununla sor**'a basarsan gördüğün yer, maskota
+verdiğin bir metin gibi, bir sonraki sorunla birlikte gider. **Yeniden aç**, ajanı o oturumla terminalinde, oturumun
+klasöründe başlatır.
 
 ## Maskota sordukların
 

@@ -1717,6 +1717,8 @@ const M = {
   ],
   "hist.brake.show": ["Göster", "Show them"],
   "hist.brake.set": ["Freni ayarla", "Set the brake"],
+  "past.title": ["Geçmiş oturumlar", "Past sessions"],
+  "past.search": ["Ajanlarınla yaptıklarını ara…", "Search what you did with your agents…"],
   "hist.daily": ["Gün gün kararlar", "Daily decisions"],
   "hist.showChart": ["Grafiği göster", "Show chart"],
   "hist.showTable": ["Tablo olarak göster", "Show as table"],

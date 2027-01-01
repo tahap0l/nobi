@@ -1,0 +1,38 @@
+/* Past sessions that were found (found.ts), in the mascot's bubble and in Settings. */
+
+.found { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
+.found:empty { display: none; }
+.found-one { border-radius: var(--r-card); }
+.found-one.open { background: var(--sunk); }
+.found-head { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--r-card); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.found-head:hover { background: var(--raised); }
+.found-one.open > .found-head:hover { background: none; }
+.found-mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; color: var(--muted); font: var(--w-bold) var(--t-small)/1 var(--display); }
+.found-mark > .app-mark { width: 20px; height: 20px; padding: 0; }
+.found-words { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+/* What was asked for, in two lines at most, whatever somebody has written there. Two pixels for a mark at the edge. */
+.found-asked { display: -webkit-box; margin: 0 -2px; padding: 0 2px; overflow: hidden; color: var(--strong); line-height: 1.36; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.found-where { overflow: hidden; color: var(--muted); font-size: var(--t-small); text-overflow: ellipsis; white-space: nowrap; }
+.found mark { border-radius: var(--r-mark); background: rgba(var(--accent-rgb), 0.24); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.24); color: inherit; }
+
+/* In Settings: whose sessions are looked through, beside the switch. */
+.past-marks { display: flex; align-items: center; gap: var(--s-2); margin-right: var(--s-2); }
+.past-marks > .found-mark { margin: 0; }
+.card > .found-all { margin-top: var(--s-3); }
+
+.found-rest { display: flex; flex-direction: column; gap: 9px; padding: 0 12px 12px 42px; }
+.found-rest[hidden] { display: none; }
+.found-place { margin: 0 -2px; padding: 0 2px; overflow: hidden; color: var(--text-2); font-size: var(--t-small); line-height: 1.5; overflow-wrap: anywhere; cursor: pointer; user-select: text; -webkit-user-select: text; }
+.found-place.whole { max-height: 240px; overflow-y: auto; white-space: pre-wrap; cursor: auto; }
+.found-files { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--muted); font-size: var(--t-small); line-height: 1.4; overflow-wrap: anywhere; }
+.found-files > svg { flex: none; margin-top: 2px; }
+.found-none { margin: 0; color: var(--muted); }
+
+/* While it looks: below what there is so far. */
+.found-looks { display: flex; gap: 4px; padding: 8px 2px; }
+.found-looks i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: found-looks 1.1s ease-in-out infinite; }
+.found-looks i:nth-child(2) { animation-delay: 0.14s; }
+.found-looks i:nth-child(3) { animation-delay: 0.28s; }
+@keyframes found-looks { 0%, 70%, 100% { opacity: 0.3; } 35% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .found-looks i { animation: none; } }
+@media (forced-colors: active) { .found mark { forced-color-adjust: none; background: Mark; color: MarkText; } }

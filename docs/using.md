@@ -13,7 +13,8 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   ceiling](#rules-project-trust-and-the-ceiling), [rules Nobi suggests](#rules-nobi-suggests), [approvals on
   your phone](#approvals-on-your-phone), [history](#history)
 - [While agents work](#while-agents-work): [Claude Code in auto mode](#claude-code-in-auto-mode), [getting
-  back what an agent deleted](#getting-back-what-an-agent-deleted), [writing to an agent, and stopping
+  back what an agent deleted](#getting-back-what-an-agent-deleted), [finding a past
+  session](#finding-a-past-session), [writing to an agent, and stopping
   it](#writing-to-an-agent-and-stopping-it), [when something an agent read gives it
   orders](#when-something-an-agent-read-gives-it-orders), [when a project starts a program by
   itself](#when-a-project-starts-a-program-by-itself), [packages and MCP servers](#packages-and-mcp-servers),
@@ -684,6 +685,27 @@ yours stays on the list; **Put a copy beside it** brings it back under a name of
 - **A secret deleted for good reason?** It stays in Nobi's folder as well, where only your account can open
   it. **Delete for good**, beside it on the list, removes that one, and **Empty…** all of them.
 
+### Finding a past session
+
+“Where did we fix the login test?” Your agents keep every session on your computer, and Nobi looks through them for
+you. Switch it on in **Settings → History → Past sessions**. Then ask the mascot, or type the words there:
+
+- **You get** up to five sessions, the best first: what you had asked for, the project and the day. The open one shows two
+  lines of the place with your words marked, and the files that were changed. Press another to open it; a second press
+  shows more of the place.
+- **Open again** starts the agent with that session in your terminal, or brings its window forward if it still runs.
+  Claude Code and Codex can do that from here, while the session's folder is still there; for Gemini CLI and Qwen Code
+  **Copy command** has the line to type in that folder.
+- **Ask with this,** in the bubble, lays what you see beside your next question to whoever answers. Without that
+  press nobody hears of it.
+- **Your words** may be typed in any case, without accents and endings; of three words two are enough. Your own lines count
+  most, then the agent's, and what its tools printed least; between two that are alike the newer comes first.
+- **Whose sessions** are looked through is shown by the marks beside the switch: those of Claude Code, Codex, Gemini CLI and
+  Qwen Code that are on this computer. Claude Code and Gemini CLI delete theirs after 30 days unless you tell them
+  otherwise, and what is gone there can't be found.
+
+Nothing leaves your computer, and there is no index: the files are read while you wait, a gigabyte in a second or two.
+
 ### Writing to an agent, and stopping it
 
 <p align="center">
@@ -1141,6 +1163,7 @@ What the mascot understands by itself, in all seventeen languages, it does at on
 | `open spotify`, `example.com` | Opens the program, the page |
 | the link of a YouTube, Vimeo or Twitch video | *Watch it here* plays it [in a window of Nobi's](#the-cards-under-the-sessions), or it opens in your browser |
 | `codex: fix the login test, in shop-web`, `ask claude to fix the login test in shop-web` | [Sends it off](#starting-an-agent-and-asking-an-ai) to put that agent to work. Under the line stand the agent, the project and a worktree of its own or not, as you said it and else as the last time; press one to change it, and Enter starts it |
+| `where did we fix the login test?`, `which session did we change the payment page in?`, `search my sessions for redis` | [Looks through your past sessions](#finding-a-past-session) with your agents, once that is switched on |
 | `be quiet`, `don't disturb me for 10 minutes`, `who's waiting`, `go away`, `dance`, `open the settings` | Just that; quiet is for an hour where you don't say how long. A request can't be answered and an agent can't be stopped by typing here. |
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |

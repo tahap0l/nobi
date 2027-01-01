@@ -12,6 +12,7 @@ import type { Look, Part } from "../core/look";
 import type { Along } from "../core/mind";
 import { inWhole, type Spot } from "../core/steps";
 import { getLang, getPlatform, LANGS, numberFormat, type Lang } from "../i18n/core";
+import { p } from "../i18n/past";
 import { k, type TalkKey } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { copy, type Row } from "./does";
@@ -237,6 +238,14 @@ export function givenPlace(host: Host) {
     return true;
   }
 
+  /** A place in a past session that the user wants to ask about (past.ts). It lies there, and they write the question. */
+  function excerpt(name: string, text: string): void {
+    const next = bare(name, "", [p("p.given")], errandsFor("pasted"));
+    // Which project it is out of is nobody's business elsewhere.
+    next.along = {};
+    put(next, (it) => words(it, text), false);
+  }
+
   /** What the user pastes, if it is something to work on: then the line doesn't get it. */
   function paste(e: ClipboardEvent): boolean {
     const text = tidy(e.clipboardData?.getData("text/plain") ?? "");
@@ -359,7 +368,7 @@ export function givenPlace(host: Host) {
   }
 
   return {
-    el, view, file, screen, paste, pasteNow, rows, enclosed, finished, away,
+    el, view, file, screen, excerpt, paste, pasteNow, rows, enclosed, finished, away,
     /** Out of the part that was marked; false when there is nothing to go back from. */
     back: () => !view.hidden && !!thing?.view?.back(),
     /** Something is asked: it steps back, and still goes along. What can't be read goes. */

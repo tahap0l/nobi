@@ -361,6 +361,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // History
   { tab: "gecmis", title: "del.title", desc: "del.desc", rows: [{ label: "del.days" }] },
+  { tab: "gecmis", title: "past.title", rows: [{ label: "past.search", fk: "pastSearch" }] },
   { tab: "gecmis", rows: [{ label: "hist.range" }] },
   { tab: "gecmis", title: "hist.daily" },
   {

@@ -206,7 +206,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "settings-commands"
-description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, Prompt Studio, who answers and the keys for it, and what the user has planned: it can be paused, dropped or started there, and is changed on the island."
+description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, past sessions once the user has switched that on, Prompt Studio, who answers and the keys for it, and what the user has planned: it can be paused, dropped or started there, and is changed on the island."
 commands.allow = [
   # What starts later and again.
   "planned",
@@ -237,6 +237,12 @@ commands.allow = [
   "misread_forget",
   "project_notes_count",
   "project_notes_forget",
+  # Their past sessions, and whose there are (past.rs).
+  "past_search",
+  "past_more",
+  "past_open",
+  "past_stop",
+  "past_agents",
   "undo_list",
   "island_put",
   "island_screen",
@@ -363,7 +369,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, on the page of the session a letter is from too, and what to call the user; and starting an agent the user names there, in their own terminal, once they have pressed for it, or planning that for later and taking it back. It answers no agent's request and changes no setting but six: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, what the mascot says by itself, and its name."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, the user's own past sessions on this computer once they have switched that on, one of which they can take up again in their terminal, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, on the page of the session a letter is from too, and what to call the user; and starting an agent the user names there, in their own terminal, once they have pressed for it, or planning that for later and taking it back. It answers no agent's request and changes no setting but six: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, what the mascot says by itself, and its name."
 commands.allow = [
   "boot",
   "talk_ready",
@@ -428,6 +434,11 @@ commands.allow = [
   "set_dnd",
   "open_site",
   "misread_add",
+  # The user's own past sessions, once they have switched that on (past.rs): looked through, and one of them taken up again.
+  "past_search",
+  "past_more",
+  "past_open",
+  "past_stop",
   "open_search",
   # The computer's own controls, and staying awake.
   "controls",

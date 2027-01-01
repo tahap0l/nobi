@@ -89,6 +89,7 @@ mod nudge;
 mod occasion;
 mod open;
 mod packages;
+mod past;
 mod perch;
 mod phone;
 mod picker;
@@ -2648,6 +2649,11 @@ pub fn run() {
             project_notes::project_notes_export,
             project_notes::project_notes_count,
             project_notes::project_notes_forget,
+            past::past_search,
+            past::past_more,
+            past::past_open,
+            past::past_stop,
+            past::past_agents,
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
@@ -3036,6 +3042,9 @@ mod tests {
             | "bounds_crossed"
             | "phone_done" => ISLAND,
             "misread_add" => TALK,
+            // The user's own past sessions, looked through where they asked for it.
+            "past_search" | "past_more" | "past_open" | "past_stop" => SETTINGS_AND_TALK,
+            "past_agents" => SETTINGS,
             "project_notes_count" | "project_notes_forget" | "misread_count" | "misread_export" | "misread_forget" => {
                 SETTINGS
             }
