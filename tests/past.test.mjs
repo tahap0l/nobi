@@ -230,6 +230,36 @@ test("what there is so far comes at once, and what belongs to another search doe
   assert.equal(find(el, "found-one").length, 2, "it is over");
 });
 
+test("nothing moves under the hand, and the best is first again once it is gone", async () => {
+  let over;
+  const { did, hands: its } = hands({ search: (_, run) => { did.push(run); return new Promise((done) => (over = done)); } });
+  const { el, done } = foundView([], its);
+  const [run] = did;
+  const list = find(el, "found")[0];
+  const order = () => find(el, "found-head").map((head) => Number(head.getAttribute("data-fk").split(":")[1]));
+  const moves = (...at) => at.forEach((screenX) => fire(list, "pointermove", { screenX, screenY: 9 }));
+  foundNews({ run, found: [one(1), one(2)] });
+  // A mouse that lies where the list came: the better one goes on top, and is the open one.
+  moves(40, 40);
+  foundNews({ run, found: [one(3), one(1), one(2)] });
+  assert.deepEqual([order(), open(el)], [[3, 1, 2], [true, false, false]]);
+  // Now it is used.
+  moves(41);
+  foundNews({ run, found: [one(4), one(3), one(1)] });
+  assert.deepEqual([order(), open(el)], [[3, 1, 2, 4], [true, false, false, false]]);
+  fire(list, "pointerleave");
+  assert.deepEqual([order(), open(el)], [[4, 3, 1], [false, true, false]], "what was being read stays open");
+  // What they have opened stays there, however many are better. And the others aren't touched for it.
+  const moved = [];
+  const { insertBefore } = list;
+  list.insertBefore = (node, next) => { moved.push(node); return insertBefore.call(list, node, next); };
+  foundNews({ run, found: [one(5), one(4)] });
+  assert.deepEqual([order(), open(el), moved.length], [[5, 4, 3], [false, false, true], 1]);
+  over([one(5), one(4)]);
+  await done;
+  assert.deepEqual(order(), [5, 4, 3]);
+});
+
 test("nothing is said as that, and what went wrong in Rust's words", async () => {
   const none = foundView([], hands({ search: async () => [] }).hands);
   await none.done;

@@ -15,7 +15,7 @@ pub static READER: Reader = Reader {
     root: || crate::hooks::settings_path().with_file_name("projects"),
     folders: &["*"],
     // Beside them lie `agent-….jsonl`, which older versions wrote for what the agent has others do.
-    named: |name| name.strip_suffix(".jsonl").filter(|id| is_a_number(id)),
+    named: |name| name.strip_suffix(".jsonl").filter(|id| is_a_number(id) && !id.starts_with("agent-")),
     begins: false,
     again: None,
     folder: |_| None,

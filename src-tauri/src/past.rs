@@ -159,7 +159,8 @@ fn keep(window: &str, job: &Arc<Job>, hits: &[Hit]) -> bool {
     let Some(shown) = all.get_mut(window) else { return false };
     let is_it = shown.job.as_ref().is_some_and(|its| Arc::ptr_eq(its, job));
     if is_it {
-        shown.hits.retain(|(of, _)| !Arc::ptr_eq(of, job));
+        // One that a better one has pushed out may still stand there.
+        shown.hits.retain(|(_, old)| hits.iter().all(|hit| hit.id != old.id));
         shown.hits.extend(hits.iter().map(|hit| (job.clone(), hit.clone())));
         let old = shown.hits.len().saturating_sub(MOST_KEPT);
         shown.hits.drain(..old);

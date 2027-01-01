@@ -8,6 +8,7 @@
 //! Whatever touches the disk does so in threads of its own. A home on a network that is gone never answers, and nothing
 //! can end a thread that waits for it: the search gives up on it, and there are never more than a few of them.
 
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, OnceLock};
@@ -16,7 +17,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::files::{sessions, Lines, Session};
+use super::files::{roots, sessions, Lines, Session};
 use super::gemini::is_a_document;
 use super::line::{Said, Voice};
 use super::place::{around, one_line, shown, Much, Piece};
@@ -114,6 +115,8 @@ impl Hit {
 pub struct Job {
     query: Query,
     now: u64,
+    /// Where the sessions lie.
+    roots: Vec<PathBuf>,
     stopped: AtomicBool,
     /// Grows while the disk answers.
     pulse: AtomicU64,
@@ -128,6 +131,7 @@ impl Job {
         Arc::new(Self {
             query,
             now,
+            roots: roots(),
             stopped: AtomicBool::new(false),
             pulse: AtomicU64::new(0),
             files: OnceLock::new(),
@@ -507,7 +511,7 @@ fn start(job: &Arc<Job>, tell: &Sender<Told>, work: fn(&Job, &Sender<Told>)) -> 
 }
 
 fn list(job: &Job, tell: &Sender<Told>) {
-    let _ = job.files.set(sessions(&|| job.goes_on()));
+    let _ = job.files.set(sessions(&job.roots, &|| job.goes_on()));
     let _ = tell.send(Told::Listed);
 }
 

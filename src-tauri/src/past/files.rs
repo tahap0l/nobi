@@ -30,13 +30,17 @@ pub struct Session {
     pub changed: u64,
 }
 
-/// All there are, the one that was worked in last first.
-pub fn sessions(goes_on: GoesOn) -> Vec<Session> {
+/// Where each of the agents keeps its sessions, in the order of `READERS`.
+pub fn roots() -> Vec<PathBuf> {
+    READERS.iter().map(|reader| (reader.root)()).collect()
+}
+
+/// All there are below `roots`, the one that was worked in last first.
+pub fn sessions(roots: &[PathBuf], goes_on: GoesOn) -> Vec<Session> {
     let mut all = Vec::new();
-    for (reader, patterns) in READERS.iter().zip(PATTERNS.iter()) {
+    for ((reader, patterns), root) in READERS.iter().zip(PATTERNS.iter()).zip(roots) {
         // The agent's own folder may be a link, as people keep such things elsewhere.
-        let root = (reader.root)();
-        below(&root, reader.folders, goes_on, &mut |path| {
+        below(root, reader.folders, goes_on, &mut |path| {
             let named = path.file_name().and_then(|name| name.to_str()).and_then(reader.named);
             let Some(number) = named.map(String::from) else { return };
             // What a link leads to is not asked: what lies elsewhere is not what the agent has put there.

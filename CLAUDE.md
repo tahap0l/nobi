@@ -46,7 +46,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   before they are cut (`place.rs`), and a number for the session, never its path. Nothing of it goes along with a question but what the user lays
   there (**Ask with this**, as `<copied>`), and the voice hears only of the button. Another agent is a small reader that takes what it doesn't
   know for nothing, with a made-up fixture in `tests/fixtures/past`: never a real transcript, not even to look. **Open again** is there
-  only for an agent whose resume was tried (`again` in `launch/who.rs`).
+  only for an agent whose resume was tried (`again` in `launch/who.rs`), and a session that still runs comes forward instead.
 - **“That's not what I meant”** (`misread.rs`, `src/talk/misread.ts`) keeps the line on this computer. It is an example for a test and is sent nowhere.
 - **What Nobi is used for** (`src/core/purpose.ts`) says what is seen, and never what is guarded: no setting of the safety pages may depend on it.
 - **Batch approval covers LOW only** (`pipe::allow_low`): never medium or above, never a question or plan, one physical click for the lot.

@@ -23,7 +23,7 @@ export interface FoundHands {
   button(text: string, act: () => void | Promise<void>, main?: boolean): HTMLButtonElement;
   /** Lays what is shown of it beside the next question; null: nobody is there to be asked. */
   ask?: ((name: string, text: string) => void) | null;
-  /** It is another height now. */
+  /** Something comes to the list, or the search is over: it is read from its beginning. */
   drawn?(what: () => void): void;
 }
 
@@ -58,17 +58,52 @@ export function foundView(words: PastWord[], hands: FoundHands): { el: HTMLEleme
   const list = h("ul", { class: "found" });
   const looks = h("div", { class: "found-looks", role: "status", "aria-label": p("p.looks") }, h("i"), h("i"), h("i"));
   const el = h("div", { class: "found-all" }, list, looks);
-  const draw = hands.drawn ?? ((what) => what());
   const rows = new Map<number, ReturnType<typeof row>>();
-  /** Which one is open; the best one until the user has pressed another. */
-  let chosen: number | null | undefined;
+  /** As they stand there, and as they came last, the best first. */
+  let there: number[] = [];
+  let last: PastFound[] = [];
+  /** Which one is open: the best one, until the user has a hand on the list. */
+  let open: number | null = null;
+  let theirs = false;
+  /** The hand is on the list: nothing moves under it, and what comes stands below. */
+  let hand = false;
+  const draw = (what: () => void) => (hand || !hands.drawn ? what() : hands.drawn(what));
+
+  function press(id: number | null): void {
+    [theirs, open] = [true, id];
+    for (const [other, { opens }] of rows) if (other !== id) opens(0);
+  }
 
   function show(found: PastFound[]): void {
-    const open = chosen === undefined ? found[0]?.id : chosen;
-    for (const one of found) if (!rows.has(one.id)) rows.set(one.id, row(one, hands, draw, (id) => { chosen = id; for (const [other, { opens }] of rows) if (other !== id) opens(0); }));
-    for (const [id, { opens, step }] of rows) if (step() === 0 || id !== open) opens(id === open ? 1 : 0);
-    draw(() => list.replaceChildren(...found.map(({ id }) => rows.get(id)!.el)));
+    last = found;
+    for (const one of found) if (!rows.has(one.id)) rows.set(one.id, row(one, hands, press));
+    const best = found.map(({ id }) => id);
+    if (!theirs) open = best[0] ?? null;
+    // What they have open stays as well, whatever else has been found.
+    there = [...new Set(hand ? [...there, ...best] : [...best, ...there.filter((id) => theirs && id === open)])];
+    for (const [id, { opens, step }] of rows) if (id !== open || !step()) opens(id === open ? 1 : 0);
+    draw(() => put(there.map((id) => rows.get(id)!.el)));
   }
+
+  /** Puts them in this order and moves no others: one that is taken out for a moment loses the keyboard. */
+  function put(all: HTMLElement[]): void {
+    all.forEach((one, i) => { if (list.children[i] !== one) list.insertBefore(one, list.children[i] ?? null); });
+    for (const gone of [...list.children].slice(all.length)) gone.remove();
+  }
+
+  // A mouse that only lies where the list came is no hand on it.
+  let was = "";
+  list.addEventListener("pointermove", ({ screenX, screenY }) => {
+    const now = `${screenX} ${screenY}`;
+    if (was && was !== now) hand = theirs = true;
+    was = now;
+  });
+  list.addEventListener("pointerleave", () => {
+    was = "";
+    if (!hand) return;
+    hand = false;
+    show(last);
+  });
 
   const run = ++runs;
   waiting.set(run, show);
@@ -85,7 +120,7 @@ const sentence = (err: unknown) => (err instanceof Error ? err.message : String(
 type Step = 0 | 1 | 2;
 
 /** `pressed`: the user opens this one, or closes it. */
-function row(one: PastFound, hands: FoundHands, draw: (what: () => void) => void, pressed: (id: number | null) => void) {
+function row(one: PastFound, hands: FoundHands, pressed: (id: number | null) => void) {
   const where = [one.project, capital(dayName(dayKey(new Date(one.at))))].filter(Boolean).join(" · ");
   const head = h("button", { type: "button", class: "found-head", "aria-expanded": "false", "data-fk": `found:${one.id}` },
     pastMark(one.agent),
@@ -112,12 +147,10 @@ function row(one: PastFound, hands: FoundHands, draw: (what: () => void) => void
   function opens(to: Step): void {
     if (to === step) return;
     step = to;
-    draw(() => {
-      rest.hidden = !to;
-      el.classList.toggle("open", to > 0);
-      head.setAttribute("aria-expanded", String(to > 0));
-      if (to < 2) shows(one.place);
-    });
+    rest.hidden = !to;
+    el.classList.toggle("open", to > 0);
+    head.setAttribute("aria-expanded", String(to > 0));
+    if (to < 2) shows(one.place);
   }
   function shows(what: PastPiece[]): void {
     shown = what;
@@ -129,7 +162,7 @@ function row(one: PastFound, hands: FoundHands, draw: (what: () => void) => void
     opens(2);
     const more = await hands.more(one.id);
     // The user may have gone on to another meanwhile.
-    if (step === 2 && more?.length) draw(() => shows(more));
+    if (step === 2 && more?.length) shows(more);
   }
   head.addEventListener("click", () => {
     if (step === 1) void further();
