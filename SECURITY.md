@@ -425,7 +425,8 @@ None of it is an answer to a HIGH or CRITICAL call. While such a request of a se
 phone writes to that session is held back, what its agent hasn't read yet too. And a session the phone has ever told
 anything, or started, is marked for as long as it lives (`bounds.rs`; no event and no later word takes that away): its HIGH
 and CRITICAL calls are asked about at the computer in every mode, also with the brake off and where a rule would let them
-pass, and aren't run where its agent can't be made to ask. Agents that can't be held before a call at all (Cursor, Amp,
+pass, and aren't run where its agent can't be made to ask. While Nobi is paused or closed it asks about nothing, as
+ever; then nothing from the phone reaches anybody either. Agents that can't be held before a call at all (Cursor, Amp,
 Antigravity, Kiro, Devin, Auggie) are told nothing from there.
 
 **The allow hotkey is LOW-only.** Global hotkeys can be triggered by any program that fakes

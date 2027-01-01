@@ -414,7 +414,7 @@ for there goes to the chat: the names of the projects and agents of your open se
 agent said last; the names of the files a session has changed with their lines counted, and the diff or the picture whose
 name you press; what is left of your limits; and when what you planned starts, with which agent and in which project. By
 themselves come an agent's questions and plans, with their text, and what it asks as its turn ends. Titles of sessions,
-your own messages and whole files aren't sent. What looks like a secret is taken out of all of it first. What you write
+your own messages and whole files aren't sent. What looks like a secret is taken out of every text first. What you write
 there, or a picture you send, goes to the agent you wrote to as a message from the island does, and the picture lies here
 as one of those does (`enclosed`, above). A voice message is written down only if you chose OpenAI for
 [speaking instead of typing](#speaking-instead-of-typing): Nobi then fetches it from Telegram and sends it to OpenAI in
@@ -1036,7 +1036,7 @@ gider: açık oturumlarının proje ve ajan adları, ne durumda oldukları ve aj
 dosyaların adları ve satır sayıları, adına bastığın fark ya da resim; limitlerinden ne kaldığı; planladıklarının ne
 zaman, hangi ajanla ve hangi projede başlayacağı. Kendiliğinden gelenler, ajanların metinleriyle birlikte soruları ve
 planları, bir de turlarını bitirirken sorduklarıdır. Oturumların başlıkları, kendi mesajların ve dosyaların bütünü
-gönderilmez. Gizli görünen değerler bunların hepsinden önce çıkarılır. Orada yazdığın bir mesaj ya da gönderdiğin bir
+gönderilmez. Gizli görünen değerler her metinden önce çıkarılır. Orada yazdığın bir mesaj ya da gönderdiğin bir
 resim, adadan gönderilen gibi yazdığın ajana gider; resim burada da onlar gibi durur (yukarıdaki `enclosed`). Sesli bir
 mesaj ancak [yazmak yerine konuşmak](#yazmak-yerine-konuşmak) için OpenAI'ı seçtiysen yazıya dökülür: Nobi onu
 Telegram'dan alır ve aynı şekilde OpenAI'a gönderir. Oradan yaptıkların geçmişte, yazdığın ya da başlattığın oturumlar

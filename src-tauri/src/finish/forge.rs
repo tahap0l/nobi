@@ -198,7 +198,8 @@ impl Gh {
         found::program("gh").map(|program| Self { program }).ok_or(No::Missing)
     }
 
-    #[cfg(test)]
+    /// Another one than the user's: the tests', which are of a system that runs scripts.
+    #[cfg(all(test, unix))]
     pub fn at(program: PathBuf) -> Self {
         Self { program }
     }
