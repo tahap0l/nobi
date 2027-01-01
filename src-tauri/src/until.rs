@@ -560,7 +560,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nobi-untils-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("untils.json");
-        std::fs::write(&file, serde_json::to_vec(&[one.clone()]).unwrap()).unwrap();
+        std::fs::write(&file, serde_json::to_vec(std::slice::from_ref(&one)).unwrap()).unwrap();
         assert_eq!(load(&file, 2_000), [one]);
         assert!(load(&file, 2_000 + A_DAY).is_empty(), "nobody waits for that any more");
         std::fs::write(&file, "[{\"what\":{\"of\":\"weather\"}}]").unwrap();
