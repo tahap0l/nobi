@@ -90,7 +90,7 @@ const TAIL = [[7, 41, -20, 5], [18, 44, -26, 9.6], [31, 40.5, -28, 13.2], [40.5,
 // The white of its tip ends in points, as long hair does.
 const tip: Solid = (x, y, z) => y - 14 - 2.6 * Math.cos(4 * Math.atan2(z + 22, x - 44));
 const tail: Part = {
-  on: "body", root: [7, 41, -20],
+  on: "body", root: [7, 41, -20], trails: 1.45,
   form: {
     solid: rope(TAIL, 7), from: [-2, -3, -46], to: [60, 58, -8], fine: 2.5,
     paint: within(fading(4, 46, C.bodyTop, tone(C.mark, -0.1)), tip, () => rgb(C.light), 2),

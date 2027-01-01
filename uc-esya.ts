@@ -15,10 +15,12 @@ import { wardrobe } from "./src/clay/things/clothes";
 import { carry, IDLE, ready, type Carried } from "./src/clay/things/index";
 import { pastimeThings } from "./src/clay/things/pastimes";
 import { workshop } from "./src/clay/things/props";
+import { brought } from "./src/clay/things/tricks";
 import type { Activity } from "./src/baykus/props";
 import { weigh, type Bit } from "./src/clay/things/kit";
 import type { MascotTheme } from "./src/core/mascot-theme";
 import { OUTFITS, type Outfit } from "./src/core/outfit";
+import { SIGNS } from "./src/baykus/aim";
 
 const q = new URLSearchParams(location.search);
 if (!q.has("bare")) { const was = WebGLRenderingContext.prototype.getParameter; WebGLRenderingContext.prototype.getParameter = function (k: number) { return k === 0x9246 ? "a card" : was.call(this, k); }; }
@@ -150,6 +152,36 @@ if (show === "clothes") {
   for (const name of names) for (const [view, turn] of [["front", 0], ["three quarters", 0.7], ["side", -1.5], ["three quarters, other", -0.7], ["from above", 0], ["half way", 0]] as const) {
     add(`${name}: ${view}`, still(name, turn, {}, view === "half way" ? { arms: [{ raise: 0, wave: 0, fore: 0.5 }, { raise: 0, wave: 0, fore: 0.5 }] } : view === "from above" ? { arms, dip: 0.6 } : { arms }));
   }
+} else if (show === "signs") {
+  // What stands in the air about it: as it was drawn, and in the round beside it.
+  cols = 6;
+  const name = who as MascotTheme;
+  const only = q.get("only");
+  const shows: [string, (e: OwlEngine) => void, number][] = [
+    ...SIGNS.map((sign): [string, (e: OwlEngine) => void, number] => [sign, (e) => e.sign(sign, 4), 1.2]),
+    ["dream", (e) => { e.setMood("sleeping"); e.update(3); e.dream("moon", 8); }, 3],
+    ["z's", (e) => e.setMood("sleeping"), 4.3], ["danger", (e) => e.setMood("danger"), 1.5], ["question", (e) => e.setMood("question"), 1.5],
+    ["thinking", (e) => e.setMood("thinking"), 2.2], ["error", (e) => e.setMood("error"), 2.4], ["listening", (e) => e.setMood("listening"), 1.5],
+    ["love", (e) => e.triggerEmote("love"), 1.1], ["approve", (e) => e.triggerEmote("approve"), 0.75], ["deny", (e) => e.triggerEmote("deny"), 0.7], ["dizzy", (e) => e.setMood("dizzy"), 1.5],
+  ];
+  for (const [label, f, secs] of shows) if (!only || label.startsWith(only)) {
+    add(`${label}, as it was drawn`, engine(name, f as (e: OwlEngine) => void, secs, true));
+    add(`${label}, in the round`, engine(name, f as (e: OwlEngine) => void, secs));
+    add(`${label}, a moment later`, engine(name, f as (e: OwlEngine) => void, secs + 0.45));
+  }
+} else if (show === "tricks") {
+  // What a trick brings along: as it was drawn, and in the round at three moments.
+  cols = 4;
+  const only = q.get("only");
+  const shows: [MascotTheme, string, number[]][] = [
+    ["kangal", "bone", [1.2, 2.4, 4.2]], ["vancat", "yarn", [0.8, 1.6, 2.6]], ["panda", "bamboo", [1.2, 2.6, 4]], ["penguin", "fish", [0.6, 1.1, 1.5]],
+    ["squirrel", "acorns", [1, 2, 3]], ["octopus", "juggle", [1.2, 2.2, 4.1]], ["wolf", "howl", [1, 2.2, 3.4]], [who as MascotTheme, "firefly", [1.2, 3.6, 5]],
+  ];
+  const doing = (name: string, secs: number) => (e: OwlEngine) => { e.update(0.2); e.act(name); for (let i = 0; i < secs * 30; i++) e.update(1 / 30); };
+  for (const [name, trick, at] of shows) if (!only || trick.startsWith(only)) {
+    add(`${name}: ${trick}, as it was drawn`, engine(name, doing(trick, at[1]), 0, true));
+    for (const secs of at) add(`${name}: ${trick}, ${secs} s in`, engine(name, doing(trick, secs), 0));
+  }
 } else if (show === "engine") {
   cols = 4;
   const name = who as MascotTheme;
@@ -160,7 +192,7 @@ if (show === "clothes") {
 // What each thing weighs: its corners and how long it took to cast.
 const weights: Record<string, string> = {};
 const weighed = (all: Record<string, Bit[]>) => { for (const [name, bits] of Object.entries(all)) { const w = bits.map((bit) => weigh(bit)); weights[name] = `${w.reduce((n, one) => n + one.corners, 0)} (${w.map((one) => one.corners).join("+")}) ${Math.round(w.reduce((n, one) => n + one.ms, 0))} ms`; } };
-if (show === "weigh") { weighed(wardrobe()); weighed(workshop(figure("owl"))); weighed(pastimeThings()); }
+if (show === "weigh") { weighed(wardrobe()); weighed(workshop(figure("owl"))); weighed(pastimeThings()); weighed(brought()); }
 const rows = Math.ceil(cells.length / cols);
 c.width = cols * S; c.height = rows * S;
 const paint = () => {

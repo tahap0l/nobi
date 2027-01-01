@@ -12,7 +12,8 @@ import { patch, type EyeLook, type M4, type Stuff, type Studio } from "./studio"
 const GROUND = 51;
 const MIDDLE = 3;
 
-export type Bone = "body" | "head" | "limb" | "foot";
+/** "floor": it lies where the figure stands, and stays there when that hops, leans or rolls. */
+export type Bone = "body" | "head" | "limb" | "foot" | "floor";
 
 /** How a figure stands this frame, as the engine has it. */
 export interface Pose {
@@ -49,15 +50,27 @@ export interface Part {
   moves?: (p: Pose, side: number) => Move | null;
   /** Takes on the colour of what is going on, with a mascot that does (`Character.changes`). */
   changes?: boolean;
-  /** The colour it takes on this frame and how far (0..1), where that is its own affair: a lamp that burns brighter and dimmer. Goes before `changes`. */
-  tint?: (p: Pose, side: number) => readonly [number, number, number, number];
+  /** The colour it takes on this frame and how far (0..1), where that is its own affair: a lamp that burns brighter and dimmer, the session's colour (`Pose.accent`). Null: none. Goes before `changes`. */
+  tint?: (p: Pose, side: number) => readonly [number, number, number, number] | null;
   /**
    * What bends also swings by its own weight, against everything its bone does: how quickly (times a second; else by its
    * length), and how soon it is at rest (1: at once). 0: it doesn't.
    */
   loose?: readonly [hz: number, rest: number] | 0;
+  /**
+   * A tail that stands out to one side: so far (rad, about the body's upright middle) it goes round, about its root, to straight behind
+   * the body as that turns to go somewhere, whichever way: it trails, and is seen whole. At rest it stands as it is made.
+   */
+  trails?: number;
+  /**
+   * It is only there on one side of a plane, in its own frame: where nx·x + ny·y + nz·z is no more than d. What is poured
+   * into a glass stands so high and lies level, however the glass is held.
+   */
+  upTo?: (p: Pose) => readonly [nx: number, ny: number, nz: number, d: number];
   /** So much of it shows, 0..1, where that is not all of it. */
   shows?: (p: Pose, side: number) => number;
+  /** How much light of its own it gives just now, 0..1, where that changes: a flame that burns up. Else `stuff.glows`. */
+  glows?: (p: Pose, side: number) => number;
 }
 export interface Move { at?: V3; turn?: V3; about?: V3; size?: number | V3 }
 
@@ -66,6 +79,8 @@ export interface EyeKind {
   /** How far it sits in the head, against its radius; how much it looks the way the head's surface does (0) or straight ahead (1). */
   sunk?: number; ahead?: number;
   tall?: number; tilt?: number; slit?: number;
+  /** How far it stands out and goes back, against a ball's 1: less for an eye that lies on glass, where its side would show. */
+  flat?: number;
   iris: Rgb; right?: Rgb; rim: Rgb; pupil: Rgb; lid: Rgb; face: Rgb; line: Rgb;
   /** One eye in the middle instead of two. */
   single?: boolean;
@@ -79,6 +94,9 @@ export interface EyeKind {
   changes?: boolean;
 }
 
+/** What a mouth or a cheek lies on moves: as `EyeKind.rides`. */
+type Rides = (p: Pose) => Move;
+
 /** A mouth painted on the head. A beak is made of parts instead. */
 export interface MouthKind {
   y: number;
@@ -87,6 +105,7 @@ export interface MouthKind {
   /** How far its corners are up when nothing is the matter. */
   curl?: number;
   line: Rgb; inside: Rgb; tongue: Rgb;
+  rides?: Rides;
 }
 
 export interface Figure {
@@ -96,7 +115,7 @@ export interface Figure {
   eye: EyeKind;
   mouth?: MouthKind;
   /** Where its cheeks redden: to the right, their size and colour. */
-  cheeks?: { x: number; y: number; r: number; color: Rgb };
+  cheeks?: { x: number; y: number; r: number; color: Rgb; rides?: Rides };
   /**
    * The band round its neck that has the session's colour: how high, how thick. It lies on the body as that is there; with
    * `r` it is a ring of its own, for what is not worn on a body (so wide, so deep for that, so far to the front).
@@ -107,13 +126,28 @@ export interface Figure {
   folds?: number;
   /** Where its feet stand, and how far to the front. One without any has no parts on "foot". */
   foot: V3;
+  /** What its flat self has on the floor under it (`Character.under`, `floor`) is drawn there, flat: a pool of light, a nest. */
+  floor?: boolean;
   /** As balls, for the light they take from each other: the head's and the body's middle and size. */
   headBall: readonly [number, number, number, number];
   bodyBall: readonly [number, number, number, number];
   /** Where clothes suit it, where the places worked out from its head don't (things/seat.ts). */
   wears?: Wears;
+  /** How high its head turns, where that is not at its neck: a glass tilts on its foot. */
+  neck?: number;
   /** Where its hand is on its limb, where that is not the limb's lower end (things/hands.ts). */
   hand?: V3;
+  /**
+   * It is all of a piece: its limbs and its body go where its head goes. "stands": it tilts and nods about where it
+   * stands, as a cube tips onto its edge; "hangs": all of it hangs under its head, as a basket under a balloon.
+   */
+  whole?: "stands" | "hangs";
+  /** All of it moved at once, as `Part.moves` moves a part: for one that tips over its edges, rolls on its rim or spins down like a coin. */
+  rolls?: (p: Pose) => Move | null;
+  /** How far it turns to where it goes, 1 as the others: a wheel that rolls on its rim doesn't (0). */
+  turns?: number;
+  /** What it makes of a frame itself before its bones are laid out: one that rolls up draws its head in, one that bounds gives as it lands. */
+  bears?: (p: Pose) => Pose;
 }
 
 /** Where a piece sits on a head in the round, as far as the head itself does not say it: the middle of its lower edge, how far it is turned (rad about x, y, z) and how large it is. */
@@ -153,7 +187,7 @@ export interface Made {
 }
 
 /** What is likely to hide the rest comes first. */
-const ORDER: Record<Bone, number> = { head: 0, limb: 1, foot: 2, body: 3 };
+const ORDER: Record<Bone, number> = { head: 0, limb: 1, foot: 2, body: 3, floor: 4 };
 
 /** Casts a figure, one part at a time: whoever has no time may stop in between. */
 function* casting(f: Figure, coarse: number): Generator<void, Made> {
@@ -184,8 +218,9 @@ function banded(f: Figure, { y, thick = 1.9, r, deep = 0.9, z = 0 }: NonNullable
   if (r !== undefined) {
     const own = ring([0, 0, 0], r, thick, "y", 1.25 * thick);
     return {
-      solid: (a, b, d) => own(a, b - y, (d - z) / deep) * deep, paint: () => [1, 1, 1], fine: 1.5,
-      from: [-r - 4, y - 5, z - deep * r - 5], to: [r + 4, y + 5, z + deep * r + 5],
+      // Lower in front, as they all hang.
+      solid: (a, b, d) => own(a, b - y - 0.14 * (d - z), (d - z) / deep) * deep, paint: () => [1, 1, 1], fine: 1.5,
+      from: [-r - 4, y - 0.14 * deep * r - 5, z - deep * r - 5], to: [r + 4, y + 0.14 * deep * r + 5, z + deep * r + 5],
     };
   }
   const body = f.parts.find((part) => part.on === "body" && !part.both && !part.root)?.form;
@@ -216,12 +251,14 @@ export function endOf({ data }: Mesh, root: V3): V3 | null {
 }
 
 const made = new WeakMap<Figure, Map<number, Made>>();
+let first = true;
 const kept = (f: Figure): Map<number, Made> => { let m = made.get(f); if (!m) made.set(f, (m = new Map())); return m; };
 
 /** Its meshes: cast when they are first asked for, and kept. */
 export function make(f: Figure, coarse = 1): Made {
   let m = kept(f).get(coarse);
   if (m) return m;
+  first = false;
   const casts = casting(f, coarse);
   for (;;) {
     const step = casts.next();
@@ -255,10 +292,35 @@ export function later(of: object, coarse: number, step: () => boolean): void {
   setTimeout(go, 0);
 }
 
-/** The same for who can wait: null until it has been cast. */
+/** Another place to cast in, beside the page (caster.ts): it says whether it takes that one on, and calls `adopt` when it is done. */
+let elsewhere: ((f: Figure, coarse: number) => boolean) | null = null;
+export const castElsewhere = (there: typeof elsewhere): void => void (elsewhere = there);
+
+/** A figure as it passes from there to here: meshes only, its parts by their number. */
+export interface Parcel extends Omit<Made, "parts" | "clear"> {
+  all: { part: number; mesh: Mesh; end: V3 | null }[];
+}
+export function parcel(f: Figure, coarse: number): Parcel {
+  const { parts, clear, ...rest } = make(f, coarse);
+  return { ...rest, all: [...parts, ...clear].map(({ part, mesh, end }) => ({ part: f.parts.indexOf(part), mesh, end })) };
+}
+export function adopt(f: Figure, coarse: number, { all, ...rest }: Parcel): void {
+  const casts: Cast[] = all.map(({ part, mesh, end }) => ({ part: f.parts[part], mesh, end, name: `${part}` }));
+  kept(f).set(coarse, { ...rest, parts: casts.filter(({ part }) => !part.stuff.clear), clear: casts.filter(({ part }) => part.stuff.clear) });
+  for (const told of heard) told(f);
+}
+
+/** As fine as it is there: the whole of it is cast meanwhile, and until then it is the rough one. */
+export function best(f: Figure, coarse: number): Made {
+  return kept(f).get(coarse) ?? soon(f, coarse) ?? make(f, Math.max(coarse, ROUGH));
+}
+/** The grid of small pictures: that much is cast in a moment. */
+export const ROUGH = 1.8;
+
+/** The same for who can wait: null until it has been cast. The first of a page is its own mascot, and that is never seen flat. */
 export function soon(f: Figure, coarse: number): Made | null {
-  const m = kept(f).get(coarse);
-  if (m || pending(f, coarse)) return m ?? null;
+  const m = kept(f).get(coarse) ?? (first ? make(f, Math.max(coarse, ROUGH)) : null);
+  if (m || pending(f, coarse) || elsewhere?.(f, coarse)) return m ?? null;
   const casts = casting(f, coarse);
   later(f, coarse, () => {
     const step = casts.next();
@@ -316,7 +378,7 @@ export const moved = (bone: M4, move: Move, root: V3 = [0, 0, 0]): M4 =>
   chain(bone, at(...(move.at ?? [0, 0, 0])), about(move.about ?? root, times(turned(move.turn ?? [0, 0, 0]), sized(move.size))));
 
 /** How wide the grid is for a picture of that size, where there is a graphics card and where there is none. */
-export const grainOf = (studio: Studio, units: number): number => (studio.bare ? BARE : units > 1.6 ? 1.8 : 1);
+export const grainOf = (studio: Studio, units: number): number => (studio.bare ? BARE : units > 1.6 ? ROUGH : 1);
 
 /**
  * A limb against the body it hangs on: out of its shoulder, raised, and brought to the front. There its hand lies before
@@ -346,16 +408,20 @@ export interface Bones {
 }
 
 /** Where it stands this frame: the whole of it, its body and its head. `bust`: its head alone, at rest where it is. */
-export function standing(p: Pose, bust = false): { root: M4; body: M4; head: M4 } {
-  const root = bust ? one() : chain(
+export function standing(f: Pick<Figure, "neck" | "whole" | "rolls">, p: Pose, bust = false): { root: M4; body: M4; head: M4 } {
+  const neck = f.neck ?? NECK_Y;
+  // One that is all of a piece and stands tilts and nods about where it stands; one that hangs, about its neck like the others.
+  const stands = f.whole === "stands" && !bust;
+  const still = bust ? one() : chain(
     at(p.aside, -p.lift + SAT * p.sit, 0),
     about([0, MIDDLE + 14, 0], turned([p.flip, 0, 0])),
     about([0, MIDDLE, 0], turned([0, 0, p.spin])),
-    about([p.heel, GROUND, 0], chain(turned([p.dip, 0, p.lean]), size(p.sx, p.sy, p.sx))),
+    about([p.heel, GROUND, 0], chain(turned([p.dip + (stands ? p.pitch : 0), 0, p.lean + (stands ? p.roll : 0)]), size(p.sx, p.sy, p.sx))),
   );
-  const body = times(root, turned([0, p.faces, 0]));
-  const head = chain(root, at(0, NECK_Y + p.headDy, 0), turned([0, 0, p.roll]), turned([0, p.yaw, 0]), turned([p.pitch, 0, 0]), at(0, -NECK_Y, 0));
-  return { root, body, head };
+  const rolled = bust ? null : f.rolls?.(p);
+  const root = rolled ? moved(still, rolled) : still;
+  const head = stands ? times(root, turned([0, p.yaw, 0])) : chain(root, at(0, neck + p.headDy, 0), turned([0, 0, p.roll]), turned([0, p.yaw, 0]), turned([p.pitch, 0, 0]), at(0, -neck, 0));
+  return { root, head, body: f.whole && !bust ? head : times(root, turned([0, p.faces, 0])) };
 }
 
 /**
@@ -363,10 +429,11 @@ export function standing(p: Pose, bust = false): { root: M4; body: M4; head: M4 
  * what it has on and in its hands, between what is solid of it and what is glass.
  */
 export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, also?: (bones: Bones) => void): void {
+  if (f.bears) p = f.bears(p);
   const { g } = p;
-  const { root, body, head } = standing(p, bust);
+  const { root, body, head } = standing(f, p, bust);
   const other = size(-1, 1, 1);
-  const bones = new Map<string, M4>([["body", body], ["body-", times(body, other)], ["head", head], ["head-", times(head, other)]]);
+  const bones = new Map<string, M4>([["body", body], ["body-", times(body, other)], ["head", head], ["head-", times(head, other)], ["floor", at(bust ? 0 : p.aside, 0, 0)], ["floor-", times(at(bust ? 0 : p.aside, 0, 0), other)]]);
   if (!bust) {
     for (const side of [-1, 1] as const) {
       const key = side < 0 ? "-" : "";
@@ -390,7 +457,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
     if (bust) return;
     if (on === "body") ball(0, hb, f.headBall[3]);
     else if (on === "limb") { ball(0, hb, f.headBall[3]); ball(1, bb, f.bodyBall[3] * 0.8); }
-    else if (on === "foot") ball(0, bb, f.bodyBall[3]);
+    else if (on === "foot" || on === "floor") ball(0, bb, f.bodyBall[3]);
   };
   const here = 1 - g.gone;
   let now: Bone | null = null;
@@ -403,6 +470,10 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
       const much = part.shows?.(p, side) ?? 1;
       if (much < 0.01) continue;
       let bone = bones.get(side < 0 ? `${part.on}-` : part.on)!;
+      if (part.trails && !bust) {
+        const k = Math.min(1, Math.abs(Math.sin(p.faces)) / 0.78);
+        bone = times(bone, about(part.root ?? [0, 0, 0], turned([0, side * part.trails * k * k * (3 - 2 * k), 0])));
+      }
       const move = part.moves?.(p, side);
       if (part.moves && !move) continue;
       if (move) bone = moved(bone, move, part.root);
@@ -412,7 +483,8 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
         bend = bend ? [bend[0] + by[0], bend[1] + by[1], bend[2] + by[2]] : by;
         swings.bent.set(side < 0 ? `${name}-` : name, bend);
       } else if (studio.shading) bend = swings?.bent.get(side < 0 ? `${name}-` : name) ?? bend;
-      studio.part(mesh, bone, part.stuff, bend, part.root, part.tint ? part.tint(p, side) : part.changes ? p.tint : undefined, here * much);
+      const tint = part.tint ? part.tint(p, side) ?? undefined : part.changes ? p.tint : undefined;
+      studio.part(mesh, bone, part.glows ? { ...part.stuff, glows: part.glows(p, side) } : part.stuff, bend, part.root, tint, here * much, part.upTo?.(p));
     }
   };
   m.parts.forEach(draw);
@@ -427,20 +499,21 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
   light("head");
   now = null;
   const { eye: e, mouth, cheeks } = f;
+  const rode = (rides: Rides | undefined): M4 => (rides ? moved(head, rides(p)) : head);
   for (const side of e.single ? [1] : [1, -1]) {
     const bone = chain(
       e.rides ? moved(side < 0 ? times(head, other) : head, e.rides(p, side)) : side < 0 ? times(head, other) : head,
       side < 0 ? other : one(),
       at(m.eyeAt[0] * side, m.eyeAt[1], m.eyeAt[2]), turned([m.eyeTurn[0], m.eyeTurn[1] * side, 0]), turned([0, 0, -side * (e.tilt ?? 0)]),
-      size(e.r * p.eyes.size, e.r * p.eyes.size * (e.tall ?? 1), e.r * p.eyes.size),
+      size(e.r * p.eyes.size, e.r * p.eyes.size * (e.tall ?? 1), e.r * p.eyes.size * (e.flat ?? 1)),
     );
     const look = lookOf(f, p, side);
     studio.eyeball(bone, e.r * p.eyes.size, look, here);
   }
-  if (cheeks && m.cheek && g.blush > 0.02) for (const side of [1, -1]) studio.cheek(m.cheek, side < 0 ? times(head, other) : head, cheeks.color, cheeks.r, 0.72 * Math.min(1, g.blush), here);
+  if (cheeks && m.cheek && g.blush > 0.02) for (const side of [1, -1]) studio.cheek(m.cheek, side < 0 ? times(rode(cheeks.rides), other) : rode(cheeks.rides), cheeks.color, cheeks.r, 0.72 * Math.min(1, g.blush), here);
   if (mouth && m.mouth) {
     const curl = (mouth.curl ?? 1.7) + 1.5 * g.happy - 2.6 * Math.min(1, Math.abs(g.slant)) - 1.2 * g.error;
-    studio.mouth(m.mouth, head, { line: mouth.line, inside: mouth.inside, tongue: mouth.tongue, wide: mouth.wide, open: Math.min(1.05, g.mouth), tall: mouth.tall ?? 6, curl, two: mouth.two ?? 0, thick: mouth.thick ?? 0.62 }, here);
+    studio.mouth(m.mouth, rode(mouth.rides), { line: mouth.line, inside: mouth.inside, tongue: mouth.tongue, wide: mouth.wide, open: Math.min(1.05, g.mouth), tall: mouth.tall ?? 6, curl, two: mouth.two ?? 0, thick: mouth.thick ?? 0.62 }, here);
   }
   also?.(worn);
   m.clear.forEach(draw);

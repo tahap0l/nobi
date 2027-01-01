@@ -229,6 +229,12 @@ pub const MASCOT_THEMES: &[&str] = &[
     "tortoise",
     "squirrel",
     "phoenix",
+    "lokum",
+    "balloon",
+    "simit",
+    "hedgehog",
+    "seal",
+    "bee",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

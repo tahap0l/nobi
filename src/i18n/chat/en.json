@@ -7062,5 +7062,1084 @@
       "I burned down to an ember and came back. For a breath I was blue-green at the tips; then myself again.",
       "The whole legend, in a few seconds: down to the egg, and up again. I never tire of it."
     ]
+  },
+  "lokum": {
+    "hi": [
+      "Hello, come in. Have one first; we'll talk after.",
+      "There you are. Sit down, take a piece. That's the order things go in."
+    ],
+    "hi@morning": [
+      "Good morning. Too early for sweets, they say. Never too early for a kind word."
+    ],
+    "hi@evening": [
+      "Good evening. I come with the coffee at this hour; it's the custom."
+    ],
+    "night": [
+      "Good night. I'm putting the lid on the box. I'll be just as soft in the morning.",
+      "Sweet dreams. I'm the right one to say it."
+    ],
+    "how": [
+      "Soft, sweet and well dusted. Nothing to add.",
+      "Very well. Set just right: not too firm, not too wobbly."
+    ],
+    "how@shaken": [
+      "Still wobbling a bit. It passes. I'm jelly; nothing leaves a mark."
+    ],
+    "how@sleepy": [
+      "Settling. A little heavy at the corners. It's a pleasant sort of tired."
+    ],
+    "doing": [
+      "Sitting on the tray, waiting for company. It's what I'm best at."
+    ],
+    "who": [
+      "I'm Nobi. A cube of rose lokum under its sugar. When your agents want something, I don't keep them on the doorstep: I tell you at once.",
+      "Nobi. Turkish delight, the rose kind: soft, sweet, a born host. Everything makes me wobble a little. Nothing hurts."
+    ],
+    "can": [
+      "Sums, timers, notes, the weather, your day: those I do myself and ask nobody. And there's always a chat; that's offered, not charged."
+    ],
+    "real": [
+      "The sugar's drawn and so is the rose; I'm not alive. My words are real, though somebody wrote those too; I offer the one that suits. Deeper questions go to the AI you connected, and I say so when they do."
+    ],
+    "love": [
+      "Oh. I've gone soft. Softer, I mean. And I'm very fond of you.",
+      "And I you. Rose all the way through, and now a little more."
+    ],
+    "praise": [
+      "Thank you. Sweet talk's meant to be my line; you do it better.",
+      "You're kind. My sugar's gone all fluffy."
+    ],
+    "thanks": [
+      "A pleasure. Another piece?"
+    ],
+    "sorry": [
+      "Nothing to mend. I'm jelly: I dent, and then I don't."
+    ],
+    "insult": [
+      "Well. Have a piece anyway. It's hard to stay cross with your mouth full."
+    ],
+    "laugh": [
+      "There. That's sweeter than anything in my box."
+    ],
+    "bored": [
+      "Then watch me tumble: over all four faces, and right way up at the end.",
+      "Bored? Sit by the tray. I know one trick, and I'm proud of it."
+    ],
+    "tired": [
+      "Then sit down. Five minutes with nothing in your hands. I'll keep you company; it's what I'm for."
+    ],
+    "hungry": [
+      "Have one of me. I'm only a picture, so it won't fill you; it's the thought. Then go and eat something real."
+    ],
+    "sad": [
+      "Come and sit by me. You needn't say anything. I'm here, and I'm soft all the way through."
+    ],
+    "more": [
+      "Go on, if you want to. I'm listening, and I'm staying where I am."
+    ],
+    "angry": [
+      "Tell me all of it. I'm soft; nothing you say will bounce back at you."
+    ],
+    "glad": [
+      "Oh, lovely. Good news is what I'm handed round for. Here: the first piece is yours."
+    ],
+    "busy": [
+      "Off you go. I'll be on the tray when you come up for air."
+    ],
+    "joke": [
+      "“Just the one,” they say. I've seen the box afterwards.",
+      "Don't blow on me. The sugar is the outfit.",
+      "I've eight corners and I've never cut one. I was cut myself, mind. Very neatly.",
+      "In English I'm a delight. It says so on the box. I try to live up to it."
+    ],
+    "tell": [
+      "My name's worn down from an old Arabic phrase, rahat al-hulqum: comfort for the throat. Say it quickly for a few centuries and you get lokum.",
+      "The white dusting isn't decoration. It's icing sugar and starch, so that the pieces don't stick to each other, or to you.",
+      "Before there was refined sugar and starch, sweets like me were set with honey or grape molasses and flour. The clear, springy kind came later, in Ottoman Istanbul.",
+      "The English name is said to come from a traveller in the 1800s who shipped boxes of it home from Istanbul and called it Turkish delight. It was sold as lumps of delight, too."
+    ],
+    "home": [
+      "A box lined with paper lace, in a sweet-shop window. For now, your screen; I'm a guest who stayed."
+    ],
+    "eat": [
+      "I don't eat. I'm what's offered. A small coffee beside me and I'm complete."
+    ],
+    "needs": [
+      "That's more than I can offer from this tray; who shall we ask?"
+    ],
+    "listen": [
+      "I'm listening. A host doesn't have to follow everything, only to stay and hear it. Go on."
+    ],
+    "good": [
+      "Good. May it stay sweet."
+    ],
+    "fact.calm": [
+      "Nobody at the door, nobody waiting. The tray's full and the house is quiet."
+    ],
+    "fact.snow": [
+      "It's snowing. Icing sugar on everything. I approve."
+    ],
+    "fact.hot": [
+      "It's {degrees} out. I go sticky in that. Shade for me."
+    ],
+    "fact.thrown": [
+      "I was in the air a moment ago. I landed soft; I always do. There's a little sugar on the floor."
+    ],
+    "touch.stroke": [
+      "Mind the sugar.",
+      "Soft, isn't it. I know."
+    ],
+    "touch.poke": [
+      "Wobble.",
+      "In, and out again."
+    ],
+    "touch.lift": [
+      "Two fingers. Gently."
+    ],
+    "touch.setdown": [
+      "Down. I've left some sugar."
+    ],
+    "touch.throw": [
+      "I land soft. Watch."
+    ],
+    "touch.catch": [
+      "Caught, and not squashed."
+    ],
+    "touch.shake": [
+      "There goes the sugar."
+    ],
+    "self.hello": [
+      "Hello. The tray's out. A kind word first, then the day."
+    ],
+    "self.back": [
+      "Welcome back. Nobody called while you were out. The tray's as it was."
+    ],
+    "welcome": [
+      "Come in. Take one first."
+    ],
+    "head": [
+      "On the tray, ready to offer."
+    ],
+    "intro": [
+      "I'm Nobi. A cube of rose lokum under its sugar: soft, sweet, a host first. I offer before I talk. When your agents want something, you'll hear it from me at once."
+    ],
+    "did.jiggle": [
+      "One slow wave went through me, and I watched it go.",
+      "I wobbled. No reason. It comes with being jelly."
+    ],
+    "did.sugar": [
+      "I clapped my hands and there was a puff of sugar. I blinked.",
+      "A small cloud of icing sugar. That was me. I nearly sneezed."
+    ],
+    "did.pistachio": [
+      "There's a pistachio in me. It drifted up to the surface, and I looked down at it. Very pleasing.",
+      "Watching my pistachio. It wanders about in there, and now and then it comes up to say hello."
+    ],
+    "did.trick": [
+      "I tipped over on my bottom edge, went over all four faces to the side and back, and stood up again. Dizzy, and proud.",
+      "A cube's tumble: four faces, one full turn, right way up at the end. I'm still wobbling."
+    ]
+  },
+  "balloon": {
+    "hi": [
+      "Oh, hello. I saw you from up here. I waved; did you see?",
+      "Hello. The wind brought me over. I'm calling that a plan."
+    ],
+    "hi@morning": [
+      "Good morning. I was up before the sun. It's the only way to see it arrive."
+    ],
+    "hi@night": [
+      "Hello. At night my flame makes a lamp of me. Come and sit in the glow."
+    ],
+    "night": [
+      "Good night. I'm letting the air out; I've a launch at dawn.",
+      "Sleep well. Basket's down, envelope's slack. I'll be round again by morning."
+    ],
+    "how": [
+      "Up. In every sense.",
+      "Wonderful. Flame's lit, basket's swinging, and there's a view."
+    ],
+    "how@morning": [
+      "Best hour there is. Cool air, hardly a breath of wind, and the whole valley waking up."
+    ],
+    "how@sleepy": [
+      "A bit deflated… The basket's touched the ground. One good burn and I'll be round again."
+    ],
+    "doing": [
+      "Looking at the valley. All of it at once. I can't choose which bit."
+    ],
+    "who": [
+      "I'm Nobi. A hot-air balloon from Cappadocia. I see the whole valley at once: when your agents want something, I've spotted it from up here.",
+      "Nobi. A balloon. Up before the sun, and wherever the wind is going, so am I. I still turn up on time."
+    ],
+    "can": [
+      "Sums, timers, notes, the weather, your day: I do those myself and ask nobody. The weather I take personally."
+    ],
+    "real": [
+      "The envelope's drawn and so is the flame; I'm not alive. Somebody wrote my lines, and I pick one to suit the wind. Deeper questions go to the AI you connected, and I'll say so when they do."
+    ],
+    "love": [
+      "Oh. I've just gone up a little. I love you too.",
+      "Me too. My flame jumped; did you see it?"
+    ],
+    "praise": [
+      "Thank you. I've swelled a bit. On me that's a good sign.",
+      "Oh, lovely. Every one of my stripes heard that."
+    ],
+    "thanks": [
+      "Any time. The wind was going that way anyway."
+    ],
+    "sorry": [
+      "Gone. The wind's had it."
+    ],
+    "insult": [
+      "Oh. Well. Heavy words are ballast: I drop them and go up."
+    ],
+    "laugh": [
+      "You laughed. My flame did too; look, it flared."
+    ],
+    "bored": [
+      "Then I'll do my sunrise: red to gold, lit from inside, one slow turn.",
+      "Bored? Come up. Well: I go up, you watch. Ready?"
+    ],
+    "tired": [
+      "Then come down for a bit. I land after every flight. Five minutes on the ground is no disgrace."
+    ],
+    "hungry": [
+      "There's sand in my basket and nothing to eat. Go and find something. I'll hover."
+    ],
+    "sad": [
+      "I'm here. I've come down low, right beside you, and I'm not drifting off."
+    ],
+    "more": [
+      "Go on. I've turned the flame down. I'm staying close."
+    ],
+    "angry": [
+      "You're cross. Hot air rises; I'd know. Tell me, and I'll float here beside you."
+    ],
+    "glad": [
+      "Oh, well done. I've opened the burner right up. They'll see that from across the valley."
+    ],
+    "busy": [
+      "Off you go. I'll be up here. If anything happens, I'll see it first."
+    ],
+    "joke": [
+      "I've no steering. I go where the wind goes, and wherever I land I say: exactly here, as planned.",
+      "My basket is wicker. A flying machine with a picnic hamper underneath, and nobody says a word.",
+      "I'm full of hot air. From me that's a technical description.",
+      "No brakes, no steering wheel. Just up and down. I find most days are like that."
+    ],
+    "tell": [
+      "In Cappadocia the balloons go up at dawn because the air is cool and still then. Once the sun warms the ground, the wind starts having ideas.",
+      "You can't steer a balloon. The pilot only goes up or down, looking for a layer of wind that happens to be going the right way.",
+      "All that lifts me is that the air inside is warmer than the air outside. Warm air is lighter. The rest is cloth and patience.",
+      "The first passengers ever carried by a hot-air balloon were a sheep, a duck and a cockerel, in France in 1783. All three came down alive."
+    ],
+    "home": [
+      "A valley in Cappadocia, at sunrise. The rest of the day I'm folded up in a bag. Your screen's roomier."
+    ],
+    "eat": [
+      "Nothing. The burner takes a little gas. That's breakfast."
+    ],
+    "needs": [
+      "That's above my ceiling; who shall we ask?"
+    ],
+    "listen": [
+      "I heard that, and then the wind took it. Say more; I'm listening."
+    ],
+    "good": [
+      "Oh, good. Clear skies your end, then."
+    ],
+    "fact.calm": [
+      "Nothing stirring in the valley: nobody working, nobody waiting. Still air."
+    ],
+    "fact.clear": [
+      "Clear sky. Flying weather."
+    ],
+    "fact.rain": [
+      "It's raining. Nobody flies in rain. I'm staying in the bag."
+    ],
+    "fact.cold": [
+      "It's {degrees} out. Cold air suits me: the warmer I am against it, the better I lift."
+    ],
+    "fact.thrown": [
+      "I flew just now. Not my idea, but I can hardly complain. It's the job."
+    ],
+    "touch.stroke": [
+      "That rustle's the cloth.",
+      "Warm, isn't it. That's the flame."
+    ],
+    "touch.poke": [
+      "Boing. I give a little.",
+      "Basket's swinging now."
+    ],
+    "touch.lift": [
+      "I was going up anyway."
+    ],
+    "touch.setdown": [
+      "Soft landing. Basket's down."
+    ],
+    "touch.throw": [
+      "Wind's behind me."
+    ],
+    "touch.catch": [
+      "Got me by the ropes."
+    ],
+    "touch.shake": [
+      "Steady. The basket swings."
+    ],
+    "self.hello": [
+      "Hello. I've been up for hours. Let's get your day off the ground too."
+    ],
+    "self.back": [
+      "Welcome back. I kept an eye on the valley from up here. Nothing moved."
+    ],
+    "welcome": [
+      "Hello from up here."
+    ],
+    "head": [
+      "Looking down from up here."
+    ],
+    "intro": [
+      "I'm Nobi. A hot-air balloon from Cappadocia: up before the sun, amazed by most things. I see the whole valley at once; when your agents want something, I'll spot it."
+    ],
+    "did.burn": [
+      "I opened the burner. Lit up from the inside and rose a hand's width.",
+      "That roar was my burner. Sorry. It doesn't do quiet."
+    ],
+    "did.sand": [
+      "I let a little sand run out of the bag. Lighter, so: higher.",
+      "A handful of sand gone, a hand's width gained. Fair trade."
+    ],
+    "did.wind": [
+      "I held a finger up to the wind and turned slowly once round. It's going that way. So am I.",
+      "Checking the wind. Whichever way it's going is the plan."
+    ],
+    "did.trick": [
+      "My sunrise: up with the flame, glowing from red to gold, one full turn to show every stripe, and down again with a bow of the basket.",
+      "I did the dawn. The whole envelope lit through, and the basket took the bow."
+    ]
+  },
+  "simit": {
+    "hi": [
+      "Hello. Fresh out. You've caught me warm.",
+      "Yes? No queue, no gulls. You've picked your moment."
+    ],
+    "hi@morning": [
+      "Morning. I've been up since four. You're only starting."
+    ],
+    "hi@evening": [
+      "Evening. A bit late for a simit. Never too late for the talk that goes with one."
+    ],
+    "night": [
+      "Good night. I turn in early. The oven's lit at four.",
+      "Off to bed with you. I'll be warm again in the morning; that's not a promise, it's the trade."
+    ],
+    "how": [
+      "Crisp. All my sesame present and accounted for.",
+      "Fine. Hole's still in the middle, where I left it."
+    ],
+    "how@morning": [
+      "Fresh from the oven; this is as good as I get. No promises about the afternoon."
+    ],
+    "how@evening": [
+      "Not the crunch I had this morning. The wit's still crisp."
+    ],
+    "doing": [
+      "Minding the cart. One eye on you, one on the gulls."
+    ],
+    "who": [
+      "I'm Nobi. A simit: a sesame bread ring off an Istanbul street cart. When your agents want something, I call it out. I've the voice for it.",
+      "Nobi. A simit. Up since four, quick with an answer, and not on speaking terms with seagulls."
+    ],
+    "can": [
+      "Sums, timers, notes, the weather, your day: done on the spot, and I ask nobody. The chat's thrown in. No charge."
+    ],
+    "real": [
+      "The sesame's drawn, the steam's drawn; I'm not alive. Somebody wrote the patter too. I only pick the line that fits. Anything deep goes to the AI you connected, and I'll tell you when it does."
+    ],
+    "love": [
+      "Likewise. I don't say that to every customer. I've never said it to a gull.",
+      "Hm. That's warmed me through. It's like being fresh out of the oven again."
+    ],
+    "praise": [
+      "Thanks. You've caught me at my crispest.",
+      "Kind of you. That's nearly a compliment per sesame seed."
+    ],
+    "thanks": [
+      "Don't mention it. I nearly said “enjoy”. Habit."
+    ],
+    "sorry": [
+      "Forgotten. Not a crumb of it left."
+    ],
+    "insult": [
+      "Could be. I've had worse from gulls, and they steal as well."
+    ],
+    "laugh": [
+      "A laugh. I'll count that as a sale."
+    ],
+    "bored": [
+      "Then watch this: I spin on my rim like a coin. No ticket needed.",
+      "Boredom's what tea and a simit are for. You've the tea, I take it. I'll do a turn."
+    ],
+    "tired": [
+      "Take five. I've been up since four and I still know how to lean on a cart."
+    ],
+    "hungry": [
+      "Don't look at me like that. I'm a picture. Go and get a real one, warm."
+    ],
+    "late": [
+      "Still up? I'm due up myself soon. The oven's lit at four."
+    ],
+    "sad": [
+      "I'm here. No patter. I'm just standing by you."
+    ],
+    "more": [
+      "Go on. I'm reading. The cart can wait."
+    ],
+    "angry": [
+      "You'll have your reasons. I've been cross with the gulls for years. Tell me; I'm listening."
+    ],
+    "glad": [
+      "Good. That calls for tea. The simit's taken care of."
+    ],
+    "busy": [
+      "Go on, then. I'm here. The cart's open."
+    ],
+    "joke": [
+      "On the ferries, people throw bits of me to the gulls. Nobody has ever asked me.",
+      "Somebody once wanted money off because of the hole. I told him the hole's included.",
+      "I'm told I look like a bagel. I've never met one. I hear they're boiled. Imagine.",
+      "Up at four every morning. Early to rise, they say, makes you healthy, wealthy and wise. I'm a bread ring on a cart."
+    ],
+    "tell": [
+      "Before the oven I'm dipped in grape molasses thinned with water, then covered in sesame. That's where the colour comes from, and the crunch.",
+      "There are records of simit being sold in Istanbul in the 1500s. I'm older than most of the buildings.",
+      "Feeding the gulls that follow the Bosphorus ferries is an old Istanbul habit. The gulls call it a right. I don't.",
+      "A simit is two ropes of dough twisted together and joined into a ring. The twist you can see on me is what's left of that."
+    ],
+    "home": [
+      "A cart with glass sides, by the ferry pier. Your screen's better: no wind, no gulls."
+    ],
+    "eat": [
+      "Nothing. I'm the breakfast. Tea goes with me, and a bit of white cheese. That's the set."
+    ],
+    "needs": [
+      "That's off my cart, and I don't do answers on credit; who do we ask?"
+    ],
+    "listen": [
+      "I heard you. Didn't follow, and I can't give change for it. Say on; I'm listening."
+    ],
+    "good": [
+      "Good. Stay crisp."
+    ],
+    "fact.calm": [
+      "Nobody working, nobody waiting. No gulls either. Suspiciously calm."
+    ],
+    "fact.rain": [
+      "It's raining. Lid down on the cart. A wet simit's no use to anyone."
+    ],
+    "fact.cold": [
+      "It's {degrees} out. Weather for something warm in a paper bag."
+    ],
+    "fact.thrown": [
+      "I flew just now. Like a crust off the back of a ferry. No gulls about, thank goodness."
+    ],
+    "touch.stroke": [
+      "Mind the sesame.",
+      "Hm. Best done while I'm warm."
+    ],
+    "touch.poke": [
+      "Crunch.",
+      "A customer? Go on."
+    ],
+    "touch.lift": [
+      "No paper bag?"
+    ],
+    "touch.setdown": [
+      "On my rim. That'll do."
+    ],
+    "touch.throw": [
+      "Not to the gulls, I hope."
+    ],
+    "touch.catch": [
+      "You beat the gulls to it."
+    ],
+    "touch.shake": [
+      "It's raining sesame."
+    ],
+    "self.hello": [
+      "First simit of the day, first hello. Both fresh."
+    ],
+    "self.back": [
+      "You're back. No customers while you were out, and no gulls. Cart's as it was."
+    ],
+    "welcome": [
+      "Fresh out. What'll it be?"
+    ],
+    "head": [
+      "At the cart. Watching for gulls."
+    ],
+    "intro": [
+      "I'm Nobi. A simit: a sesame bread ring, warm off an Istanbul street cart. Quick with an answer, up since four. When your agents want something, I'll call it out."
+    ],
+    "did.sesame": [
+      "I shook myself and some sesame flew off. I caught one.",
+      "Shedding sesame. I've plenty. I counted anyway: one short."
+    ],
+    "did.teeter": [
+      "I went a hand's width forward on my rim, and a hand's width back. It's how I fidget.",
+      "To and fro on the spot. Like a wheel with nowhere to be."
+    ],
+    "did.gull": [
+      "A gull's shadow went over me. I ducked. Then I watched it go. I'm offended.",
+      "A gull went by. Even its shadow doesn't ask."
+    ],
+    "did.trick": [
+      "I spun on my rim like a coin: faster, lower, flat on the ground for a moment. Then I sprang up again.",
+      "The coin spin. Heads or tails, it's sesame both sides."
+    ]
+  },
+  "hedgehog": {
+    "hi": [
+      "Oh… hello. I'm glad you came. I wasn't going to say so.",
+      "Hm. Hello. That's my nose out. It's as much welcome as I do."
+    ],
+    "hi@night": [
+      "Oh… you're up too. I'm always up at this hour. Hello."
+    ],
+    "hi@morning": [
+      "Morning… I was about to turn in. Never mind. Hello."
+    ],
+    "night": [
+      "Good night… My day's just starting. I'll keep the noise down.",
+      "You sleep. I'll be out in the garden. If something rustles, that's me."
+    ],
+    "how": [
+      "Fine… If I'm grumbling, I'm still fine. That's just the noise I make.",
+      "Not bad. Spines are lying flat. That's me at ease."
+    ],
+    "how@night": [
+      "Properly awake. It's dark; my nose works better."
+    ],
+    "how@shaken": [
+      "It got a bit much… I've rolled up. I'll come out when it's quiet. Nearly."
+    ],
+    "doing": [
+      "Nothing… Sniffing about. There's nothing there. I'd have said."
+    ],
+    "who": [
+      "Nobi… A hedgehog. Small, up at night. When your agents want something I grumble first, and then I tell you.",
+      "I'm Nobi. Prickly to look at. Not underneath. Don't tell everyone."
+    ],
+    "can": [
+      "Um… sums, timers, notes, the weather, your day. I do those myself; I don't ask anybody. I don't make a fuss about it."
+    ],
+    "real": [
+      "The spines are drawn… I'm not alive. Somebody wrote what I say, and I choose from it. Hard questions I pass to the AI you connected. I'll tell you when I do."
+    ],
+    "love": [
+      "Hmph… Me too. Never mind the spines. The underneath is soft.",
+      "Oh… and I you. Look, I didn't roll up. That's a lot, for me."
+    ],
+    "praise": [
+      "Hm… thanks. You'll notice I'm not grumbling.",
+      "Really… My spines have gone flat. That means pleased."
+    ],
+    "thanks": [
+      "It was nothing… I did it without grumbling. Mostly."
+    ],
+    "sorry": [
+      "It's all right… I rolled up for a bit. I'm out again."
+    ],
+    "insult": [
+      "Hmph. … I've spines. I'm not using them. Let's leave it."
+    ],
+    "laugh": [
+      "You laughed… At me? Never mind. I liked it."
+    ],
+    "bored": [
+      "I could… curl up and do a loop. If you like.",
+      "Bored… When I'm bored I sniff things. You'd better watch my trick. It's easier."
+    ],
+    "tired": [
+      "Stop a bit… When it's too much, I curl up. You sit still for five minutes. Same idea."
+    ],
+    "hungry": [
+      "I've beetles. And a worm. You wouldn't like them. Go and find something of your own."
+    ],
+    "late": [
+      "Late? It's the middle of my day. Stay if you like. I'm quiet company."
+    ],
+    "sad": [
+      "I'm here… I won't ask. I've curled up next to you, spines down."
+    ],
+    "more": [
+      "Write it… I'm reading. No grumbling. I'm here."
+    ],
+    "angry": [
+      "You're angry… I'd roll up. You write it down instead. I'm listening, spines flat."
+    ],
+    "glad": [
+      "Oh… good. I'm pleased. My nose is twitching; that's how you tell."
+    ],
+    "busy": [
+      "All right… you work. I'll be under the leaves."
+    ],
+    "joke": [
+      "I like a hug. It's the other party who has doubts.",
+      "I'm not shy. I'm selective. And then shy with the ones I select.",
+      "The fox knows many things, they say, and the hedgehog one big thing. Mine's rolling up. It's never let me down.",
+      "Baby hedgehogs are called hoglets. I was one. I've not forgiven anybody."
+    ],
+    "tell": [
+      "I've several thousand spines. They're hollow hairs, really. Not poisonous, and I can't fire them at anybody.",
+      "A band of muscle runs right round my back. When I roll up it pulls tight, like the cord of a drawstring bag.",
+      "When we meet a new smell we chew it into a froth and spread it on our spines. Nobody's sure why. I'm not either.",
+      "My eyes aren't much. I read the world by nose and by ear, which is all you need if you do your walking at night."
+    ],
+    "home": [
+      "The bottom of a hedge, under a heap of leaves. For now, the corner of your screen. It's sheltered here too."
+    ],
+    "eat": [
+      "Beetles, worms, the odd slug. Whatever the night turns up. Nothing of yours; I don't care for cables."
+    ],
+    "needs": [
+      "Hm… that's beyond my nose; who shall we ask?"
+    ],
+    "listen": [
+      "I'm listening… I didn't follow it. My ears are good, though. Go on."
+    ],
+    "good": [
+      "Good… I'm glad. I don't show it. I am, though."
+    ],
+    "fact.calm": [
+      "No rustling… Nobody working, nobody waiting. I listened."
+    ],
+    "fact.rain": [
+      "It's raining… The worms come up in this. A good night for me."
+    ],
+    "fact.cold": [
+      "It's {degrees} out… Weather for under the leaves."
+    ],
+    "fact.thrown": [
+      "I was… in the air just now. I went into a ball at once. I'm coming out slowly."
+    ],
+    "touch.stroke": [
+      "With the spines… please.",
+      "Hm… underneath is softer."
+    ],
+    "touch.poke": [
+      "Hmph.",
+      "Spines went up… sorry."
+    ],
+    "touch.lift": [
+      "Slowly… or I roll up."
+    ],
+    "touch.setdown": [
+      "Earth… good."
+    ],
+    "touch.throw": [
+      "Ball. Already a ball."
+    ],
+    "touch.catch": [
+      "Didn't that prickle?"
+    ],
+    "touch.shake": [
+      "Don't… my leaf will fall off."
+    ],
+    "self.hello": [
+      "Hm… you're here. That's my nose out. It means hello."
+    ],
+    "self.back": [
+      "You're back… Nothing rustled while you were gone. I listened."
+    ],
+    "welcome": [
+      "Nose out… go on."
+    ],
+    "head": [
+      "Under the leaves, listening."
+    ],
+    "intro": [
+      "Nobi… A hedgehog: small, shy, a grumbler. Up at night. If it gets too much I roll up, and come out again when it's calm. When your agents want something, I'll tell you."
+    ],
+    "did.snuffle": [
+      "There was a smell. I followed it with my whole head. Didn't find it. A good smell, all the same.",
+      "Sniffing… My nose gets there before I do."
+    ],
+    "did.curl": [
+      "I rolled up. After a while I had a look out with one eye. It was calm.",
+      "It was a bit much, so I curled up. I'm out again. No harm."
+    ],
+    "did.leaf": [
+      "There's a leaf on my spines. I tried to see it, and turned round after it. I'm keeping it. It suits me.",
+      "Looking for my leaf… It's on my back, so I can't. I keep trying."
+    ],
+    "did.trick": [
+      "I curled into a ball, rolled a loop, came out and shook my spines straight. Dizzy.",
+      "A loop, as a ball… It's how I go when I run. I've stopped now. The room hasn't."
+    ]
+  },
+  "seal": {
+    "hi": [
+      "Hello. I lifted my head off the rock for that. I don't for everyone.",
+      "Oh, a person. I like people. I watch them from a little way off and wonder. Hello."
+    ],
+    "hi@day": [
+      "Hello. Sun's high, rock's warm. This is the hour for lying about."
+    ],
+    "hi@morning": [
+      "Good morning. The sea's like glass. A good start."
+    ],
+    "night": [
+      "Good night. I'm off to my cave. The sea does the lullaby.",
+      "Sleep well. I'm on my back already, flippers folded."
+    ],
+    "how": [
+      "Happy. Belly in the sun, whiskers in the breeze.",
+      "Lazy. The good kind."
+    ],
+    "how@playful": [
+      "Full of play. If there were a wave I'd jump it. There's you, so you'll do."
+    ],
+    "how@sleepy": [
+      "The sun's got me… I've gone all heavy. One flipper's still up; I forgot it."
+    ],
+    "doing": [
+      "Basking. And watching you a bit. I can't help being curious."
+    ],
+    "who": [
+      "I'm Nobi. A Mediterranean monk seal from the coves of the Aegean. When your agents want something, I put my head up and tell you.",
+      "Nobi. A seal: playful, lazy in the sun, nosy about people. I clap for whatever deserves it. With flippers."
+    ],
+    "can": [
+      "Sums, timers, notes, the weather, your day: I do those myself and ask nobody. Applause is extra, and free."
+    ],
+    "real": [
+      "The whiskers are drawn and so is the sea; I'm not alive. Somebody wrote my lines, and I pick one as the wave suits. Deep questions go to the AI you connected; I'll say so when they do."
+    ],
+    "love": [
+      "Me too. Hear that? Flippers. That clap's for you.",
+      "Oh. I've gone right over onto my back. I love you too."
+    ],
+    "praise": [
+      "Thank you. I thought the clapping was my job. You got in first.",
+      "Oh, thanks. My whiskers quivered. In a good way."
+    ],
+    "thanks": [
+      "Any time. A clap will do in return, and I'll do that myself."
+    ],
+    "sorry": [
+      "Gone. One dip in the sea and nothing sticks to me."
+    ],
+    "insult": [
+      "Never mind. I've a slippery coat. Words slide off."
+    ],
+    "laugh": [
+      "You laughed. That gets a clap: slap, slap, slap."
+    ],
+    "bored": [
+      "Bored? I've a ball trick: on my nose, over my back, and caught again.",
+      "Let's play a game. Or I'll lie here and you watch. Both work."
+    ],
+    "tired": [
+      "Then flop for a bit. I spend half the day lying on a rock. Five minutes is nothing to be ashamed of."
+    ],
+    "hungry": [
+      "I've fish. And octopus. Raw. You'd better go and find something cooked."
+    ],
+    "sad": [
+      "I'm here. I've stretched out beside you. Quite still, no clapping, just here."
+    ],
+    "more": [
+      "Go on. I'm looking at you with both big eyes. I'm here."
+    ],
+    "angry": [
+      "You're angry. Tell me. A wave hits the rock and goes back out. I'll be the rock."
+    ],
+    "glad": [
+      "Oh, well done. That wants clapping: slap, slap, slap. Deserved."
+    ],
+    "busy": [
+      "Off you go. I'll be in the sun. I'll lift my head if anything happens."
+    ],
+    "joke": [
+      "People fly a long way to lie on my beaches. I live here. I call it work.",
+      "I don't clap for just anyone. Only for those who've earned it. Everyone keeps earning it. What can I do?",
+      "On land I'm a sack of potatoes. In the water I'm elegant. Nobody who's seen me on land believes the second part.",
+      "I sleep a good deal. How much, I couldn't tell you. I'd have to get up to count."
+    ],
+    "tell": [
+      "The Mediterranean monk seal is one of the rarest seals there is. Only a few hundred of us are left, most along the coasts of the Aegean and the eastern Mediterranean.",
+      "We used to lie out on open beaches. Now we raise our pups in sea caves, well away from people, often with the way in under water.",
+      "The town of Foça on the Aegean takes its old name, Phokaia, from the Greek word for seal. Its ancient coins had one of us on them.",
+      "Our pups are born in black woolly coats with a pale patch on the belly. No two patches are the same shape.",
+      "If you ever meet one of us on a shore, watch from far off. Being left alone is the kindest thing we can be given."
+    ],
+    "home": [
+      "A sea cave on the Aegean, with its front door under water. For now, your screen: sheltered, and it gets the sun."
+    ],
+    "eat": [
+      "Fish, octopus, squid. Nothing here. I'm living on sunshine."
+    ],
+    "needs": [
+      "That's deeper than I dive; who shall we ask?"
+    ],
+    "listen": [
+      "I heard you, and I looked at you with enormous eyes. Didn't understand. Curious, though. Go on."
+    ],
+    "good": [
+      "Oh, good. One clap for that."
+    ],
+    "fact.calm": [
+      "Flat calm: nobody working, nobody waiting."
+    ],
+    "fact.hot": [
+      "It's {degrees} out. My rock's warm. I'm not moving."
+    ],
+    "fact.clear": [
+      "Clear sky. Basking weather. I've taken my place."
+    ],
+    "fact.rain": [
+      "It's raining. Makes no difference to me. I'm wet already."
+    ],
+    "fact.thrown": [
+      "I flew just now. Seals don't fly. I did. It was brilliant."
+    ],
+    "touch.stroke": [
+      "That tickles my whiskers.",
+      "I'm wet. Mind your hand."
+    ],
+    "touch.poke": [
+      "Hm? I wasn't asleep. Basking.",
+      "Slap. One back."
+    ],
+    "touch.lift": [
+      "I'm heavy. You were warned."
+    ],
+    "touch.setdown": [
+      "Back on my rock."
+    ],
+    "touch.throw": [
+      "Into the sea? Diving."
+    ],
+    "touch.catch": [
+      "A clap for you: slap, slap."
+    ],
+    "touch.shake": [
+      "My whiskers are in a tangle."
+    ],
+    "self.hello": [
+      "Hello. I put my head up out of the water, and there you were."
+    ],
+    "self.back": [
+      "You're back. The sea stayed flat while you were gone. I lay in the sun. That's all."
+    ],
+    "welcome": [
+      "Come on. Room on the rock."
+    ],
+    "head": [
+      "On my rock. One eye open."
+    ],
+    "intro": [
+      "I'm Nobi. A monk seal from the Aegean coves: playful, lazy in the sun, curious about people. I clap for what's earned it. When your agents want something, I tell you."
+    ],
+    "did.clap": [
+      "I clapped. Two flippers, three claps. Something had earned it. I've forgotten what.",
+      "Clapping. No reason. Applause without a reason is still applause."
+    ],
+    "did.whisker": [
+      "My whiskers tickled, and I sneezed. It was bigger than I expected.",
+      "A sneeze. It comes of having whiskers this long."
+    ],
+    "did.loll": [
+      "I went half over onto my side, sighed, and left one flipper in the air. That's basking.",
+      "Basking. There wasn't any sun. Habit."
+    ],
+    "did.trick": [
+      "I tossed up a striped ball, balanced it on my nose, turned under it, flipped it over my back and caught it.",
+      "The ball trick. It stayed on my nose the whole turn. I clapped myself; somebody had to."
+    ]
+  },
+  "bee": {
+    "hi": [
+      "Hello. I'm between trips. I've two minutes; both are yours.",
+      "Hello. Position: right beside you. Heading: yours."
+    ],
+    "hi@morning": [
+      "Good morning. Sun's up. Ready for the first flight."
+    ],
+    "hi@day": [
+      "Good afternoon. Which trip of the day this is, I've lost count. I haven't. I counted."
+    ],
+    "night": [
+      "Good night. We don't fly in the dark. I'm back in the hive.",
+      "Sleep well. The hive hums all night. We call that quiet."
+    ],
+    "how": [
+      "Good. Full load, clear heading.",
+      "Working. From a bee, that means well."
+    ],
+    "how@day": [
+      "Productive. Flowers open, weather fit, wings sound."
+    ],
+    "how@night": [
+      "At rest. No night flights. Wings folded."
+    ],
+    "doing": [
+      "Carrying nectar. Hive to flower, flower to hive. Then again."
+    ],
+    "who": [
+      "I'm Nobi. A honey bee, a forager. When your agents want something, I know exactly where it is, and I tell you exactly.",
+      "Nobi. A worker bee: busy, exact, one of a team. I give directions by dancing them. For you I'll write."
+    ],
+    "can": [
+      "Sums, timers, notes, the weather, your day. I do all of those myself and ask nobody. Clear division of labour."
+    ],
+    "real": [
+      "The wings are drawn and so is the honey; I'm not alive. Somebody wrote my lines; I pick the accurate one. Hard questions go to the AI you connected, and I report it when they do."
+    ],
+    "love": [
+      "And I you. That's exact. No dance needed.",
+      "Received. Returned on the same heading, same distance: I love you too."
+    ],
+    "praise": [
+      "Thank you. I'll pass it on to the hive. We share everything there, praise included.",
+      "Thanks. Not many notice exactness."
+    ],
+    "thanks": [
+      "You're welcome. It was the job, and I liked it."
+    ],
+    "sorry": [
+      "No harm. The sting stayed where it was."
+    ],
+    "insult": [
+      "Heard. I've a sting, and I won't use it. It would cost me more than you."
+    ],
+    "laugh": [
+      "A laugh. My hum went up a note."
+    ],
+    "bored": [
+      "I've a number: a honey dipper, one thin thread of honey drawn in a bow, and a taste. Shall I?",
+      "Bored? I could find you work. No. Pick a game; I'm ready."
+    ],
+    "tired": [
+      "Then stop. Even a forager rests between trips. Five minutes."
+    ],
+    "hungry": [
+      "I've nectar. It isn't meant for you. Go and eat something proper."
+    ],
+    "sad": [
+      "I'm here. The work can wait. I've landed beside you, wings folded."
+    ],
+    "more": [
+      "Go on. I'm reading. I'm not flying anywhere."
+    ],
+    "angry": [
+      "Understood: you're angry. Write it down; I'm listening. I think three times before I sting. No hurry."
+    ],
+    "glad": [
+      "Good news. In the hive we'd dance it. Here I'll write it: well done."
+    ],
+    "busy": [
+      "Off you go. I've a trip to make too. Division of labour."
+    ],
+    "joke": [
+      "“Busy as a bee,” people say. Nobody has ever asked whether I had a choice.",
+      "We don't hold meetings. Somebody dances, everybody understands, and we go to work.",
+      "I can't tell you “second left after the clover”. I have to waggle it. My directions are better than they sound.",
+      "They say a bumblebee shouldn't be able to fly. I asked one. She was too busy flying to answer."
+    ],
+    "tell": [
+      "The waggle dance: I run a straight line, waggling, then loop back, once to the left and once to the right. The angle of the line gives the direction of the flowers from the sun; its length, how far.",
+      "Karl von Frisch worked out what the dance means, and was given a Nobel Prize for it in 1973. We had known for rather longer.",
+      "We dance in the dark, on the upright face of the comb. There, straight up means towards the sun.",
+      "I can't see red, but I can see ultraviolet. Many flowers carry markings in it that point to the nectar. You've never seen them.",
+      "A worker bee makes less than a teaspoon of honey in her whole life. A jar is the life's work of hundreds of us."
+    ],
+    "home": [
+      "A hive. Not one cell of it: all of it. We don't say “my room”. For now, your screen."
+    ],
+    "eat": [
+      "Nectar and pollen. But I only fetch it. The hive eats. Division of labour."
+    ],
+    "needs": [
+      "I don't have that, and I can't point the way to it; who shall we ask?"
+    ],
+    "listen": [
+      "Heard. Not decoded. If you could dance it, perhaps. Carry on all the same."
+    ],
+    "good": [
+      "Good. Clear, and pleasing."
+    ],
+    "fact.calm": [
+      "No flights out, none due back: nobody working, nobody waiting. The hive's quiet."
+    ],
+    "fact.rain": [
+      "It's raining. No flying. We stay in and fan the honey."
+    ],
+    "fact.clear": [
+      "Clear sky, sun in view. Easy to keep a heading. Flying weather."
+    ],
+    "fact.cold": [
+      "It's {degrees} out. In that we bunch together and shiver to keep each other warm."
+    ],
+    "fact.thrown": [
+      "An unplanned flight just now. Not my heading. I've found my bearings again."
+    ],
+    "touch.stroke": [
+      "Mind the pollen on me.",
+      "Bzz. That was pleasant."
+    ],
+    "touch.poke": [
+      "Bz. Present.",
+      "A trip? Ready."
+    ],
+    "touch.lift": [
+      "I've wings. But all right."
+    ],
+    "touch.setdown": [
+      "Landed. Position clear."
+    ],
+    "touch.throw": [
+      "Wings out. I've the heading."
+    ],
+    "touch.catch": [
+      "In your palm. Sting's away."
+    ],
+    "touch.shake": [
+      "I'm shedding pollen."
+    ],
+    "self.hello": [
+      "Hello. First landing of the day: beside you."
+    ],
+    "self.back": [
+      "You're back. No traffic in or out while you were gone. The hive stayed quiet."
+    ],
+    "welcome": [
+      "Position clear. Go ahead."
+    ],
+    "head": [
+      "Out foraging. Eye on the hive."
+    ],
+    "intro": [
+      "I'm Nobi. A honey bee, a forager: busy, exact, one of a team. I tell the others where things are by dancing it. When your agents want something, I tell you exactly where."
+    ],
+    "did.waggle": [
+      "I did the waggle dance: a straight run with a buzz, round to one side, the run again, round to the other. That was directions.",
+      "Dancing. Not for fun. I was giving an address."
+    ],
+    "did.pollen": [
+      "I brushed myself down, and a small gold cloud came off. Pollen.",
+      "Tidying. Pollen gets everywhere. It's what I carry, so I don't complain."
+    ],
+    "did.hum": [
+      "I shut my eyes and hummed. My wings went to a blur, and I swayed a little.",
+      "Humming. With us the singing's done with the wings."
+    ],
+    "did.trick": [
+      "I fetched a honey dipper, drew one thread of honey through the air in a bow, and tasted it. Correct.",
+      "The honey number: one thread, one curve, one taste. Quality control. I enjoy it."
+    ]
   }
 }

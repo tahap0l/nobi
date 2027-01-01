@@ -67,6 +67,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.tone": "theme; dark mode; dark; light; night mode; light mode; tema; karanlık mod; koyu; açık tema; gece modu; koyu tema",
   "genel.autostart": "start at login; startup; autostart; launch; başlangıçta aç; otomatik başlat; windows ile başlat",
   "genel.mascotTheme": "mascot; owl; pet; color; colour; maskot; baykuş; renk",
+  "genel.shape": "3d; 2d; flat; 3b; 2b; düz; round; look; görünüm",
   "genel.buddy.title": "hide mascot; turn off mascot; maskotu gizle; maskotu kapat",
   "genel.buddy.reset": "lost; where is; nerede; kayıp",
   "asst.click": "bubble; ask; chat; balon; sor",
@@ -205,7 +206,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   {
     tab: "maskot",
     title: "genel.mascotTheme",
-    rows: [{ label: "genel.mascots.animals" }, { label: "genel.mascots.others" }, { label: "outfit.title" }],
+    rows: [{ label: "genel.mascots.animals" }, { label: "genel.mascots.others" }, { label: "outfit.title" }, { label: "genel.shape" }],
     names: () => [
       ...(Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ label: mascotName(theme) })),
       ...OUTFITS.map((outfit) => ({ label: t(`outfit.${outfit}`) })),

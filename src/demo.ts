@@ -732,6 +732,12 @@ function mascotLineup() {
     tortoise: { mood: "idle" },
     squirrel: { mood: "working", activity: "run" },
     phoenix: { mood: "finished" },
+    lokum: { emote: "love" },
+    balloon: { mood: "finished" },
+    simit: { mood: "question" },
+    hedgehog: { mood: "question" },
+    seal: { emote: "happy" },
+    bee: { mood: "working", activity: "search" },
   };
   lineup(
     // Large enough to be looked at, and no row left half empty.

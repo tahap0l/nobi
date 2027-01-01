@@ -184,6 +184,26 @@ function chk(at: number, hz = 2300, amp = 1): Syllable {
   return { at, len: 0.05, hz: [hz, hz * 0.72], amp, round: 1.6, breath: 0.7, hiss: [hz * 2.2, hz * 1.2], rise: 0.002, fall: 0.034 };
 }
 
+/** Jelly that is set going: a soft note with its mouth nearly shut, and a wide waver that is the wobble itself. */
+function wobble(at: number, len: number, hz: readonly number[], amp = 1, more: Partial<Syllable> = {}): Syllable {
+  return { at, len, hz, amp, round: 2.2, mouth: ["mou", 1.3], breath: 0.07, waver: [9, 0.8], rise: len * 0.16, fall: len * 0.5, ...more };
+}
+
+/** A hedgehog's snuffle: a short grunt through the nose, more breath than voice. */
+function snuff(at: number, hz = 520, amp = 1, len = 0.07): Syllable {
+  return { at, len, amp, hz: [hz * 0.9, hz * 1.16, hz], round: 1.1, mouth: ["mu", 1.3], breath: 0.6, growl: [46, 0.35], rise: 0.008, fall: len * 0.6 };
+}
+
+/** A seal's bark: short and hoarse, from the chest, with its mouth wide. */
+function bark(at: number, hz = 330, amp = 1, len = 0.13): Syllable {
+  return { at, len, amp, hz: [hz * 0.86, hz * 1.22, hz * 0.94], round: 0.95, mouth: ["ao", 1.08], breath: 0.42, growl: [63, 0.5], rise: 0.012, fall: len * 0.55 };
+}
+
+/** A bee's buzz: a rough tone with a second one close beside it, which beat against each other. */
+function buzz(at: number, len: number, hz: readonly number[], amp = 1, more: Partial<Syllable> = {}): Syllable {
+  return { at, len, amp, hz, round: 0.7, second: 9, growl: [31, 0.3], breath: 0.16, hiss: [3200, 3600], rise: 0.014, fall: Math.min(0.09, len * 0.45), ...more };
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -776,6 +796,61 @@ const VOICES: Record<MascotTheme, Voice> = {
     ],
     sad: [...ting(0, 988, 0.8, 0.09), bubble(0.26, 330, 0.8, 0.14), { at: 0.42, len: 0.5, hz: [740, 698, 587, 494], amp: 0.7, round: 3.4, waver: [5, 0.3], rise: 0.06, fall: 0.3 }],
     poke: [...ting(0, 1480, 1, 0.04), bubble(0.07, 440, 0.6, 0.09)],
+  },
+  lokum: {
+    // Jelly that is set going: a soft, round note that wobbles to rest, and the puff of sugar it sends up.
+    ask: [wobble(0, 0.2, [392, 440], 0.8), wobble(0.22, 0.34, [440, 523, 659])],
+    done: [wobble(0, 0.16, [392, 494], 0.8), wobble(0.17, 0.16, [494, 587], 0.85), wobble(0.35, 0.44, [659, 784, 740], 1, { waver: [7, 1.1] }), poff(0.5, 0.3, 0.2)],
+    alarm: [...again(4, 0.17, wobble(0, 0.13, [587, 880, 740], 0.9, { waver: [19, 1.6], round: 1.1, rise: 0.008 }), 1.06), poff(0.66, 0.5, 0.12)],
+    sad: [wobble(0, 0.8, [494, 466, 392, 311], 1, { waver: [5, 1.3], fall: 0.4 })],
+    poke: [wobble(0, 0.17, [466, 740, 587], 1, { waver: [15, 1.4], rise: 0.008, fall: 0.07 }), poff(0.05, 0.4, 0.09)],
+  },
+  balloon: {
+    // Its burner, which roars before anything happens, and a round, open voice that goes up as it does.
+    ask: [flare(0, 0.16, 500, 950, 0.3), hum(0.12, 0.2, [392, 494], "mo"), hum(0.34, 0.34, [494, 659, 784], "mo")],
+    done: [flare(0, 0.32, 420, 1150, 0.42), hum(0.14, 0.18, [523, 659], "mo"), hum(0.34, 0.5, [784, 988, 880], "mo")],
+    alarm: [...again(3, 0.22, flare(0, 0.17, 700, 1700, 0.62), 1.08), hum(0.08, 0.62, [880, 660, 880, 660, 880], "mo")],
+    sad: [hum(0, 0.7, [494, 440, 370, 294], "mo"), gust(0.32, 0.5, 900, 300, 0.24)],
+    poke: [flare(0, 0.14, 620, 1350, 0.45), hum(0.05, 0.17, [587, 784], "mo")],
+  },
+  simit: {
+    // A crust that cracks, and a street seller's call: short, sung through the nose, up at the end.
+    ask: [rustle(0, 0.05, 0.5, 4200), murmur(0.06, 0.16, [392, 440]), murmur(0.24, 0.26, [440, 587, 659])],
+    done: [rustle(0, 0.05, 0.5, 4200), murmur(0.06, 0.13, [440, 494]), murmur(0.2, 0.13, [494, 587]), murmur(0.35, 0.4, [740, 880, 784])],
+    alarm: [...again(4, 0.16, chk(0, 1900, 0.9), 1.05), murmur(0.1, 0.5, [784, 587, 784, 587])],
+    sad: [murmur(0, 0.66, [440, 415, 349, 294]), rustle(0.5, 0.09, 0.3, 3000)],
+    poke: [rustle(0, 0.06, 0.7, 4600), chk(0.05, 2100, 0.7), murmur(0.09, 0.14, [523, 698])],
+  },
+  bee: {
+    // It buzzes: up for a question, three short ones and a long glad one for what is done; angry and high for an alarm, and running down when it is sorry.
+    level: 0.9,
+    ask: [buzz(0, 0.12, [233, 247], 0.8), buzz(0.16, 0.24, [247, 262, 330])],
+    done: [buzz(0, 0.08, [262], 0.75), buzz(0.1, 0.08, [294], 0.8), buzz(0.2, 0.08, [330], 0.85), buzz(0.31, 0.36, [392, 415, 392], 1, { waver: [7, 0.3] })],
+    alarm: again(4, 0.17, buzz(0, 0.14, [494, 587, 466], 1, { round: 0.55, growl: [74, 0.6], second: 23 }), 1.04, 1.03),
+    sad: [buzz(0, 0.7, [277, 262, 220, 165], 1, { waver: [5, 0.5], fall: 0.34 })],
+    poke: [buzz(0, 0.11, [277, 440, 370], 1, { rise: 0.006, fall: 0.05 })],
+  },
+  seal: {
+    // It barks, as seals do on their rocks: up for a question, three and a long glad one for what is done, and a moan when it is sorry.
+    ask: [bark(0, 300, 0.8, 0.11), { at: 0.16, len: 0.26, hz: [310, 380, 520], round: 1.1, mouth: ["aou", 1.08], breath: 0.35, growl: [50, 0.35], rise: 0.02, fall: 0.1 }],
+    done: [
+      bark(0, 320, 0.8, 0.1), bark(0.13, 360, 0.85, 0.1), bark(0.26, 400, 0.9, 0.1),
+      { at: 0.4, len: 0.4, hz: [420, 560, 520, 440], round: 1.2, mouth: ["aaou", 1.08], breath: 0.3, growl: [44, 0.3], waver: [6, 0.3], rise: 0.03, fall: 0.2 },
+    ],
+    alarm: [...again(5, 0.15, bark(0, 470, 1, 0.12), 1.05, 1.03), gust(0.72, 0.16, 2600, 1200, 0.5)],
+    sad: [{ at: 0, len: 0.74, hz: [360, 330, 280, 220], round: 1.3, mouth: ["ouuu", 1.08], breath: 0.3, waver: [4.6, 0.5], growl: [30, 0.25], rise: 0.08, fall: 0.36 }],
+    poke: [{ at: 0, len: 0.12, hz: [340, 520, 400], round: 1, mouth: ["a", 1.1], breath: 0.4, growl: [60, 0.4], rise: 0.008, fall: 0.06 }],
+  },
+  hedgehog: {
+    // It snuffles: two and a small "mm?" for a question, three and a purr for what is done. Alarmed it huffs and pops, as hedgehogs do.
+    ask: [snuff(0, 470, 0.7), snuff(0.1, 520, 0.8), { at: 0.22, len: 0.22, hz: [430, 500, 680], round: 1.6, mouth: ["mu", 1.3], breath: 0.3, rise: 0.02, fall: 0.09 }],
+    done: [
+      snuff(0, 480, 0.7), snuff(0.09, 540, 0.8), snuff(0.18, 610, 0.9),
+      { at: 0.3, len: 0.36, hz: [560, 640, 600, 520], round: 1.5, mouth: ["mum", 1.3], breath: 0.25, growl: [27, 0.45], rise: 0.03, fall: 0.18 },
+    ],
+    alarm: [gust(0, 0.3, 4600, 2400, 0.8, { growl: [58, 0.6] }), ...again(5, 0.075, { at: 0.3, len: 0.05, hz: [900, 520], amp: 0.9, round: 1.2, breath: 0.8, hiss: [2600, 1400], rise: 0.002, fall: 0.034 }, 1.05, 1.04)],
+    sad: [{ at: 0, len: 0.46, hz: [720, 640, 520, 430], round: 2, mouth: ["muu", 1.3], breath: 0.3, waver: [6, 0.4], rise: 0.04, fall: 0.24 }, snuff(0.5, 380, 0.5, 0.09)],
+    poke: [{ at: 0, len: 0.1, hz: [600, 980, 760], round: 1.5, mouth: ["mi", 1.3], breath: 0.45, rise: 0.006, fall: 0.05 }],
   },
 };
 

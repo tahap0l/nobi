@@ -31,6 +31,48 @@ export function lap(f: Figure): { at: V3; gap: number; half: number; belly: numb
   return { at: [0, hand[1], hand[2]], gap: hand[0], half, belly, size: clamp(hand[0] / 12.5, 1, 1.4) };
 }
 
+/** What is held: how high it stands over its place and how far behind that its standing part begins, at its own size. */
+interface Stands { rise: number; back: number }
+/** Where it then is: its place, its size, and how far that is below and before where the hands would lie by themselves. */
+interface Held { o: V3; size: number; down: number; out: number }
+const helds = new WeakMap<Figure, Map<string, Held>>();
+
+/**
+ * What is held before the belly stays under the chin: the face is always free, and no snout goes through a lid. First
+ * it is made smaller, then it goes down, and the hands with it; and where the head still hangs over it, it goes
+ * further out. Reckoned once for a figure and a thing, from the front of its head as that is at rest.
+ */
+function held(f: Figure, name: string, o: V3, size: number, { rise, back }: Stands): Held {
+  let known = helds.get(f);
+  if (!known) helds.set(f, (known = new Map()));
+  let it = known.get(name);
+  if (it) return it;
+  const ahead = (y: number): number => max(front(f.head, 0, y, 90, -999), front(f.head, 5, y, 90, -999));
+  // Where its face ends below: under its mouth; without one, under what stands out farthest, a beak's tip.
+  let [tip, far] = [0, -999];
+  for (let y = -80; y < 50; y += 1.5) { const z = ahead(y); if (z > far) [tip, far] = [y, z]; }
+  const low = (f.mouth ? f.mouth.y + 1.2 * (f.mouth.tall ?? 4) : tip + 1.5) + 3;
+  const small = clamp((o[1] - low) / rise, 0.74 * size, size);
+  const down = clamp(low - (o[1] - rise * small), 0, 9);
+  // The head that hangs over it, as low as it is then: a nod brings it a little further still.
+  let out = 0;
+  for (let y = o[1] + down - rise * small; y <= o[1] + down; y += 1.5) out = max(out, ahead(y - 2) + 1.5 - (o[2] + back * small));
+  out = clamp(out, 0, 12);
+  known.set(name, (it = { o: [o[0], o[1] + down, o[2] + out], size: small, down, out }));
+  return it;
+}
+/** What each of them is like, standing. */
+const STANDS = {
+  laptop: (): Stands => ({ rise: LAP.h * cos(OPEN) + 1.5, back: LAP.d - 2 * LAP.t - 1 }),
+  book: (): Stands => ({ rise: BOOK.h * cos(TILT) + 1.5, back: -BOOK.h * sin(TILT) }),
+  globe: (): Stands => ({ rise: 0.62 * WORLD + 2, back: -0.62 * WORLD }),
+} as const;
+const placeOfLaptop = (f: Figure): Held => { const here = lap(f); return held(f, "laptop", [0, here.at[1] + 0.45 * here.half, max(here.at[2] + 3.2, here.belly + (LAP.d - 2.5) * here.size)], here.size, STANDS.laptop()); };
+const placeOfBook = (f: Figure): Held => { const here = lap(f); return held(f, "book", [0, here.at[1] - 1.5, max(here.at[2] + 5.5, here.belly + 4.5 * here.size)], here.size, STANDS.book()); };
+const placeOfGlobe = (f: Figure): Held => { const here = lap(f); return held(f, "globe", [0, here.at[1] + 1, max(here.at[2] + 0.4 * WORLD, here.belly + 0.72 * WORLD * here.size)], here.size, STANDS.globe()); };
+/** Where the thing it works with is held; null: it holds none before its belly. */
+const placeOfWork = (f: Figure, prop: Work["prop"]): Held | null => (prop === "write" || prop === "run" ? placeOfLaptop(f) : prop === "read" ? placeOfBook(f) : prop === "web" ? placeOfGlobe(f) : null);
+
 // ── The laptop ──────────────────────────────────────────────────────────────
 
 /** Half as wide as it is, how deep its lower half is, how high its lid, and how thick both are: a toy's. */
@@ -80,10 +122,9 @@ const OPEN = 0.3;
 
 function laptop(shown: Shown, f: Figure, p: Pose, w: number, run: boolean): void {
   const { g } = p;
-  const here = lap(f);
   // Its lower half lies under the hands, as far to the front as the belly lets it.
-  const o: V3 = [0, here.at[1] + 0.45 * here.half, max(here.at[2] + 3.2, here.belly + (LAP.d - 2.5) * here.size)];
-  const bone = chain(shown.bones.body, grown(w, o, here.size), at(o[0], o[1], o[2]), turned([0.1, 0, 0]));
+  const { o, size: k } = placeOfLaptop(f);
+  const bone = chain(shown.bones.body, grown(w, o, k), at(o[0], o[1], o[2]), turned([0.1, 0, 0]));
   const fade = faded(p, w);
   shown.bones.shade("limb");
   shown.bit(laptopDeck, bone, fade);
@@ -99,11 +140,11 @@ function laptop(shown: Shown, f: Figure, p: Pose, w: number, run: boolean): void
 
 /** The light its screen throws on whoever sits before it: where, in the picture, and how strong. */
 function screenLight(f: Figure, p: Pose, w: number, run: boolean): { at: V3; light: V3; reach: number } {
-  const here = lap(f);
-  const { body } = standing(p);
+  const { o } = placeOfLaptop(f);
+  const { body } = standing(f, p);
   const c = GLOW[run ? "run" : "write"];
   const k = 1.5 * clamp(w, 0, 1) * p.g.d1;
-  return { at: through(body, [0, here.at[1] - 7, max(here.at[2] + 3.2, here.belly + LAP.d - 2.5) + 5]), light: [c[0] * k, c[1] * k, c[2] * k], reach: 52 };
+  return { at: through(body, [0, o[1] - 7, o[2] + 5]), light: [c[0] * k, c[1] * k, c[2] * k], reach: 52 };
 }
 
 // ── The book ────────────────────────────────────────────────────────────────
@@ -135,9 +176,8 @@ const TILT = 0.86;
 
 function book(shown: Shown, f: Figure, p: Pose, w: number): void {
   const { g } = p;
-  const here = lap(f);
-  const o: V3 = [0, here.at[1] - 1.5, max(here.at[2] + 5.5, here.belly + 4.5 * here.size)];
-  const bone = chain(shown.bones.body, grown(w, o, here.size), at(o[0], o[1], o[2]), turned([-TILT, 0, 0]));
+  const { o, size: k } = placeOfBook(f);
+  const bone = chain(shown.bones.body, grown(w, o, k), at(o[0], o[1], o[2]), turned([-TILT, 0, 0]));
   const fade = faded(p, w);
   shown.bones.shade("limb");
   shown.bit(bookBody, bone, fade);
@@ -274,10 +314,10 @@ const BEADS = 14;
 
 function globeOf(shown: Shown, f: Figure, p: Pose, w: number): void {
   const { g } = p;
-  const here = lap(f);
   const bob = g.still ? 0 : sin(g.t * 2) * 0.8;
-  const o: V3 = [0, here.at[1] + 1 + bob, max(here.at[2] + 0.4 * WORLD, here.belly + 0.72 * WORLD * here.size)];
-  const bone = chain(shown.bones.body, grown(w, o, here.size), at(o[0], o[1], o[2]));
+  const { o: rest, size: k } = placeOfGlobe(f);
+  const o: V3 = [rest[0], rest[1] + bob, rest[2]];
+  const bone = chain(shown.bones.body, grown(w, o, k), at(o[0], o[1], o[2]));
   const fade = faded(p, w);
   shown.bones.shade("limb");
   shown.bit(globe, chain(bone, turned([0, g.still ? 0.6 : g.t * 0.9, 0])), fade);
@@ -401,12 +441,35 @@ export interface Work {
  * Its arms with what it holds in them: what the engine says of them, and the hand that holds a magnifying glass up
  * to it where that is. `arms` are as they would be with empty hands.
  */
+const lowers = new WeakMap<Figure, Map<string, [Pose["arms"][0], Pose["arms"][1]]>>();
+/** Both arms with their hands as far below and before their own place as what they hold is. */
+function lowered(f: Figure, p: Pose, name: string, { down, out }: Held): [Pose["arms"][0], Pose["arms"][1]] {
+  let known = lowers.get(f);
+  if (!known) lowers.set(f, (known = new Map()));
+  let arms = known.get(name);
+  if (!arms) {
+    const one = (side: number) => {
+      const full = { raise: 0, wave: 0, fore: 1 };
+      const rest = handAt(f, p, side, full);
+      return rest ? reaching(f, p, side, [rest[0], rest[1] + down, rest[2] + out], full) : full;
+    };
+    known.set(name, (arms = [one(-1), one(1)]));
+  }
+  return arms;
+}
+
 export function armsAt(f: Figure, p: Pose, work: Work): Pose["arms"] {
   const w = clamp(work.w, 0, 1);
+  const place = placeOfWork(f, work.prop);
+  if (place && (place.down > 0.5 || place.out > 0.5) && w >= 0.01 && reachOf(f).hand) {
+    // What went down and out to stay under the chin takes the hands with it.
+    const arms = lowered(f, p, work.prop ?? "", place);
+    return [between(p.arms[0], arms[0], clamp(p.arms[0].fore, 0, 1)), between(p.arms[1], arms[1], clamp(p.arms[1].fore, 0, 1))];
+  }
   if (work.prop !== "search" || w < 0.01 || !reachOf(f).hand) return p.arms;
   // The end of its handle, against the body: the head may have turned from it.
   const { at: o, k } = lensAt(f, p, work.w);
-  const { body, head } = standing(p);
+  const { body, head } = standing(f, p);
   const grip: V3 = [o[0] + k * (LENS * HANDLE[0] + 10.5), o[1] + k * (LENS * HANDLE[1] + 8.2), o[2] - 1];
   const to = through(inverse(body), through(head, grip));
   return [p.arms[0], between(p.arms[1], reaching(f, p, 1, to, { raise: 0.5, wave: p.arms[1].wave, fore: 1.3 }), w)];

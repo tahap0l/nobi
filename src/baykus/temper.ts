@@ -186,6 +186,18 @@ export const DAY_OF: Partial<Record<MascotTheme, number>> = {
   canary: -3, kangal: -2, hawk: -1, eagle: -1,
   // Those who came last: the stag is about at dawn, the stork is up with the sun, the tortoise needs the day to get warm, embers glow late.
   stag: -1, stork: -2, squirrel: -2, tortoise: 1, phoenix: 4,
+  // The lokum comes out with the coffee after dinner.
+  lokum: 2,
+  // The balloon is filled in the dark and flies at first light.
+  balloon: -3,
+  // The simit has been on the cart since four in the morning.
+  simit: -3,
+  // The hedgehog is up when the garden is dark.
+  hedgehog: 9,
+  // The seal sleeps late in its cove.
+  seal: 2,
+  // The bee is out with the first sun.
+  bee: -2,
 };
 
 export const dayOf = (theme: MascotTheme): number => DAY_OF[theme] ?? 0;

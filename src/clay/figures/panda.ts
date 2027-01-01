@@ -80,7 +80,7 @@ export const panda: Figure = {
   ],
   head,
   // Its lids are as black as the patches they close in.
-  eye: eyeOf(C, { x: 15.4, y: -13.4, r: 8.6, sunk: 0.28, ahead: 0.5, lid: rgb(tone(C.mark, -0.35)) }, INK),
+  eye: eyeOf(C, { x: 15.4, y: -13.4, r: 9.8, sunk: 0.14, ahead: 0.85, lid: BLACK }, INK),
   mouth: mouthOf(C, { y: 4, wide: 4.6, tall: 4.6 }),
   cheeks: { x: 27, y: 3, r: 6.5, color: rgb(C.blush) },
   collar: { y: 14 },

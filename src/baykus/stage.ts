@@ -222,6 +222,8 @@ export class Stage {
   /** From one foot to the other it is in the air, and its feet with it; in hops both feet leave the ground at once. */
   leaps = false;
   together = false;
+  /** How many times as fast as at a walk the ground goes by on its way: more at a run, less on tiptoe. */
+  haste = 1;
   /** Where it looks, −1..1 (right and up are +), and the colour of each eye this frame. */
   gazeX = 0;
   gazeY = 0;

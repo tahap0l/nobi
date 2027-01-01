@@ -61,7 +61,7 @@ const bib: Part = {
 // A long plume of a tail, auburn with darker rings: out to the side, and up in an S to beside its ears.
 const TAIL = [[8, 40, -20, 4.6], [24, 44, -25, 8], [40, 40, -26, 9.6], [48.5, 28, -24, 9.8], [44, 14, -22, 9.6], [49, 1, -20, 10], [46, -11, -19, 5.4]] as const;
 const tail: Part = {
-  on: "body", root: [8, 40, -20],
+  on: "body", root: [8, 40, -20], trails: 1.45,
   form: {
     solid: rope(TAIL, 7), from: [0, -21, -40], to: [63, 57, -6], fine: 2.1,
     paint: ((base: Paint): Paint => (x, y, z, nx, ny, nz) =>
