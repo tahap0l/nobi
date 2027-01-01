@@ -467,6 +467,77 @@
       "Chân cứng đá mềm nhé.",
       "Lúc nào nản thì nhìn sang đây. Mình đang gật đầu lia lịa."
     ],
+    "day.told": [
+      "Mình nghe rồi. Sáng hôm đó mình sẽ có lời cho bạn.",
+      "Được. Đến hôm đó mình sẽ chúc bạn may mắn.",
+      "Mình hiểu rồi. Hôm đó mình sẽ nghĩ đến bạn.",
+      "Biết thế là tốt. Hôm đó mình ghé qua.",
+      "Vậy là mình cũng có cái để chờ."
+    ],
+    "day.luck": [
+      "Là hôm nay đấy. Mong mọi chuyện suôn sẻ.",
+      "Chúc hôm nay thật may.",
+      "Mình bắt chéo hết những gì bắt chéo được.",
+      "Đến ngày rồi. Cố lên nhé.",
+      "Mong hôm nay thuận lợi."
+    ],
+    "day.trip": [
+      "Đi đường bình an. Bàn làm việc để mình trông.",
+      "Tận hưởng nhé. Ở đây chẳng có gì chạy mất đâu.",
+      "Đi vui, về cũng vui nhé."
+    ],
+    "day.birthday": [
+      "Hôm nay có người sinh nhật. Vài dòng là đủ vui rồi.",
+      "Hôm nay là sinh nhật ai đó. Hai phút thôi, sẽ có người cười.",
+      "Sinh nhật là hôm nay. Đừng để mai mới chúc."
+    ],
+    "day.party": [
+      "Hôm nay là ngày vui. Chơi hết mình nhé.",
+      "Chúc một ngày thật đẹp. Để dành mình miếng bánh.",
+      "Hôm nay không nói chuyện công việc. Vui đi."
+    ],
+    "day.move": [
+      "Ngày chuyển nhà đây. Mong mấy thùng đồ đều nhẹ.",
+      "Nhà mới rồi. Mong ở đó thật dễ chịu.",
+      "Cố lên với đống thùng. Nhớ để ấm nước trong tầm tay."
+    ],
+    "day.went": [
+      "Mọi chuyện thế nào rồi?",
+      "Sao, có ổn không?",
+      "Kể mình nghe đi, thế nào rồi?"
+    ],
+    "went.good": [
+      "Ôi, mình mừng quá.",
+      "Đấy. Mình mong nghe câu này.",
+      "Tuyệt. Giờ thì nghỉ ngơi thôi.",
+      "Tin vui nhất hôm nay đấy."
+    ],
+    "went.okay": [
+      "Xong rồi, thế là được.",
+      "Thôi, qua rồi. Vậy cũng ổn.",
+      "Tàm tạm cũng tốt mà."
+    ],
+    "went.bad": [
+      "Tiếc quá. Hôm nay vậy thôi; đừng tự trách mình nhé.",
+      "Buồn thật. Mình ở đây.",
+      "Chuyện đã vậy rồi. Mình ở cạnh bạn."
+    ],
+    "day.off": [
+      "Được, vậy hôm đó lại rảnh rồi.",
+      "Hiểu rồi. Mình gạch đi nhé.",
+      "Ừ, mình cho qua."
+    ],
+    "called.new": [
+      "{mine}. Mình thích đấy.",
+      "{mine}… Hợp với mình. Vậy đó là mình.",
+      "Vậy thì {mine}. Gọi là mình ngẩng lên.",
+      "Tên hay. {mine}, đang trực."
+    ],
+    "called.off": [
+      "Lại là Nobi. Như chiếc áo cũ.",
+      "Được, trở về với Nobi.",
+      "Ừ. Tên kia giữ làm kỷ niệm nhé."
+    ],
     "joke": [
       "Việc của mình là nhìn người khác làm việc. Nghe nói cái đó gọi là quản lý.",
       "Tác nhân mà có người ngồi canh thì chẳng bao giờ xong. Mình vẫn canh.",
@@ -1417,6 +1488,18 @@
       "Đang gác. Như thường lệ.",
       "Quan sát. Không ồn ào.",
       "Tại chỗ, như hôm qua."
+    ],
+    "day.told": [
+      "Nghe rồi. Hôm đó mình nói hai chữ. Có khi ba."
+    ],
+    "day.luck": [
+      "Chúc may mắn. Mình không tin lắm, nhưng cứ cầm lấy."
+    ],
+    "day.went": [
+      "Vậy là xong. Thế nào?"
+    ],
+    "went.good": [
+      "Tốt. Mặt mình không đổi, nhưng mình vui."
     ]
   },
   "warm": {
@@ -1594,6 +1677,18 @@
       "Ở đây, trông chừng.",
       "Ngay cạnh bạn.",
       "Bầu bạn với bạn."
+    ],
+    "day.told": [
+      "Tất nhiên rồi. Sáng hôm đó mình ở bên bạn."
+    ],
+    "day.luck": [
+      "Hôm nay mình đi cùng bạn, từng bước một."
+    ],
+    "day.went": [
+      "Lại đây ngồi đã. Mọi chuyện thế nào?"
+    ],
+    "went.good": [
+      "Nghe mà ấm cả lòng."
     ]
   },
   "vain": {
@@ -1770,6 +1865,18 @@
       "Đang gác. Rất phong cách.",
       "Trực, và trông đẹp.",
       "Ở đây, dĩ nhiên."
+    ],
+    "day.told": [
+      "Sáng hôm đó mình sẽ đến, đẹp lộng lẫy."
+    ],
+    "day.luck": [
+      "Lấy chút may mắn của mình đi. Mình dư mà."
+    ],
+    "day.went": [
+      "Mình muốn nghe hết. Thế nào rồi?"
+    ],
+    "went.good": [
+      "Tất nhiên. May mắn là của mình cho mà."
     ]
   },
   "plain": {
@@ -1951,6 +2058,18 @@
       "Đúng vị trí.",
       "Giữ nguyên chỗ.",
       "Nhìn thẳng phía trước."
+    ],
+    "day.told": [
+      "Đã nhận. Đúng ngày sẽ có lời chúc."
+    ],
+    "day.luck": [
+      "Hôm nay vào việc. Chúc thành công."
+    ],
+    "day.went": [
+      "Xin báo cáo: kết quả thế nào?"
+    ],
+    "went.good": [
+      "Kết quả tốt. Gọn gàng."
     ]
   },
   "shy": {
@@ -2131,6 +2250,18 @@
       "Ở đây… khẽ thôi.",
       "Nhìn, thật nhẹ.",
       "Gác nho nhỏ."
+    ],
+    "day.told": [
+      "À… được. Hôm đó mình sẽ chúc khẽ thôi."
+    ],
+    "day.luck": [
+      "Ờ… chúc may mắn. Thật lòng đấy."
+    ],
+    "day.went": [
+      "Ờ… thế nào rồi?"
+    ],
+    "went.good": [
+      "Ôi… mình vui lắm, thật mà."
     ]
   },
   "bright": {
@@ -2326,6 +2457,18 @@
       "Ngó đông ngó tây.",
       "Mắt mở to.",
       "Ở đây, và tò mò."
+    ],
+    "day.told": [
+      "Ồ, hồi hộp ghê. Mình sẽ chúc đầu tiên."
+    ],
+    "day.luck": [
+      "Hôm nay, hôm nay, hôm nay. May mắn cả rổ."
+    ],
+    "day.went": [
+      "Mình tò mò quá. Thế nào rồi?"
+    ],
+    "went.good": [
+      "Hoan hô. Mình đang nhảy tưng tưng."
     ]
   },
   "owl": {

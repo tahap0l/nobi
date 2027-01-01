@@ -5,7 +5,8 @@
 import { Agenda, dayKey } from "../core/agenda";
 import { listed } from "../core/agenda-said";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
-import { Chat, hear, isForTheHead, type Around, type Gesture, type Memory, type Offer, type Reply } from "../core/chat";
+import { BORN, calledBy } from "../core/called";
+import { Chat, hear, isForTheHead, luckFor, type Around, type Gesture, type How, type Memory, type Offer, type Reply } from "../core/chat";
 import { LONG_MS } from "../core/long-day";
 import { NO_FACTS, readFacts, type ChatFacts, type IslandFacts } from "../core/chat-facts";
 import { linesOf, type Lines } from "../core/chat-lines";
@@ -17,6 +18,7 @@ import { Me } from "../core/me";
 import { natureOf } from "../core/character";
 import type { Persona } from "../core/mind";
 import { MOODS } from "../core/muse";
+import type { Kind, Mention } from "../core/occasion";
 import { prefersReducedMotion } from "../core/motion";
 import { hatsBy } from "../core/pastime";
 import { Weather } from "../core/readings";
@@ -74,6 +76,10 @@ export function wonder(): void {
   if (IS_TAURI) void Bridge.chatFactsWanted();
 }
 export const hearFacts = () => onEvent<string>("chat-facts", (raw) => { island = readFacts(raw); });
+/** The sessions that are at work, by their names, as the island said when the bubble opened. */
+export const worksNow = (): readonly string[] => island.works;
+/** All of that, for what is not small talk (night.ts). */
+export const workNow = (): IslandFacts => island;
 /** For a look at it without the app. */
 export const pretendFacts = (facts: Partial<IslandFacts>) => { island = { ...NO_FACTS, ...facts }; };
 
@@ -113,7 +119,7 @@ function around(asks: boolean, now = new Date()): Around | null {
   const felt = is.lately.find(({ what, ago }) => ago < (what === "stroke" ? LATELY_S : JUST_S) && ["stroke", "throw", "drop", "shake"].includes(what))?.what;
   const clock = dateFormat({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, getLang()).format(now);
   return {
-    lang: getLang(), lines, theme: State.settings.mascotTheme, at: now, mood: is.mood, name: Me.known().name, asks, clock,
+    lang: getLang(), lines, theme: State.settings.mascotTheme, at: now, mood: is.mood, name: Me.known().name, called: State.settings.mascotName, asks, clock,
     day: dateFormat({ weekday: "long", day: "numeric", month: "long" }, getLang()).format(now),
     did: is.did && is.did.ago < LATELY_S ? is.did.what : null,
     felt: felt === "stroke" ? "stroked" : felt ? "thrown" : null,
@@ -125,10 +131,10 @@ function around(asks: boolean, now = new Date()): Around | null {
 /** Somebody is having a bad time: what they write goes to nobody. */
 export const isLow = (): boolean => chat.isLow(Date.now());
 
-/** What it may be called in any line: its own name, and what it is. */
+/** What it may be called in any line: its own name, the one it was born with, and what it is. */
 export const names = (): string[] => {
   const { tr, en } = MASCOT_THEMES[State.settings.mascotTheme] ?? MASCOT_THEMES.owl;
-  return ["Nobi", ofPair([tr, en]), en];
+  return [...new Set([calledBy(State.settings.mascotName), BORN]), ofPair([tr, en]), en];
 };
 
 // ── What is said ─────────────────────────────────────────────────────────────
@@ -174,11 +180,14 @@ export interface Said {
   el: HTMLElement;
 }
 
-/** What it says to `line`; null while its words are not there. */
-export function says(line: string, asks: boolean, hands: Hands): Said | null {
+/** What it says to `line`, which may have a day of theirs in it; null while its words are not there. */
+export function says(line: string, asks: boolean, hands: Hands, day: Mention | null = null): Said | null {
   const now = around(asks);
   if (!now) return null;
-  const reply = chat.answer(line, now, names());
+  if (day?.over) chat.wonders();
+  const reply = day?.ahead ? chat.mention(day.ahead.kind, day.ahead.date === dayKey(now.at), now)
+    : day?.gone.length && !day.over ? chat.calledOff(now)
+    : chat.answer(line, now, names());
   // Where words stand without a space, so do sentences.
   const text = reply.parts.join(dense(getLang()) ? "" : " ");
   if (reply.felt) mascot().feel(reply.felt);
@@ -207,6 +216,44 @@ export function persona(line: string, goesOn: boolean): Persona {
 export function lineOf(pool: string): string {
   const now = around(false);
   return (now && chat.line(pool, now)) || "";
+}
+
+/** What it says to a name of its own; "" gives that back. */
+export function takesName(name: string): HTMLElement | null {
+  const now = around(false);
+  const reply = now && chat.named(name, now);
+  const text = reply?.parts.join(" ");
+  if (!text) return null;
+  if (reply?.felt) mascot().feel(reply.felt);
+  gestures(reply!.gesture, text);
+  return spoken(text).el;
+}
+
+/** What it says to a day of theirs that came up in a line for somebody else. */
+export function saysOfDay({ ahead, gone, over }: Mention): HTMLElement | null {
+  const now = around(false);
+  if (!now || over || !(ahead || gone.length)) return null;
+  const reply = ahead ? chat.mention(ahead.kind, ahead.date === dayKey(now.at), now) : chat.calledOff(now);
+  const text = reply.parts.join(" ");
+  if (!text) return null;
+  gestures(reply.gesture, text);
+  return spoken(text).el;
+}
+
+/** What it says to a day of theirs that has come, and when it asks how that went: then what is typed next may be the answer. */
+export function onTheDay(reason: "luck" | "went", kind: Kind): string {
+  if (reason === "luck") return lineOf(luckFor(kind)) || k("k.theirs.luck");
+  chat.wonders();
+  return lineOf("day.went") || k("k.theirs.went");
+}
+
+/** And what it says to how it went. */
+export function takesUp(how: How): string {
+  const now = around(false);
+  const reply = now && chat.went(how, now);
+  const text = reply?.parts.join(" ") || k("k.thanks");
+  gestures(reply?.gesture ?? "yes", text);
+  return text;
 }
 
 /** Who has said who it is, by the name of its kind. */

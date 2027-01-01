@@ -15,6 +15,7 @@ import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
 import { sameLeft } from "../core/left";
 import { prefersReducedMotion } from "../core/motion";
+import { theOne } from "../core/one";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsFor, seenNews } from "../core/news";
 import { First } from "../core/first";
@@ -50,6 +51,7 @@ import { handOver } from "../ui/result-card";
 import { hearChat } from "./chat-facts";
 import { hearMind } from "./muse";
 import { hearNudges } from "./nudges";
+import { watchAgents } from "./untils";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
 import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
 import type { buildAssistant } from "../ui/assistant";
@@ -414,6 +416,7 @@ export class Island {
       }
     });
     hearNudges();
+    watchAgents();
     hearChat();
     hearMind();
     Update.load();
@@ -1018,7 +1021,8 @@ export class Island {
         performance.now() - this.leftAt < LINGERS_MS,
       news: !!flash,
       busy: this.goesOn,
-      rests: State.settings.islandIdle === "edge",
+      // Who has said what today is for wants it in sight.
+      rests: State.settings.islandIdle === "edge" && !theOne(),
       free: !this.seat.cling,
     });
   }

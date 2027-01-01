@@ -119,6 +119,8 @@ export interface Settings {
   mascotTheme: import("./mascot-theme").MascotTheme;
   /** What it wears: nothing, what the season asks for, or one piece (settings.rs OUTFITS). */
   mascotOutfit: import("./outfit").OutfitPref;
+  /** What it is called (called.ts); "" is Nobi. */
+  mascotName: string;
   /** What it knitted while the user focused, which it wears for the day (knitted.rs). */
   knitted: import("./pastime").Knitted;
   /** Light by day and dark by night: as the system says, by the clock, or always one of them (ui/tone.ts). */
@@ -180,12 +182,13 @@ export interface Settings {
   buddyEdge: "" | "left" | "right";
   /**
    * What the mascot says by itself (nudge.rs): the day, every morning ("ask": it asks whether it should), what
-   * happened while nobody was there, who waits, and the rain when they go out.
+   * happened while nobody was there, who waits, the rain when they go out, and luck on a day they told it about.
    */
   saysMorning: "ask" | "on" | "off";
   saysBack: boolean;
   saysWaits: boolean;
   saysRain: boolean;
+  saysDays: boolean;
   /** How much the mascot says of its own accord (chat.rs `LEVELS`). It answers whatever stands here. */
   talkLevel: TalkLevel;
   /** It has a mind of its own (src/core/muse.ts): how often it thinks, whether it remembers, whether it keeps a diary. */
@@ -358,6 +361,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
   mascotOutfit: "season",
+  mascotName: "",
   knitted: { hats: 0, month: 0, yarn: 0, day: 0 },
   tone: "system",
   islandIdle: "edge",
@@ -396,6 +400,7 @@ export const DEFAULT_SETTINGS: Settings = {
   saysBack: true,
   saysWaits: true,
   saysRain: true,
+  saysDays: true,
   talkLevel: "normal",
   muse: false,
   museOften: "normal",

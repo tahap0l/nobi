@@ -270,6 +270,7 @@ mod tests {
         assert_eq!(deed(r#"{"do":"output","id":"a.b"}"#), Deed::Output { id: "a.b".into() });
         assert_eq!(deed(r#"{"do":"mic","off":true}"#), Deed::Mic { off: true });
         assert_eq!(deed(r#"{"do":"lock"}"#), Deed::Lock);
+        assert_eq!(deed(r#"{"do":"awake","wish":"done"}"#), Deed::Awake { wish: awake::Wish::Done });
         assert!(serde_json::from_str::<Deed>(r#"{"do":"shutdown"}"#).is_err());
         assert!(serde_json::from_str::<Deed>(r#"{"do":"sound"}"#).is_err());
         assert_eq!((percent(40.4), percent(-3.0), percent(1e9), percent(f64::NAN)), (40, 0, 100, 0));

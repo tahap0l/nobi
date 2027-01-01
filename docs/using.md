@@ -66,7 +66,8 @@ General**. A hidden island costs next to nothing: Nobi only looks now and then w
 **Its looks are up to you.** It is light by day and dark by night, as your computer is or by the clock
 (**Settings → General → Day and night**), and between 80 and 160 % of its usual size (**Settings → Island**).
 While nothing goes on it can also show the time, the weather or your next note instead of stepping back
-(**Settings → Island → While nothing goes on**).
+(**Settings → Island → While nothing goes on**). On a day with [one thing that matters](#asking-the-mascot) it stays out and
+shows that, until it is ticked.
 
 **What you use Nobi for** is chosen in **Settings → General**, and the setup asks for it. **Minimal** is a small island
 that comes for a request or for what matters; **Personal** is the mascot, your day and your AI; **Developer** is the
@@ -975,6 +976,18 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   you mean. **Settings → Mascot → What it knows about you** shows all of it. No question to an AI takes any of
   it along.
 
+- **It has a name of its own,** if you give it one: `your name is Boncuk`, `I'll call you Pamuk`. From then on it answers to it
+  and introduces itself with it, whichever mascot you choose: it is the same one in another coat. `forget your name` makes it
+  Nobi again. On **Settings → Mascot** the name is changed and emptied where it stands, beside the picture. An AI that answers for it knows it as Nobi
+  all the same, and so does its voice.
+- **It keeps your Friday.** Mention a day of yours in passing, `I have an exam on Friday` or `we're moving house on the
+  15th`, and under its answer stands which day it has understood, with a cross to take that back. That morning it wishes you
+  luck, and when it is over it asks once how it went; then it is forgotten. It hears of exams, interviews, talks, matches, trips,
+  moves, somebody's birthday, things to celebrate, appointments and a meeting that matters, in all seventeen languages and
+  without an AI. Of illness, doctors, funerals, courts and breakups it keeps nothing and asks nothing. Is it off or on another
+  day, say so: `the interview is postponed to Monday`. The days ahead stand in **What it knows about you** too, and **Days you've
+  told it about**, under **What it says by itself**, ends all of that.
+
 ### Chatting with it
 
 `how are you`, `I'm bored`, `tell me a joke`, `what are you doing`, `I love you`, `good night`: the mascot answers that by
@@ -991,6 +1004,9 @@ warm, the Van cat a little proud.
 - It asks back, and takes up what you say to that. `heads or tails`, `rock paper scissors`, `roll a die` and `guess the
   number` are games. It doesn't say the same thing twice in a row.
 - How it is shows: late at night most of them are sleepy (not the owl), thrown it is shaken, stroked it is fond of you.
+- `good night` in the evening closes the shop: what you left undone goes to tomorrow, the computer stays awake until the agent
+  that still works is done, and the first thing of tomorrow reminds you an hour before; one press each, and another takes it
+  back. With nothing left it is just a good night.
 - If you are sad it says that it is there, and leaves out jokes and advice. Somebody who writes that they don't want to
   live gets one plain text, and a button to look for a helpline.
 - With somebody connected, your question goes to them as ever, and they answer as the mascot you chose would. What only
@@ -1042,6 +1058,8 @@ What the mascot understands by itself, in all seventeen languages, it does at on
 | `tea 4 min`, `set a timer for 5 minutes` | A timer, up to a week long, twenty at a time. It is still there after a restart. When it is over the mascot says so and it rings, in quiet hours and in a call too: three times within twenty seconds, or until you answer it or close the bubble. **Settings → Notifications** switches its sound off. |
 | `call mum on Friday at 3`, `every day at 8 vitamins`, `remind me 10 minutes before the meeting at 3` | A note on the Day card, with a reminder, as early as you say |
 | `not at 3 but at 4 call Sam`, `not in 5 minutes, in 10 minutes remind me` | The time you mean: one that you take back for another is not counted |
+| `today: finish the offer`, `my one thing today is …` | The one thing that today is for: starred on the Day card, over the tiles of the empty bubble with a circle to tick, and on the folded island while nothing goes on, unless you have that show the time, the date, the weather or a limit. There is one: the next takes the star from it. `what was I going to do today?` shows it, `my one thing is done` ticks it |
+| `tell me when port 3000 opens`, `… when port 5173 is free`, `… when the battery is full`, `… when the download is done`, `… when shop-web is done`, `… when ffmpeg is done` | Waits for that and says so once: a port, the battery, a download, a session that finishes, asks or fails, a program that ends. What it has understood stands there with a cross, and over the empty bubble for as long as it waits: a day at most, ten things at a time. In quiet hours, a call or a film it keeps it until after. Downloads are told by the Downloads folder, on Windows and Linux. |
 | `cancel tomorrow's 3 o'clock meeting`, `cancel the 5 minute timer` | Looks in your notes and timers and shows what matches, each with its button. Nothing goes before you press that, and **Undo** brings it back; where nothing matches, it says so. |
 | `what's on tomorrow?`, `will it rain tomorrow?` | Shows your notes of that day; the weather in the town on the Weather card |
 | `pause`, `next song`, `what's playing` | Goes to your player, and shows it with its buttons. With several open that is the one you chose on the Media card, or else the one that began to play last; `pause` goes to the one you hear and never starts any. |
@@ -1318,6 +1336,8 @@ end, or **while an agent works**. That last one stays chosen until you take it b
 whenever an agent is at work, and may sleep a minute after the last one has finished. The screen may go dark
 meanwhile. A small cup on the folded island says that the computer is kept awake.
 
+- **Stay awake**, under the mascot's [good night](#chatting-with-it), is for once: until those at work are done, on the battery
+  too, and then it may sleep.
 - A question that waits for you keeps it awake for ten minutes, a command that runs without a word for two
   hours, one an agent left running in the back for half an hour. An agent that was closed doesn't count.
 - On its battery the computer may sleep all the same, and **While an agent works** isn't lit there. Press it,

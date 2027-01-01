@@ -82,6 +82,7 @@ mod motion;
 mod muse;
 mod noted;
 mod nudge;
+mod occasion;
 mod open;
 mod packages;
 mod perch;
@@ -128,6 +129,7 @@ mod trap;
 mod tray;
 mod typing;
 mod undo;
+mod until;
 mod update;
 mod way;
 mod widgets;
@@ -2544,6 +2546,8 @@ pub fn run() {
             knitted::hat_done,
             me::me_read,
             me::me_tell,
+            me::me_ahead,
+            me::me_ahead_forget,
             me::me_forget,
             muse::muse_may,
             muse::muse_night,
@@ -2565,6 +2569,7 @@ pub fn run() {
             chat::chat_facts_wanted,
             chat::chat_facts,
             chat::chat_level,
+            chat::chat_called,
             checks::checks_of,
             checks::check_add,
             checks::check_remove,
@@ -2602,6 +2607,11 @@ pub fn run() {
             talk::talk_soon,
             timers::timers,
             timers::timer_set,
+            until::until_set,
+            until::untils,
+            until::until_stop,
+            until::until_runs,
+            until::until_over,
             timers::timer_stop,
             timers::timer_over,
             chatgpt::chatgpt_account,
@@ -2745,6 +2755,7 @@ pub fn run() {
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
             timers::spawn(handle.clone());
+            until::spawn(handle.clone());
             desk::watch(&handle);
             awake::spawn(handle.clone());
             machine::spawn(handle.clone());
@@ -3093,7 +3104,7 @@ mod tests {
             "muse_heard" | "muse_unkeep" => TALK,
             "muse_forget" | "muse_share" => SETTINGS,
             // Small talk: what goes on, and how much of it there is to be; and a word without a bubble.
-            "chat_facts_wanted" | "chat_level" => TALK,
+            "chat_facts_wanted" | "chat_level" | "chat_called" => TALK,
             "chat_thought" => ISLAND_AND_BUDDY,
             // Whoever says that Nobi is on watch has to know when nothing can come in.
             "out_of_reach" => &["island", "settings"],
@@ -3108,8 +3119,14 @@ mod tests {
             // "Continue with ChatGPT", to talk: where it is needed, and on its page.
             "live_sign_in" | "live_sign_in_stop" | "live_signing" => SETTINGS_AND_TALK,
             "live_standing" | "live_forget" | "live_begin" => SETTINGS,
-            "open_location" | "me_tell" => SETTINGS_AND_TALK,
+            "open_location" | "me_tell" | "me_ahead_forget" => SETTINGS_AND_TALK,
+            // A day of the user's is only heard of where they talk with it.
+            "me_ahead" => TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
+            // What is waited for is set and taken back where it is talked of; the island says when an agent is done.
+            "until_set" | "until_stop" | "until_runs" => TALK,
+            "untils" => &["island", "talk"],
+            "until_over" => &["island"],
             // Whoever names a shortcut has to know whether Nobi has it.
             "hotkeys_status" => &["island", "settings"],
             "undo_list"

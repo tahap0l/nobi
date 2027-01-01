@@ -3,6 +3,7 @@
 
 import { mascot as self } from "../baykus/temper-link";
 import type { EmbeddedMascot } from "../baykus/embed";
+import { BORN, calledBy } from "../core/called";
 import { Chat } from "../core/chat";
 import { NO_FACTS } from "../core/chat-facts";
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
@@ -11,6 +12,7 @@ import { learnLines, linesHere } from "../core/quip";
 import { dateFormat, getLang, ofPair } from "../i18n/core";
 import { h } from "../ui/dom";
 import { t } from "./i18n";
+import { settings } from "./store";
 
 export interface StageTalk {
   el: HTMLElement;
@@ -32,7 +34,7 @@ export function stageTalk(first: MascotTheme, mascot: () => EmbeddedMascot | nul
     if (!lines) return null;
     const at = new Date();
     return {
-      lang: getLang(), lines, theme, at, mood: self().read().mood, did: null, felt: null, name: Me.known().name, asks: false,
+      lang: getLang(), lines, theme, at, mood: self().read().mood, did: null, felt: null, name: Me.known().name, called: settings().mascotName, asks: false,
       clock: dateFormat({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, getLang()).format(at),
       day: dateFormat({ weekday: "long", day: "numeric", month: "long" }, getLang()).format(at),
       facts: { ...NO_FACTS, longMs: null, longText: "", waitsText: "", song: null, timer: null, next: null, hasDay: false, sky: null, degrees: "", hats: 0 },
@@ -55,7 +57,7 @@ export function stageTalk(first: MascotTheme, mascot: () => EmbeddedMascot | nul
     const now = around();
     if (!now) return;
     const { tr, en } = MASCOT_THEMES[theme];
-    const { parts, gesture, does } = chat.answer(line.value, now, ["Nobi", ofPair([tr, en]), en]);
+    const { parts, gesture, does } = chat.answer(line.value, now, [...new Set([calledBy(settings().mascotName), BORN]), ofPair([tr, en]), en]);
     line.value = "";
     const text = parts.join(" ");
     says(text);

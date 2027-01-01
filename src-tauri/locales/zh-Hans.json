@@ -520,5 +520,15 @@
   "git took too long to make the worktree.": "git 创建 worktree 花的时间太长了。",
   "That worktree isn't there any more.": "这个 worktree 已经不在了。",
   "git didn't remove the worktree: {why}": "git 没能移除 worktree：{why}",
-  "git took too long to remove the worktree.": "git 移除 worktree 花的时间太长了。"
+  "git took too long to remove the worktree.": "git 移除 worktree 花的时间太长了。",
+  "Port {name} is open.": "端口 {name} 已打开。",
+  "Port {name} is free.": "端口 {name} 空出来了。",
+  "The battery is full.": "电池充满了。",
+  "The battery is at {name}%.": "电量 {name}%。",
+  "The download has stopped.": "下载停了。",
+  "{name} is downloaded.": "{name} 下载好了。",
+  "{name} asks something.": "{name} 有问题要问。",
+  "{name} has failed.": "{name} 出错了。",
+  "{name} is done.": "{name} 完成了。",
+  "{name} has ended.": "{name} 结束了。"
 }

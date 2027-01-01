@@ -65,7 +65,8 @@ olduğuna bakar.
 
 **Görünüşü sana kalmış.** Gündüz açık, gece koyu renktir, bilgisayarının ayarına ya da saate göre (**Ayarlar →
 Genel → Gündüz ve gece**); boyutu %80 ile %160 arasında değişir (**Ayarlar → Ada**). Bir şey olmazken kenara
-çekilmek yerine saati, havayı ya da sıradaki notunu da gösterebilir (**Ayarlar → Ada → Bir şey olmazken**).
+çekilmek yerine saati, havayı ya da sıradaki notunu da gösterebilir (**Ayarlar → Ada → Bir şey olmazken**). [Bugünün
+işi](#maskota-sorma) varsa kenara çekilmez, işaretlenene dek onu gösterir.
 
 **Nobi'yi ne için kullandığın** **Ayarlar → Genel**'de seçilir, kurulum da sorar. **Sade**, istekler ve önemli olan için
 gelen küçük bir adadır; **Kişisel**, maskot, günün ve yapay zekândır; **Geliştirici**, ajanlar ve üstünde çalıştıkları
@@ -980,6 +981,17 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   giyiniyorsa o gün parti şapkası taksın; `postamı aç`, bunun hangi uygulama olduğunu bir kez sorsun. Hepsi
   **Ayarlar → Maskot → Senin hakkında bildikleri**'nde görünür. Hiçbiri yapay zekâya giden bir soruyla gitmez.
 
+- **Kendi adı olur,** istersen: `adın Boncuk olsun`, `sana Pamuk diyeceğim`. O andan sonra bu ada bakar, kendini bu adla
+  tanıtır; hangi maskotu seçersen seç, kıyafet değişir, o aynı kalır. `adını unut` onu yine Nobi yapar. **Ayarlar → Maskot**'ta
+  adı, resmin yanında durduğu yerde değiştirir ya da silersin. Yerine cevap veren bir yapay zekâ onu yine Nobi diye bilir, sesi de öyle.
+- **Cumanı aklında tutar.** Laf arasında bir gününden söz et, `cuma günü sınavım var` ya da `ayın 15'inde taşınıyoruz`:
+  cevabının altında hangi günü anladığı yazar, yanındaki çarpı geri alır. O sabah sana şans diler, bitince de bir kez nasıl
+  geçtiğini sorar; sonra unutur. Sınavı, iş görüşmesini, sunumu, maçı, yolculuğu, taşınmayı, birinin doğum gününü, kutlanacak
+  bir şeyi, randevuyu ve önemli bir toplantıyı anlar; on yedi dilde ve yapay zekâ olmadan. Hastalığı, doktoru, cenazeyi,
+  mahkemeyi ve ayrılığı ne aklında tutar ne sorar. İptal olduysa ya da günü değiştiyse söylemen yeter: `sınav pazartesiye
+  ertelendi`. Önündeki günler de **Senin hakkında bildikleri**'nde durur; hepsini **Kendiliğinden söyledikleri**'ndeki
+  **Anlattığın günler** kapatır.
+
 ### Onunla sohbet
 
 `nasılsın`, `canım sıkıldı`, `bana bir şaka yap`, `ne yapıyorsun`, `seni seviyorum`, `iyi geceler`: maskot bunlara kendisi
@@ -996,6 +1008,9 @@ Van kedisi biraz nazlı.
 - Geri sorar ve verdiğin cevaba döner. `yazı tura`, `taş kâğıt makas`, `zar at` ve `sayı tut` oyundur. Aynı lafı art arda
   etmez.
 - Hâli belli olur: gece geç saatte çoğunun uykusu vardır (baykuşun yoktur), fırlatılınca sarsılır, okşanınca sana ısınır.
+- Akşam `iyi geceler` deyince dükkânı kapatır: yapamadıkların yarına geçer, hâlâ çalışan ajanın işi bitene dek bilgisayar
+  uyanık kalır, yarının ilk işi bir saat önceden hatırlatılır. Her biri tek basış, bir daha basarsan geri alınır. Kalan bir şey
+  yoksa yalnızca iyi geceler der.
 - Üzgünsen yanında olduğunu söyler; şaka yapmaz, akıl vermez. Yaşamak istemediğini yazana tek ve yalın bir metin çıkar,
   altında yardım hattı arayan bir düğmeyle.
 - Biri bağlıysa sorun her zamanki gibi ona gider ve o, seçtiğin maskot gibi cevap verir. Sohbet olduğu belli olmayan satır
@@ -1046,6 +1061,8 @@ Maskot kendi anladığını, on yedi dilin hepsinde, hemen yapar ve bunun için 
 | `çay 4 dk`, `5 dakika zamanlayıcı kur` | En çok bir haftalık bir sayaç, aynı anda yirmi taneye kadar. Nobi yeniden başlasa da sürer. Süre dolunca maskot söyler ve sayaç çalar, sessiz saatlerde ve görüşmede de: yirmi saniye içinde üç kez ya da sen yanıtlayana, balonu kapatana kadar. Sesini **Ayarlar → Bildirimler** kapatır. |
 | `cuma 15'te annemi ara`, `her gün 8'de vitamin`, `3'teki toplantıdan 10 dk önce hatırlat` | Gün kartında bir not ve hatırlatması, istediğin kadar önce |
 | `3'te değil 4'te Ayşe'yi ara`, `5 dk sonra değil 10 dk sonra hatırlat` | Kastettiğin saat: geri alıp yerine başkasını söylediğin sayılmaz |
+| `bugünün işi: teklifi bitirmek`, `bugün tek işim …` | O günün tek işi: Gün kartında yıldızlı durur, boş balonda kutuların üstünde yuvarlağına basıp bitirirsin, bir şey olmazken kapalı adada da yazar; orada saati, tarihi, havayı ya da sınırı göstermesini seçtiysen yazmaz. Bir tanedir, yenisi yıldızı ondan alır. `bugün ne yapacaktım?` onu gösterir, `bugünün işi bitti` işaretler |
+| `3000 portu açılınca haber ver`, `5173 portu boşalınca …`, `şarj dolunca …`, `indirme bitince …`, `shop-web bitince …`, `ffmpeg bitince …` | Onu bekler ve olunca bir kez söyler: bir port, pil, bir indirme, biten, soru soran ya da hata veren bir oturum, kapanan bir program. Ne anladığı çarpısıyla orada yazar, beklediği sürece boş balonda da durur: en çok bir gün, aynı anda on şey. Sessiz saatte, görüşmede ya da film izlerken sonrasını bekler. İndirmeleri İndirilenler klasöründen anlar; Windows'ta ve Linux'ta. |
 | `yarın 3'teki toplantıyı iptal et`, `5 dk sayacı iptal et` | Notlarına ve sayaçlarına bakar, uyanları her biri kendi düğmesiyle gösterir. Sen o düğmeye basmadan hiçbir şey silinmez, **Geri al** da geri getirir; uyan bir şey yoksa bunu söyler. |
 | `yarın ne var?`, `yarın yağmur var mı?` | O günün notlarını, Hava kartındaki yerin havasını gösterir |
 | `duraklat`, `sonraki şarkı`, `ne çalıyor` | Oynatıcına gider ve onu düğmeleriyle gösterir. Birden çoğu açıksa bu, Medya kartında seçtiğin, seçmediysen en son çalmaya başlayandır; `duraklat` sesi gelene gider ve hiçbirini başlatmaz. |
@@ -1318,6 +1335,8 @@ Sistem kartındaki fincan bilgisayarın uyumasını engeller: yarım saat, bir s
 sonuncusu bitirdikten bir dakika sonra uyuyabilir. Bu sırada ekran kararabilir. Bilgisayar uyanık tutuluyorsa
 kapalı adada küçük bir fincan görünür.
 
+- Maskotun [iyi geceler](#onunla-sohbet)inin altındaki **Uyanık kal** bir seferliktir: o an çalışanların işi bitene dek, pilde
+  de; sonra uyuyabilir.
 - Senden cevap bekleyen bir soru onu on dakika, sessizce çalışan bir komut iki saat, ajanın arkada çalışır
   bıraktığı bir komut yarım saat uyanık tutar. Kapatılmış bir ajan sayılmaz.
 - Pildeyken bilgisayar yine de uyuyabilir, **Ajan çalışırken** de orada yanmaz. Basarsan kablo takılana kadar

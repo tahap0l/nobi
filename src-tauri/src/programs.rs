@@ -32,6 +32,11 @@ mod here;
 mod ports;
 pub mod running;
 
+/// Whether a program waits to be called at this port of the computer's.
+pub fn listens(port: u16) -> bool {
+    here::Listening::now().has(port)
+}
+
 /// What a process is, as far as its row goes.
 #[derive(Clone, Debug, PartialEq)]
 enum Kind {

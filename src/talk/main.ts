@@ -17,19 +17,23 @@ import "./talk.css";
 import "./song.css";
 import "./live.css";
 import { Agenda, dayKey } from "../core/agenda";
+import { isBedtime } from "../core/bedtime";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type ChatGptAccount, type MindNews } from "../core/bridge";
 import { Events } from "../core/events";
 import { canRead, type Errand, type GivenFile } from "../core/given";
 import type { LiveNews, LiveSigning } from "../core/live";
+import { calledBy } from "../core/called";
 import { isSameDisplay, type Look, type Part } from "../core/look";
 import { heardBy, isStrange, makerOf, mayLookUp, question, readAnswer, withKept, type Along, type Turn } from "../core/mind";
 import type { Minded, SaysIt } from "../core/muse";
+import type { Mention } from "../core/occasion";
 import { Me } from "../core/me";
 import { tellMe } from "../core/me-tell";
 import { State, type Settings } from "../core/state";
 import { readSteps } from "../core/steps";
 import { Timers } from "../core/timers";
+import { Untils } from "../core/untils";
 import { capital, dayName, spanName } from "../core/when-said";
 import { guardWebview } from "../core/webview";
 import { thingOf, understand, type Own, type Wish } from "../core/wish";
@@ -41,10 +45,12 @@ import { h, icon } from "../ui/dom";
 import "../ui/marks";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
+import { dayIn, keepDay } from "./ahead";
 import { actButton, button, calendarsForMind, copy, dayForMind, dayView, fulfil, offerOf, ownDeed, programOf, say, wordOf, type Row } from "./does";
 import { dropOf, type Drop } from "./drop";
-import { company, forgetChat, hearFacts, hush, isLow, learn, gestures, lineOf, names, pause, persona, pretendFacts, says as saysTo, stops, takes, wonder } from "./chat";
+import { company, forgetChat, hearFacts, hush, isLow, learn, gestures, lineOf, names, pause, persona, pretendFacts, says as saysTo, saysOfDay, stops, takes, wonder } from "./chat";
 import { hearMind, isItsOwn, listens, minded, minds, musing, pretendBook, said as itSaid, spokenOf } from "./muse";
+import { nightList } from "./night";
 import { notMeant } from "./misread";
 import { endInSight } from "./end";
 import { givenPlace, type Enclosed } from "./given";
@@ -58,6 +64,8 @@ import { allDue, asksFirst, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
 import { sourcesRow } from "./sources";
 import { stepsView, type StepsView } from "./steps";
+import { forgetOne } from "./one";
+import { forgetPrograms, meantBy } from "./until";
 import { Vault } from "./vault";
 import { refresh, welcome } from "./welcome";
 import { answererIs, chooser, instead, outOfSight, signIn, waitNoMore, waits } from "./who";
@@ -72,7 +80,7 @@ const WAIT_MS = 60 * 60_000;
  * timer) stays longer than what it says of its own accord, and a note whose time has come wants an answer: then
  * the island's pill holds it.
  */
-const SAID_FOR_MS: Record<string, number> = { timer: 25_000, note: 10 * 60_000 };
+const SAID_FOR_MS: Record<string, number> = { timer: 25_000, note: 10 * 60_000, until: 25_000 };
 const NUDGE_FOR_MS = 12_000;
 /** Two or three words beside it, and as long as they take to read. */
 const BRIEF_MS = 1_900;
@@ -373,8 +381,11 @@ function ask(asked: string, { el, errand = null, who, about = gift.about, mused 
   if (goesAlong && !el.querySelector(".about")) el.firstElementChild?.append(h("span", { class: "about", text: goesAlong }));
   // What others were asked before stays with them, until the user says otherwise.
   const kept = heardBy(stays, turns).length - before.length;
-  asking = { id, turn: el, asked, goes: "", errand, who, stays, by, kept, among: turns, about, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(before, along), small: mused || (!enclosed && persona(asked, smallTalk()).small), came: "", itself: mused && mind ? { ...ofItself(asked, mind), rests: listens() } : null };
+  // A day of theirs in what they typed is kept here, whoever answers.
+  const day = about || errand || who ? null : dayIn(asked);
+  asking = { id, turn: el, asked, goes: "", errand, who, stays, by, kept, among: turns, about, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(before, along), small: mused || (!enclosed && persona(asked, smallTalk()).small), came: "", itself: mused && mind ? { ...ofItself(asked, mind, !day?.ahead), rests: listens() } : null };
   el.append(h("div", { class: "answers" }, dots()));
+  if (day) keeps(day, el);
   toEnd();
   buttons();
   if (IS_TAURI) void sends(id, before, along);
@@ -427,8 +438,8 @@ function pickWho(): void {
   toEnd();
 }
 
-/** What the mascot answers out of its own mind goes with its words: what it is just then, and who hears it. */
-const ofItself = (asked: string, who: Answerer) => ({ is: minded(asked, who, true), who, how: null });
+/** What the mascot answers out of its own mind goes with its words: what it is just then, and who hears it. `keeps`: it may remember something of it. */
+const ofItself = (asked: string, who: Answerer, keeps: boolean) => ({ is: minded(asked, who, keeps), who, how: null });
 
 /** An answer out of its own mind: its body says it along, and what it offers to press is nothing. Without one the lines it has take over. */
 function heardItself(news: MindNews): void {
@@ -601,6 +612,11 @@ function wishesIn(text: string): Row[] {
   const may = (w: Wish) => (w.do !== "ask" || mind) && (w.do !== "look" || !gift.there);
   let unknown = "";
   let wishes = understand(text, new Date(), getLang()).filter(may).flatMap((wish): Wish[] => {
+    if (wish.do === "until") {
+      // "Tell me when the meeting is over": there is nobody of that name who could be.
+      const what = meantBy(wish.what, () => { if (box.value) typed(); });
+      return what ? [{ do: "until", what }] : [];
+    }
     if (wish.do !== "open") return [wish];
     const app = programFor(wish.name);
     if (app) return [{ do: "open", name: app }];
@@ -624,7 +640,7 @@ function wishesIn(text: string): Row[] {
   const mine = taken === "maybe" && hasMind() && isItsOwn(text, false, names()) ? "mine" : taken;
   const heard = !mine && !gift.there && loose && (!mind?.agreed || hasMind()) && !unknown && isToldToIt(text);
   if (mine === "mine" || heard || (mine && loose)) {
-    const row: Row = { icon: ICONS.chat, text: k("k.chat.say"), by: "Nobi", press: () => { box.value = ""; typed(); talksTo(text); } };
+    const row: Row = { icon: ICONS.chat, text: k("k.chat.say"), by: calledBy(State.settings.mascotName), press: () => { box.value = ""; typed(); talksTo(text); } };
     all.splice(mine === "maybe" ? Math.min(1, all.length) : 0, 0, row);
     all.length = Math.min(all.length, OFFERS);
     if (mine === "mine") return all;
@@ -658,12 +674,24 @@ function talksTo(asked: string): void {
   void chats(asked);
 }
 
+/** A day of theirs is kept, and the chip for it stands under what was answered, or under `words`. It goes with the note that came of the same line. */
+function keeps(day: Mention, el: HTMLElement, words?: HTMLElement | null, note?: HTMLElement): void {
+  void keepDay(day).then((chip) => {
+    if (!chip) return;
+    drawn(() => (words ? words.after(chip) : el.append(chip)));
+    note?.querySelector("[data-back]")?.addEventListener("click", () => chip.querySelector("button")?.click());
+  });
+}
+
 async function chats(asked: string, el = turn(asked)): Promise<void> {
   el.classList.add("small");
   const wait = h("div", { class: "answers" }, dots());
   el.append(wait);
   toEnd();
+  // The bubble may have stood open for hours: who is still at work is asked anew, and answered while it thinks.
+  if (isBedtime(new Date())) wonder();
   await Promise.all([pause(), learn()]);
+  const day = dayIn(asked);
   const said = saysTo(asked, !!mind?.agreed, {
     say: (line) => talksTo(line),
     offer: (what, line) => {
@@ -675,7 +703,7 @@ async function chats(asked: string, el = turn(asked)): Promise<void> {
           const text = k(`k.try.${what.which}`);
           return button(text, () => { box.value = text; typed(); box.focus(); });
         }
-        case "note": return button(k("k.chat.note"), () => void does({ do: "note", text: line, when: null }, ""));
+        case "note": return button(k("k.chat.note"), () => void does(noteOf(line), ""));
         case "search": return button(k("k.do.search"), () => void does({ do: "search", text: line }, ""));
         case "who": return button(k("k.chat.who"), pickWho);
         case "knows": return button(k("k.chat.knows"), () => aside(() => void Bridge.openSettingsWindow("maskot/meName")));
@@ -686,14 +714,19 @@ async function chats(asked: string, el = turn(asked)): Promise<void> {
         case "helpline": return button(k("k.chat.helpline"), () => void Bridge.openSearch(k("k.chat.helpline.search")), true);
       }
     },
-  });
+  }, day);
   wait.remove();
   // Its words couldn't be read: whoever there is is asked, as ever.
   if (!said) return ask(asked, { el });
   const { reply } = said;
   el.append(said.el);
+  // It may be there from before somebody else was asked in vain.
+  const chip = el.querySelector(".kept");
+  if (chip) el.append(chip);
+  else if (day) keeps(day, el);
   if (reply.does === "trick") void Bridge.buddyDo("trick");
   if (reply.does === "day") el.append(dayView(null));
+  if (reply.does === "night") void nightList().then((list) => { if (list) drawn(() => said.el.after(list)); });
   if (reply.does === "less") void Bridge.chatLevel(lessThan(State.settings.talkLevel));
   if (reply.does === "chatty") void Bridge.chatLevel("chatty");
   if (reply.crisis && mind?.agreed) {
@@ -704,6 +737,9 @@ async function chats(asked: string, el = turn(asked)): Promise<void> {
   turns.push({ asked, answer: reply.parts.join(" "), own: reply.own, strange: false, stays: "here", by: "", small: true });
   toEnd();
 }
+
+/** The line as a note: on its day, where it names one. */
+const noteOf = (line: string): Wish => understand(line, new Date(), getLang()).find((wish) => wish.do === "note") ?? { do: "note", text: line, when: null };
 
 /** One step quieter, and never all the way: who wants that says "silent" in Settings. */
 const lessThan = (level: Settings["talkLevel"]): Settings["talkLevel"] => (level === "chatty" ? "normal" : level === "silent" ? "silent" : "little");
@@ -799,9 +835,16 @@ async function does(wish: Wish, asked: string): Promise<void> {
   const el = turn(asked);
   const wait = dots();
   const late = window.setTimeout(() => { el.append(wait); toEnd(); }, 250);
+  // "I have an interview tomorrow at 10" is a note, and something one says to somebody, too.
+  const day = wish.do === "note" ? dayIn(asked) : null;
   const said = await fulfil(wish).catch(() => say(k("k.failed"), "answer failed"));
   window.clearTimeout(late);
   wait.remove();
+  if (day) {
+    const words = saysOfDay(day);
+    if (words) el.append(words);
+    keeps(day, el, words, said);
+  }
   el.append(said, ...[notMeant(wish, asked, said, () => otherWays(asked, wish), () => anewLine(asked))].filter((it) => it !== null));
   toEnd();
 }
@@ -899,6 +942,7 @@ function hint(): void {
 const hands: Hands = {
   close: () => close(),
   ask: (wish) => { type(); void Bridge.talkType(); void does(wish, ""); },
+  listens: () => { type(); void Bridge.talkType(); },
   over(el) {
     shutting.delete(el);
     const around = el.closest(".turn");
@@ -918,6 +962,8 @@ function show(how: string, text: string): void {
   const fresh = !open;
   open = true;
   programs.clear();
+  forgetPrograms();
+  forgetOne();
   if (fresh && isForgotten()) forget();
   if (fresh) wonder();
   if (fresh) minds();
@@ -1118,8 +1164,9 @@ async function main(): Promise<void> {
   Agenda.load();
   Events.load();
   Timers.load();
+  Untils.load();
   Me.load();
-  for (const news of [State, Agenda, Events, Timers]) news.subscribe(refresh);
+  for (const news of [State, Agenda, Events, Timers, Untils]) news.subscribe(refresh);
   hearPlayers(refresh);
   await onEvent<Settings>("settings-changed", (s) => {
     settle(s);
@@ -1179,9 +1226,9 @@ function demo(asks: URLSearchParams): void {
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   // `&chat=<line>|<line>`: said to the mascot, one after the other; `&works=`, `&done=` (`!name` failed) what goes on.
   const lines = asks.get("chat")?.split("|") ?? [];
-  if (["works", "done", "long"].some((name) => asks.has(name))) {
+  if (["works", "done", "long", "waits"].some((name) => asks.has(name))) {
     const names = (of: string) => asks.get(of)?.split(",").filter(Boolean) ?? [];
-    pretendFacts({ works: names("works"), done: names("done").map((name) => ({ name: name.replace("!", ""), failed: name.startsWith("!") })), longMs: Number(asks.get("long") ?? 0) * 60_000 });
+    pretendFacts({ works: names("works"), done: names("done").map((name) => ({ name: name.replace("!", ""), failed: name.startsWith("!") })), longMs: Number(asks.get("long") ?? 0) * 60_000, waits: asks.get("waits") ? { name: asks.get("waits")!, ms: 300_000 } : null });
   }
   if (asks.has("muse")) {
     // `&muse=1`: out of its own mind (muse-demo.ts), one line after the other.

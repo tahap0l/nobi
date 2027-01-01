@@ -10,6 +10,7 @@ import type { Hotkeys, MINDS, Settings, TalkLevel, UserRule } from "./settings-m
 import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
 import type { Kept } from "./muse";
+import type { Kind } from "./occasion";
 import type { Row } from "./muse-self";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
@@ -21,6 +22,7 @@ import type { LiveSigning, LiveStanding, Way } from "./live";
 import type { Tile } from "./shelf";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
+import type { Until, What } from "./until";
 import type { Video } from "./video";
 
 export const IS_TAURI =
@@ -515,6 +517,19 @@ export interface ModelChoice {
   first: string;
 }
 
+/** A day of theirs that they mentioned (occasion.rs `Occasion`): "I have an exam on Friday". */
+export interface Occasion {
+  id: number;
+  kind: Kind;
+  /** Their own words for it. */
+  said: string;
+  /** "YYYY-MM-DD", and "HH:MM" where they said when. */
+  date: string;
+  time: string | null;
+  /** They were wished luck. */
+  wished: boolean;
+}
+
 /** What the mascot knows about the user, because they told it (me.rs `Me`). */
 export interface Known {
   name: string;
@@ -522,10 +537,12 @@ export interface Known {
   birthday: string;
   /** What they call it, and the program that is. */
   words: Record<string, string>;
+  /** What is ahead of them, the next one first; left out where nothing is. */
+  ahead?: Occasion[];
 }
 
 /** What the mascot says by itself, and why (nudge.rs `Reason`). */
-export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain" | "hello";
+export type Nudge = "birthday" | "luck" | "morning" | "back" | "waits" | "rain" | "hello" | "went";
 
 /** A page that an answer rests on (mind/heard.rs `Source`). */
 export interface Source {
@@ -741,8 +758,8 @@ export type ControlDeed =
   | { do: "dark"; on: boolean }
   | { do: "lock" }
   | { do: "shot" }
-  /** `for`: so many minutes; `agents`: while one works, now and from now on; `off`: none of it. */
-  | { do: "awake"; wish: "off" | "agents" | "always" | { for: number } };
+  /** `for`: so many minutes; `agents`: while one works, now and from now on; `done`: until those who do now are done, this once; `off`: none of it. */
+  | { do: "awake"; wish: "off" | "agents" | "always" | "done" | { for: number } };
 
 /**
  * agenda.json was read but not whole (agenda.rs `Notice`): how many entries
@@ -926,6 +943,9 @@ export const Bridge = {
   meRead: () => call<Known>("me_read"),
   /** What to call them, their birthday ("05-29"), or which program a `word` of theirs is; "" forgets it. */
   meTell: (what: "name" | "birthday" | "word", value: string, word?: string) => call<Known>("me_tell", { what, value, word: word ?? null }),
+  /** A day of theirs that they mentioned, in their own words. `wished`: they were wished luck already. */
+  meAhead: ({ kind, said, date, time }: Omit<Occasion, "id" | "wished">, wished: boolean) => call<Known>("me_ahead", { kind, said, date, time, wished }),
+  meAheadForget: (id: number) => call<Known>("me_ahead_forget", { id }),
   meForget: () => call<Known>("me_forget"),
   /** The island has found the words for what Rust has a moment for ("nudge"): `about` goes to the bubble. */
   nudgeSay: (reason: Nudge, about: string) => call<void>("nudge_say", { reason, about }),
@@ -959,6 +979,8 @@ export const Bridge = {
   museSay: (text: string) => call<boolean>("muse_say", { text }),
   museHeard: (read: boolean) => call<void>("muse_heard", { read }),
   /** How much the mascot says of its own accord. */
+  /** The mascot has a name of its own from now on; "" drops it. */
+  chatCalled: (name: string) => call<void>("chat_called", { name }),
   chatLevel: (level: TalkLevel) => call<void>("chat_level", { level }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**
@@ -1098,6 +1120,14 @@ export const Bridge = {
   /** What a euro is worth in each currency; null when it doesn't come. */
   rates: () => call<Rates>("rates"),
   timers: () => call<Timer[]>("timers"),
+  /** Waits for that from now on; rejects with `until_already`, `until_none` or `until_full`. */
+  untilSet: (what: What) => callOrThrow<Until[]>("until_set", { what }),
+  untils: () => call<Until[]>("untils"),
+  untilStop: (id: number) => call<Until[]>("until_stop", { id }),
+  /** Whether a program of that name runs. */
+  untilRuns: (name: string) => call<boolean>("until_runs", { name }),
+  /** An agent that was waited for is done: `how` is "", "asks" or "failed", `name` its session's. */
+  untilOver: (id: number, how: string, name: string) => call<void>("until_over", { id, how, name }),
   timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
   timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),
   /** Somebody has heard that it ran out: it rings no more. */

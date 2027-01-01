@@ -45,3 +45,14 @@ test("where nothing is known there is nothing to forget", () => {
   Me.heard(NOTHING);
   assert.ok(!buttons(knowsCard()).includes("Forget all of it"));
 });
+
+test("the days ahead stand there in their own words, each with a way to forget it", async () => {
+  const exam = { id: 3, kind: "exam", said: "my exam", date: "2030-01-15", time: "10:00", wished: false };
+  Me.heard({ ...NOTHING, ahead: [exam, { ...exam, id: 4, kind: "trip", said: "we fly to Rome", date: "2030-02-01", time: null }] });
+  const el = knowsCard();
+  assert.match(el.textContent, /“my exam”.*January 15.*10:00.*“we fly to Rome”/);
+  assert.ok(buttons(el).includes("Forget all of it"));
+  fire(el.byTag("button").filter((b) => b.getAttribute("aria-label") === "Remove")[0], "click");
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(Me.ahead().map((one) => one.id), [4]);
+});

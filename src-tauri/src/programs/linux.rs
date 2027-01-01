@@ -280,6 +280,11 @@ impl Listening {
         Self(["/proc/net/tcp", "/proc/net/tcp6"].iter().flat_map(|file| in_proc_net(&says(file))).collect())
     }
 
+    /// Whether anybody does at this one.
+    pub fn has(&self, port: u16) -> bool {
+        self.0.values().any(|its| *its == port)
+    }
+
     pub fn of(&self, pid: u32) -> Vec<u16> {
         let open = std::fs::read_dir(format!("/proc/{pid}/fd")).into_iter().flatten().flatten();
         let socket = |file: std::fs::DirEntry| {

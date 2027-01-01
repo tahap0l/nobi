@@ -408,6 +408,77 @@
       "Allez, courage.",
       "Bonne chance. Tu me raconteras, si tu veux."
     ],
+    "day.told": [
+      "Entendu. Ce matin-là, j'aurai un mot pour toi.",
+      "D'accord. Le jour venu, je te souhaiterai bonne chance.",
+      "Bien reçu. Ce jour-là, je penserai à toi.",
+      "Bon à savoir. Je passerai te voir ce jour-là.",
+      "Voilà, moi aussi j'ai quelque chose à attendre."
+    ],
+    "day.luck": [
+      "C'est aujourd'hui. Que ça se passe bien.",
+      "Bonne chance pour aujourd'hui.",
+      "Je croise tout ce que je peux croiser.",
+      "Le jour est là. Courage.",
+      "Que tout roule aujourd'hui."
+    ],
+    "day.trip": [
+      "Bon voyage. Je garde le bureau.",
+      "Profites-en bien. Ici, rien ne bouge.",
+      "Bonne route, et bon retour."
+    ],
+    "day.birthday": [
+      "Quelqu'un fête son anniversaire aujourd'hui. Un petit mot suffit.",
+      "Un anniversaire aujourd'hui. Deux minutes, et quelqu'un sourit.",
+      "L'anniversaire, c'est aujourd'hui. Pas demain."
+    ],
+    "day.party": [
+      "Aujourd'hui, on fait la fête. Amuse-toi bien.",
+      "Belle journée à toi. Garde-moi une part de gâteau.",
+      "Aujourd'hui, personne ne parle travail. Profite."
+    ],
+    "day.move": [
+      "Jour de déménagement. Que les cartons soient légers.",
+      "Un nouveau chez-soi. Qu'on y soit bien.",
+      "Courage pour les cartons. Garde la bouilloire à portée de main."
+    ],
+    "day.went": [
+      "Alors, ça s'est passé comment ?",
+      "Comment c'était ?",
+      "Raconte, ça a donné quoi ?"
+    ],
+    "went.good": [
+      "Ah, ça me fait vraiment plaisir.",
+      "Voilà. C'est ce que j'espérais entendre.",
+      "Parfait. Maintenant, pose-toi un peu.",
+      "C'est la bonne nouvelle du jour."
+    ],
+    "went.okay": [
+      "C'est fait, et ça compte.",
+      "Bon, c'est passé. C'est déjà ça.",
+      "Moyen, ça va aussi."
+    ],
+    "went.bad": [
+      "Ça me peine. Laisse tout ça pour aujourd'hui, et ne t'en veux pas.",
+      "Mince. Je suis là.",
+      "C'est comme ça. Je reste avec toi."
+    ],
+    "day.off": [
+      "Bon, ce jour-là est libre, alors.",
+      "Compris. C'est barré.",
+      "D'accord, je laisse tomber."
+    ],
+    "called.new": [
+      "{mine}. Ça me plaît.",
+      "{mine}… Ça me va bien. C'est moi, alors.",
+      "Va pour {mine}. Appelle, et je lève les yeux.",
+      "Joli nom. {mine}, à son poste."
+    ],
+    "called.off": [
+      "Nobi de nouveau. Comme un vieux manteau.",
+      "D'accord, retour à Nobi.",
+      "Très bien. Garde ce nom en souvenir."
+    ],
     "joke": [
       "Mon métier, c'est de regarder les autres travailler. Il paraît que ça s'appelle le management.",
       "Toc toc. … Non, c'est tout. Je frappe, tu réponds. Voilà le poste.",
@@ -1186,6 +1257,18 @@
     "head": [
       "De garde. Comme d'habitude.",
       "Regarde. Se tait."
+    ],
+    "day.told": [
+      "Entendu. Ce jour-là, je dirai deux mots. Trois, peut-être."
+    ],
+    "day.luck": [
+      "Bonne chance. Je n'y crois pas, mais prends-la."
+    ],
+    "day.went": [
+      "C'est donc fini. C'était comment ?"
+    ],
+    "went.good": [
+      "Bien. Ça ne se voit pas, mais ça me plaît."
     ]
   },
   "warm": {
@@ -1312,6 +1395,18 @@
     "head": [
       "Juste à côté de toi.",
       "Je te tiens compagnie."
+    ],
+    "day.told": [
+      "Bien sûr. Ce matin-là, je suis avec toi."
+    ],
+    "day.luck": [
+      "Je suis avec toi aujourd'hui, pas à pas."
+    ],
+    "day.went": [
+      "Viens t'asseoir. Comment ça s'est passé ?"
+    ],
+    "went.good": [
+      "Tu me réchauffes le cœur."
     ]
   },
   "vain": {
@@ -1429,6 +1524,18 @@
     "head": [
       "Veille. Avec éclat.",
       "Ici, ça saute aux yeux."
+    ],
+    "day.told": [
+      "Ce matin-là, je passerai, et en beauté."
+    ],
+    "day.luck": [
+      "Prends un peu de ma chance. J'en ai à revendre."
+    ],
+    "day.went": [
+      "Je veux tout savoir. C'était comment ?"
+    ],
+    "went.good": [
+      "Évidemment. La chance venait de moi."
     ]
   },
   "plain": {
@@ -1543,6 +1650,18 @@
     "head": [
       "En position.",
       "Regard droit devant."
+    ],
+    "day.told": [
+      "Reçu. La chance sera souhaitée le jour même."
+    ],
+    "day.luck": [
+      "C'est le jour J. Bonne réussite."
+    ],
+    "day.went": [
+      "Au rapport : comment ça s'est passé ?"
+    ],
+    "went.good": [
+      "Résultat bon. Travail propre."
     ]
   },
   "shy": {
@@ -1659,6 +1778,18 @@
     "head": [
       "Ici… tout doucement.",
       "Petite garde."
+    ],
+    "day.told": [
+      "Oh… d'accord. Ce jour-là, je te souhaiterai bonne chance tout bas."
+    ],
+    "day.luck": [
+      "Euh… bonne chance. De tout cœur."
+    ],
+    "day.went": [
+      "Euh… c'était comment ?"
+    ],
+    "went.good": [
+      "Oh… ça me fait tellement plaisir."
     ]
   },
   "bright": {
@@ -1772,6 +1903,18 @@
     "head": [
       "Les yeux grands ouverts.",
       "Ici, et la curiosité aussi."
+    ],
+    "day.told": [
+      "Oh là là, quelle histoire. Ma chance arrivera avant toutes les autres."
+    ],
+    "day.luck": [
+      "Aujourd'hui, aujourd'hui, aujourd'hui. Plein de chance."
+    ],
+    "day.went": [
+      "Quelle curiosité j'ai. C'était comment ?"
+    ],
+    "went.good": [
+      "Youpi. Je saute sur place."
     ]
   },
   "owl": {
