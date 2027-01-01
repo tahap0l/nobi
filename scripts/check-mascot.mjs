@@ -80,6 +80,25 @@ const IN_PLACE_OF_RUST = `(() => {
     ways: () => asked.filter((call) => call.cmd === "buddy_stroll" && !["look", "wake", "peek"].includes(call.args.how)).map((call) => [call.args.how, call.args.to ?? null]),
     /** How often this is among the last things that happened to it (temper-link.ts). */
     felt: (what) => (kept("nobi.temper")?.felt ?? []).filter((one) => one.what === what).length,
+    /** On which sides of its window something of it is drawn in the outermost row of dots: what is there would go on outside, and is cut off. */
+    edges() {
+      const canvas = document.getElementById("mascot");
+      const at = canvas.getBoundingClientRect();
+      const fine = canvas.width / at.width;
+      const [wide, tall] = [Math.round(innerWidth * fine), Math.round(innerHeight * fine)];
+      const dots = canvas.getContext("2d").getImageData(Math.round(-at.left * fine), Math.round(-at.top * fine), wide, tall).data;
+      const seen = (x, y) => dots[4 * (y * wide + x) + 3] > 32;
+      const cut = [];
+      for (let y = 0; y < tall; y++) {
+        if (seen(0, y) && !cut.includes("left")) cut.push("left");
+        if (seen(wide - 1, y) && !cut.includes("right")) cut.push("right");
+      }
+      for (let x = 0; x < wide; x++) {
+        if (seen(x, 0) && !cut.includes("top")) cut.push("top");
+        if (seen(x, tall - 1) && !cut.includes("bottom")) cut.push("bottom");
+      }
+      return cut.join(" ");
+    },
     /** How many dots in the top of its window are of the colour its signs have (signs.ts). */
     async signed() {
       const [{ ownTint }, { CAST }, { standsOn }, { mascotTheme }] = await Promise.all([import("/src/baykus/signs.ts"), import("/src/baykus/cast.ts"), import("/src/baykus/ground.ts"), settings]);
@@ -715,6 +734,21 @@ const TRIALS = [
     await sleep(2500);
     wants((await p.rust("ways()")).length === 0, "told to keep to its place, it sets out for what it is about", JSON.stringify(await p.rust("ways()")));
     wants((await p.rust("aim()"))?.aim === "watch", "it isn't about it any more");
+  }],
+  ["nothing of it is cut off at its window's edge: an owl, long arms, wings and a tail, as they point at a request, do their trick and dance", async (p, wants) => {
+    for (const mascotTheme of ["owl", "stork", "eagle", "fox"]) {
+      await p.start({ mascotTheme });
+      for (const [what, does, seconds] of [["points", "emit('buddy-shows', [1.2, 0.1, true])", 2.4], ["does its trick", "emit('buddy-do', 'trick')", 7], ["dances", "emit('buddy-do', 'dance')", 7]]) {
+        await p.rust(does);
+        for (let i = 0; i < seconds / 0.12; i++) {
+          const cut = await p.rust("edges()");
+          wants(cut === "", `the ${mascotTheme} is cut off as it ${what}`, `at its window's ${cut} side, ${(i * 0.12).toFixed(1)} s into it`);
+          await sleep(120);
+        }
+        if (what === "points") await p.rust("emit('buddy-shows', null)");
+        await sleep(600);
+      }
+    }
   }],
 ];
 

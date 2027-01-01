@@ -998,7 +998,11 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   later it looks whether you are there. *Calm* has none of that.
 - **It has manners.** It keeps still while you type and is gone while a film, a game or a presentation fills
   its screen. A click beside it goes to the window that lies there.
-- **It dresses** by the season, or as you choose, and is glad when you stroke it with the mouse.
+- **It dresses** by the season, or as you choose: one thing on its head and one on its body, in **Settings →
+  Mascot** or in its menu. What it has on does something: the long end of a scarf trails behind it when it runs,
+  a cape flies, a pocket watch swings on its chain, reading glasses slide down its nose while it reads until a
+  wing pushes them up, a rain hat lets go of a drop when it is shaken, and a miner's lamp burns at night. Left
+  to the season it has a scarf with its knitted hat. It is glad when you stroke it with the mouse.
 - **It says something by itself**, rarely: good morning, with your notes, your events and the weather if that
   is worth a word; what ended while you were away for twenty minutes or more; an agent that has been waiting
   for three; the weather half an hour before the times you go out.

@@ -180,6 +180,12 @@ export const WAYS: Record<Way, { speed: number; stride: number; hold: number; up
 
 /** A tail's end is about this far above the feet it leans about: so far out a lean of 1 rad takes it. */
 const TAIL_ARM = 58;
+/** In a narrow room (the desktop's window: 124 px about a mascot of 96) so far from its middle is the last that is seen, less a little air. */
+const NARROW = 57;
+/** And so far above and below its middle, where that window ends 81 units from it. */
+const NARROW_TALL = 77;
+/** So small a limb is at the least for that (`LEAST` in src/clay/figure.ts). */
+const LEAST_LIMB = 0.5;
 /** In a narrow room a body with a tail that stands far out goes no further towards it than this. */
 const BODY_OUT = 2;
 
@@ -736,6 +742,8 @@ export class OwlEngine {
   shadow = 0;
   /** The room it is drawn in is hardly wider than it is (the window of the mascot on the desktop): see `Character.tailOut`. */
   narrow = false;
+  /** So far from the middle of its body its room ends this frame, as it is drawn; 0: nowhere near. */
+  private span = 0;
   /** What it stands on is pulled along under it: how far it leans back (rad), and how far its ears are blown up or down. */
   private readonly tug = new Spring(0, 0.3, 0.55);
   private readonly tugUp = new Spring(0, 0.24, 0.6);
@@ -3179,6 +3187,8 @@ export class OwlEngine {
     if (d1 > 0.01 && trick?.back) mirrored(trick.back);
     const load = this.carries.load();
     doorway(g, load);
+    // Its limbs are drawn about its body's middle: that much of the window's half is left for them.
+    this.span = this.narrow ? Math.max(8, (NARROW - Math.abs(shakeX) - 40 * Math.abs(lean)) / Math.max(0.6, sx)) : 0;
     ctx.save();
     ctx.translate(shakeX, who.rooted ? 0 : -lift);
     if (g.spin !== 0) {
@@ -3346,6 +3356,8 @@ export class OwlEngine {
     const posed = this.posed({
       // Bent towards you about its heels, its toes would be below the floor.
       aside: shakeX, lift: lift + (still ? 0 : 7 * this.stoopW.value), lean, heel, sx, sy, roll, headDy, swings: this.swings,
+      // In the window on the desktop a wing held out ends where the window does.
+      room: this.narrow ? [NARROW, NARROW_TALL] : undefined,
       arms: [
         { raise: wingL, wave: -swing * 0.4 + tap * Math.sin(t * 21), fore: hold * 2 + tug + swing },
         { raise: wingR, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 2 - swing) * free + tug + shows },
@@ -3502,21 +3514,34 @@ export class OwlEngine {
   }
 
   private drawLimb(g: Stage, side: number, raise: number, wiggle: number): void {
-    const { ctx } = g;
     const { shoulder, colors } = this.who;
     const r = clamp(raise, 0, 1.5);
     const out = side === this.reaching ? clamp(this.reach.value, 0, 1.2) : 0;
-    ctx.save();
-    this.who.within?.(g, "limb");
     // One whose limbs go with what swims in it has them where that is.
     const [ax, ay, k] = this.who.limbsAt?.(g) ?? AT_ITS_BODY;
-    ctx.translate(ax + side * (shoulder.x + 3 * out) * k, ay + (shoulder.y + 3 * out) * k);
-    if (side > 0) ctx.scale(-1, 1);
-    ctx.rotate(LIMB_REST + r * LIMB_TURN + wiggle);
-    ctx.scale(k, k * (1 - 0.24 * Math.min(r, 1)) * (1 + 0.6 * out)); // a raised limb foreshortens, one held out does not
-    g.pointing = clamp(out, 0, 1);
-    this.who.limb(g, colors, r, side);
-    ctx.restore();
+    const from = ax + side * (shoulder.x + 3 * out) * k;
+    const limb = (small: number) => {
+      const { ctx } = g;
+      ctx.save();
+      this.who.within?.(g, "limb");
+      ctx.translate(from, ay + (shoulder.y + 3 * out) * k);
+      if (side > 0) ctx.scale(-1, 1);
+      ctx.rotate(LIMB_REST + r * LIMB_TURN + wiggle);
+      ctx.scale(small * k, small * k * (1 - 0.24 * Math.min(r, 1)) * (1 + 0.6 * out)); // a raised limb foreshortens, one held out does not
+      g.pointing = clamp(out, 0, 1);
+      this.who.limb(g, colors, r, side);
+      ctx.restore();
+    };
+    let small = 1;
+    if (this.span > 0 && (r > 0.2 || out > 0.02 || Math.abs(wiggle) > 0.1)) {
+      // Where its room ends it is drawn on nothing first: held out further than that, it is smaller about its shoulder by as much.
+      const paper = new Headroom(0, 0);
+      g.onPaper(paper as unknown as CanvasRenderingContext2D, () => limb(1));
+      const far = side < 0 ? -paper.left : paper.right;
+      const at = side * from;
+      if (far > this.span) small = clamp((this.span - at) / Math.max(1, far - at), LEAST_LIMB, 1);
+    }
+    limb(small);
   }
 
   private drawHead(g: Stage): void {

@@ -1003,7 +1003,11 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   dakika sonra orada mısın diye bakar. *Sakin* iken bunların hiçbiri olmaz.
 - **Görgüsü var.** Sen yazarken kıpırdamaz, ekranını bir film, oyun ya da sunum kaplayınca ortadan kaybolur.
   Yanına yaptığın tıklama orada duran pencereye gider.
-- **Giyinir,** mevsime ya da senin seçimine göre; fareyle okşanınca sevinir.
+- **Giyinir,** mevsime ya da senin seçimine göre: başına bir şey, üstüne bir şey; **Ayarlar → Maskot**'tan
+  ya da menüsünden seçersin. Giydiği şey boş durmaz: koşarken atkısının uzun ucu arkasında savrulur, pelerini
+  uçuşur, köstekli saati zincirinde sallanır; okurken gözlüğü burnundan aşağı kayar, kanadıyla iter; yağmur
+  şapkası silkelenince damlatır, madenci bareti geceleri yanar. Mevsime bırakırsan yün beresinin yanına atkısını
+  da takar. Fareyle okşanınca sevinir.
 - **Arada bir kendiliğinden konuşur:** günaydın der, notlarını, etkinliklerini ve anılmaya değerse havayı
   söyler; yirmi dakika ya da daha uzun yokken biteni, üç dakikadır bekleyen ajanı, dışarı çıktığın saatlerden
   yarım saat önce havayı haber verir.

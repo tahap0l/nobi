@@ -21,6 +21,9 @@ export class Headroom {
   lineCap = "";
   lineJoin = "";
   private readonly tops = new Float32Array(2 * EACH + 1).fill(Infinity);
+  /** How far to the left and to the right of its middle what was painted reaches; nothing: the other way round. */
+  left = Infinity;
+  right = -Infinity;
   private m: M = [1, 0, 0, 1, 0, 0];
   private readonly stack: [M, number, number, unknown, unknown][] = [];
   private path: number[] = [];
@@ -73,6 +76,8 @@ export class Headroom {
     if (this.globalAlpha < 0.16 || !this.solid(style)) return;
     const half = (wide / 2) * Math.sqrt(Math.abs(this.m[0] * this.m[3] - this.m[1] * this.m[2]));
     const note = (x: number, y: number): void => {
+      if (x - this.cx - half < this.left) this.left = x - this.cx - half;
+      if (x - this.cx + half > this.right) this.right = x - this.cx + half;
       const i = Math.round((x - this.cx) / WIDE);
       if (i >= -EACH && i <= EACH && y - this.cy - half < this.tops[i + EACH]) this.tops[i + EACH] = y - this.cy - half;
     };
