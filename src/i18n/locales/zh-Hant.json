@@ -25,6 +25,7 @@
   "Asks in Cursor": "在 Cursor 中問你",
   "Asks in the Claude app": "在 Claude 應用程式中問你",
   "Waiting for you": "在等你",
+  "Has a question": "有問題要問你",
   "Done": "完成",
   "Done · {n} still running": {
     "other": "完成 · {n} 個仍在執行"

@@ -80,6 +80,15 @@
 .asks-title { color: var(--amber-ink); font-weight: var(--w-bold); }
 .is-calm .asks-title { color: var(--text); }
 .asks-what { display: -webkit-box; margin: 1px 0 0; overflow: hidden; color: var(--text-2); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+/* What it asked as its turn ended is answered here: the box stands right under it. */
+.view-session.asked.on { display: flex; flex-direction: column; }
+.view-session.asked > * { flex: none; order: 2; }
+.view-session.asked > .detail-head,
+.view-session.asked > .detail-meta,
+.view-session.asked > .detail-asks { order: 0; }
+.view-session.asked > .detail-tell { order: 1; }
+.view-session.asked > .detail-asks { margin-bottom: 6px; }
+.view-session.asked .asks-what { margin: 0; color: var(--strong); font-size: var(--t-lead); font-weight: var(--w-medium); line-height: 20px; }
 .btn.btn-key { background: var(--key); color: var(--on-key); }
 .btn.btn-key:hover { background: var(--key-hover); }
 

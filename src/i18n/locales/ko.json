@@ -25,6 +25,7 @@
   "Asks in Cursor": "Cursor에서 묻는 중",
   "Asks in the Claude app": "Claude 앱에서 묻는 중",
   "Waiting for you": "답을 기다림",
+  "Has a question": "질문이 있음",
   "Done": "완료",
   "Done · {n} still running": {
     "other": "완료 · {n}개 실행 중"

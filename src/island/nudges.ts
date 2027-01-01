@@ -3,6 +3,7 @@
 
 import { Agenda, dayKey } from "../core/agenda";
 import { momentOf } from "../core/agenda-rules";
+import { asksYou } from "../core/attention";
 import { Bridge, onEvent, type Nudge } from "../core/bridge";
 import { Events } from "../core/events";
 import { Focus } from "../core/focus";
@@ -45,20 +46,25 @@ function day(now: Date): Facts | null {
   return said.rows.length || said.weather ? said : null;
 }
 
-/** What ended since then, and nobody has looked at it: what failed comes first. */
+/** What ended since then, and nobody has looked at it: what failed comes first, then what asks something. */
 function ended(since: number): Facts | null {
-  const news = State.sessions.filter((s) => s.fresh && s.stateSince >= since && (s.state === "finished" || s.state === "error"))
-    .sort((a, b) => Number(b.state === "error") - Number(a.state === "error") || b.stateSince - a.stateSince);
+  const first = (s: Session) => (s.state === "error" ? 0 : asksYou(s) ? 1 : 2);
+  const news = State.sessions.filter((s) => s.fresh && s.stateSince >= since && (s.state === "finished" || s.state === "error" || asksYou(s)))
+    .sort((a, b) => first(a) - first(b) || b.stateSince - a.stateSince);
   // What came of it, where that was looked at; a turn that broke off is no result.
-  const how = (s: Session) => (s.state === "finished" && hasOutcome(s) && outcomeOf(s)) || t(`state.${s.state}`);
+  const how = (s: Session) => (asksYou(s) && t("state.asks")) || (s.state === "finished" && hasOutcome(s) && outcomeOf(s)) || t(`state.${s.state}`);
   return news.length ? facts(news.map((s) => ({ time: "", text: s.name, is: how(s), bar: `--cal: ${s.accent}` }))) : null;
 }
 
-/** Who has been waiting for the user since when, the longest first. `chain`: its processes, where it asks in its own window. */
+/**
+ * Who has been waiting for the user since when, the longest first. `chain`: its processes, where it asks in its own window.
+ * What a turn ended with waits until it has been read.
+ */
 export function waiting(): { session: string; since: number; chain: number[] }[] {
+  const waits = (s: Session) => s.state === "elsewhere" || (s.state === "question" && (s.fresh || !asksYou(s)));
   return [
     ...State.approvals.map((a) => ({ session: State.session(a.sessionId)?.name ?? "", since: a.receivedAt, chain: [] })),
-    ...State.sessions.filter((s) => s.state === "question" || s.state === "elsewhere").map((s) => ({ session: s.name, since: s.stateSince, chain: s.parents })),
+    ...State.sessions.filter(waits).map((s) => ({ session: s.name, since: s.stateSince, chain: s.parents })),
   ].filter(({ session }) => session).sort((a, b) => a.since - b.since);
 }
 

@@ -17,6 +17,7 @@ import { sameLeft } from "../core/left";
 import { prefersReducedMotion } from "../core/motion";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsFor, seenNews } from "../core/news";
+import { asksYou } from "../core/attention";
 import { First } from "../core/first";
 import { Focus } from "../core/focus";
 import { nameAndKind } from "../core/given";
@@ -1000,7 +1001,8 @@ export class Island {
     if (State.tick || State.said.length || (State.music && (State.mode !== "hidden" || this.aside))) return true;
     // Also a reminder that has stepped back: its bell is nowhere else to be seen.
     if (!State.isQuiet && Agenda.waiting().length + Events.waiting().length) return true;
-    return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
+    // Whoever has read what a turn ended with has had it pointed out to them.
+    return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !asksYou(s) && !isStale(s, now)));
   }
 
   /** What the folded island is just now, by what it has to say and by what lies below it (way.ts). */
@@ -1394,6 +1396,8 @@ export class Island {
     if (!s) return false;
     try {
       const { way, id: note } = await IslandBridge.sessionTell(id, text);
+      // They have seen what they answer.
+      s.fresh = false;
       if (way === "filled") {
         this.says(t("tell.filled"), "info");
         this.goesTo(s);
@@ -1417,6 +1421,7 @@ export class Island {
       this.says(t("tell.failed"), "error");
       return false;
     }
+    s.fresh = false;
     this.says(t("tell.copied"), "info");
     await this.looksForTheWay(id);
     this.goesTo(s);

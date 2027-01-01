@@ -25,6 +25,7 @@
   "Asks in Cursor": "Спрашивает в Cursor",
   "Asks in the Claude app": "Спрашивает в приложении Claude",
   "Waiting for you": "Ждёт вас",
+  "Has a question": "Есть вопрос",
   "Done": "Готово",
   "Done · {n} still running": {
     "one": "Готово · {n} ещё работает",

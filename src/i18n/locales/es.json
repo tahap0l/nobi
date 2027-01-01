@@ -25,6 +25,7 @@
   "Asks in Cursor": "Pregunta en Cursor",
   "Asks in the Claude app": "Pregunta en la app de Claude",
   "Waiting for you": "Te espera",
+  "Has a question": "Tiene una pregunta",
   "Done": {
     "@k.note.done": "Hecho",
     "other": "Listo"

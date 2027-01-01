@@ -119,6 +119,10 @@ açar.
 
 - Seni bekleyen en üstte durur, ajan kendi terminalinde sorduğunda da. Biten ama daha bakmadığın oturumun bir
   noktası vardır, dinlenen tek satıra iner.
+- **Turunu soruyla bitiren ajan** (*Testleri de güncelleyeyim mi?*) bitmiş sayılmaz. Satırında *Sana soruyor* yazar,
+  sorusu da orada durur; Nobi [o ajana yazabiliyorsa](#ajana-yazma-ve-durdurma) hemen altında cevap kutusu vardır. Sen
+  okuyana kadar maskot başını yana eğer. Nobi soruyu ajanın son mesajında, senin bilgisayarında bulur. *Başka bir şey
+  var mı?* gibi kibar kapanışlar soru sayılmaz.
 - Satır oturumun başlığıyla adlanır, `/rename` ile verdiğin ya da Claude Code'un verdiği; başlık yoksa
   oturumun başladığı klasörle.
 - Terminalden, VS Code'dan ve Claude masaüstü uygulamasının **Code** sekmesinden açılanların hepsi görünür,

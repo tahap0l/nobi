@@ -6,7 +6,7 @@
 
 import { Agenda } from "../core/agenda";
 import { sinceName, spanTo } from "../core/agenda-said";
-import { askingElsewhere, byNeed } from "../core/attention";
+import { askingElsewhere, asksYou, byNeed } from "../core/attention";
 import type { CalendarEvent } from "../core/bridge";
 import { Computer } from "../core/controls";
 import { tickLine } from "../core/edit-ticker";
@@ -16,7 +16,7 @@ import { queueSummary } from "../core/queue-summary";
 import { filling, questions, unseen } from "../core/said";
 import { Shelf } from "../core/shelf";
 import { State, handBackTo, type FlashTone, type Session } from "../core/state";
-import { fmtPercent } from "../i18n/core";
+import { colon, fmtPercent } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { PILL_LINE, PILL_MAX, PILL_MIN } from "../island/layout";
 import { saidBy, SAYS } from "./asked";
@@ -67,6 +67,9 @@ export interface Said {
   done?: number;
 }
 
+/** What a turn ended with, in its agent's own words: they give way where the line is too short, whose they are doesn't. */
+const putBy = (s: Session, asks: string): Said => ({ text: `${s.name}${colon()}${asks}`, tone: "warn", who: s, news: true, whole: false });
+
 /** What the pill says. `calm`: the line of the cards (date, weather, agenda, music), asked for only when it is shown. */
 export function pillSays(now: number, calm: () => string | undefined): Said {
   const { approvals, sessions } = State;
@@ -92,7 +95,11 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
     const key = kind === "question" ? "toast.question" : kind === "plan" ? "toast.plan" : "toast.approval";
     return say(t(key, { name: front?.name ?? t("session.generic") }), "warn", front);
   }
-  if (flash) return say(flash.text, flash.tone, (flash.who && State.session(flash.who)) || null);
+  if (flash) {
+    const who = (flash.who && State.session(flash.who)) || null;
+    const asks = who && asksYou(who);
+    return asks ? putBy(who, asks) : say(flash.text, flash.tone, who);
+  }
   if (State.paused) return { ...say(t("cp.paused")), news: false };
   // A script's or an agent's own question, which can be answered here.
   const asked = State.waitingAsk;
@@ -101,6 +108,9 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
     return { ...say(length > 1 ? t("said.many", { n: length }) : t("said.asks", { name: saidBy(asked) }), "said"), whole: false };
   }
   const asking = askingElsewhere(sessions);
+  const put = sessions.filter((s) => s.fresh && asksYou(s));
+  if (put.length + asking.length > 1 && put.length) return say(t("hdr.needs", { n: put.length + asking.length }), "warn");
+  if (put.length) return putBy(put[0], asksYou(put[0])!);
   if (asking.length === 1) return say(asking[0].limit ? overLine(asking[0], now) : placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
   if (asking.length) return say(t("hdr.elsewhere", { n: asking.length }), "warn");
   // Somebody talks with the mascot. The sign for the microphone stands beside whatever else is said here.

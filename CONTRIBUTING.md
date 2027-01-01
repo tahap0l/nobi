@@ -159,7 +159,8 @@ yanked.
   try by hand), `question` and `plan`, `ask` (a script's question; `&with=options` or `text` for its answers)
   and `said` (what scripts have said; `&alone`, `&many`, `&folded`), `overview` (`&many`: eight sessions, one
   of each kind; `&page=media`, `day`, `weather`, `focus` or `system` opens that card; `&many=all` the picture
-  on the website, several agents by name; `&trees`: side by side on one project), `agent`, `recap`, `news` (the
+  on the website, several agents by name; `&trees`: side by side on one project; `&question`, with `session`
+  and `compact` too: one has ended its turn with a question), `agent`, `recap`, `news` (the
   card after an update; `&renew` with Claude Code's connection to be renewed, `&voice` with the voice commands
   gone), `session` (`&turn` ends the turn, so the detail shows its summary, and `&shut=renew`, `reload` or
   `restart` with it what would let a message go straight in; `&deleted` has it list what can be restored;

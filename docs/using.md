@@ -121,6 +121,10 @@ some windows](install.md#wayland).
 
 - What waits for you stands on top, also when an agent asks in its own terminal. A session that is done and
   that you haven't looked at has a dot, and one that rests takes a single line.
+- **An agent that ends its turn with a question** (*Shall I also update the tests?*) isn't called done. Its row says
+  *Has a question* and shows it, with a box for your answer right under it where Nobi can
+  [write to that agent](#writing-to-an-agent-and-stopping-it), and the mascot tilts its head until you have read it.
+  Nobi finds the question in the agent's last message, on your computer. *Anything else?* and the like don't count.
 - A row is named after the session's title, the one you gave it with `/rename` or else the one Claude Code
   made for it, or after the folder it started in.
 - The terminal, VS Code and the **Code** tab of the Claude desktop app all show, and a session's page says

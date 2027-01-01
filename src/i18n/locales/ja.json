@@ -25,6 +25,7 @@
   "Asks in Cursor": "Cursor で確認待ち",
   "Asks in the Claude app": "Claude アプリで確認待ち",
   "Waiting for you": "あなたを待っています",
+  "Has a question": "質問があります",
   "Done": "完了",
   "Done · {n} still running": {
     "other": "完了 · {n}個が実行中"

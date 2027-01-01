@@ -7,6 +7,7 @@
 import { ACTIVITY_LINGERS_MS } from "./activity";
 import { DANCE_MS } from "./anim";
 import type { Answer } from "./answer";
+import { asksYou } from "./attention";
 import type { Circle, Rounds } from "./circles";
 import type { OwlMood } from "../baykus/owl";
 import type { Activity } from "../baykus/props";
@@ -857,7 +858,8 @@ class AppState {
     const live = (s: Session) => now - s.lastEventAt < SESSION_QUIET_MS;
     if (this.sessions.some((s) => s.state === "error" && recent(s))) return "error";
     // One that goes on by itself once its plan's limit resets asks nothing of anybody.
-    const asks = (s: Session) => s.state === "question" || s.state === "elsewhere" || (s.state === "ratelimit" && !s.limit?.goesOn);
+    // Nor does a question at the end of a turn, once it has been read.
+    const asks = (s: Session) => (s.state === "question" && (s.fresh || !asksYou(s))) || s.state === "elsewhere" || (s.state === "ratelimit" && !s.limit?.goesOn);
     if (this.sessions.some((s) => asks(s) && live(s))) return "question";
     if (this.sessions.some((s) => s.state === "finished" && recent(s))) return "finished";
     if (this.sessions.some((s) => s.state === "working" && live(s))) return "working";

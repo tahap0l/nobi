@@ -8,6 +8,7 @@
 import { drawOwlMini } from "../baykus/mini";
 import type { OwlMood } from "../baykus/owl";
 import { safely } from "../baykus/safely";
+import { asksYou } from "../core/attention";
 import { SESSION_QUIET_MS, State, type Session, type SessionState } from "../core/state";
 import { h } from "./dom";
 
@@ -83,8 +84,9 @@ function paint(m: Mini, now: number): void {
         drawOwlMini(ctx, size / 2, size / 2, size, mood, s.accent, 0);
       });
     }
-    el.classList.toggle("asks", mood === "approval" || mood === "question");
   }
+  // A question at the end of a turn calls until it has been read.
+  el.classList.toggle("asks", mood === "approval" || (mood === "question" && (s.fresh || !asksYou(s))));
   // Something came of it that the user hasn't looked at: on the pill it gives a hop as that is new, and only then.
   const fresh = s.fresh && !State.paused;
   if (fresh && !el.classList.contains("fresh")) {
