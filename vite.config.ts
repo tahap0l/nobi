@@ -44,6 +44,8 @@ const MIME: Record<string, string> = { css: "text/css", html: "text/html", js: "
 
 export default defineConfig(process.env.CF_PAGES === "1" ? {
   root: websiteRoot,
+  // The engine finds its worker beside itself, wherever the site stands.
+  base: "./",
   // Its own, so that the app's dev server can run next to this one.
   cacheDir: resolve(root, "node_modules/.vite-website"),
   plugins: [{
@@ -61,8 +63,8 @@ export default defineConfig(process.env.CF_PAGES === "1" ? {
       });
     },
     generateBundle(_, bundle) {
-      // The pages are plain HTML with scripts from public/; the only bundle is the mascot engine.
-      for (const key of Object.keys(bundle)) if (key !== MASCOT_ENGINE) delete bundle[key];
+      // The pages are plain HTML with scripts from public/; the only bundle is the mascot engine, and the worker that casts for it.
+      for (const key of Object.keys(bundle)) if (key !== MASCOT_ENGINE && !/^assets\/caster-/.test(key)) delete bundle[key];
       for (const name of Object.keys(PAGES)) {
         const source = name.endsWith(".html") ? page(name).replace(/\b(href|src|content)="\/(?!\/)/g, (_, attr) => `${attr}="${websiteBase}`) : page(name);
         this.emitFile({ type: "asset", fileName: name, source });
