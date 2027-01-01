@@ -117,7 +117,11 @@ export interface Figure {
 }
 
 /** Where a piece sits on a head in the round, as far as the head itself does not say it: the middle of its lower edge, how far it is turned (rad about x, y, z) and how large it is. */
-export interface Sits { at?: V3; turn?: V3; size?: number }
+export interface Sits {
+  at?: V3; turn?: V3; size?: number;
+  /** Moved so far from where the head alone would have it: higher where something of its own stands before a hat. */
+  by?: V3;
+}
 /** A place of its own for every hat ("hat"), and for single pieces. */
 export type Wears = Partial<Record<"hat" | "beanie" | "party" | "crown" | "cap" | "beret" | "flower" | "bow" | "shades" | "headphones", Sits>>;
 
@@ -341,12 +345,8 @@ export interface Bones {
   shade(on: Bone): void;
 }
 
-/**
- * Draws it into the studio's sheet, which has been laid out for it (`Studio.begin`). `bust`: its head alone. `also` draws
- * what it has on and in its hands, between what is solid of it and what is glass.
- */
-export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, also?: (bones: Bones) => void): void {
-  const { g } = p;
+/** Where it stands this frame: the whole of it, its body and its head. `bust`: its head alone, at rest where it is. */
+export function standing(p: Pose, bust = false): { root: M4; body: M4; head: M4 } {
   const root = bust ? one() : chain(
     at(p.aside, -p.lift + SAT * p.sit, 0),
     about([0, MIDDLE + 14, 0], turned([p.flip, 0, 0])),
@@ -355,6 +355,16 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
   );
   const body = times(root, turned([0, p.faces, 0]));
   const head = chain(root, at(0, NECK_Y + p.headDy, 0), turned([0, 0, p.roll]), turned([0, p.yaw, 0]), turned([p.pitch, 0, 0]), at(0, -NECK_Y, 0));
+  return { root, body, head };
+}
+
+/**
+ * Draws it into the studio's sheet, which has been laid out for it (`Studio.begin`). `bust`: its head alone. `also` draws
+ * what it has on and in its hands, between what is solid of it and what is glass.
+ */
+export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, also?: (bones: Bones) => void): void {
+  const { g } = p;
+  const { root, body, head } = standing(p, bust);
   const other = size(-1, 1, 1);
   const bones = new Map<string, M4>([["body", body], ["body-", times(body, other)], ["head", head], ["head-", times(head, other)]]);
   if (!bust) {
@@ -417,7 +427,6 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
   light("head");
   now = null;
   const { eye: e, mouth, cheeks } = f;
-  const skin = (c: Rgb): Rgb => (e.changes ? [c[0] + (p.tint[0] - c[0]) * p.tint[3], c[1] + (p.tint[1] - c[1]) * p.tint[3], c[2] + (p.tint[2] - c[2]) * p.tint[3]] : c);
   for (const side of e.single ? [1] : [1, -1]) {
     const bone = chain(
       e.rides ? moved(side < 0 ? times(head, other) : head, e.rides(p, side)) : side < 0 ? times(head, other) : head,
@@ -425,19 +434,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
       at(m.eyeAt[0] * side, m.eyeAt[1], m.eyeAt[2]), turned([m.eyeTurn[0], m.eyeTurn[1] * side, 0]), turned([0, 0, -side * (e.tilt ?? 0)]),
       size(e.r * p.eyes.size, e.r * p.eyes.size * (e.tall ?? 1), e.r * p.eyes.size),
     );
-    const pupil = 0.56 * p.eyes.wide * (1 - p.eyes.spiral) * (1 - g.love);
-    const reach = Math.max(0, 1 - pupil - 0.06);
-    let [ox, oy] = [(g.gazeX + side * g.apart) * 0.42 * (e.reach ?? 1), -g.gazeY * 0.42 * (e.reach ?? 1)];
-    const d = Math.hypot(ox, oy);
-    if (d > reach) { ox *= reach / d; oy *= reach / d; }
-    const isSlit = e.slit ?? 0;
-    const narrow = 1 + (0.42 + 0.58 * Math.min(1, Math.max(0, (p.eyes.wide - 0.5)) * 1.1) - 1) * isSlit;
-    const look: EyeLook = {
-      iris: irisOf(side > 0 ? e.right ?? e.iris : e.iris, g), rim: e.rim, pupil: e.pupil, lid: skin(e.lid), face: skin(e.face), line: e.line,
-      at: [ox, oy], size: pupil, slit: narrow, isSlit, around: 1.13, side, lamp: e.lamp,
-      open: Math.max(0, g.open * p.eyes.shut[side < 0 ? 0 : 1]), slant: e.single ? 0 : g.slant, happy: g.happy, love: g.love, spiral: p.eyes.spiral, turn: g.still ? 0 : g.t * 7 * side,
-      lash: Math.max(0.055, 0.75 / e.r),
-    };
+    const look = lookOf(f, p, side);
     studio.eyeball(bone, e.r * p.eyes.size, look, here);
   }
   if (cheeks && m.cheek && g.blush > 0.02) for (const side of [1, -1]) studio.cheek(m.cheek, side < 0 ? times(head, other) : head, cheeks.color, cheeks.r, 0.72 * Math.min(1, g.blush), here);
@@ -448,6 +445,26 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
   also?.(worn);
   m.clear.forEach(draw);
   if (swings) swings.t = g.t;
+}
+
+/** How an eye looks this frame: where its pupil is and how large, its lids, its mood. Whatever shows an eye again (a magnifying glass) shows it so. */
+export function lookOf(f: Figure, p: Pose, side: number): EyeLook {
+  const { g } = p;
+  const e = f.eye;
+  const pupil = 0.56 * p.eyes.wide * (1 - p.eyes.spiral) * (1 - g.love);
+  const reach = Math.max(0, 1 - pupil - 0.06);
+  let [ox, oy] = [(g.gazeX + side * g.apart) * 0.42 * (e.reach ?? 1), -g.gazeY * 0.42 * (e.reach ?? 1)];
+  const d = Math.hypot(ox, oy);
+  if (d > reach) { ox *= reach / d; oy *= reach / d; }
+  const isSlit = e.slit ?? 0;
+  const narrow = 1 + (0.42 + 0.58 * Math.min(1, Math.max(0, (p.eyes.wide - 0.5)) * 1.1) - 1) * isSlit;
+  const skin = (c: Rgb): Rgb => (e.changes ? [c[0] + (p.tint[0] - c[0]) * p.tint[3], c[1] + (p.tint[1] - c[1]) * p.tint[3], c[2] + (p.tint[2] - c[2]) * p.tint[3]] : c);
+  return {
+    iris: irisOf(side > 0 ? e.right ?? e.iris : e.iris, g), rim: e.rim, pupil: e.pupil, lid: skin(e.lid), face: skin(e.face), line: e.line,
+    at: [ox, oy], size: pupil, slit: narrow, isSlit, around: 1.13, side, lamp: e.lamp,
+    open: Math.max(0, g.open * p.eyes.shut[side < 0 ? 0 : 1]), slant: e.single ? 0 : g.slant, happy: g.happy, love: g.love, spiral: p.eyes.spiral, turn: g.still ? 0 : g.t * 7 * side,
+    lash: Math.max(0.055, 0.75 / e.r),
+  };
 }
 
 const COLLAR: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.5 };
