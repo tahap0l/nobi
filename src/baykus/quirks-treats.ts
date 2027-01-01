@@ -257,13 +257,13 @@ const gull: Trick = {
   },
   beats: [[0.88, (k) => (k.squash(1), k.ruffle(1.6))], [1.55, (k) => k.blink()], [3.6, (k) => k.blink()]],
   front(s, sec, w) {
-    // It comes from the left and is gone to the right, quickly, and gets larger as it comes low.
+    // It comes from the left and is gone to the right, quickly, and is largest where it is lowest: no further than its room is wide.
     const u = seg(sec, 0.55, 1.75);
     if (u <= 0 || u >= 1) return;
     const { ctx } = s;
-    const [x, y, size] = [s.aside + lerp(-78, 84, u), 8 - 26 * Math.sin(u * Math.PI) + 18 * u, 1.5 + 0.5 * Math.sin(u * Math.PI)];
+    const [x, y, size] = [s.aside + lerp(-38, 38, u), 8 - 26 * Math.sin(u * Math.PI) + 18 * u, 0.8 + 0.25 * Math.sin(u * Math.PI)];
     const flap = 0.75 + 0.25 * Math.sin(sec * 15);
-    s.fade(0.34 * w * Math.sin(u * Math.PI) ** 0.5, () => {
+    s.fade(0.38 * w * Math.sin(u * Math.PI), () => {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(0.24);

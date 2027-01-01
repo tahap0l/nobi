@@ -461,7 +461,6 @@ export const balloon: Character = {
   sloshes: true,
   round: 34,
   floats: hangs,
-  sways: (s) => 0.035 * s.live * Math.sin(s.t * 0.7) * (1 - s.asleep),
   flows: (s) => 4 + 40 * Math.abs(s.own) + 30 * sandOf(s),
   torso() {},
   limb(s, C, raise, side) {
@@ -633,7 +632,7 @@ function rolling(s: Stage): { far: number; face: number; psi: number } {
   const went = Math.abs(s.pace) > 0.004 && s.hold > 0 ? (s.pace * s.reach * step) / s.hold : 0;
   r.far += went;
   // At a run its feet hold the ground for less of the stride: then all of it rolls, and afterwards it rights itself the short way.
-  const runs = Math.abs(s.pace) > 0.004 ? clamp((0.47 - s.hold) / 0.05, 0, 1) : 0;
+  const runs = Math.abs(s.pace) > 0.004 ? clamp((0.4 - s.hold) / 0.04, 0, 1) : 0;
   r.face += (runs * went) / RING.out;
   if (runs < 0.5) r.face -= (r.face - Math.round(r.face / TAU) * TAU) * (1 - Math.exp(-dt * 5));
   // Spun like a coin: the lower, the faster. Up again it comes round to the front.
@@ -673,10 +672,10 @@ export const simit: Character = {
   shoulder: { x: 34, y: 24 },
   bust: [37, -22, 52],
   signs: { bang: [46, -34], question: [-46, -34], z: [34, -30], dots: [36, -34], drop: [42, -18], voice: [44, -10], badge: -52, ring: 42 },
-  // On the top of its ring.
+  // A hat on the top of its ring; a blossom and a bow out on its sides, clear of its eyes.
   wears: {
     hat: { y: -17, size: 0.8, sag: 0.6 }, party: { x: -9, y: -17.6, tilt: -0.22, size: 0.85 }, crown: { x: 0, y: -18, size: 0.8 }, cap: { y: -16.4, size: 0.84 }, beret: { y: -16.8, size: 0.84 },
-    flower: { x: 27, y: -9 }, bow: { x: -24, y: -12, tilt: -0.5 }, shades: { y: -14 }, arms: 37,
+    flower: { x: 33.5, y: 4 }, bow: { x: -33.5, y: 4, tilt: -1.2 }, shades: { y: -14 }, arms: 37,
   },
   limbsInFront: true,
   fluff: 0,
@@ -685,8 +684,6 @@ export const simit: Character = {
   hasTail: false,
   nape: () => {},
   glides: true,
-  // No feet, but a stride all the same: so far it rolls in so long, and `rolling` tells a run by how short it holds.
-  gait: { stride: 0.8, hold: 0.5, up: 0, bob: 0 },
   // A crust: it neither gives nor swells.
   stiff: 0.85,
   round: 36,

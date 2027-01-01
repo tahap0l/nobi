@@ -123,7 +123,7 @@ const arm: Part = {
 export const balloon: Figure = {
   parts: [body, gondola, flame, arm],
   head: envelope,
-  eye: eyeOf(C, { x: flat.eye.x, y: flat.eye.y, r: 8.2, sunk: 0.2, ahead: 0.55 }, SILK.cream),
+  eye: eyeOf(C, { x: flat.eye.x, y: flat.eye.y, r: 8.2, sunk: 0.04, ahead: 0.12 }, SILK.cream),
   mouth: { y: 8.6, wide: 5, tall: 5.6, two: 0, curl: 1.9, thick: 0.7, line: rgb(C.line), inside: rgb(C.mouth), tongue: rgb(C.tongue) },
   cheeks: { x: 21.6, y: 4.4, r: 6, color: rgb(C.blush) },
   collar: { y: 28.6, r: 12, thick: 2.2 },
