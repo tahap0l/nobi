@@ -15,6 +15,9 @@ use super::work::{
     Bench, Changed, Did, Habit, Known, Later, Letter, Picture, Reply, Session, Shut, Went, Wish, Work,
 };
 use super::{Desk, Inner, Kept, Line, Paired};
+use crate::brake;
+use crate::rules::{self, Request, SessionGrants};
+use crate::settings::{ProjectPolicy, Settings};
 
 pub const TOKEN: &str = "123456789:AAE-test_token_test_token_test";
 pub const DENIZ: i64 = 77;
@@ -98,7 +101,11 @@ impl Telegram {
                     part(&body, head.as_bytes(), b"\r\n--").map(|value| String::from_utf8_lossy(value).to_string())
                 };
                 let name = part(&body, b"filename=\"", b"\"").map(|name| String::from_utf8_lossy(name).to_string());
-                let text = name.as_ref().and_then(|_| part(&body, b"filename=", b"\r\n--")).unwrap_or_default();
+                // The file itself: from the empty line behind its head to the mark that stands before every part.
+                let mark = body.split(|b| *b == b'\r').next().unwrap_or_default();
+                let its = part(&body, b"filename=", &[b"\r\n", mark].concat()).unwrap_or_default();
+                let head = its.windows(4).position(|end| end == b"\r\n\r\n").map_or(0, |at| at + 4);
+                let text = &its[head..];
                 json!({ "chat_id": of("chat_id").and_then(|id| id.parse::<i64>().ok()), "name": name,
                     "text": String::from_utf8_lossy(text) })
             });
@@ -246,6 +253,8 @@ pub struct Table {
     pub went: Mutex<Option<Went>>,
     /// Sessions with a HIGH request that waits.
     pub holds: Mutex<HashSet<String>>,
+    /// One comes in just as the next message goes out.
+    pub holds_meanwhile: AtomicBool,
     pub told: Mutex<Vec<(String, Letter)>>,
     /// What was taken back before its agent had read it.
     pub untold: Mutex<Vec<u64>>,
@@ -300,8 +309,16 @@ impl Bench for Hands {
         self.0.holds.lock().unwrap().contains(session)
     }
     fn tell(&self, session: String, letter: Letter) -> Later<'_, Went> {
-        self.0.told.lock().unwrap().push((session, letter));
-        now(self.0.went.lock().unwrap().clone().unwrap_or(Went::Has))
+        Box::pin(async move {
+            let way = async {
+                self.0.told.lock().unwrap().push((session.clone(), letter));
+                if self.0.holds_meanwhile.swap(false, Ordering::SeqCst) {
+                    self.0.holds.lock().unwrap().insert(session.clone());
+                }
+                self.0.went.lock().unwrap().clone().unwrap_or(Went::Has)
+            };
+            super::bench::marked(&session, "/w", way).await
+        })
     }
     fn untell(&self, _: &str, id: u64) -> bool {
         self.0.untold.lock().unwrap().push(id);
@@ -421,7 +438,9 @@ impl Set {
     /// Everything that was told so far has been read and worked through.
     pub async fn settled(&self) {
         let last = self.telegram.number();
-        self.until("it has read all", |s| s.phone.kept().next > last || !s.phone.kept().listening).await;
+        // Whoever asks for what comes after it has handed on all that came before.
+        let asks_on = |s: &Self| s.telegram.of("getUpdates").last().is_some_and(|ask| ask["offset"].as_i64() > Some(last));
+        self.until("it has read all", |s| asks_on(s) || !s.phone.kept().listening).await;
         self.until("it has done all", |s| s.phone.work.is_idle()).await;
         tokio::time::sleep(Duration::from_millis(30)).await;
     }
@@ -435,6 +454,28 @@ impl Set {
     pub fn told(&self) -> Vec<(String, String)> {
         self.table.told.lock().unwrap().iter().map(|(s, letter)| (s.clone(), letter.text.clone())).collect()
     }
+}
+
+/// Whether somebody is asked at the computer before `session` pushes by force: in a project its user trusts, with a rule
+/// that calms it down, the brake off and an agent that never asks. Without the phone nobody is.
+pub fn asks_here(session: &str) -> bool {
+    let calm = serde_json::from_value(json!({
+        "id": "r", "enabled": true, "action": "low", "tool": "Bash", "pattern": "git push"
+    }));
+    let trusted = ProjectPolicy { path: "/w".into(), mode: "trusted".into(), note: String::new() };
+    let easy = Settings {
+        brake: "off".into(),
+        brake_bypass: "off".into(),
+        auto_allow_max: "medium".into(),
+        rules: vec![calm.unwrap()],
+        projects: vec![trusted],
+        ..Settings::default()
+    };
+    let input = json!({ "command": "git push --force origin main" });
+    let asks = Request { tool: "Bash", input: &input, cwd: "/w/shop-web", session, truncated: false };
+    let eval = rules::evaluate(&asks, &easy, &SessionGrants::default());
+    let serious = brake::serious(&asks, &eval);
+    matches!(brake::word(&asks, &eval, serious, &easy, brake::Mode::Never), brake::Word::Ask(_))
 }
 
 pub fn run<T>(test: impl std::future::Future<Output = T>) -> T {

@@ -6,8 +6,8 @@
 //! - What is written goes into the session it answers, or the one that was picked, in the ways the island has
 //!   (`Bench::tell`). Nothing of it is ever a command, a path or a file (`words::for_an_agent`).
 //! - Nothing HIGH or CRITICAL can be had from here, in no words either. While such a request of a session waits, what is
-//!   for that session is held back until it is answered; and whatever the phone has said to a session, its calls of that
-//!   risk are asked about at the computer (`bounds::from_phone`).
+//!   for that session is held back until it is answered; and once the phone has said anything to a session, its calls of
+//!   that risk are asked about at the computer for as long as it lives (`bounds::from_phone`).
 //! - An agent starts only after *Start?*: a button that works once, for two minutes, for what stands above it.
 //! - What an agent has said goes there as a quotation, cleaned and masked; what comes back is read from the connected
 //!   person alone. A diff or a picture goes only on a press on its name.
@@ -28,12 +28,13 @@ use super::form::{in_rows, Asking, Key, Keys, New, Place, Pressed, Starts, Step}
 use super::gate::{self, No};
 use super::parcel;
 use super::words::{self, a_line, ends, leaves, Command, Not};
-use super::{fresh_word, units, Asked, End, Inner, Paired, Press, Said, Stands, Text, Trouble};
+use super::{fresh_word, units, End, Inner, Paired, Press, Said, Stands, Text, Trouble};
 use crate::audit::now_ms;
 use crate::i18n::{count, pick, say};
 use crate::log;
 use crate::risk::Level;
 
+/// Something to be had in a moment.
 pub type Later<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// How long *Start?* may be pressed.
@@ -412,7 +413,10 @@ impl Inner {
             Err(No::Stranger) => self.work_wrong(),
             Err(No::NotWritten) => {
                 self.work_wrong();
-                let text = pick("Forwarded and edited messages don't count here.", "İletilen ve düzenlenen mesajlar geçmez.");
+                let text = pick(
+                    "Forwarded and edited messages don't count here.",
+                    "İletilen ya da düzenlenen mesajlar burada geçmez.",
+                );
                 self.says_soon(to, text);
             }
             // A whole night may have gathered: that is said once, and is nobody's fault.
@@ -491,8 +495,8 @@ impl Inner {
                     "Kapandı. Yeniden bilgisayardan açılır.",
                 ),
                 Shut::Flood => pick(
-                    "Too many wrong things in a minute, so this is off. It is switched on again at the computer.",
-                    "Bir dakikada çok fazla yanlış şey geldi, o yüzden kapandı. Yeniden bilgisayardan açılır.",
+                    "Too many wrong messages within a minute, so this is off. It is switched on again at the computer.",
+                    "Bir dakikada çok fazla yanlış mesaj geldi, o yüzden kapandı. Yeniden bilgisayardan açılır.",
                 ),
             };
             me.says(&to, text).await;
@@ -548,7 +552,8 @@ impl Inner {
 
     async fn read(self: &Arc<Self>, to: &Arc<Paired>, said: Said) {
         if said.voice.is_some() || said.audio.is_some() || said.video_note.is_some() {
-            let text = pick("I can't write down what is spoken here. Type it.", "Konuşulanı burada yazıya dökemiyorum. Yazarak gönder.");
+            let text =
+                pick("I can't write down voice messages. Type it instead.", "Sesli mesajı yazıya dökemiyorum. Yazarak gönder.");
             return self.says(to, text).await;
         }
         let picture = parcel::picture_of(&said.photo, said.document.as_ref());
@@ -786,16 +791,18 @@ impl Inner {
             }
             is_full
         };
-        let text = if is_full {
-            too_many(&name)
-        } else {
-            say!(
-                "⏸ {name}: first its request has to be answered at the computer.",
-                "⏸ {name}: önce isteğine bilgisayarda cevap verilmeli.",
-                name = name
-            )
-        };
-        self.says_of(to, &session, &text).await;
+        self.says_of(to, &session, &if is_full { too_many(&name) } else { first(&name) }).await;
+        self.looks_again(&session);
+    }
+
+    /// What was held back in the very moment its request was over goes on, too.
+    fn looks_again(self: &Arc<Self>, session: &str) {
+        if self.work.bench.waits_for_a_hold(session) {
+            return;
+        }
+        let (me, session) = (self.clone(), session.to_string());
+        let way: Later<'static, ()> = Box::pin(async move { me.work_goes_on(&session, true).await });
+        tauri::async_runtime::spawn(way);
     }
 
     async fn goes(self: &Arc<Self>, to: &Arc<Paired>, session: &str, name: &str, letter: Letter) {
@@ -805,19 +812,26 @@ impl Inner {
         let says = match went {
             Went::Has => {
                 self.work.bench.did(did(None));
-                say!("✓ {name}: it has it", "✓ {name}: aldı", name = name)
+                say!("✓ {name} has it", "✓ {name} aldı", name = name)
             }
             Went::Waits(id) => {
                 self.work.bench.did(did(Some(id)));
-                let mut kept = self.work.kept();
-                kept.sent.push_back((session.into(), id, name.into(), letter));
-                let extra = kept.sent.len().saturating_sub(4 * HELD);
-                kept.sent.drain(..extra);
-                say!("✓ {name}: it reads this at its next step", "✓ {name}: bir sonraki adımında okuyacak", name = name)
+                {
+                    let mut kept = self.work.kept();
+                    kept.sent.push_back((session.into(), id, name.into(), letter));
+                    let extra = kept.sent.len().saturating_sub(4 * HELD);
+                    kept.sent.drain(..extra);
+                }
+                // A request that takes a hold may have come in this very moment, and found nothing to take back.
+                if self.work.bench.waits_for_a_hold(session) && self.work_waits(session) {
+                    self.says_of(to, session, &first(name)).await;
+                    return self.looks_again(session);
+                }
+                say!("✓ {name} reads it at its next step", "✓ {name} bunu sonraki adımında okuyacak", name = name)
             }
             Went::Stands => say!(
-                "⚠ {name}: it stands in its box, and Enter has to be pressed at the computer",
-                "⚠ {name}: kutusunda duruyor, Enter'a bilgisayarda basılmalı",
+                "⚠ {name}: it is in its box, and Enter has to be pressed at the computer",
+                "⚠ {name}: kutusuna yazıldı, Enter'a bilgisayarda basılmalı",
                 name = name
             ),
             Went::TooMany => too_many(name),
@@ -827,19 +841,22 @@ impl Inner {
     }
 
     /// A HIGH or CRITICAL request of the session has come to the computer: what the phone has said to it and its agent
-    /// hasn't read yet waits, too, until that is answered.
-    pub(super) fn work_waits(&self, session: &str) {
+    /// hasn't read yet waits, too, until that is answered. False: there is nothing like that.
+    pub(super) fn work_waits(&self, session: &str) -> bool {
         let sent: Vec<_> = {
             let mut kept = self.work.kept();
             let (its, others): (Vec<_>, Vec<_>) = kept.sent.drain(..).partition(|(whose, ..)| whose == session);
             kept.sent = others.into();
             its
         };
+        let mut waits = false;
         for (session, id, name, letter) in sent {
             if self.work.bench.untell(&session, id) {
                 self.work.kept().held.push(Held { session, name, letter });
+                waits = true;
             }
         }
+        waits
     }
 
     /// A request of the session's is over. `here`: it was answered here, or denied; else it is asked somewhere else now,
@@ -898,7 +915,7 @@ impl Inner {
         let name = name_of(one);
         let text = if self.work.bench.stop(session.into()).await {
             self.work.bench.did(Did::Stopped { session: session.into() });
-            say!("✓ {name}: it stops", "✓ {name}: duruyor", name = name)
+            say!("✓ {name} is stopping", "✓ {name} duruyor", name = name)
         } else {
             say!("✕ {name}: there is nothing to stop", "✕ {name}: durduracak bir şey yok", name = name)
         };
@@ -966,8 +983,8 @@ impl Inner {
         let agents = known.agents.into_iter().filter(|one| self.work.bench.can_be_held(&one.name)).collect();
         let Some(mut new) = New::of(task, known.places, agents, &known.last) else {
             let text = pick(
-                "There is no agent or project here that can be started from there.",
-                "Oradan başlatılabilecek bir ajan ya da proje yok.",
+                "No agent, or no project, was found at the computer.",
+                "Bilgisayarda ajan ya da proje bulunamadı.",
             );
             return self.says(to, text).await;
         };
@@ -982,7 +999,7 @@ impl Inner {
         // It may wait for a pause at the computer, and what comes meanwhile doesn't wait for it.
         tauri::async_runtime::spawn(async move {
             let mut text = new.says();
-            text.put("\n\n").put(pick("It starts…", "Başlıyor…"));
+            text.put("\n\n").put(pick("Starting…", "Başlıyor…"));
             me.changes_to(&to, message, &text, Vec::new(), "").await;
             let wish = Wish {
                 agent: new.agent().id.clone(),
@@ -995,7 +1012,7 @@ impl Inner {
             text.put("\n\n");
             match came {
                 Ok(began) => {
-                    text.put(pick("✓ It has started. What you write now goes there.", "✓ Başladı. Şimdi yazdıkların ona gider."));
+                    text.put(pick("✓ It has started. What you write now goes to it.", "✓ Başladı. Şimdi yazdıkların ona gider."));
                     me.work.kept().is_about(message, Whose::Began(began));
                     me.work.pick(Whose::Began(began));
                     me.work.bench.did(Did::Started { wish, name: new.agent().name.clone() });
@@ -1016,7 +1033,7 @@ impl Inner {
         let form = self.work.kept().take(word);
         let Some(Form { word, message, at, is }) = form else {
             self.work_wrong();
-            return self.heard(to, id, pick("That button is over.", "Bu düğmenin süresi doldu.")).await;
+            return self.heard(to, id, used_up()).await;
         };
         if !is.is_once() && !matches!(is, Is::New(..) | Is::Asks { .. } | Is::Plan { .. }) {
             self.work.kept().keep(word.clone(), message, is.clone());
@@ -1065,7 +1082,7 @@ impl Inner {
                 // Two minutes from when it last looked as it does.
                 if pressed == Pressed::Starts && at.is_over(START) {
                     self.changes_to(to, message, &new.says(), Vec::new(), "").await;
-                    return self.heard(to, id, pick("That button is over.", "Bu düğmenin süresi doldu.")).await;
+                    return self.heard(to, id, used_up()).await;
                 }
                 self.heard(to, id, "").await;
                 match pressed {
@@ -1298,11 +1315,24 @@ impl Inner {
             agent = a_line(agent, NAME)
         ));
         text.put("\n\n").mark("blockquote", &ends(asks, ASKS));
-        text.put("\n\n").put(pick("Reply to this, and it goes there.", "Bunu yanıtla, ona gitsin."));
+        text.put("\n\n").put(pick("Reply to this message to answer it.", "Cevap vermek için bu mesajı yanıtla."));
         let Some(message) = self.posts(&to, &text, None).await else { return false };
         self.work.kept().is_about(message, Whose::Session(session.into()));
         true
     }
+}
+
+/// What an agent asks, as far as it takes to ask it there.
+pub(super) struct Asks {
+    pub request: String,
+    /// "question" or "plan".
+    pub kind: &'static str,
+    /// The agent's name; empty for Claude Code.
+    pub agent: String,
+    pub project: String,
+    pub input: Value,
+    pub session: String,
+    pub cwd: String,
 }
 
 /// An agent's question or plan, as it goes there.
@@ -1317,26 +1347,21 @@ pub(super) struct Waits {
 }
 
 impl Waits {
-    /// None: it can't be answered there, and is announced as it is without the switch.
-    pub(super) fn of(a: &Asked, session: &str, cwd: &str) -> Option<Self> {
-        if a.truncated {
-            return None;
-        }
-        let who = if a.agent.is_empty() { "Claude Code" } else { a.agent };
-        let project = a_line(a.project, NAME);
-        let (request, session) = (a.id.to_string(), session.to_string());
-        if a.kind == "question" {
-            let form = Asking::of(a.input, who, &project)?;
+    /// None: it can't be answered there, and is announced as it is without the switch. Reading a plan takes a moment.
+    pub(super) fn of(Asks { request, kind, agent, project, input, session, cwd }: Asks) -> Option<Self> {
+        let who = if agent.is_empty() { "Claude Code" } else { &agent };
+        let project = a_line(&project, NAME);
+        if kind == "question" {
+            let form = Asking::of(&input, who, &project)?;
             let (text, keys) = form.shows();
             let is = Is::Asks { request: request.clone(), session: session.clone(), form };
             return Some(Self { request, session, project, text, keys, is });
         }
-        let plan = a.input["plan"].as_str().filter(|plan| !plan.trim().is_empty())?;
+        let plan = input["plan"].as_str().filter(|plan| !plan.trim().is_empty())?;
         let shown = leaves(plan, PLAN);
-        // All of it stands there, and nothing was taken out of it.
-        let is_whole = shown == crate::past::clean(plan).trim() && units(plan) <= PLAN;
-        let level = super::plan::level_of(a.input, cwd);
-        let may = is_whole && level.is_some_and(|level| level <= Level::Medium);
+        // All of it stands there, and nothing was taken out of it, nor anything that nobody sees.
+        let is_whole = shown == plan.replace("\r\n", "\n").replace('\t', " ").trim();
+        let may = is_whole && super::may_approve(&input, &cwd);
         let mut text = Text::default();
         text.mark("bold", &project).put("\n");
         text.put(&say!("{agent} has a plan for you.", "{agent} bir plan hazırladı.", agent = who));
@@ -1344,7 +1369,7 @@ impl Waits {
         if !may {
             text.put(pick("This plan is approved only at the computer.", "Bu plan yalnızca bilgisayarda onaylanır.")).put("\n");
         }
-        text.put(pick("Reply with what should be another way.", "Neyin farklı olmasını istediğini yanıt olarak yaz."));
+        text.put(pick("Reply to say what should be different.", "Neyin farklı olmasını istediğini yanıt olarak yaz."));
         let mut row: Vec<Key> = vec![(pick("✕ Deny", "✕ Reddet").into(), "n".into())];
         if may {
             row.push((pick("✓ Approve", "✓ Onayla").into(), "y".into()));
@@ -1405,8 +1430,8 @@ fn as_it_may_go(text: &str) -> String {
 
 fn not(why: Not) -> &'static str {
     match why {
-        Not::Empty => pick("There is nothing in it.", "İçinde bir şey yok."),
-        Not::TooLong => pick("It is too long.", "Çok uzun."),
+        Not::Empty => pick("It is empty.", "Mesaj boş."),
+        Not::TooLong => pick("It is too long.", "Mesaj çok uzun."),
         Not::Command => pick("Commands don't go to an agent from here.", "Buradan bir ajana komut gitmez."),
     }
 }
@@ -1419,12 +1444,24 @@ fn gone() -> &'static str {
     pick("It isn't there any more.", "Artık yerinde değil.")
 }
 
+fn used_up() -> &'static str {
+    pick("That button no longer works.", "Bu düğme artık geçmiyor.")
+}
+
 fn too_large() -> &'static str {
-    pick("That picture can't go along: it is too large, or none.", "Bu resim gidemez: çok büyük ya da resim değil.")
+    pick("That can't go along: it is too large, or isn't a picture.", "Bu gidemez: çok büyük ya da resim değil.")
 }
 
 fn nowhere(name: &str) -> String {
     say!("✕ {name}: nothing can be sent to it from here", "✕ {name}: buradan yazılamıyor", name = name)
+}
+
+fn first(name: &str) -> String {
+    say!(
+        "⏸ {name}: first its request has to be answered at the computer.",
+        "⏸ {name}: önce isteğine bilgisayarda cevap verilmeli.",
+        name = name
+    )
 }
 
 fn too_many(name: &str) -> String {

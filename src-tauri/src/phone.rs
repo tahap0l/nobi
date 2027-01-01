@@ -1085,7 +1085,7 @@ pub fn settle(app: &AppHandle) {
 /// A request that takes a hold waits at the computer now: what the phone has said to
 /// its session and nobody has read yet waits with it.
 pub fn a_hold_waits(app: &AppHandle, session: &str) {
-    app.state::<Phone>().0.work_waits(session);
+    let _ = app.state::<Phone>().0.work_waits(session);
 }
 
 /// A session is being stopped, before anything that waits in it is denied for that.
@@ -1127,13 +1127,28 @@ pub fn offer(app: &AppHandle, settings: &Settings, asked: &Asked, (session, cwd)
     let (tx, over) = oneshot::channel();
     let after = Duration::from_secs(u64::from(settings.phone_after_secs));
     let phone = app.state::<Phone>().0.clone();
-    let can = settings.phone_work && asked.kind != "permission";
-    if let Some(form) = can.then(|| work::Waits::of(asked, session, cwd)).flatten() {
-        tauri::async_runtime::spawn(phone.carry_form(form, after, over));
-    } else {
-        let message = Message { session: session.into(), ..compose(asked) };
-        tauri::async_runtime::spawn(phone.carry(message, asked.id.to_string(), after, over));
-    }
+    let message = Message { session: session.into(), ..compose(asked) };
+    let request = asked.id.to_string();
+    let form = (settings.phone_work && asked.kind != "permission" && !asked.truncated).then(|| work::Asks {
+        request: request.clone(),
+        kind: asked.kind,
+        agent: asked.agent.into(),
+        project: asked.project.into(),
+        input: asked.input.clone(),
+        session: session.into(),
+        cwd: cwd.into(),
+    });
+    tauri::async_runtime::spawn(async move {
+        let read = form.map(|form| tauri::async_runtime::spawn_blocking(|| work::Waits::of(form)));
+        let waits = match read {
+            Some(read) => read.await.ok().flatten(),
+            None => None,
+        };
+        match waits {
+            Some(waits) => phone.carry_form(waits, after, over).await,
+            None => phone.carry(message, request, after, over).await,
+        }
+    });
     Trip(Some(tx))
 }
 
@@ -1276,6 +1291,9 @@ pub async fn phone_test(phone: State<'_, Phone>) -> Result<(), String> {
     phone.0.trouble(sent.as_ref().err().copied());
     sent.map(|_| ()).map_err(|t| t.code().to_string())
 }
+
+#[cfg(test)]
+pub(crate) use pretend::asks_here;
 
 #[cfg(test)]
 mod tests {

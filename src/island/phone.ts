@@ -94,10 +94,17 @@ export type Did =
   /** It is off: switched off there, or as too much that was wrong came at once. */
   | { what: "closed" | "flood" };
 
+/** So much of a message stands on the island and on the timeline; there the whole of it is a hover away. */
+const MOST = 90;
+const short = (text: string): string => {
+  const signs = Array.from(text.replace(/\s+/g, " ").trim());
+  return signs.length > MOST ? `${signs.slice(0, MOST - 1).join("").trimEnd()}…` : signs.join("");
+};
+
 export function did(host: PhoneHost, news: Did): void {
   const s = "session" in news ? State.session(news.session) : undefined;
-  /** In passing; whoever wants quiet has it on the timeline and in the history. */
-  const say = (text: string) => void (State.isQuiet || host.flash(text, "info", undefined, false, s?.id));
+  /** To be read: it may be somebody else who has the phone. Whoever wants quiet has it on the timeline and in the history. */
+  const say = (text: string) => void (State.isQuiet || host.flash(text, "info", undefined, true, s?.id));
   switch (news.what) {
     case "told": {
       if (!s) break;
@@ -105,8 +112,8 @@ export function did(host: PhoneHost, news: Did): void {
       if (news.id !== null) s.told.push({ id: news.id, text: news.text, ...(news.picture ? { files: [t("phone.picture")] } : {}) });
       // They have seen what they answer.
       s.fresh = false;
-      State.step(s, t("step.phone", { text }));
-      say(t("fl.phoneTold", { name: s.name, text }));
+      State.step(s, t("step.phone", { text: short(text) }), undefined, t("step.phone", { text }));
+      say(t("fl.phoneTold", { name: s.name, text: short(text) }));
       break;
     }
     case "held":

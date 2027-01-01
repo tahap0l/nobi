@@ -7,8 +7,9 @@
 //! afterwards, too, by the files themselves (`bounds_crossed`, for the card of its result).
 //!
 //! One bound nobody sets: a session that was started from the phone, or told something from there (`phone/work.rs`), is
-//! asked about whatever is HIGH or CRITICAL at the computer, in any mode, until its user speaks to it here again. So no
-//! word from the phone is ever a yes to such a thing (`is_from_phone`).
+//! asked about whatever is HIGH or CRITICAL at the computer, in any mode and for as long as it lives: its agent goes on
+//! knowing what it was told. So no word from the phone is ever a yes to such a thing (`is_from_phone`), and no event and
+//! no later word takes that away.
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -97,15 +98,9 @@ struct Task {
     #[serde(default)]
     agent: Option<u32>,
     bounds: Bounds,
-    /// It was started from the phone, or its session has heard from there last.
+    /// It was started from the phone, or its session has been told something from there.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     phone: bool,
-    /// Started there, and its first prompt, which is the phone's too, hasn't come yet.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    first: bool,
-    /// What the phone has told it: as a prompt of the session's it comes back. In memory only.
-    #[serde(skip)]
-    said: VecDeque<String>,
 }
 
 impl Task {
@@ -244,9 +239,7 @@ pub fn begins(folder: &str, bounds: Bounds, phone: bool) -> u64 {
     // Two in one moment are two all the same.
     let now = now_ms();
     let at = book.tasks.iter().map(|task| task.at + 1).filter(|at| *at > now).max().unwrap_or(now);
-    let (root, said) = (String::new(), VecDeque::new());
-    let task = Task { at, folder: folder.into(), session: None, root, agent: None, bounds, phone, first: phone, said };
-    book.tasks.push(task);
+    book.tasks.push(Task { at, folder: folder.into(), session: None, root: String::new(), agent: None, bounds, phone });
     book.keep();
     at
 }
@@ -275,59 +268,21 @@ impl Book {
         self.tasks.iter().rev().find(|task| task.session.as_deref() == Some(session))
     }
 
-    fn phoned(&mut self, session: &str, cwd: &str, text: &str, now: u64) {
-        let known = self.tasks.iter().rposition(|task| task.session.as_deref() == Some(session));
-        let at = known.unwrap_or_else(|| {
-            self.tasks.push(Task {
-                at: now,
-                folder: cwd.into(),
-                session: Some(session.into()),
-                root: cwd.into(),
-                agent: None,
-                bounds: Bounds::default(),
-                phone: true,
-                first: false,
-                said: VecDeque::new(),
-            });
-            self.tasks.len() - 1
-        });
-        let task = &mut self.tasks[at];
-        task.phone = true;
-        if !text.trim().is_empty() {
-            task.said.push_back(heart_of(text));
-            let extra = task.said.len().saturating_sub(SAID);
-            task.said.drain(..extra);
+    fn phoned(&mut self, session: &str, cwd: &str, now: u64) {
+        if let Some(task) = self.tasks.iter_mut().rev().find(|task| task.session.as_deref() == Some(session)) {
+            task.phone = true;
+            return;
         }
-    }
-
-    /// A prompt of the session's: the phone's own words, which come back so, or its user's, if they are `here`. True when
-    /// that is news.
-    fn prompted(&mut self, session: &str, prompt: &str, here: bool) -> bool {
-        let Some(task) = self.tasks.iter_mut().rev().find(|task| task.session.as_deref() == Some(session)) else {
-            return false;
-        };
-        if !task.phone {
-            return false;
-        }
-        if std::mem::take(&mut task.first) {
-            return true;
-        }
-        let prompt = on_one_line(prompt);
-        if let Some(at) = task.said.iter().position(|said| prompt.contains(said.as_str())) {
-            task.said.remove(at);
-            return false;
-        }
-        here && self.spoken_to(session)
+        let (folder, root) = (cwd.to_string(), cwd.to_string());
+        let (session, bounds) = (Some(session.to_string()), Bounds::default());
+        self.tasks.push(Task { at: now, folder, session, root, agent: None, bounds, phone: true });
     }
 
     /// True when that is news.
-    fn spoken_to(&mut self, session: &str) -> bool {
-        let Some(at) = self.tasks.iter().rposition(|task| task.session.as_deref() == Some(session) && task.phone)
-        else {
-            return false;
-        };
-        (self.tasks[at].phone, self.tasks[at].first) = (false, false);
-        self.tasks[at].said.clear();
+    fn forgets(&mut self, session: &str) -> bool {
+        let is_its = |task: &Task| task.session.as_deref() == Some(session) && task.phone;
+        let Some(at) = self.tasks.iter().rposition(is_its) else { return false };
+        self.tasks[at].phone = false;
         if self.tasks[at].is_bare() {
             self.tasks.remove(at);
         }
@@ -335,46 +290,23 @@ impl Book {
     }
 }
 
-/// So many of the phone's messages to one session may still come back as its prompts.
-const SAID: usize = 8;
-/// As much of one as tells it from any other: of a long prompt an event brings the beginning alone.
-const HEART: usize = 200;
-
-fn on_one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-fn heart_of(text: &str) -> String {
-    on_one_line(text).chars().take(HEART).collect()
-}
-
-/// The phone says `text` to this session, or answers what it asks: from now on whatever it does that is HIGH or CRITICAL
-/// is asked about here.
-pub fn from_phone(session: &str, cwd: &str, text: &str) {
+/// The phone says something to this session, or answers what it asks, in a moment: from now on whatever it does that is
+/// HIGH or CRITICAL is asked about here.
+pub fn from_phone(session: &str, cwd: &str) {
     let mut book = book();
-    book.phoned(session, cwd, text, now_ms());
+    book.phoned(session, cwd, now_ms());
     book.keep();
 }
 
-/// This prompt came in: what the phone has just told the session, or what its user has typed in its own window. An agent
-/// can say that of itself, with a hook it runs (`hook/src/main.rs`); hands on the keyboard it hasn't got. So `here` is
-/// that somebody has touched something at this computer just now.
-pub fn prompted(session: &str, prompt: &str, here: bool) {
+/// It never got there after all, and nothing before it had either.
+pub fn never_told(session: &str) {
     let mut book = book();
-    if book.prompted(session, prompt, here) {
+    if book.forgets(session) {
         book.keep();
     }
 }
 
-/// Its user has spoken to it from the island since.
-pub fn at_the_computer(session: &str) {
-    let mut book = book();
-    if book.spoken_to(session) {
-        book.keep();
-    }
-}
-
-/// Whether the phone was the last to speak to this session, or has started it.
+/// Whether this session was started from the phone, or has ever been told something from there.
 pub fn is_from_phone(session: &str) -> bool {
     book().of(session).is_some_and(|task| task.phone)
 }
@@ -387,16 +319,16 @@ pub fn session_of(at: u64) -> Option<String> {
 /// What the card says of such a call.
 pub fn why_here() -> &'static str {
     pick(
-        "This session was last told something from the phone, so this is asked here.",
-        "Bu oturuma en son telefondan yazıldı; o yüzden burada soruluyor.",
+        "This session has been worked with from the phone, so this is asked here.",
+        "Bu oturumda telefondan çalışıldı, o yüzden bu burada soruluyor.",
     )
 }
 
 /// What the agent is told where nobody can be asked.
 pub fn why_not() -> &'static str {
     pick(
-        "The user last spoke to this session from their phone, and a call of this risk is allowed only at the computer, where nobody can be asked about it now. It wasn't run. Don't try it again another way: say what is needed and wait for them.",
-        "Kullanıcı bu oturuma en son telefonundan yazdı; bu riskte bir çağrıya yalnızca bilgisayarda izin verilir ve şu an orada sorulacak kimse yok. Çalıştırılmadı. Başka yoldan deneme: ne gerektiğini söyle ve onu bekle.",
+        "The user works with this session from their phone, and a call of this risk is allowed only at the computer, where nobody can be asked about it now. It wasn't run. Don't try it again another way: say what is needed and wait for them.",
+        "Kullanıcı bu oturumda telefonundan çalışıyor; bu riskte bir çağrıya yalnızca bilgisayarda izin verilir ve şu an orada sorulacak kimse yok. Çalıştırılmadı. Başka yoldan deneme: ne gerektiğini söyle ve onu bekle.",
     )
 }
 
@@ -761,8 +693,6 @@ mod tests {
             agent: None,
             bounds: if keep.is_empty() { Bounds::default() } else { bounds(&[], &[keep]) },
             phone: false,
-            first: false,
-            said: VecDeque::new(),
         };
         Book { tasks: tasks.iter().map(task).collect(), heard: VecDeque::new(), since }
     }
@@ -871,31 +801,23 @@ mod tests {
     }
 
     #[test]
-    fn the_phone_s_word_counts_until_its_user_speaks_here_again() {
+    fn what_the_phone_has_told_a_session_stays_told() {
         let s = "bounds-phone";
         assert!(!is_from_phone(s));
-        from_phone(s, "/w/bounds-phone", "  fix the\n login test ");
-        from_phone(s, "/w/bounds-phone", "");
+        from_phone(s, "/w/bounds-phone");
         assert!(is_from_phone(s) && bounds_of(s.into()).is_none(), "its page has no card for that");
-        // It comes back as the session's own prompt, once, with what an agent or a way puts around it.
-        prompted(s, " fix the login test \"/p/shot.png\" ", true);
-        assert!(is_from_phone(s));
-        prompted("bounds-phone-other", "go on", true);
-        assert!(is_from_phone(s), "somebody else's prompt");
-        prompted(s, "go on", false);
-        assert!(is_from_phone(s), "nobody has touched this computer: its agent may have said so itself");
-        prompted(s, "go on", true);
-        assert!(!is_from_phone(s));
-        // From the island, too. A message that never went leaves no mark behind.
-        from_phone(s, "/w/bounds-phone", "and now?");
-        at_the_computer(s);
-        assert!(!is_from_phone(s));
-        // A long one comes back cut.
-        let long = "x ".repeat(3_000);
-        from_phone(s, "/w/bounds-phone", &long);
-        prompted(s, &format!("{}\u{2026}", &long[..2_000]), true);
-        assert!(is_from_phone(s));
-        at_the_computer(s);
+        // Whatever is heard of it afterwards, from its agent or from anybody: no event takes it away.
+        hear(s, "/w/bounds-phone");
+        heard(&Heard { session: s, cwd: "/w/elsewhere", starts: true, agent: Some(7) });
+        from_phone(s, "/w/bounds-phone");
+        assert!(is_from_phone(s) && !is_from_phone("bounds-phone-other"));
+        // What never got there leaves nothing behind, and a task its bounds.
+        never_told(s);
+        assert!(!is_from_phone(s) && book().of(s).is_none());
+        begun("bounds-phone-task", "/w/bounds-phone-task", bounds(&["src"], &[]));
+        from_phone("bounds-phone-task", "/w/bounds-phone-task");
+        never_told("bounds-phone-task");
+        assert!(bounds_of("bounds-phone-task".into()).is_some() && !is_from_phone("bounds-phone-task"));
     }
 
     #[test]
@@ -905,15 +827,10 @@ mod tests {
         assert_eq!(session_of(at), None);
         hear("bounds-phone-new", folder);
         assert_eq!(session_of(at).as_deref(), Some("bounds-phone-new"));
-        assert!(is_from_phone("bounds-phone-new"));
-        // Its first prompt is the phone's, however its agent was told of it.
-        prompted("bounds-phone-new", " fix", true);
-        assert!(is_from_phone("bounds-phone-new"));
-        prompted("bounds-phone-new", "thanks, go on", true);
-        assert!(!is_from_phone("bounds-phone-new"));
+        assert!(is_from_phone("bounds-phone-new"), "from its first word on");
         // Hours later, once somebody has told it to trust the folder.
         let mut book = book_with(&[("/p", "", 1_000)], 0);
-        (book.tasks[0].phone, book.tasks[0].first) = (true, true);
+        book.tasks[0].phone = true;
         let late = Heard { session: "late", cwd: "/p", starts: true, agent: None };
         assert!(book.heard(&late, "/home/u", 1_000 + 20 * WAITS));
         assert!(book.of("late").is_some_and(|task| task.phone));
@@ -934,19 +851,18 @@ mod tests {
         let tasks: Vec<(&str, &str, u64)> = many.iter().map(|(folder, at)| (folder.as_str(), "ci.yml", *at)).collect();
         let mut book = book_with(&tasks, 0);
         for n in 0..MOST_PHONED + 30 {
-            book.phoned(&format!("s{n}"), "/p", "hi", now + n as u64);
+            book.phoned(&format!("s{n}"), "/p", now + n as u64);
         }
         book.keep();
         let bound = book.tasks.iter().filter(|task| !task.phone).count();
         assert_eq!((bound, book.tasks.len()), (MOST, MOST + MOST_PHONED));
         assert!(book.of("s0").is_none() && book.of(&format!("s{}", MOST_PHONED + 29)).is_some(), "the first ones go");
         let text = serde_json::to_string(&book.tasks).unwrap();
-        assert!(!text.contains("hi"), "what was said is written nowhere");
         let again: Vec<Task> = serde_json::from_str(&text).unwrap();
         assert!(again.iter().filter(|task| task.phone).count() == MOST_PHONED);
         // One from before this was known.
         let old: Task = serde_json::from_value(json!({ "at": 1, "folder": "/p", "session": "a", "bounds": {} })).unwrap();
-        assert!(!old.phone && !old.first);
+        assert!(!old.phone);
     }
 
     #[test]

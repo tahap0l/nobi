@@ -100,8 +100,6 @@ static CONNECTIONS: Semaphore = Semaphore::const_new(128);
 const PLACE_WAIT: Duration = Duration::from_secs(1);
 /// How many wait for one: what floods Nobi doesn't get to hold its files open as well.
 static IN_LINE: Semaphore = Semaphore::const_new(256);
-/// Whoever has typed a prompt has touched a key so long ago at most: a slow hook of theirs may come before ours.
-const JUST_NOW: Duration = Duration::from_secs(20);
 /// The event name the health check sends through the real relay.
 pub const PING_EVENT: &str = "NobiPing";
 
@@ -650,11 +648,6 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     }
     if event == "UserPromptSubmit" {
         crate::post::asked(str_of(&payload, "session_id"), str_of(&payload, "prompt"));
-        let session = str_of(&payload, "session_id");
-        if crate::its_window::is_typed(&event, &payload) && crate::bounds::is_from_phone(session) {
-            let idle = tauri::async_runtime::spawn_blocking(crate::hands::idle).await.ok().flatten();
-            crate::bounds::prompted(session, str_of(&payload, "prompt"), idle.is_some_and(|idle| idle < JUST_NOW));
-        }
         crate::enclosed::unnamed(&mut payload);
         if str_of(&payload, "agent_id").is_empty() {
             crate::made::asked(str_of(&payload, "session_id"));
@@ -2751,37 +2744,46 @@ fn needs_a_hold(level: Level, engine_level: Level) -> bool {
     level.max(engine_level) >= Level::High
 }
 
+impl Pending {
+    fn waits_for_a_hold(&self, session: &str) -> bool {
+        let map = self.0.lock().unwrap();
+        map.values().any(|w| w.session == session && w.kind == "permission" && needs_a_hold(w.level, w.engine_level))
+    }
+
+    /// What an agent's question, or its plan, gets for an answer from the phone. Its session is one the phone has spoken to
+    /// before its agent hears of that: whatever comes of it that is HIGH or CRITICAL is asked about here.
+    fn for_the_phone(&self, request_id: &str, response: Response) -> Result<Answer, &'static str> {
+        let (kind, input, session, cwd) = {
+            let map = self.0.lock().unwrap();
+            let w = map.get(request_id).ok_or("not_pending")?;
+            let input = w.payload.get("tool_input").cloned().unwrap_or(Value::Null);
+            (w.kind, input, w.session.clone(), str_of(&w.payload, "cwd").to_string())
+        };
+        if self.waits_for_a_hold(&session) {
+            return Err("computer_only");
+        }
+        let (reply, decision, message) = phone_reply(kind, &input, &cwd, response)?;
+        crate::bounds::from_phone(&session, &cwd);
+        Ok(Answer { reply: reply.to_string(), stops: false, decision, by: "phone", message })
+    }
+}
+
 /// Whether a HIGH or CRITICAL request of this session waits for its answer here, by the engine's own level too. What its
 /// user writes from the phone is no answer to it (`phone/work.rs`).
 pub fn waits_for_a_hold(app: &AppHandle, session: &str) -> bool {
-    let pending = app.state::<Pending>();
-    let map = pending.0.lock().unwrap();
-    map.values().any(|w| w.session == session && w.kind == "permission" && needs_a_hold(w.level, w.engine_level))
+    app.state::<Pending>().waits_for_a_hold(session)
 }
 
 /// The answer to an agent's question, or what is said to its plan, from the connected phone: with *Work from your phone*
 /// switched on (`phone/work.rs`, which made sure who sent it). Never to a request for leave. A plan is approved from there
 /// only if nothing in it is above MEDIUM, and never brings leave to edit along.
 pub fn respond_from_phone(app: &AppHandle, request_id: &str, response: Response) -> Result<(), &'static str> {
-    let (kind, input, session, cwd) = {
-        let pending = app.state::<Pending>();
-        let map = pending.0.lock().unwrap();
-        let w = map.get(request_id).ok_or("not_pending")?;
-        let input = w.payload.get("tool_input").cloned().unwrap_or(Value::Null);
-        (w.kind, input, w.session.clone(), str_of(&w.payload, "cwd").to_string())
-    };
-    if waits_for_a_hold(app, &session) {
-        return Err("computer_only");
-    }
-    let (reply, decision, message) = phone_reply(kind, &input, &cwd, response).inspect_err(|why| {
+    let answer = app.state::<Pending>().for_the_phone(request_id, response).inspect_err(|why| {
         log::line(format!("answer id={request_id} from the phone rejected: {why}"));
     })?;
-    // Before its agent hears of it: whatever comes of this that is HIGH or CRITICAL is asked about here.
-    crate::bounds::from_phone(&session, &cwd, "");
     let mut notice = request_notice(request_id);
-    (notice["decision"], notice["answer"]) = (json!(decision), json!(message));
+    (notice["decision"], notice["answer"]) = (json!(answer.decision), json!(answer.message));
     let _ = app.emit_to(WINDOW_LABEL, PHONE_EVENT, notice);
-    let answer = Answer { reply: reply.to_string(), stops: false, decision, by: "phone", message };
     send(app, request_id, Reply::Decision(answer), false).then_some(()).ok_or("not_pending")
 }
 
@@ -3501,8 +3503,43 @@ mod tests {
         assert_eq!(phoned.as_deref(), Some("ask"));
     }
 
-    /// The phone was the last to speak to this session: what is HIGH or CRITICAL is asked about at the computer, or not
-    /// run, whatever the agent's mode, the brake's setting or a rule of the user's says.
+    /// An answer to an agent's question, and a yes to its plan, are words like any other: none is given while a HIGH
+    /// request of the same session waits, none is one to that, and what comes of them is asked about here.
+    #[test]
+    fn no_answer_from_the_phone_is_one_to_a_high_call() {
+        let session = "phoned-2";
+        let pending = Pending::default();
+        let put = |id: &str, (kind, level, engine_level): (&'static str, Level, Level), input: Value| {
+            let mut one = waiting(kind, level, engine_level);
+            (one.session, one.payload) = (session.into(), json!({ "cwd": "/w/phoned-2", "tool_input": input }));
+            pending.0.lock().unwrap().insert(id.into(), one);
+        };
+        let answers = || Response::Answers(json!({ "Which framework?": "Vue", "Tests?": "Yes" }).as_object().cloned().unwrap());
+        let (yes, words) = (|| Response::ApprovePlan { edits: false }, || Response::Revise("yes, do it".into()));
+        let all = |id: &str| [answers(), yes(), words()].map(|response| pending.for_the_phone(id, response).err());
+        put("question", ("question", Level::Low, Level::Low), question_input());
+        put("plan", ("plan", Level::Low, Level::Low), json!({ "plan": "Run `npm test`" }));
+        let push = json!({ "command": "git push --force" });
+        // The engine's own level counts as well, whatever a rule has made of it.
+        for levels in [(Level::High, Level::High), (Level::Critical, Level::Critical), (Level::Low, Level::High)] {
+            put("high", ("permission", levels.0, levels.1), push.clone());
+            assert!(pending.waits_for_a_hold(session) && !pending.waits_for_a_hold("phoned-3"));
+            for id in ["high", "question", "plan"] {
+                assert_eq!(all(id), [Some("computer_only"); 3], "{id} {levels:?}");
+            }
+        }
+        assert!(!crate::phone::asks_here(session), "nothing was said to it");
+        pending.0.lock().unwrap().remove("high");
+        put("low", ("permission", Level::Low, Level::Low), json!({ "command": "ls" }));
+        assert_eq!(all("low"), [Some("computer_only"); 3], "a request for leave has its own two buttons");
+        let answer = pending.for_the_phone("question", answers()).ok().unwrap();
+        assert_eq!((answer.decision, answer.by, answer.stops), ("allow", "phone", false));
+        assert!(crate::phone::asks_here(session), "from before its agent hears of it");
+        assert_eq!(pending.for_the_phone("gone", yes()).err(), Some("not_pending"));
+    }
+
+    /// Once the phone has spoken to a session, what is HIGH or CRITICAL there is asked about at the computer, or not run,
+    /// whatever the agent's mode, the brake's setting or a rule of the user's says.
     #[test]
     fn what_the_phone_sets_going_is_asked_about_here_or_not_run() {
         use crate::settings::{ProjectPolicy, Settings, UserRule};
@@ -3530,7 +3567,7 @@ mod tests {
         for command in high {
             assert_eq!(look(command).0, brake::Word::Go, "{command}: nobody is asked, as its user has it");
         }
-        crate::bounds::from_phone(session, folder, "yes, do it");
+        crate::bounds::from_phone(session, folder);
         for command in high {
             let (word, mut eval) = look(command);
             assert!(matches!(&word, brake::Word::Ask(why) if why.starts_with("Nobi: ")), "{command}: {word:?}");
@@ -3552,9 +3589,11 @@ mod tests {
                 "{reason}"
             );
         }
-        // Its user speaks to it here again.
-        crate::bounds::at_the_computer(session);
-        assert_eq!(look(high[0]).0, brake::Word::Go);
+        // What its user types here afterwards, or an agent says of itself, changes nothing of that: it goes on knowing what
+        // it was told from there.
+        let prompt = crate::bounds::Heard { session, cwd: folder, starts: false, agent: Some(7) };
+        crate::bounds::heard(&prompt);
+        assert!(matches!(look(high[0]).0, brake::Word::Ask(_)));
     }
 
     #[test]

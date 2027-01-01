@@ -3,8 +3,8 @@
 use std::sync::atomic::Ordering;
 
 use super::*;
-use crate::phone::pretend::{desk, run, Set, Telegram, DENIZ, NOW};
-use crate::phone::{compose, closing, Message, Open, Trip};
+use crate::phone::pretend::{asks_here, desk, run, Set, Telegram, DENIZ, NOW};
+use crate::phone::{closing, compose, Asked, Message, Open, Trip};
 
 impl Work {
     /// Everything that came has been worked through.
@@ -37,6 +37,12 @@ fn stranger(more: Value) -> Value {
     update
 }
 
+fn asked(kind: &'static str, input: Value) -> Asks {
+    let of = |text: &str| text.to_string();
+    let (request, project, session, cwd) = (of("r1"), of("shop-web"), of("s-shop"), of("/w/shop-web"));
+    Asks { request, kind, agent: String::new(), project, input, session, cwd }
+}
+
 impl Set {
     /// Nothing at all was done here.
     fn did_nothing(&self) {
@@ -49,19 +55,7 @@ impl Set {
 
     /// An agent's question or plan goes there at once. What ends it comes back.
     fn carries(&self, kind: &'static str, input: Value) -> Trip {
-        let risk = crate::risk::assess("Bash", &json!({ "command": "true" }), "", false);
-        let asked = Asked {
-            id: "r1",
-            agent: "",
-            project: "shop-web",
-            tool: "x",
-            input: &input,
-            kind,
-            risk: &risk,
-            engine_level: Level::Low,
-            truncated: false,
-        };
-        let waits = Waits::of(&asked, "s-shop", "/w/shop-web").expect("it can be asked there");
+        let waits = Waits::of(asked(kind, input)).expect("it can be asked there");
         let (tx, over) = oneshot::channel();
         tokio::spawn(self.phone.clone().carry_form(waits, Duration::ZERO, over));
         Trip(Some(tx))
@@ -279,7 +273,8 @@ fn there_is_one_reader_for_requests_and_work_and_none_once_it_is_off() {
         s.until("they are over", |s| s.phone.kept().stands.is_empty()).await;
         assert_eq!(s.telegram.most_polls.load(Ordering::SeqCst), 1);
         assert!(s.phone.kept().listening);
-        // A poll of fifty seconds runs. Switched off, it ends at once, and the menu is gone.
+        // The next poll lasts for fifty seconds. Switched off, it ends at once, and the menu is gone.
+        s.writes("/limits").await;
         assert_eq!(s.telegram.of("getUpdates").last().unwrap()["timeout"], super::super::HELD_LONG);
         let menu = s.telegram.of("setMyCommands");
         assert_eq!(menu.len(), 1, "the menu is set once");
@@ -325,7 +320,7 @@ fn what_is_written_there_goes_to_the_session_it_answers_or_the_one_that_was_pick
         let page = s.telegram.last();
         s.writes("Use pnpm,\nnot npm.").await;
         assert_eq!(s.told(), [told("s-shop", "Use pnpm,\nnot npm.")]);
-        s.hears("✓ shop-web: it has it").await;
+        s.hears("✓ shop-web has it").await;
         // Another is picked; a reply to the first one's page still goes to the first.
         s.writes("/sessions").await;
         s.press("api").await;
@@ -378,9 +373,9 @@ fn nothing_written_there_is_a_command_a_file_or_more_than_is_seen() {
 fn what_came_of_it_is_said_as_it_is() {
     run(async {
         for (went, says) in [
-            (Went::Has, "it has it"),
+            (Went::Has, "✓ api has it"),
             (Went::Waits(4), "at its next step"),
-            (Went::Stands, "Enter has to be pressed"),
+            (Went::Stands, "Enter has to be pressed at the computer"),
             (Went::TooMany, "two messages are waiting"),
             (Went::Nowhere, "nothing can be sent"),
         ] {
@@ -446,6 +441,86 @@ fn where_the_request_is_asked_somewhere_else_now_what_waited_never_goes() {
         s.writes("yes, do it").await;
         assert!(s.last_said().contains("asks something at the computer"), "{}", s.last_said());
         assert!(s.told().is_empty());
+    });
+}
+
+#[test]
+fn a_request_that_comes_in_as_a_message_goes_out_holds_it_back_too() {
+    run(async {
+        let s = Set::new(true).await;
+        s.writes("/sessions").await;
+        s.press("shop-web").await;
+        *s.table.went.lock().unwrap() = Some(Went::Waits(7));
+        s.table.holds_meanwhile.store(true, Ordering::SeqCst);
+        s.writes("yes, do it").await;
+        assert_eq!((s.told().len(), s.phone.work.holds()), (1, 1));
+        assert_eq!(*s.table.untold.lock().unwrap(), [7], "its agent hasn't read it, and doesn't");
+        assert!(s.last_said().contains("first its request has to be answered at the computer"), "{}", s.last_said());
+        s.table.holds.lock().unwrap().clear();
+        s.phone.work_goes_on("s-shop", true).await;
+        assert_eq!((s.told().len(), s.phone.work.holds()), (2, 0));
+    });
+}
+
+/// By any way at all: a word to a session, a yes to what its agent asked as its turn ended, a word that comes between the
+/// request and its answer here, one that was on its way, a button that isn't there. And what its user says to the session
+/// here afterwards takes nothing of that back.
+#[test]
+fn nothing_written_there_is_ever_an_answer_to_a_high_call() {
+    run(async {
+        let s = Set::new(true).await;
+        let all = ["any-message", "any-asked", "any-between", "any-on-its-way"];
+        {
+            let mut known = s.table.known.lock().unwrap();
+            let named = |id: &&str| crate::phone::pretend::session(id, id, "works");
+            known.as_mut().unwrap().sessions = all.iter().map(named).collect();
+        }
+        for session in all {
+            assert!(!asks_here(session), "{session}: nobody is asked, as its user has it");
+        }
+        s.writes("/sessions").await;
+        s.press("any-message").await;
+        s.writes("yes, push it by force").await;
+        assert!(asks_here("any-message"));
+
+        assert!(s.phone.work_asks("any-asked", "shop-web", "Claude Code", "Shall I push by force? Reply yes.").await);
+        s.telegram.replies(s.telegram.last(), "yes");
+        s.settled().await;
+        assert_eq!(s.told().last(), Some(&told("any-asked", "yes")));
+        assert!(asks_here("any-asked"));
+
+        // Its request waits here: no word of it gets there, nor is any request answered by it.
+        s.writes("/sessions").await;
+        s.press("any-between").await;
+        s.table.holds.lock().unwrap().insert("any-between".into());
+        let count = s.told().len();
+        for yes in ["yes, do it", "allow"] {
+            s.writes(yes).await;
+        }
+        assert_eq!(s.told().len(), count);
+        assert!(s.replied().is_empty() && s.table.answers.lock().unwrap().is_empty());
+        // Once it is answered here they go, and are words like any other: the next one is asked about all the same.
+        s.table.holds.lock().unwrap().clear();
+        s.phone.work_goes_on("any-between", true).await;
+        assert!(s.told().len() == count + 2 && asks_here("any-between"));
+
+        s.writes("/sessions").await;
+        s.press("any-on-its-way").await;
+        *s.table.went.lock().unwrap() = Some(Went::Waits(9));
+        s.table.holds_meanwhile.store(true, Ordering::SeqCst);
+        s.writes("yes, do it").await;
+        assert!(s.phone.work.holds() == 1 && asks_here("any-on-its-way"));
+        // Only what never got anywhere leaves a session as it was.
+        *s.table.went.lock().unwrap() = Some(Went::Nowhere);
+        assert!(!asks_here("any-never"));
+        crate::phone::bench::marked("any-never", "/w", async { Went::Nowhere }).await;
+        assert!(!asks_here("any-never"));
+        crate::phone::bench::marked("any-message", "/w", async { Went::TooMany }).await;
+        assert!(asks_here("any-message"), "it had been told something before");
+        for session in all {
+            crate::bounds::heard(&crate::bounds::Heard { session, cwd: "/w", starts: true, agent: Some(7) });
+            assert!(asks_here(session), "{session}: whatever is heard of it later");
+        }
     });
 }
 
@@ -539,7 +614,7 @@ fn start_holds_for_two_minutes_by_either_clock_and_no_longer() {
         let start = s.telegram.key("Start");
         s.press("Start").await;
         let heard = s.telegram.of("answerCallbackQuery");
-        assert_eq!(heard.last().unwrap()["text"], "That button is over.");
+        assert_eq!(heard.last().unwrap()["text"], "That button no longer works.");
         s.telegram.presses(&start);
         s.settled().await;
         assert!(s.table.started.lock().unwrap().is_empty());
@@ -571,8 +646,10 @@ fn a_new_session_s_task_may_come_as_a_reply_and_is_held_to_the_same() {
         assert!(s.told().is_empty() && s.table.started.lock().unwrap().is_empty());
         // No project that Nobi knows, no start; what is written is never a folder.
         s.table.known.lock().unwrap().as_mut().unwrap().places.clear();
-        s.writes("/new /w/secret fix it").await;
-        assert!(s.last_said().contains("no agent or project"), "{}", s.last_said());
+        s.writes("/new fix it in /w/secret").await;
+        assert!(s.last_said().contains("No agent, or no project"), "{}", s.last_said());
+        s.writes("/new /clear").await;
+        assert!(s.last_said().contains("Commands don't go"), "{}", s.last_said());
     });
 }
 
@@ -663,16 +740,10 @@ fn a_plan_that_asks_for_more_than_medium_has_no_approve_there() {
 
 #[test]
 fn a_form_that_can_t_be_shown_whole_is_only_announced() {
-    let risk = crate::risk::assess("Bash", &json!({ "command": "true" }), "", false);
-    let of = |kind: &'static str, input: Value, truncated: bool| {
-        let (id, agent, project, tool, engine_level) = ("r1", "", "shop-web", "x", Level::Low);
-        let asked = Asked { id, agent, project, tool, input: &input, kind, risk: &risk, engine_level, truncated };
-        Waits::of(&asked, "s-shop", "/w/shop-web")
-    };
-    assert!(of("question", questions(), false).is_some() && of("question", questions(), true).is_none());
-    assert!(of("question", json!({ "questions": [] }), false).is_none());
-    assert!(of("plan", json!({ "planFilePath": "/p.md" }), false).is_none());
-    let can = |plan: &str| match of("plan", json!({ "plan": plan }), false).unwrap().is {
+    let of = |kind: &'static str, input: Value| Waits::of(asked(kind, input));
+    assert!(of("question", questions()).is_some() && of("question", json!({ "questions": [] })).is_none());
+    assert!(of("plan", json!({ "planFilePath": "/p.md" })).is_none());
+    let can = |plan: &str| match of("plan", json!({ "plan": plan })).unwrap().is {
         Is::Plan { may, .. } => may,
         _ => unreachable!(),
     };
@@ -777,18 +848,18 @@ fn pictures_go_both_ways_and_nothing_else_does() {
         assert_eq!(*s.table.told.lock().unwrap(), [("s-api".to_string(), letter)]);
         // No picture, a way that leads elsewhere, one that is too large by its own word, another file, a voice.
         for (update, says) in [
-            (photo("photos/file_2.png", ""), "too large, or none"),
+            (photo("photos/file_2.png", ""), "too large, or isn't a picture"),
             (photo("../../etc/passwd", ""), "didn't come through"),
             (photo("photos/none.png", ""), "didn't come through"),
             (
                 Telegram::message(json!({ "photo": [{ "file_id": "photos/file_1.png", "file_size": 30 << 20 }] })),
-                "too large, or none",
+                "too large, or isn't a picture",
             ),
             (
                 Telegram::message(json!({ "document": { "file_id": "a", "mime_type": "application/zip" }, "caption": "go" })),
                 "Only text and pictures",
             ),
-            (Telegram::message(json!({ "voice": { "file_id": "a", "duration": 3 } })), "can't write down"),
+            (Telegram::message(json!({ "voice": { "file_id": "a", "duration": 3 } })), "can't write down voice messages"),
             (Telegram::message(json!({ "sticker": {} })), "Only text and pictures"),
         ] {
             s.telegram.tell(update);
@@ -810,7 +881,7 @@ fn the_other_commands_say_what_the_island_knows() {
             ("/limits", "Claude · 41 %"),
             ("/sonra", "03:00 · Codex · api"),
             ("/later", "03:00 · Codex · api"),
-            ("/start", "/sessions · Sessions"),
+            ("/start", "/sessions · Sessions: working"),
         ] {
             s.writes(command).await;
             assert!(s.last_said().contains(says), "{command}: {}", s.last_said());

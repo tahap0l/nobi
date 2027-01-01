@@ -37,13 +37,13 @@ const NAMES: [(Command, &str, &str); 8] = [
 impl Command {
     fn says(self) -> &'static str {
         match self {
-            Self::Sessions => pick("Sessions: who works, waits, is done", "Oturumlar: kim çalışıyor, bekliyor, bitti"),
+            Self::Sessions => pick("Sessions: working, waiting, done", "Oturumlar: çalışan, bekleyen, biten"),
             Self::New => pick("Start an agent", "Ajan başlat"),
             Self::Stop => pick("Stop an agent", "Ajanı durdur"),
             Self::Changes => pick("What has changed", "Neler değişti"),
-            Self::Limits => pick("What is left of your plans", "Planlarından ne kaldı"),
-            Self::Later => pick("What starts later", "Sonra başlayacaklar"),
-            Self::Close => pick("Switch this off", "Bunu kapat"),
+            Self::Limits => pick("What is left of your limits", "Limitlerinden ne kaldı"),
+            Self::Later => pick("What starts later", "Sonra başlayacak olanlar"),
+            Self::Close => pick("Switch off Work from your phone", "Telefondan çalışmayı kapat"),
             Self::Start => "",
         }
     }

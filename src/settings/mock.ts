@@ -1460,7 +1460,7 @@ function makeHistory(s: Settings, lang: Lang): MockEntry[] {
     push({ ts: ago(28, 5), id: "req-0130", decision: "ran", by: "bypass" }),
     push({
       ts: ago(5, 20), id: "req-0131", decision: "phone", by: "phone", level: "low", labels: [], categories: undefined, kind: "", agent: "Claude Code",
-      tool: L(["Mesaj", "Message"]), target: L(["Önce testleri çalıştır, sonra devam et.", "Run the tests first, then go on."]),
+      tool: ofRust("Mesaj", "Message", lang), target: ofRust("Önce testleri çalıştır, sonra devam et.", "Run the tests first, then go on.", lang),
     }),
   );
   out.sort((x, y) => x.ts - y.ts);

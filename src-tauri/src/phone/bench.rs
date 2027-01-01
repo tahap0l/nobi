@@ -3,6 +3,7 @@
 //! island's page knows is asked of it, at that moment.
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -107,6 +108,19 @@ fn news_of(did: &Did) -> Value {
     }
 }
 
+/// Something goes to a session from the phone, on its `way`. Before its agent can hear of it the session is one the phone
+/// has spoken to, so that whatever comes of it is asked about here from the first call on; it isn't where nothing of it
+/// got there.
+pub(super) async fn marked(session: &str, cwd: &str, way: impl Future<Output = Went>) -> Went {
+    let was = bounds::is_from_phone(session);
+    bounds::from_phone(session, cwd);
+    let went = way.await;
+    if !was && matches!(went, Went::TooMany | Went::Nowhere) {
+        bounds::never_told(session);
+    }
+    went
+}
+
 impl App {
     fn emit(&self, news: &Value) {
         if !news.is_null() {
@@ -122,29 +136,28 @@ impl App {
                 None => return Went::Nowhere,
             },
         };
-        let cwd = tell::folder_of(session).map(|folder| folder.to_string_lossy().into_owned()).unwrap_or_default();
-        // Before its agent hears of it: what comes of that is asked about here from its first call on.
-        let was = bounds::is_from_phone(session);
-        bounds::from_phone(session, &cwd, &letter.text);
-        let went = match crate::on_its_way(session.into(), letter.text.clone(), files.clone(), false).await {
-            Ok((its, Ok(told))) => {
-                its.went(&self.0, told.id.unwrap_or_else(tell::number), told.in_its_box, false);
-                match (told.way, told.id) {
-                    ("queued", Some(id)) => return Went::Waits(id),
-                    ("filled", _) => return Went::Stands,
-                    _ => return Went::Has,
+        let way = async {
+            match crate::on_its_way(session.into(), letter.text.clone(), files.clone(), false).await {
+                Ok((its, Ok(told))) => {
+                    its.went(&self.0, told.id.unwrap_or_else(tell::number), told.in_its_box, false);
+                    match (told.way, told.id) {
+                        ("queued", Some(id)) => Went::Waits(id),
+                        ("filled", _) => Went::Stands,
+                        _ => Went::Has,
+                    }
                 }
+                // It may be there by now: nobody says it a second time.
+                Ok((_, Err("unsure"))) => Went::Stands,
+                Ok((_, Err("too_many"))) => Went::TooMany,
+                _ => Went::Nowhere,
             }
-            // It may be there by now: nobody says it a second time.
-            Ok((_, Err("unsure"))) => return Went::Stands,
-            Ok((_, Err("too_many"))) => Went::TooMany,
-            _ => Went::Nowhere,
         };
-        if !was {
-            bounds::at_the_computer(session);
-        }
-        for id in files {
-            enclosed::session_files_drop(self.0.clone(), session.into(), id);
+        let cwd = tell::folder_of(session).map(|folder| folder.to_string_lossy().into_owned()).unwrap_or_default();
+        let went = marked(session, &cwd, way).await;
+        if matches!(went, Went::TooMany | Went::Nowhere) {
+            for id in files {
+                enclosed::session_files_drop(self.0.clone(), session.into(), id);
+            }
         }
         went
     }

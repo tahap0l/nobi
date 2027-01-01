@@ -152,6 +152,11 @@ test("what was done from there stands here: on the timeline, with what waits, an
   assert.equal(last(), "■ Stopped from the phone");
   did(host, { what: "started", name: "Codex", project: "api" });
   assert.equal(flashes.at(-1)[0], "Started from the phone: Codex · api");
+  // A long one is cut there, and whole on hover.
+  const long = "word ".repeat(200).trim();
+  did(host, { what: "told", session: "a", text: long, picture: false, id: null });
+  assert.ok(last().length < 120 && last().endsWith("…") && s.steps.at(-1).title.endsWith(long), last());
+  assert.ok(flashes.at(-1)[0].length < 150 && flashes.at(-1)[3] === true);
   // Of a session that is gone there is nothing to say.
   flashes.length = 0;
   did(host, { what: "told", session: "gone", text: "x", picture: false, id: 1 });

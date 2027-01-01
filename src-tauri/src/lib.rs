@@ -1030,10 +1030,6 @@ async fn session_tell(
         told => (told?, false),
     };
     letter.went(&app, told.id.unwrap_or_else(tell::number), told.in_its_box, by_hand);
-    if !by_hand {
-        // Whatever the phone had told it before: now its user has, and is here.
-        bounds::at_the_computer(&letter.session);
-    }
     Ok(told)
 }
 
