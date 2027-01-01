@@ -74,7 +74,7 @@ fn build(theme: &str) -> Build {
         // Hot air: it hardly falls at all, and drifts on where it touches.
         "balloon" => (0.11, 0.12, 0.06),
         // A ring of crust: light, it bounces on its rim and rolls a good way on.
-        "simit" => (0.7, 0.3, 0.35),
+        "simit" => (0.72, 0.3, 0.28),
         // A ball of spines: small and springy, it bounces twice and rolls on a little.
         "hedgehog" => (0.7, 0.4, 0.09),
         // Heavy and wet: it comes down on its belly, and slides like a seal on a rock.

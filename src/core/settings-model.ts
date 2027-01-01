@@ -176,6 +176,8 @@ export interface Settings {
   buddyMotion: (typeof BUDDY_MOTION)[number];
   /** Always there, or only while something is needed of the user and when something ends (presence.rs). */
   buddyWhen: "always" | "needed";
+  /** What is still to come today is in a satchel on its back, and before an appointment it looks at its watch (satchel.ts). */
+  buddySatchel: boolean;
   /** What a click on it does: open its bubble, or only poke it. */
   buddyClick: "talk" | "poke";
   /** Sent away for now: 0 = no, -1 = until it is called, or the Unix second it comes back at. Kept by Rust. */
@@ -396,6 +398,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mascotShape: "round",
   buddyMotion: "auto",
   buddyWhen: "always",
+  buddySatchel: true,
   buddyClick: "talk",
   buddyAway: 0,
   buddyEdge: "",

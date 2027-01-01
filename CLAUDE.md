@@ -143,7 +143,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   Nobi's own windows, nothing while somebody waits for the user, and `point::makes_room` clears the island's place at once. The mascot's place
   beside it is a pure function with tests (`point/mascot.rs`): neither it nor its bubble hides the thing. A second look goes along unseen, so it
   is of no more of the screen than the first was (`tests/look-again.test.mjs`).
-- **The screen is looked at when the user presses for it** (`look.rs`), never by a timer, an event or an agent, and what goes along with a
+- **The screen is looked at when the user presses for it, or lets go of the mascot on what it has bent down to** (`look.rs`, `stoop.rs`), never by a timer, an event or an agent, and what goes along with a
   question is what the bubble shows, no more (`src/talk/look.ts`; the reckoning in `src/core/look.ts`). The picture stays in memory. Each
   system has its file in `look/`, which keeps Nobi's three floating windows out of it. On X11 a window's shape is set through `x11.rs` only:
   while the screen is looked at, a new shape waits (`hold_shape`), or the mascot is back in the middle of the picture.
@@ -245,6 +245,10 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   window of ours that lets the mouse past (`beside.rs`) takes it again by itself: solid is how it rests.
 - **What a mascot does with its own hands** (`src/core/pastime.ts`, `src/baykus/pastimes.ts`: knitting, the umbrella) shows only while it is calm,
   never over a request, and moves as little as breathing: a run lasts for hours.
+- **What a mascot has with it on the desktop** (`src/baykus/carries.ts`, in the round `src/clay/things/day.ts`; `src/buddy/day.ts` says when): the
+  satchel, the watch and the door go by `agenda/satchel.rs`, which tells the page numbers and a moment and never a title; the hourglass by the
+  timers. All of it is body language: no word, no sound, and with `quiet::reason` or "silent" the satchel alone. The door is a press of the
+  user's: Rust itself knows what stands behind it (`buddy_door`).
 - **Thrown, or on a window** (`fling.rs`, `perch.rs`, `ledge.rs`, `hold.rs`): where the windows are and whose comes from `desk.rs` alone; the
   button is looked at only while a hand has the mascot, and what a window does only while the mascot sits on it. The whole way of a throw is
   worked out as it begins (`fling.rs`), and each of the 22 is built in its own way there (`build`). It moves no window but its own. In a

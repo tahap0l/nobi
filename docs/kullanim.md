@@ -983,6 +983,13 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   - Art arda biten işler tek mektupta gelir; on dakikada birden çok mektup gelmez. Bu arada adada baktığın işler içinde
     olmaz, kısa iş mektup getirmez.
   - Sen yazarken, görüşmedeyken, sessiz saatlerde ya da film izlerken bekler. *Sakin* iken mektubu durduğu yerde tutar.
+- **Gününü çantasında taşır:** notlarında ve takvimlerinde bugün için daha ne varsa çanta o kadar doludur, içinden
+  kâğıtlar görünür; geçen her randevuyla hafifler, bir şey kalmayınca çıkarır. Başkalarıyla olan bir randevuya on
+  dakika kala yerinde duramaz, saatine bakar; son dakikada yanında küçük bir kapıyı açık tutar. Kapıya basınca
+  toplantıdasın, bağlantısı yoksa gününe bakarsın. Sessizlik istediğinde bunları yapmaz: *Sessiz* seçiliyken, sessiz
+  saatlerde, görüşmede. Anahtarı **Ayarlar → Maskot**'ta.
+- **Kurduğun zamanlayıcı yanında bir kum saatidir,** kumu da ne kadar süre kaldıysa o kadar. Başlarken onu ters çevirir,
+  süre dolunca havaya kaldırır; birden çoksa önce çalacak olanı gösterir.
 - **“Buraya gel”**, söylesen de yazsan da, onu imlecin yanına getirir. “Dans et” yedi saniye kadar süren bir
   danstır, her birinin ritmi kendine; “numaranı yap” yalnızca onun türünün yapabildiği içindir.
 - **Ne kadar hareketli** olacağını **Ayarlar → Maskot** belirler, *Yalnızca gerekince*'den *Hareketli*'ye.
@@ -1145,12 +1152,16 @@ veremiyorsa bir düğme yalnızca o soruyu hazır olan başka birine sorar, örn
 Yanıt ortasında kesilirse o ana kadar gelen kalır.
 
 Sunulanların sonundaki *Web'de ara* bunun yerine tarayıcını açar; hangi arama motoruyla olduğunu **Ayarlar →
-Maskot** söyler.
+Genel** söyler.
 
 **Ekranını göster:** maskotun menüsünden ya da balonundaki **+**'nın altından **Ekranıma bak**'ı seç ya da ona
 bir kısayol ver (**Ayarlar → Kısayollar**). Balon, farenin bulunduğu ekranı Nobi'nin kendi pencereleri olmadan
 gösterir; birden çok ekranın varsa ötekine de geçebilirsin. Sorduğun yeri çerçevele ya da üstüne tıkla:
 yalnızca orası sorulur. En sık sorulanlar tek basış uzakta, istersen kendi sorunu yaz.
+
+**Ya da maskotu onun üstüne koy:** bir pencereye, bir düğmeye, bir hataya götür ve bir saniye kıpırdatmadan tut.
+Gözlüğünü takıp eğilir. Bırakınca balonu ekranın o yerini çerçevelenmiş olarak gösterir; bırakmayıp yoluna
+devam edersen yalnızca taşımış olursun. Boş masaüstünün ve adanın üstünde bakmaz, Wayland oturumunda da.
 
 Sen sormadan hiçbir şey gönderilmez. Bir fotoğrafı göndermeden önce baktığın gibi önce resme bak: arkada açık
 duran bir sohbet de içindedir, bir yeri çerçevelersen yalnızca orası gider. Maskot hiçbir yere tıklamaz;

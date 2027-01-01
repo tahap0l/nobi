@@ -11,7 +11,7 @@ import { Me } from "../../core/me";
 import { forgetDay, tellMe } from "../../core/me-tell";
 import { onReducedMotion, prefersReducedMotion } from "../../core/motion";
 import { wornNow } from "../../core/outfit";
-import { MASCOT_SHAPE, SEARCHES, TALK_LEVELS, type Settings } from "../../core/settings-model";
+import { MASCOT_SHAPE, TALK_LEVELS, type Settings } from "../../core/settings-model";
 import { dateFormat, getLang, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
@@ -152,17 +152,13 @@ function stageCard(s: Settings): HTMLElement {
 
 // ── On the desktop ────────────────────────────────────────────────────────────
 
-/** Names that are the same in every language. */
-const SEARCH_NAMES: Record<Settings["search"], string> = {
-  google: "Google", duckduckgo: "DuckDuckGo", bing: "Bing", yandex: "Yandex", ecosia: "Ecosia", startpage: "Startpage",
-};
-
-/** Nowhere to be seen: sent away for a while, or out of sight. Its menu, its shortcut and the mouse do the rest. */
-function whereIsIt(s: Settings): HTMLElement {
+/** Nowhere to be seen: sent away for a while, or out of sight. Its menu, its shortcut and the mouse do the rest. One that stands in its corner can't be lost. */
+function whereIsIt(s: Settings): HTMLElement | null {
   if (s.buddyAway === -1 || s.buddyAway * 1000 > Date.now()) {
     const until = s.buddyAway === -1 ? t("genel.buddy.awayCalled") : t("genel.buddy.awayUntil", { at: fmtClock(s.buddyAway * 1000) });
     return row(until, null, button(t("genel.buddy.back"), { small: true, kind: "primary", fk: "buddyBack", onClick: () => void api.buddyAway("back") }));
   }
+  if (!s.buddyPos && !s.buddyEdge) return null;
   return row(
     t("genel.buddy.reset"),
     null,
@@ -218,14 +214,9 @@ function deskCard(s: Settings): HTMLElement {
       toggle(s.buddyClick === "talk", (on) => update((x) => (x.buddyClick = on ? "talk" : "poke")), { label: t("asst.click"), fk: "buddyClick" }),
     ),
     row(
-      t("asst.search"),
+      t("genel.buddy.satchel"),
       null,
-      select<Settings["search"]>(
-        SEARCHES.map((id) => [id, SEARCH_NAMES[id]] as const),
-        s.search,
-        (v) => update((x) => (x.search = v)),
-        { label: t("asst.search"), fk: "search", cls: "select-weather" },
-      ),
+      toggle(s.buddySatchel, (on) => update((x) => (x.buddySatchel = on)), { label: t("genel.buddy.satchel"), fk: "buddySatchel" }),
     ),
     whereIsIt(s),
   ];

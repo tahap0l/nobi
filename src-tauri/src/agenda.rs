@@ -44,6 +44,7 @@ pub mod calendars;
 mod moments;
 mod reminders;
 mod repeat;
+pub mod satchel;
 
 use moments::Answer;
 pub(crate) use repeat::day_number;
@@ -716,6 +717,7 @@ fn commit(app: &AppHandle, agenda: &mut Agenda, next: Vec<Item>) -> Result<Vec<I
     }
     applied?;
     let _ = app.emit("agenda-changed", &agenda.items);
+    satchel::changed(app);
     Ok(agenda.items.clone())
 }
 

@@ -1022,6 +1022,8 @@ export const Bridge = {
   /** Its menu, at the pointer: a right click on the mascot, on the desktop or on the island. `less`: the system asks for less movement (motion.ts). */
   buddyMenu: (less: boolean) => call<void>("buddy_menu", { less }),
   /** It has drawn itself out of sight: its window may go (presence.rs). */
+  /** The door it holds open before an appointment was pressed (agenda/satchel.rs). */
+  buddyDoor: () => call<void>("buddy_door"),
   buddyGone: () => call<void>("buddy_gone"),
   /**
    * The user carries it: its window goes with the pointer from now on. True: the page hears of the end (`buddy-dropped`,

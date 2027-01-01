@@ -209,7 +209,7 @@ export function givenPlace(host: Host) {
       });
     }
     put(next, async (it) => {
-      await it.view!.load(new Blob([await Bridge.lookPicture(news.id)]), after?.part);
+      await it.view!.load(new Blob([await Bridge.lookPicture(news.id)]), after?.part ?? news.part);
       await seen(it, news, after?.done);
     }, !after);
   }

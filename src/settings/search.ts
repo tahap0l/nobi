@@ -72,6 +72,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.buddy.title": "hide mascot; turn off mascot; maskotu gizle; maskotu kapat",
   "genel.buddy.reset": "lost; where is; nerede; kayıp",
   "asst.click": "bubble; ask; chat; balon; sor",
+  "genel.buddy.satchel": "bag; appointments; meetings; agenda; watch; door; randevu; toplantı; ajanda; saat; kapı",
   "genel.buddy.size": "size; boyut; büyüt",
   "says.title": "speaks up; bubble; konuşma; balon; sessiz",
   "says.level": "talk; chat; quiet; thoughts; small talk; konuşkan; sohbet; sessiz; laf",
@@ -198,6 +199,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.langTitle" },
       { label: "purpose.title", fk: "purpose" },
       { label: "genel.tone", hint: "genel.toneClock" },
+      { label: "asst.search" },
       { label: "genel.autostart" },
     ],
   },
@@ -220,9 +222,10 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.buddy.lively" },
       { label: "genel.buddy.size" },
       { label: "asst.click" },
-      { label: "asst.search" },
-      { label: "genel.buddy.reset" },
+      { label: "genel.buddy.satchel" },
     ],
+    // Only one that was carried somewhere can be lost there.
+    names: () => (settings().buddyPos || settings().buddyEdge ? [{ label: t("genel.buddy.reset"), fk: "buddyReset" }] : []),
   },
   { tab: "maskot", title: "says.title", rows: [{ label: "says.level" }, { label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.days" }],
     // Only who has said when they go out has that one.

@@ -311,6 +311,8 @@ pub struct Settings {
     /// When the desktop mascot is there (`presence::WHEN`): "always", or only when
     /// something is "needed" of the user, or has just finished.
     pub buddy_when: String,
+    /// It carries what is still to come today in a satchel, and looks at its watch before an appointment (`agenda/satchel.rs`).
+    pub buddy_satchel: bool,
     /// What a click on it does: "talk" opens its bubble (`talk`), "poke" only pokes it.
     pub buddy_click: String,
     /// Sent away for now: 0 = no, `presence::UNTIL_CALLED`, or the Unix second it
@@ -530,6 +532,7 @@ impl Default for Settings {
             mascot_shape: "round".into(),
             buddy_motion: "auto".into(),
             buddy_when: "always".into(),
+            buddy_satchel: true,
             buddy_click: "talk".into(),
             buddy_away: 0,
             buddy_edge: String::new(),
@@ -2112,6 +2115,7 @@ mod tests {
         file["museKeeps"] = true.into();
         file["mascotShape"] = "round".into();
         file["projectHeads"] = false.into();
+        file["buddySatchel"] = true.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);

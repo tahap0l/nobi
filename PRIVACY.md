@@ -240,15 +240,16 @@ a question still waits for you to choose who answers, and the log says at most w
 chose, without what Nobi recognizes in them as a password, a key or a card number.
 
 **A picture of your screen.** Nobi takes one when you choose *Look at my screen*, in the mascot's menu,
-behind the **+** of its bubble or by your shortcut, or press **Look again**, and at no other time: of the
-display your mouse is on, or of the one you switch to. The mascot, its bubble and the island are left out
-(on Windows 10 before version 2004 they are in it). The bubble shows you the picture. When you ask, exactly
-what you see there goes along with your question: the whole screen or the part you marked, drawn anew, at
-most 2,000 pixels long, and, if you used the shortcut or clicked on a place, where in the picture that was.
-Nobi keeps the picture in memory only, until you put it away, take another one, or the bubble has been
-closed for five minutes (an hour while the question about it waits). On Wayland the desktop takes it and
-hands Nobi a file, which Nobi deletes when it has read it. A password that stands on the screen in plain
-letters is in the picture, too.
+behind the **+** of its bubble or by your shortcut, press **Look again**, or hold the mascot still over
+something until it bends down and let go of it there, and at no other time: of the display your mouse is
+on, or of the one you switch to. The mascot, its bubble and the island are left out (on Windows 10 before
+version 2004 they are in it). The bubble shows you the picture. When you ask, exactly what you see there
+goes along with your question: the whole screen or the part you marked, drawn anew, at most 2,000 pixels
+long, and, if you used the shortcut or clicked on a place, where in the picture that was. Nobi keeps the
+picture in memory only, until you put it away, take another one, or the bubble has been closed for five
+minutes (an hour while the question about it waits). On Wayland the desktop takes it and hands Nobi a
+file, which Nobi deletes when it has read it. A password that stands on the screen in plain letters is in
+the picture, too.
 
 **Look again** under an answer takes a new picture, of the same part of the same screen, and sends it at
 once with the same question and the steps you have done. If that screen is gone or another size by then, the
@@ -760,14 +761,15 @@ Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle taray
 içinde parola, anahtar ya da kart numarası olarak tanıdıkları adrese yazılmaz.
 
 **Ekranının resmi.** Nobi bir resmi yalnızca sen maskotun menüsünden, balonundaki **+**'nın altından ya da
-kısayolunla *Ekranıma bak*'ı seçince ya da **Yeniden bak**'a basınca alır, başka hiçbir zaman almaz: farenin
-bulunduğu ekranınkini ya da geçtiğin ekranınkini. Maskot, balonu ve ada resme girmez (Windows 10'un 2004'ten
-eski sürümlerinde girer). Balon resmi sana gösterir. Sorunca sorunla birlikte tam olarak orada gördüğün
-gider: ekranın tamamı ya da çerçevelediğin yer, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden
-çizilmiş olarak; kısayolu kullandıysan ya da bir yere tıkladıysan bunun resmin neresi olduğu da. Nobi resmi
-yalnızca bellekte tutar: sen kaldırana, yenisini alana ya da balon kapanalı beş dakika (onunla ilgili soru
-bekliyorsa bir saat) olana kadar. Wayland'de resmi masaüstü alır ve Nobi'ye bir dosya verir; Nobi onu
-okuyunca siler. Ekranda açık harflerle duran bir parola resimde de görünür.
+kısayolunla *Ekranıma bak*'ı seçince, **Yeniden bak**'a basınca ya da maskotu bir şeyin üstünde eğilene
+kadar tutup oraya bırakınca alır, başka hiçbir zaman almaz: farenin bulunduğu ekranınkini ya da geçtiğin
+ekranınkini. Maskot, balonu ve ada resme girmez (Windows 10'un 2004'ten eski sürümlerinde girer). Balon
+resmi sana gösterir. Sorunca sorunla birlikte tam olarak orada gördüğün gider: ekranın tamamı ya da
+çerçevelediğin yer, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden çizilmiş olarak; kısayolu
+kullandıysan ya da bir yere tıkladıysan bunun resmin neresi olduğu da. Nobi resmi yalnızca bellekte tutar:
+sen kaldırana, yenisini alana ya da balon kapanalı beş dakika (onunla ilgili soru bekliyorsa bir saat)
+olana kadar. Wayland'de resmi masaüstü alır ve Nobi'ye bir dosya verir; Nobi onu okuyunca siler. Ekranda
+açık harflerle duran bir parola resimde de görünür.
 
 Bir yanıtın altındaki **Yeniden bak**, aynı ekranın aynı yerinin yeni bir resmini alır ve aynı soruyla,
 yaptığın adımlarla birlikte hemen gönderir. O ekran artık yoksa ya da boyutu değiştiyse balon yeni resmi
