@@ -3251,7 +3251,7 @@ export class OwlEngine {
     const own = (v: number) => (this.trickDropped ? wrapAngle(v) * trickW : v);
     const face = own(moves.face);
     // Steps on the spot lead nowhere.
-    const way = moves.steps * trickW > 0.01 ? 0 : clamp(g.pace, -1, 1);
+    const way = (moves.steps * trickW > 0.01 ? 0 : clamp(g.pace, -1, 1)) * (this.figure?.turns ?? 1);
     const faces = 1.05 * way + 0.3 * clamp(wrapAngle(g.yaw), -1.2, 1.2) + face;
     const lids = (side: number) => (side < 0 ? 1 - clamp(sp[P.squint].value, 0, 1) : 1) * (1 - this.blinkClose(side));
     const tint = glowOf(g.glow.color);

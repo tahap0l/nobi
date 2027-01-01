@@ -16,6 +16,9 @@ import { hawk } from "./hawk";
 import { kangal } from "./kangal";
 import { lantern } from "./lantern";
 import { lion } from "./lion";
+import { balloon } from "./balloon";
+import { lokum } from "./lokum";
+import { simit } from "./simit";
 import { mushroom } from "./mushroom";
 import { nazar } from "./nazar";
 import { octopus } from "./octopus";
@@ -37,4 +40,7 @@ export const FIGURES: Partial<Record<MascotTheme, Figure | null>> = {
   astronaut, cactus, canary, chameleon, cloud, dragon, eagle, fox, ghost, goldfish,
   hawk, kangal, lantern, lion, mushroom, nazar, octopus, owl, panda, paperboat,
   penguin, phoenix, robot, squirrel, stag, stork, tea, tortoise, vancat, wolf,
+  lokum,
+  balloon,
+  simit,
 };

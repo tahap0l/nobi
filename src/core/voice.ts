@@ -184,6 +184,11 @@ function chk(at: number, hz = 2300, amp = 1): Syllable {
   return { at, len: 0.05, hz: [hz, hz * 0.72], amp, round: 1.6, breath: 0.7, hiss: [hz * 2.2, hz * 1.2], rise: 0.002, fall: 0.034 };
 }
 
+/** Jelly that is set going: a soft note with its mouth nearly shut, and a wide waver that is the wobble itself. */
+function wobble(at: number, len: number, hz: readonly number[], amp = 1, more: Partial<Syllable> = {}): Syllable {
+  return { at, len, hz, amp, round: 2.2, mouth: ["mou", 1.3], breath: 0.07, waver: [9, 0.8], rise: len * 0.16, fall: len * 0.5, ...more };
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -776,6 +781,30 @@ const VOICES: Record<MascotTheme, Voice> = {
     ],
     sad: [...ting(0, 988, 0.8, 0.09), bubble(0.26, 330, 0.8, 0.14), { at: 0.42, len: 0.5, hz: [740, 698, 587, 494], amp: 0.7, round: 3.4, waver: [5, 0.3], rise: 0.06, fall: 0.3 }],
     poke: [...ting(0, 1480, 1, 0.04), bubble(0.07, 440, 0.6, 0.09)],
+  },
+  lokum: {
+    // Jelly that is set going: a soft, round note that wobbles to rest, and the puff of sugar it sends up.
+    ask: [wobble(0, 0.2, [392, 440], 0.8), wobble(0.22, 0.34, [440, 523, 659])],
+    done: [wobble(0, 0.16, [392, 494], 0.8), wobble(0.17, 0.16, [494, 587], 0.85), wobble(0.35, 0.44, [659, 784, 740], 1, { waver: [7, 1.1] }), poff(0.5, 0.3, 0.2)],
+    alarm: [...again(4, 0.17, wobble(0, 0.13, [587, 880, 740], 0.9, { waver: [19, 1.6], round: 1.1, rise: 0.008 }), 1.06), poff(0.66, 0.5, 0.12)],
+    sad: [wobble(0, 0.8, [494, 466, 392, 311], 1, { waver: [5, 1.3], fall: 0.4 })],
+    poke: [wobble(0, 0.17, [466, 740, 587], 1, { waver: [15, 1.4], rise: 0.008, fall: 0.07 }), poff(0.05, 0.4, 0.09)],
+  },
+  balloon: {
+    // Its burner, which roars before anything happens, and a round, open voice that goes up as it does.
+    ask: [flare(0, 0.16, 500, 950, 0.3), hum(0.12, 0.2, [392, 494], "mo"), hum(0.34, 0.34, [494, 659, 784], "mo")],
+    done: [flare(0, 0.32, 420, 1150, 0.42), hum(0.14, 0.18, [523, 659], "mo"), hum(0.34, 0.5, [784, 988, 880], "mo")],
+    alarm: [...again(3, 0.22, flare(0, 0.17, 700, 1700, 0.62), 1.08), hum(0.08, 0.62, [880, 660, 880, 660, 880], "mo")],
+    sad: [hum(0, 0.7, [494, 440, 370, 294], "mo"), gust(0.32, 0.5, 900, 300, 0.24)],
+    poke: [flare(0, 0.14, 620, 1350, 0.45), hum(0.05, 0.17, [587, 784], "mo")],
+  },
+  simit: {
+    // A crust that cracks, and a street seller's call: short, sung through the nose, up at the end.
+    ask: [rustle(0, 0.05, 0.5, 4200), murmur(0.06, 0.16, [392, 440]), murmur(0.24, 0.26, [440, 587, 659])],
+    done: [rustle(0, 0.05, 0.5, 4200), murmur(0.06, 0.13, [440, 494]), murmur(0.2, 0.13, [494, 587]), murmur(0.35, 0.4, [740, 880, 784])],
+    alarm: [...again(4, 0.16, chk(0, 1900, 0.9), 1.05), murmur(0.1, 0.5, [784, 587, 784, 587])],
+    sad: [murmur(0, 0.66, [440, 415, 349, 294]), rustle(0.5, 0.09, 0.3, 3000)],
+    poke: [rustle(0, 0.06, 0.7, 4600), chk(0.05, 2100, 0.7), murmur(0.09, 0.14, [523, 698])],
   },
 };
 

@@ -6,10 +6,11 @@ import { FIDGETS } from "./fidgets";
 import { ANIMALS } from "./quirks-animals";
 import { NEWCOMERS } from "./quirks-new";
 import { OTHERS } from "./quirks-others";
+import { TREATS } from "./quirks-treats";
 import type { Trick } from "./tricks";
 
 /** What only one of them does between its numbers. */
-export const QUIRKS: Record<MascotTheme, readonly Trick[]> = { ...ANIMALS, ...OTHERS, ...NEWCOMERS };
+export const QUIRKS: Record<MascotTheme, readonly Trick[]> = { ...ANIMALS, ...OTHERS, ...NEWCOMERS, ...TREATS };
 
 /** What somebody leaves out of what everybody does: it means something else on them. */
 const NOT: Partial<Record<MascotTheme, readonly string[]>> = {
