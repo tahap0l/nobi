@@ -64,7 +64,7 @@ pub enum Why {
     Silent,
     /// The user's ssh doesn't understand its own settings.
     Settings,
-    /// There is no relay of ours there, or none that runs.
+    /// There is no relay of ours there, or none that can work.
     NoRelay,
     /// There is one of another time.
     OldRelay,
@@ -472,7 +472,7 @@ mod tests {
         ))
         .unwrap();
         assert_eq!((hello.home.as_str(), hello.uid), ("/home/ada", 1));
-        assert_eq!(all(&line), [Up::Says(1, b"{}".to_vec()), Up::Reached(1), Up::HungUp(1), Up::Over]);
+        assert_eq!(all(&line), [Up::Says(1, b"{}".to_vec()), Up::Reached(1), Up::Gone(1), Up::Over]);
         assert_eq!(line.ends().code, Some(0));
     }
 

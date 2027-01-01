@@ -34,15 +34,18 @@ fn a_day_in_a_container() {
     let look = child::ask(run(&Order::look(&id, &[".claude/settings.json"]).unwrap()), Vec::new(), within);
     let look = looked(&look.said, &id, &[".claude/settings.json"]).expect("a look");
     assert_eq!(put_the_relay(&run), Ok(env!("CARGO_PKG_VERSION").to_string()));
-    let agent = |event: &str| {
+    let inside = |script: &str| {
         let mut command = Command::new("docker");
         command.args(["exec", "-i"]);
         if let Some(user) = &one.user {
             command.args(["-u", user]);
         }
-        let hook = format!("exec \"$HOME/.local/share/nobi/far/bin/nobi-hook\" {event}");
-        command.args([one.id.as_str(), "sh", "-c", &hook]);
-        Agent::new(command, event)
+        command.args([one.id.as_str(), "sh", "-c", script]);
+        command
+    };
+    let agent = |event: &str| {
+        let hook = format!("echo $$ > /tmp/hook; exec \"$HOME/.local/share/nobi/far/bin/nobi-hook\" {event}");
+        Agent::new(inside(&hook), event).ended_by(inside("kill -9 $(cat /tmp/hook)"))
     };
     a_day(&run, &agent, &look.home);
     let done = child::ask(run(&Order::take(&id).unwrap()), Vec::new(), within);

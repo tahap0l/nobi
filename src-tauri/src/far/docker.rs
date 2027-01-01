@@ -12,6 +12,7 @@ use serde_json::Value;
 
 use super::child::{Ended, Why};
 use super::machine::is_name;
+use super::ssh::NO_RELAY;
 use super::there::Order;
 
 /// Containers at most.
@@ -138,7 +139,7 @@ pub fn why(ended: &Ended) -> Why {
         Why::Stopped
     } else if ended.late {
         Why::Silent
-    } else if matches!(ended.code, Some(126 | 127)) {
+    } else if NO_RELAY.contains(&ended.code.unwrap_or_default()) {
         Why::NoRelay
     } else {
         // It was there, and stopped.

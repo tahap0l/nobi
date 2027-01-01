@@ -86,6 +86,11 @@ impl Ssh {
     }
 }
 
+/// How it ends where no relay can work: the shell has found none (127) or may not run it (126), it isn't one for another
+/// machine (64), or there is no place for a door that is the account's alone (73; hook/src/far.rs). Trying again changes
+/// none of that.
+pub const NO_RELAY: [i32; 4] = [64, 73, 126, 127];
+
 /// What kept it from coming about, by what ssh says. Its own words are the same in every language.
 pub fn why(ended: &Ended) -> Why {
     let says = |some: &[&str]| some.iter().any(|text| ended.said.contains(text));
@@ -101,7 +106,7 @@ pub fn why(ended: &Ended) -> Why {
         Why::Settings
     } else if ended.late {
         Why::Silent
-    } else if matches!(ended.code, Some(126 | 127)) {
+    } else if NO_RELAY.contains(&ended.code.unwrap_or_default()) {
         Why::NoRelay
     } else {
         Why::Away
@@ -182,6 +187,9 @@ mod tests {
             ("hostname contains invalid characters", 255, Why::Settings),
             ("sh: 1: exec: /home/ada/.local/share/nobi/far/bin/nobi-hook: not found", 127, Why::NoRelay),
             ("sh: 1: exec: /home/ada/…/nobi-hook: Permission denied", 126, Why::NoRelay),
+            ("", 73, Why::NoRelay),
+            // Another Nobi has the door and doesn't go.
+            ("", 75, Why::Away),
             ("", 0, Why::Away),
         ] {
             assert_eq!(why(&ended(said, code)), is, "{said}");

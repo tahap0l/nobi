@@ -17,7 +17,7 @@ pub enum Up {
     /// A relay says this.
     Says(u64, Vec<u8>),
     /// It has hung up.
-    HungUp(u64),
+    Gone(u64),
     /// A word of ours has reached it. What was written into a line whose other end is gone hasn't.
     Reached(u64),
     /// The answer to a sign of life.
@@ -49,7 +49,7 @@ impl Lines {
                 self.last = number;
                 Some(Up::Says(number, rest[at + 1..].to_vec()))
             }
-            b'-' => number(rest).filter(|number| *number <= self.last).map(Up::HungUp),
+            b'-' => number(rest).filter(|number| *number <= self.last).map(Up::Gone),
             b'*' => number(rest).filter(|number| *number <= self.last).map(Up::Reached),
             b'=' if rest.is_empty() => Some(Up::Here),
             b'?' if rest.is_empty() => Some(Up::Asks),
@@ -140,7 +140,7 @@ mod tests {
         let mut lines = Lines::default();
         assert_eq!(lines.read(b"+1 {\"a\": 1}"), Some(Up::Says(1, b"{\"a\": 1}".to_vec())));
         assert_eq!(lines.read(b"+2 "), Some(Up::Says(2, Vec::new())), "what it says is for somebody else to judge");
-        assert_eq!((lines.read(b"*1"), lines.read(b"-1")), (Some(Up::Reached(1)), Some(Up::HungUp(1))));
+        assert_eq!((lines.read(b"*1"), lines.read(b"-1")), (Some(Up::Reached(1)), Some(Up::Gone(1))));
         assert_eq!((lines.read(b"="), lines.read(b"?")), (Some(Up::Here), Some(Up::Asks)));
         assert_eq!(lines.read(b"!over"), Some(Up::Over));
         for line in [

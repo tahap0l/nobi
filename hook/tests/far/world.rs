@@ -4,6 +4,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
@@ -19,8 +20,20 @@ pub const SHORTLY: Duration = Duration::from_millis(1_200);
 
 /// The relay as it is built for another machine. `NOBI_TEST_RELAY` names one that lies elsewhere, a static one for
 /// example.
+///
+/// A debug build of the app copies the release's relay over the one cargo has made for this test (tauri-build, for its
+/// resources), and cargo doesn't see it. So it is asked first whether it is the right one.
 pub fn relay() -> PathBuf {
-    std::env::var_os("NOBI_TEST_RELAY").map_or_else(|| env!("CARGO_BIN_EXE_nobi-hook").into(), PathBuf::from)
+    static RELAY: OnceLock<PathBuf> = OnceLock::new();
+    let find = || {
+        let relay = std::env::var_os("NOBI_TEST_RELAY");
+        let relay = relay.map_or_else(|| env!("CARGO_BIN_EXE_nobi-hook").into(), PathBuf::from);
+        let ended =
+            Command::new(&relay).args(["serve", "?"]).stdin(Stdio::null()).stdout(Stdio::null()).status().unwrap();
+        assert_eq!(ended.code(), Some(64), "{relay:?} isn't built with `far`: touch hook/src/main.rs and try again");
+        relay
+    };
+    RELAY.get_or_init(find).clone()
 }
 
 /// A number for a call, as Nobi makes them up.
@@ -113,6 +126,8 @@ impl Drop for World {
 pub struct Agent {
     hook: Child,
     began: Instant,
+    /// Ends the hook where it runs, if that isn't here.
+    ends: Option<Command>,
 }
 
 impl Agent {
@@ -124,7 +139,21 @@ impl Agent {
         let began = Instant::now();
         let mut hook = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
         hook.stdin.take().unwrap().write_all(event.as_bytes()).unwrap();
-        Self { hook, began }
+        Self { hook, began, ends: None }
+    }
+
+    /// One that runs elsewhere: killing what has started it from here leaves it waiting there.
+    pub fn ended_by(self, command: Command) -> Self {
+        Self { ends: Some(command), ..self }
+    }
+
+    /// Somebody presses Escape there.
+    fn escape(mut self) {
+        if let Some(mut ends) = self.ends.take() {
+            assert!(ends.status().unwrap().success());
+        }
+        let _ = self.hook.kill();
+        let _ = self.hook.wait();
     }
 
     /// What the agent reads once its hook has ended, and how long that took.
@@ -163,7 +192,7 @@ pub fn next_event(line: &Line) -> (u64, Vec<u8>) {
     loop {
         match line.next() {
             Some(Up::Says(number, event)) => return (number, event),
-            Some(Up::HungUp(_)) => {}
+            Some(Up::Gone(_)) => {}
             other => panic!("no event: {other:?}"),
         }
     }
@@ -174,7 +203,7 @@ pub fn waits_for(line: &Line, this: &Up) {
     loop {
         match line.next() {
             Some(up) if up == *this => return,
-            Some(Up::HungUp(_)) => {}
+            Some(Up::Gone(_)) => {}
             other => panic!("{other:?} instead of {this:?}"),
         }
     }
@@ -203,7 +232,7 @@ pub fn a_day(run: &dyn Fn(&Order) -> Command, agent: &dyn Fn(&str) -> Agent, hom
     for ours in ["nobi_parents", "nobi_place", "nobi_pulse", "term_program", "vscode_pid", "transcript_path"] {
         assert!(begun.payload.get(ours).is_none(), "{ours} came along");
     }
-    waits_for(&line, &Up::HungUp(number));
+    waits_for(&line, &Up::Gone(number));
     assert!(begins.hears().0.is_empty());
 
     // It is about to run something, and Nobi wants it asked.
@@ -235,11 +264,10 @@ pub fn a_day(run: &dyn Fn(&Order) -> Command, agent: &dyn Fn(&str) -> Agent, hom
     assert!(ran.hears().0.contains("And the tests, too"));
 
     // Somebody presses Escape there while the card is up.
-    let mut gone = agent("PermissionRequest");
+    let gone = agent("PermissionRequest");
     let (number, _) = next_event(&line);
-    gone.hook.kill().unwrap();
-    waits_for(&line, &Up::HungUp(number));
-    let _ = gone.hook.wait();
+    gone.escape();
+    waits_for(&line, &Up::Gone(number));
 
     // Nobi ends while another waits: its agent asks by itself, at once.
     let waits = agent("PermissionRequest");

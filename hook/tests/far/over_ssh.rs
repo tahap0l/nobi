@@ -289,7 +289,7 @@ fn a_computer_asleep_costs_one_call() {
     signal(line.pid(), libc::SIGCONT);
     let heard = |line: &child::Line| loop {
         match line.next() {
-            Some(Up::HungUp(_)) => {}
+            Some(Up::Gone(_)) => {}
             other => break other,
         }
     };
