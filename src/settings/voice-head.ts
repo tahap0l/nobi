@@ -86,12 +86,13 @@ export function headShown(on: boolean): void {
   paint = null;
 }
 
-/** The talk's shortcut, as a chip that leads to its row: it is set there and nowhere else. */
-function keyChip(s: Settings): HTMLElement {
-  const accel = s.hotkeys.talk.trim();
+/** A shortcut as a chip that leads to its row in Shortcuts: it is set there and nowhere else. */
+export function keyChip(s: Settings, action: "talk" | "dictate"): HTMLElement {
+  const accel = s.hotkeys[action].trim();
+  const name = t(`hk.${action}`);
   return h(
     "button",
-    { type: "button", class: "voice-key", "data-fk": "talkKey", title: t("hk.talk"), "aria-label": `${t("hk.talk")}: ${accel || t("hk.notSet")}`, onclick: () => go("kisayollar/hk:talk") },
+    { type: "button", class: "voice-key", "data-fk": `${action}Key`, title: name, "aria-label": `${name}: ${accel || t("hk.notSet")}`, onclick: () => go(`kisayollar/hk:${action}`) },
     icon("keyboard", 15),
     accel ? kbd(accel) : h("span", { text: t("voice.key") }),
     icon("right", 14),
@@ -134,7 +135,7 @@ export function voiceHead(s: Settings, says: HeadSays): HTMLElement {
     h("div", { class: "voice-light", "aria-hidden": "true" }),
     liveStage(s),
     h("div", { class: "voice-mid" }, h("div", { class: "voice-wave" }, rest, wave.el), state),
-    h("div", { class: "voice-does" }, does, canTalk() ? keyChip(s) : null),
+    h("div", { class: "voice-does" }, does, canTalk() ? keyChip(s, "talk") : null),
   );
   paint();
   return head;

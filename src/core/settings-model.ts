@@ -47,6 +47,8 @@ export interface Hotkeys {
   look: string;
   /** Begin a talk with the mascot out loud, or end it. */
   talk: string;
+  /** Speak instead of typing, for as long as it is held. */
+  dictate: string;
   /** Stop every agent that is working. */
   stop: string;
   /** Send the desktop mascot away, or call it back. */
@@ -68,6 +70,8 @@ export type SpeakNews = (typeof SPEAK_NEWS)[number];
 export const SPEAK_RATE = { min: 0.5, max: 2 } as const;
 /** How it sounds: as high and as fast as the mascot is, or as the voice is (settings.rs SPEAK_TONES). */
 export const SPEAK_TONES = ["mascot", "plain"] as const;
+/** Who listens when somebody speaks instead of typing (settings.rs DICTATE_BY). */
+export const DICTATE_BY = ["system", "openai"] as const;
 
 /** A microphone or a speaker the user has chosen: by the web view's id for it, and by its name for the day that id has changed. Both empty: the system's own. */
 export interface AudioDevice {
@@ -321,6 +325,8 @@ export interface Settings {
   speakVolume: number;
   /** How it sounds (SPEAK_TONES). */
   speakTone: (typeof SPEAK_TONES)[number];
+  /** Who listens when somebody speaks instead of typing (DICTATE_BY). */
+  dictateBy: (typeof DICTATE_BY)[number];
   toastEnabled: boolean;
   /** approval | finished | error | waiting */
   toastEvents: string[];
@@ -498,6 +504,7 @@ export const DEFAULT_SETTINGS: Settings = {
   speakRate: 1,
   speakVolume: 0.65,
   speakTone: "mascot",
+  dictateBy: "system",
   toastEnabled: true,
   toastEvents: ["approval", "error", "waiting"],
   toastOnlyWhenHidden: true,
@@ -508,7 +515,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietTo: "08:00",
   quietFullscreen: true,
   quietCall: true,
-  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
+  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", dictate: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
   auditEnabled: true,
   auditMaxMb: 10,
   recapEnabled: true,

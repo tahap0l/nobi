@@ -8,6 +8,7 @@
 
 import { State, type Session } from "../core/state";
 import { t } from "../i18n/island";
+import { dictateButton } from "./dictate";
 import { h, icon, refocus, submits } from "./dom";
 
 export interface TellActions {
@@ -117,7 +118,9 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
     "data-typing": "",
   }) as HTMLTextAreaElement;
   const send = sendButton();
-  const form = h("form", { class: "tell-form", "data-typing": "" }, box, send);
+  // Said instead of typed: it lands in the box, and goes when the user sends it.
+  const speaks = dictateButton(box, "tell");
+  const form = h("form", { class: "tell-form", "data-typing": "" }, box, speaks.el, send);
   const waiting = h("div", { class: "tell-waiting" });
   const el = h("div", { class: "detail-tell", hidden: true }, form, waiting);
   let shown: Session | null = null;
@@ -144,6 +147,7 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
     sync(s) {
       const hid = el.hidden;
       el.hidden = !canTell(s);
+      speaks.place();
       const other = shown !== s || (hid && !el.hidden);
       shown = s;
       if (other || box.value !== s.draft) {

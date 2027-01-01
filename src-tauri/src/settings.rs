@@ -122,6 +122,8 @@ pub struct Hotkeys {
     pub look: String,
     /// Begin a talk with the mascot out loud, or end it (`live`).
     pub talk: String,
+    /// Speak instead of typing, for as long as it is held (`dictate`).
+    pub dictate: String,
     /// Stop every agent that is working.
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
@@ -141,6 +143,7 @@ impl Default for Hotkeys {
             assistant: "Ctrl+Alt+Space".into(),
             look: String::new(),
             talk: String::new(),
+            dictate: String::new(),
             stop: String::new(),
             mascot: String::new(),
             launch: "Ctrl+Alt+Shift+Space".into(),
@@ -174,6 +177,8 @@ pub const SPEAK_NEWS: &[&str] = &["request", "question", "done", "failed", "time
 pub const SPEAK_RATE: (f64, f64) = (0.5, 2.0);
 /// How it sounds: as high and as fast as the mascot is, or as the voice is (settings-model.ts SPEAK_TONES).
 pub const SPEAK_TONES: &[&str] = &["mascot", "plain"];
+/// Who listens when somebody speaks instead of typing (`dictate`; settings-model.ts DICTATE_BY).
+pub const DICTATE_BY: &[&str] = &["system", "openai"];
 /// A device's id or name isn't longer than this: the web view's ids are 64 letters.
 const DEVICE_LETTERS: usize = 200;
 
@@ -504,6 +509,8 @@ pub struct Settings {
     pub speak_volume: f64,
     /// How it sounds (`SPEAK_TONES`).
     pub speak_tone: String,
+    /// Who listens when somebody speaks instead of typing (`DICTATE_BY`).
+    pub dictate_by: String,
     pub toast_enabled: bool,
     /// Which moments raise a desktop notification: approval, finished, error, waiting.
     pub toast_events: Vec<String>,
@@ -656,6 +663,7 @@ impl Default for Settings {
             // What it was while it went by the tones' loudness, at the loudness those have at first.
             speak_volume: 0.65,
             speak_tone: "mascot".into(),
+            dictate_by: "system".into(),
             toast_enabled: true,
             toast_events: vec!["approval".into(), "error".into(), "waiting".into()],
             toast_only_when_hidden: true,
@@ -787,6 +795,9 @@ impl Settings {
         self.speak_volume = if self.speak_volume.is_finite() { self.speak_volume.clamp(0.0, 1.0) } else { 0.65 };
         if !SPEAK_TONES.contains(&self.speak_tone.as_str()) {
             self.speak_tone = SPEAK_TONES[0].into();
+        }
+        if !DICTATE_BY.contains(&self.dictate_by.as_str()) {
+            self.dictate_by = DICTATE_BY[0].into();
         }
         self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);
         // Agenda and calendar are one card since 4.6: away only for who had put both away.
@@ -2239,6 +2250,7 @@ mod tests {
             speak_rate: 9.0,
             speak_volume: f64::NAN,
             speak_tone: "opera".into(),
+            dictate_by: "anybody".into(),
             ..Settings::default()
         }
         .sanitized();
@@ -2247,7 +2259,11 @@ mod tests {
         assert_eq!(s.talk_speaker, AudioDevice::default(), "nobody could be shown what that is");
         assert_eq!(s.speak_news, ["done", "morning"], "in the list's order, each once, none that isn't there");
         assert_eq!((s.speak_rate, s.speak_volume), (2.0, 0.65));
-        assert_eq!(s.speak_tone, "mascot");
+        assert_eq!(
+            (s.speak_tone.as_str(), s.dictate_by.as_str()),
+            ("mascot", "system"),
+            "nobody listens whom nobody chose"
+        );
         let long = AudioDevice { id: "i".repeat(999), name: "n".repeat(999) }.cleaned();
         assert_eq!((long.id.len(), long.name.len()), (DEVICE_LETTERS, DEVICE_LETTERS));
         // What was said before there was a choice is what is said at first.

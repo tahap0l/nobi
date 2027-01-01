@@ -925,6 +925,7 @@ fn the_lists_both_sides_keep_are_the_same() {
         settings::SPEAK_TONES,
         "settings-model.ts SPEAK_TONES"
     );
+    assert_eq!(strings(&ts_value(&model, "DICTATE_BY", &none)), settings::DICTATE_BY, "settings-model.ts DICTATE_BY");
     let rate = ts_value(&model, "SPEAK_RATE", &none);
     assert_eq!((number(&rate["min"]), number(&rate["max"])), settings::SPEAK_RATE, "settings-model.ts SPEAK_RATE");
     // What a day of the user's may be, and how many of their words are kept of it.

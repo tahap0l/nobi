@@ -90,6 +90,9 @@ export async function openMic(chosen: AudioDevice, how: MediaTrackConstraints = 
   }
 }
 
+/** Whether this web view can record what a microphone hears. WebKitGTK's can't. */
+export const recordsSound = (): boolean => typeof MediaRecorder === "function" && typeof navigator.mediaDevices?.getUserMedia === "function";
+
 /** Something that plays, and may be able to play elsewhere than the system says (`HTMLMediaElement.setSinkId`). */
 export interface Plays {
   setSinkId?: (id: string) => Promise<void>;

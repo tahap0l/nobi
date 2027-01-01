@@ -35,6 +35,7 @@ mod command;
 mod contract;
 mod controls;
 mod desk;
+mod dictate;
 mod display;
 mod fling;
 mod focus;
@@ -2549,7 +2550,6 @@ pub fn run() {
             agenda::calendars::calendar_days,
             agenda::calendars::event_join,
             agenda::calendars::event_over,
-            assistant::assistant_dictate,
             assistant::island_keyboard,
             pipe::press_begins,
             assistant::set_assistant_target,
@@ -2656,6 +2656,10 @@ pub fn run() {
             live::live_begin,
             live::live_try,
             live::live_watch,
+            dictate::dictate_begin,
+            dictate::dictate_end,
+            dictate::dictate_heard,
+            dictate::dictate_at,
             live::signin::live_sign_in,
             live::signin::live_sign_in_stop,
             live::signin::live_signing,
@@ -3080,7 +3084,6 @@ mod tests {
             | "assistant_open"
             | "assistant_ask"
             | "assistant_apps"
-            | "assistant_dictate"
             | "set_assistant_target"
             | "island_media_stop"
             | "shelf_tiles"
@@ -3157,6 +3160,9 @@ mod tests {
             "live_standing" | "live_forget" | "live_begin" => SETTINGS,
             // The page Voice: it tries the microphone for a moment, and hears how loud a talk is while it is looked at.
             "live_try" | "live_watch" => SETTINGS,
+            // Speaking instead of typing: asked for where the box is, recorded in the bubble alone.
+            "dictate_begin" | "dictate_end" | "dictate_at" => ISLAND_AND_TALK,
+            "dictate_heard" => TALK,
             "open_location" | "me_tell" | "me_ahead_forget" => SETTINGS_AND_TALK,
             // A day of the user's is only heard of where they talk with it.
             "me_ahead" => TALK,

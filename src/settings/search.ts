@@ -83,6 +83,8 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.buddy.lively": "animation; reduce motion; moving about; when it is there; animasyon; gezinme; hareket; ne zaman",
   "speech.card": "speak; speech; spoken; reads out; tts; text to speech; konuşsun; seslendirme; sesli okuma; sözlü",
   "speech.voice": "computer's voice; system voice; bilgisayarın sesi; sistem sesi",
+  "dictate.card": "speech to text; voice typing; speak to type; stt; transcribe; dikte; konuşarak yaz; sesle yazdır; yazdırma",
+  "dictate.by": "openai; whisper; windows; macos",
   "speech.rate": "pace; tempo; fast; slow; hızlı; yavaş",
   "speech.tone": "pitch; character; perde; karakter",
   "live.mic": "input; headset; giriş; kulaklık",
@@ -196,7 +198,7 @@ const WHO_WORDS: Partial<Record<Who, string>> = {
 /** Where the web view can hold a call. */
 const CALLS: readonly Platform[] = ["windows", "macos"];
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "launch", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" ? CALLS : undefined }));
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "launch", "assistant", "look", "talk", "dictate", "deny", "allow", "stop", "dnd", "mascot"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" || n === "dictate" ? CALLS : undefined }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
@@ -284,6 +286,8 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     // The first four are found as their sounds and notifications are; these have neither.
     names: () => SPEAK_NEWS.slice(4).map((kind) => ({ label: t(NEWS_NAMES[kind]), fk: `speak:${kind}` })),
   },
+  // Where the system has a dictation of its own.
+  { tab: "sesli", on: CALLS, title: "dictate.card", rows: [{ label: "dictate.by" }] },
 
   // The island
   {

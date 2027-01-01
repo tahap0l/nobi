@@ -73,6 +73,7 @@ fn pressed(app: &AppHandle, action: &'static str) {
             crate::look::now(app, crate::look::Door::Key);
         }
         "talk" => crate::live::press(app),
+        "dictate" => crate::dictate::key(app, true),
         ESCAPES => crate::carry::back(),
         _ => {
             crate::revive::wanted(app, WINDOW_LABEL);
@@ -80,6 +81,18 @@ fn pressed(app: &AppHandle, action: &'static str) {
         }
     }
 }
+
+/// A shortcut that was held is let go of. Only one of them is held: the others are presses.
+#[cfg(not(target_os = "linux"))]
+fn released(app: &AppHandle, action: &'static str) {
+    if action == "dictate" {
+        crate::dictate::key(app, false);
+    }
+}
+
+/// Whether somebody can be spoken to instead of typing on this system (`dictate.rs`): Linux has no dictation of its
+/// own, and its web view no microphone.
+const HEARS_DICTATION: bool = cfg!(not(target_os = "linux"));
 
 /// Escape, for as long as a hand has the island.
 const ESCAPES: &str = "island-back";
@@ -166,12 +179,14 @@ fn register(app: &AppHandle, s: &Settings) {
         ("assistant", &hotkeys.assistant),
         ("look", &hotkeys.look),
         ("talk", &hotkeys.talk),
+        ("dictate", &hotkeys.dictate),
         ("stop", &hotkeys.stop),
         ("mascot", &hotkeys.mascot),
         ("launch", &hotkeys.launch),
     ] {
         let accel = accel.trim().to_string();
-        let result = if accel.is_empty() {
+        // Nothing listens there yet: a key that does nothing is taken from nobody.
+        let result = if accel.is_empty() || (action == "dictate" && !HEARS_DICTATION) {
             Ok(())
         } else if let Some(letter) = letters::typed(&accel) {
             // Taken, nobody could type it any more, in any program.
@@ -254,10 +269,9 @@ mod backend {
 
     pub fn add(app: &AppHandle, action: &'static str, shortcut: Shortcut) -> Result<(), String> {
         app.global_shortcut()
-            .on_shortcut(shortcut, move |app, _sc, ev| {
-                if ev.state == ShortcutState::Pressed {
-                    super::pressed(app, action);
-                }
+            .on_shortcut(shortcut, move |app, _sc, ev| match ev.state {
+                ShortcutState::Pressed => super::pressed(app, action),
+                ShortcutState::Released => super::released(app, action),
             })
             .map_err(|e| super::taken(Some(&e.to_string())))
     }

@@ -424,8 +424,13 @@ test("what is said isn't written down where the user has switched that off, and 
     says("mascot", "The dentist at nine.", 2_000);
     await pass(50);
     assert.deepEqual(lines(), []);
+    // What it did stands there as a short list all the same: a slip for each thing, with its button.
+    const slip = document.createElement("div");
+    slip.textContent = "Tea 9:55";
+    place.show(slip, "M0 0");
+    assert.deepEqual(log.byClass("live-did").map((did) => did.textContent), ["Tea 9:55"]);
     talk.news({ id: 7, state: "over", why: "locked" });
-    assert.deepEqual(lines(), ["The screen was locked, so I hung up."]);
+    assert.deepEqual(lines(), ["Tea 9:55", "The screen was locked, so I hung up."]);
     assert.deepEqual(kept, [{ asked: "What's on tomorrow?", answer: "The dentist at nine." }], "the bubble goes on from it all the same");
   } finally {
     State.settings = was;

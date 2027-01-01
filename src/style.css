@@ -486,6 +486,12 @@ button {
 .icon-btn:hover { background: var(--raised); color: var(--text); }
 .icon-btn:active { transform: scale(0.9); }
 .icon-btn.on { background: rgba(var(--medium-rgb), 0.18); color: var(--amber-ink); }
+/* A box's microphone (ui/dictate.ts): while somebody listens it has the colour of the open microphone. The assistant's own keeps its look. */
+.dictate:not(.asst-mic) { width: 26px; height: 26px; border-radius: 50%; }
+.dictate:not(.asst-mic).listening,
+.dictate:not(.asst-mic).listening:hover { background: rgba(var(--hear-rgb), 0.22); color: var(--hear-ink); }
+.tell-form .dictate { align-self: flex-end; margin-bottom: 2px; }
+.day-form .dictate { width: 24px; height: 24px; }
 /* The assistant's button while a request waits: it opens once the card is answered. */
 .icon-btn.deferred { opacity: 0.55; }
 

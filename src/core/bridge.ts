@@ -1100,6 +1100,20 @@ export const Bridge = {
   liveForget: (program: boolean) => call<boolean>("live_forget", { program }),
   /** The bubble opens, and the talk begins. */
   liveBegin: () => call<void>("live_begin"),
+  // Speaking instead of typing (dictate.rs).
+  /**
+   * A box's microphone was pressed. `into`: which box, in its page's own word. Gives who listens: the system's own
+   * dictation, which types by itself from now on, or OpenAI, for which the bubble records under `id`. Rejects with a
+   * word for why not ("key": OpenAI was chosen and has no key; "nobody": nobody listens on this system) or with what
+   * the system said.
+   */
+  dictateBegin: (into: string) => callOrThrow<{ by: "system" | "openai"; id: number }>("dictate_begin", { into }),
+  /** Enough said for `id`: with `keep` it is written down, without it is thrown away. */
+  dictateEnd: (id: number, keep: boolean) => call<void>("dictate_end", { id, keep }),
+  /** The bubble hands over what it recorded for `id`, in base64, and of which kind it is. The words come as `dictated`. */
+  dictateHeard: (id: number, sound: string, kind: string) => call<void>("dictate_heard", { id, sound, kind }),
+  /** Which of the page's boxes has the keyboard ("" for none): the shortcut dictates there. */
+  dictateAt: (into: string) => call<void>("dictate_at", { into }),
   /** "Try" on the page Voice: for a few seconds the settings window may hear the microphone; false closes it again. */
   liveTry: (on: boolean) => call<void>("live_try", { on }),
   /** The page Voice is on show, or no more: while it is, it is told how loud a talk is (`live-loud`). */
@@ -1190,8 +1204,6 @@ export const Bridge = {
     callOrThrow<{ prefilled: boolean; maySendOnOpen?: boolean; app: string | null }>("assistant_open", { target, prompt }),
   /** Targets that have a desktop app on this computer. */
   assistantApps: () => call<{ target: string; name: string }[]>("assistant_apps"),
-  /** Starts the system's dictation into the focused text box. */
-  assistantDictate: () => callOrThrow<void>("assistant_dictate"),
   /** Answered by whoever answers (`mindWho`), in one piece. Rejects with a `Sorry`. */
   assistantAsk: (text: string) => callOrThrow<string>("assistant_ask", { text }),
   islandKeyboard: (on: boolean) => call<void>("island_keyboard", { on }),
