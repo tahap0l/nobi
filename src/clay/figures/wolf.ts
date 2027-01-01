@@ -107,7 +107,8 @@ export const wolf: Figure = {
   parts: [
     { on: "head", form: { solid: head, under: white.form.solid, from: [-40, -47, -35], to: [40, 22, 51], fine: 2.4, paint: coat }, stuff: FUR },
     white, nose, brow, ruff,
-    ear(C, { at: [22.5, -34, 3], tip: [31, -63, 0], wide: 14.5, outer: [tone(C.mark, -0.3), C.headTop] }),
+    // Paler in the hollow than the coat is, so that it reads as one when the wolf is small.
+    ear(C, { at: [22.5, -34, 3], tip: [31, -63, 0], wide: 14.5, inner: tone(C.headBottom, 0.3), outer: [tone(C.mark, -0.3), C.headTop] }),
     { on: "body", form: { solid: body, under: bib.form.solid, from: [-35, -16, -31], to: [35, 55, 34], fine: 2.6, paint: back }, stuff: FUR },
     bib, tail, arm(C, { long: 23, thick: 6.8, paw: 6.8, from: 0.7 }), paw(C),
   ],
