@@ -151,6 +151,9 @@ const LONELY_S = 25 * 60;
 /** Away for longer than this (s) it has slept through: nobody told it, the window was closed. */
 const GONE_S = 20 * 60;
 
+/** Whoever it lives with has sat there without a pause for so many minutes that it begins to show on it, and for so many that it can hardly stand. */
+const SITS = [55, 150] as const;
+
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
 /** How fresh it is by itself at an hour of the day (0 to 24): up in the morning, a dip after noon, down late at night. */
@@ -219,6 +222,8 @@ export class Temper {
   private s: TemperState;
   private readonly watchers = new Set<(r: Reading) => void>();
   private told = "";
+  /** How tired it is with somebody who has not got up for long, 0 to 1. Every window is told that by itself: it is not kept. */
+  private sore = 0;
   /** Called with what it is after something has changed it here: for whoever keeps it. */
   onChange: ((state: TemperState) => void) | null = null;
 
@@ -260,7 +265,7 @@ export class Temper {
     const slept = s.asleep || dt > GONE_S;
     const to = (tau: number) => 1 - Math.exp(-dt / tau);
     const awake = s.asleep ? 0 : (now - s.since) / 3_600_000;
-    const rest = slept ? 0.95 : energyAt(hour, s.day ?? 0) - Math.min(0.25, 0.05 * awake);
+    const rest = slept ? 0.95 : energyAt(hour, s.day ?? 0) - Math.min(0.25, 0.05 * awake) - 0.55 * this.sore;
     s.energy = clamp01(s.energy + (rest - s.energy) * to(slept ? BACK.asleep : BACK.energy));
     // Nothing happens: it begins to look for something, the more the fresher it is.
     const quiet = (now - s.stirred) / 1000;
@@ -308,6 +313,18 @@ export class Temper {
     s.hurt = clamp01(s.hurt + (hurt > 0 ? hurt * much * (0.7 + 0.6 * s.closeness) : hurt * much));
     if (COMPANY.has(what)) s.met = now;
     if (what !== "work" && what !== "sleep") s.stirred = now;
+    this.changed(now, hour);
+  }
+
+  /** Somebody has been at it for so many minutes without a pause: it gets tired with them, and is fresh when they come back from one. */
+  sits(minutes: number, now: number = Date.now(), hour: number = new Date(now).getHours()): void {
+    const was = this.sore;
+    this.advance(now, hour);
+    this.sore = clamp01((minutes - SITS[0]) / (SITS[1] - SITS[0]));
+    if (this.sore > 0 || was < 0.15) return;
+    // As fresh as the hour has it, and no fresher when two windows say so.
+    this.s.energy = Math.max(this.s.energy, energyAt(hour, this.s.day ?? 0));
+    this.s.since = this.s.stirred = now;
     this.changed(now, hour);
   }
 

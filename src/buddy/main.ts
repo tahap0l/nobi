@@ -1864,6 +1864,7 @@ async function main() {
     if (kind !== "soft" && kind !== "think" && !away && !mum) Sound.murmur(seconds ?? 1, kind === "question" ? "up" : kind === "whisper" ? "low" : "down");
   };
   await onEvent<boolean>("buddy-mum", (on) => { mum = on; });
+  await onEvent<number>("sits", (minutes) => self.sits(minutes));
   self.onHush = () => {
     Sound.hush();
     owl.hush();

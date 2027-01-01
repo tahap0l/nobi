@@ -400,6 +400,7 @@ export class Island {
     const loadSounds = () => void Bridge.customSounds().then((found) => Sound.setCustom(found?.sounds ?? []));
     loadSounds();
     void onEvent<unknown>("sounds-changed", loadSounds);
+    void onEvent<number>("sits", (minutes) => this.self.sits(minutes));
     // A newer Nobi, when the user asked to be told: said once in passing, then a
     // chip in the header. After an update, its first start says so.
     Update.onChange((now, before) => {
