@@ -7,7 +7,8 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
 ## İçindekiler
 
 - [Ada](#ada): [Ada nerede durur](#ada-nerede-durur), [Ada bir oturum için ne
-  gösterir](#ada-bir-oturum-için-ne-gösterir), [Bir turdan ne çıktı](#bir-turdan-ne-çıktı)
+  gösterir](#ada-bir-oturum-için-ne-gösterir), [Bir turdan ne çıktı](#bir-turdan-ne-çıktı), [İşi
+  bitirme](#işi-bitirme)
 - [Ajanların istekleri](#ajanların-istekleri): [Onay kartı](#onay-kartı), [Sorular, planlar ve toplu
   onay](#sorular-planlar-ve-toplu-onay), [Risk seviyeleri](#risk-seviyeleri), [Kurallar, proje güveni ve
   tavan](#kurallar-proje-güveni-ve-tavan), [Nobi'nin önerdiği kurallar](#nobinin-önerdiği-kurallar),
@@ -199,6 +200,37 @@ Bittiğini söyleyen bir ajan yalnızca bunu söylemiştir. Cevabının altında
 
 Bunun için git gerekir. Bir turun başındaki hâl, oturum ya da Nobi kapanana kadar (Nobi çökerse yeniden açılana kadar)
 diskinde durur; bu yüzden **Ayarlar → Geçmiş → Silinen dosyalar** hiçbir şey saklamıyorsa bu da kapalıdır.
+
+### İşi bitirme
+
+Bir git deposunda bitirilecek bir şey varsa, bunun altında işin nereye geldiği durur: **Commit · PR · Denetimler ·
+Temizle**. Biten işaretlidir, sıradaki düğmedir, her biri olduğu yerde açılır. Sen basmadan hiçbiri olmaz.
+
+- **Commit.** Bu oturumun değiştirdiği dosyalar işaretlidir; ötekiler bir basış arkasında durur ve işaretsizdir. `.env`
+  gibi anahtar tutan bir dosya adıyla gösterilir ama işaretlenmez. Değişikliğini görmek için dosyaya bas. Herkesin
+  çalıştığı daldaysan işin adını taşıyan yeni bir dal önerilir; orada kalmak için `main`'e bas. Mesajda, sen
+  değiştirene kadar, ne istediğin ve ajanın ilk sözleri yazar. **Yazdır**, mesajı sorularına cevap veren yapay zekâya
+  yazdırır: dosyaların adlarına ve satır sayılarına bakarak; değişikliklerin kendisine ancak sen işaretlersen bakar.
+- **Commit'lenen, orada gördüğündür.** Sen okurken yazılan bir satır değişiklik olarak kalır, kendi hazırladıkların
+  (staged) hazır durur. Adın, imzan ve hook'ların her zamanki gibi git'in işidir.
+- **Hook'lar.** Bir depo git'e program çalıştırtabilir, bir ajan da bunları yazabilir. Nobi onlara oturumun ilk turu
+  başlarken bakar, sen basınca bir daha bakar. Oldukları gibi durdukça `git commit` yazmışsın gibi çalışırlar ve kartta
+  adları yazar. Biri ya da buyruğunu aldığı bir dosya değişmiş olabilirse hiçbir şey çalışmaz: **Terminalde yap**
+  komutu kopyalar ve terminalini öne getirir, **Ajana yaptır** onu senin göndereceğin bir mesaj olarak kutuya koyar.
+  Nobi bir hook'u söylemeden atlamaz. Adresi değişmiş bir gönderme de aynı biçimde durur.
+- **PR.** İki basış. **Gönder** yalnızca bu dalı, kendi adıyla yollar; hiçbir zaman zorlamaz ve herkesin çalıştığı dala
+  göndermez. **PR aç**, orada yazan başlık ve açıklamayla bir PR açar; işareti kaldırmazsan taslak olarak. Nereye
+  gideceği üstünde yazar. Nobi bunu senin [`gh`](https://cli.github.com)'ne, onun oturumuyla yaptırır. `gh` yoksa ya da
+  depo GitLab, Bitbucket, Gitea veya Codeberg'deyse, dal oraya vardıktan sonra PR'ı kendin açacağın sayfa tarayıcıda
+  gelir.
+- **Denetimler.** Sayfa açık oldukça durumları orada durur. Sürerlerken Nobi `gh`'ye arada bir baktırır, gitgide
+  seyrelerek ve en çok bir gün; nasıl bittiklerini ada bir kez söyler. Geçmeyen biri sayfasını açar, **Ajana gönder**
+  adını ve bağlantısını, senin göndermen için, kutuya koyar.
+- **Temizle.** PR birleşince, GitHub ya da git öyle diyorsa: ajanın worktree'si her zamanki gibi, commit'lenmemiş bir şey
+  varsa sorarak kalkar, dalı da onunla gider. Projenin kendi klasöründe `main`'e dönersin ve birleşen dal silinir;
+  yalnızca commit'lenmemiş bir şey yokken ve orada bir ajan çalışmıyorken.
+
+Nobi kendisi hiçbir şeyi birleştirmez.
 
 ## Ajanların istekleri
 

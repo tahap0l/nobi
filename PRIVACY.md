@@ -75,6 +75,10 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   ends (after a crash, when it starts again), and none is taken while **Settings → History → Deleted files** keeps none.
 - **The checks you chose for a project** (`checks.json`): the project's folder, the command and where its program lies.
   What a check said is shown and not kept.
+- **The pull requests you opened from the island** (`finish.json`): the project's folder, the branch and the repository,
+  the pull request's number, title and address, how its checks stand, and when Nobi last had somebody look, so that it
+  can tell you how they came out and the way to tidying up is there the next day. One goes as you tidy up or press its
+  cross, and after thirty days.
 - **Your notes on a project** (`projects`), a page for each, as you wrote it, with what looks like a key masked. It goes
   to an agent only with a message you send it along with. **Settings → Rules** deletes them all.
 - **The bounds you gave a task** (`bounds.json`): its folder, its session's id, the number of its agent's process and
@@ -312,6 +316,20 @@ agent it is meant for and a few lines that say how to improve it. What Nobi reco
 or a card number is taken out first and put back into the result on your computer; an unusual one can slip
 through. You see the result and decide whether to copy it; nothing is sent to that agent. Neither question,
 draft nor result is saved.
+
+## Commits and pull requests
+
+What you press for on a session's page under **Commit**, **PR**, **Checks** and **Tidy up** is done by your own `git` and,
+on GitHub, by your own `gh`, with the sign-ins they have. Nobi itself speaks to no server for it and doesn't see those
+sign-ins. A commit stays on your computer. **Push** has `git` send the branch to your repository's own server, which is
+asked first which branch everybody works on. Opening **PR** has `gh` ask GitHub where a pull request of yours would go
+and whether there is one already, and **Open the PR** sends the title and the description that stand there. How the checks
+of one stand `gh` asks while its page is open, and now and then while they run, for a day at the most. The data on its
+own use that `gh` would send is switched off for what Nobi has it do (`GH_TELEMETRY`).
+
+**Write it for me** has whoever answers your questions write a commit's message, once you press it: the names of the
+ticked files go along and how many lines came and went in each, and the changes themselves only where you tick that,
+without what Nobi recognizes as a key.
 
 ## Optional package check
 
@@ -601,6 +619,9 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   yeniden açılınca) gider; **Ayarlar → Geçmiş → Silinen dosyalar** hiçbir şey saklamıyorsa hiç alınmaz.
 - **Bir proje için seçtiğin denetimler** (`checks.json`): projenin klasörü, komut ve programının yeri. Bir denetimin
   yazdığı gösterilir, saklanmaz.
+- **Adadan açtığın PR'lar** (`finish.json`): projenin klasörü, dal ve depo, PR'ın numarası, başlığı ve adresi,
+  denetimlerinin durumu ve Nobi'nin en son ne zaman baktırdığı; sonucu sana söyleyebilsin ve temizleme adımı ertesi gün
+  de yerinde dursun diye. Bir PR temizleyince ya da çarpısına basınca, en geç otuz gün sonra gider.
 - **Bir proje hakkındaki notların** (`projects`), her biri için bir sayfa, senin yazdığın gibi; anahtara benzeyen yerler
   maskelenmiş olarak. Bir ajana ancak sen onu bir mesajla gönderirsen gider. **Ayarlar → Kurallar** hepsini siler.
 - **Bir işe koyduğun sınırlar** (`bounds.json`): klasörü, oturumunun kimliği, ajanının işlem numarası ve ayarladıkların,
@@ -833,6 +854,20 @@ olduğu ve nasıl düzeltileceğini söyleyen birkaç satır gider. Nobi'nin par
 olarak tanıdıkları önce çıkarılır, sonuçta bilgisayarında yerine konur; alışılmadık biri gözden kaçabilir.
 Sonucu görür, kopyalayıp kopyalamamaya sen karar verirsin; o ajana hiçbir şey gönderilmez. Soru da taslak da
 sonuç da kaydedilmez.
+
+## Commit'ler ve PR'lar
+
+Bir oturumun sayfasında **Commit**, **PR**, **Denetimler** ve **Temizle** altında bastıklarını kendi `git`'in, GitHub'da da
+kendi `gh`'n, içlerindeki oturumlarla yapar. Nobi bunun için hiçbir sunucuyla kendisi konuşmaz ve o oturumları görmez.
+Commit bilgisayarında kalır. **Gönder**, dalı `git` ile deponun kendi sunucusuna yollar; önce sunucuya herkesin hangi
+dalda çalıştığı sorulur. **PR**'ı açınca `gh`, GitHub'a PR'ının nereye gideceğini ve açık bir PR olup olmadığını sorar;
+**PR aç**, orada yazan başlığı ve açıklamayı gönderir. Bir PR'ın denetimlerinin durumunu `gh` sayfası açıkken, sürdükleri
+sürece de arada bir, en çok bir gün boyunca sorar. `gh`'nin kendi kullanımıyla ilgili göndereceği veriler, Nobi'nin ona
+yaptırdıkları için kapalıdır (`GH_TELEMETRY`).
+
+**Yazdır**'a basınca commit mesajını sorularına cevap veren yapay zekâ yazar: işaretli dosyaların adları ve her birinde
+kaç satırın eklenip silindiği gider; değişikliklerin kendisi ancak sen işaretlersen, içlerinde Nobi'nin anahtar olarak
+tanıdıkları olmadan gider.
 
 ## İsteğe bağlı paket denetimi
 

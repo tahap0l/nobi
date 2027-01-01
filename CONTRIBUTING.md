@@ -167,7 +167,9 @@ yanked.
   `&left` has things still running, `&full` its context nearly full, `&limit=goes`, `resets` or `enter` its
   plan's limit reached, `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
   has it going in circles, `&starts` its project run something by itself, `&asks` it ask in its terminal,
-  `&failed` end with an error, `&tree` one done in a worktree of its own), `assistant`, `launch` (starting an
+  `&failed` end with an error, `&tree` one done in a worktree of its own, `&finish=commit`, `held`, `pull`, `new`,
+  `checks`, `failed`, `merged` or `tree` how far its work has come towards a merged pull request, with `&step=` the part
+  that is open; more in `src/demo-finish.ts`), `assistant`, `launch` (starting an
   agent; `&tree` chooses a worktree that is there, `&files` has files go along; more in `src/demo-launch.ts`),
   `compact` (`&edit` runs the live edit ticker), `empty`, `first` (the first start's request; `&asks`, `&next`
   and `&drill` what comes after it), `tour`, `film` (the one at the head of the README), `mascots` (every
