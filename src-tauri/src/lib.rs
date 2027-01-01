@@ -111,6 +111,7 @@ mod selfstart;
 mod settings;
 mod shelf;
 mod snap;
+mod sitting;
 mod sounds;
 mod speech;
 mod stand;

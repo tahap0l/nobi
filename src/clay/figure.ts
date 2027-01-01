@@ -5,7 +5,7 @@
 import type { Stage } from "../baykus/stage";
 import { NECK_Y } from "../baykus/stage";
 import { castForm, STRIDE, type Form, type Mesh, type Rgb } from "./cast";
-import { facing, front, ring, turning, type Solid, type V3 } from "./solids";
+import { ball, facing, front, meet, ring, swell, turning, type Solid, type V3 } from "./solids";
 import { patch, type EyeLook, type M4, type Stuff, type Studio } from "./studio";
 
 const GROUND = 51;
@@ -92,8 +92,11 @@ export interface Figure {
   mouth?: MouthKind;
   /** Where its cheeks redden: to the right, their size and colour. */
   cheeks?: { x: number; y: number; r: number; color: Rgb };
-  /** The ring round its neck that has the session's colour: how high, how wide, how deep for that, how thick. */
-  collar?: { y: number; r: number; deep?: number; thick?: number; z?: number };
+  /**
+   * The band round its neck that has the session's colour: how high, how thick. It lies on the body as that is there; with
+   * `r` it is a ring of its own, for what is not worn on a body (so wide, so deep for that, so far to the front).
+   */
+  collar?: { y: number; thick?: number; r?: number; deep?: number; z?: number };
   shoulder: V3;
   /** A wing lies along its body with its broad side out, and turns that to you as it is raised: so far (rad). */
   folds?: number;
@@ -155,6 +158,7 @@ function* casting(f: Figure, coarse: number): Generator<void, Made> {
     yield;
   }
   const { mouth, cheeks, collar } = f;
+  const band = collar ? banded(f, collar) : null;
   return {
     parts: all.filter((one) => !one.part.stuff.clear),
     clear: all.filter((one) => one.part.stuff.clear),
@@ -162,10 +166,32 @@ function* casting(f: Figure, coarse: number): Generator<void, Made> {
     eyeTurn: [Math.asin(Math.max(-1, Math.min(1, n[1]))) * (1 - ahead), Math.atan2(n[0], n[2]) * (1 - ahead), 0],
     mouth: mouth ? patch(f.head, 0, mouth.y + 1.5, mouth.wide + 2, (mouth.tall ?? 6) + 2.5) : null,
     cheek: cheeks ? patch(f.head, cheeks.x, cheeks.y, cheeks.r, cheeks.r * 0.66) : null,
-    collar: collar ? castForm({
-      solid: ((c): Solid => { const s = ring([0, 0, 0], collar.r, c, "y", c * 1.25); return (a, b, d) => s(a, b - collar.y, (d - (collar.z ?? 0)) / (collar.deep ?? 0.9)) * (collar.deep ?? 0.9); })(collar.thick ?? 1.9),
-      from: [-collar.r - 4, collar.y - 5, -collar.r - 6], to: [collar.r + 4, collar.y + 5, collar.r + 8], fine: 1.5, paint: () => [1, 1, 1],
-    }, coarse) : null,
+    collar: band ? castForm(band, coarse) : null,
+  };
+}
+
+/** A band that lies round its neck as its body is there, lower in front as they hang, with a small round tag. */
+function banded(f: Figure, { y, thick = 1.9, r, deep = 0.9, z = 0 }: NonNullable<Figure["collar"]>): Form | null {
+  if (r !== undefined) {
+    const own = ring([0, 0, 0], r, thick, "y", 1.25 * thick);
+    return {
+      solid: (a, b, d) => own(a, b - y, (d - z) / deep) * deep, paint: () => [1, 1, 1], fine: 1.5,
+      from: [-r - 4, y - 5, z - deep * r - 5], to: [r + 4, y + 5, z + deep * r + 5],
+    };
+  }
+  const body = f.parts.find((part) => part.on === "body" && !part.both && !part.root)?.form;
+  if (!body) return null;
+  const low = (d: number) => 0.16 * d;
+  let at = y;
+  for (let i = 0; i < 4; i++) at = y + low(front(body.solid, 0, at));
+  const nose = front(body.solid, 0, at);
+  const tag = ball([0, at + 1.2 * thick + 3, front(body.solid, 0, at + 1.2 * thick + 3) + 2.6], 3.9, 3.9, 1.9);
+  const band = meet(1.4, swell(body.solid, 2.7), (_a, b, d) => Math.abs(b - y - low(d)) - 1.35 * thick);
+  return {
+    solid: (a, b, d) => Math.min(band(a, b, d), tag(a, b, d)), under: body.solid,
+    from: [body.from[0] - 4, y + low(body.from[2]) - 7, body.from[2] - 4], to: [body.to[0] + 4, at + thick + 12, nose + 9], fine: 1.5,
+    // The tag is a little lighter than the band.
+    paint: (a, b, d) => (tag(a, b, d) < 0.3 ? [1, 1, 1] : [0.74, 0.74, 0.74]),
   };
 }
 
