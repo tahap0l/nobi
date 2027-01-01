@@ -1,0 +1,507 @@
+//! Nobi's entry in an agent's YAML file: an item of DeepSeek Harness' list of plugins, a name in
+//! Hermes' list of those that are switched on.
+//!
+//! Nothing here knows all of YAML. What is read is what people and these agents write: a list or
+//! names with values, line by line, each a step further in than what it belongs to. A file in any
+//! other form is refused and never guessed at, and every line that isn't Nobi's stays as it is,
+//! byte for byte.
+
+use std::ops::Range;
+
+/// The file is in a form this doesn't read, or its place for Nobi is somebody else's.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Odd;
+
+/// What both files call Nobi.
+const NAME: &str = "nobi";
+
+/// A line, with its end.
+struct Line<'a> {
+    text: &'a str,
+    /// Where it starts in the file.
+    at: usize,
+    /// How far in it stands. None: it says nothing, blank or a remark.
+    indent: Option<usize>,
+}
+
+impl<'a> Line<'a> {
+    /// What it says, without the space before it.
+    fn says(&self) -> &'a str {
+        self.text.trim_end_matches(['\r', '\n']).trim_start_matches(' ')
+    }
+
+    fn end(&self) -> usize {
+        self.at + self.text.len()
+    }
+
+    fn is_item(&self) -> bool {
+        self.says() == "-" || self.says().starts_with("- ")
+    }
+}
+
+/// The lines, where they are of one file with nothing but spaces before what they say.
+fn lines(text: &str) -> Result<Vec<Line<'_>>, Odd> {
+    let mut all: Vec<Line> = Vec::new();
+    let mut at = 0;
+    for line in text.split_inclusive('\n') {
+        let bare = line.trim_end_matches(['\r', '\n']);
+        let said = bare.trim_start_matches(' ');
+        let quiet = said.trim().is_empty() || said.starts_with('#') || (at == 0 && bare.trim_end() == "---");
+        // A second file in the same one, or a step further in by a tab.
+        if !quiet && (said.starts_with('\t') || ["---", "..."].contains(&bare.trim_end()) || bare.starts_with('%')) {
+            return Err(Odd);
+        }
+        all.push(Line { text: line, at, indent: (!quiet).then(|| bare.len() - said.len()) });
+        at += line.len();
+    }
+    Ok(all)
+}
+
+/// A value as it is meant: without its quotes, and without the remark after it.
+fn plain(value: &str) -> String {
+    let value = value.trim();
+    if let Some(rest) = value.strip_prefix('\'') {
+        // A quote inside is written twice.
+        let mut out = String::new();
+        let mut chars = rest.chars().peekable();
+        while let Some(c) = chars.next() {
+            if c == '\'' && chars.next_if_eq(&'\'').is_none() {
+                break;
+            }
+            out.push(c);
+        }
+        return out;
+    }
+    if value.starts_with('"') {
+        // What JSON can say in one it says the same way.
+        let end = value.char_indices().skip(1).find(|(at, c)| *c == '"' && !value[..*at].ends_with('\\'));
+        let text = end.map_or(value, |(at, _)| &value[..=at]);
+        return serde_json::from_str(text).unwrap_or_default();
+    }
+    value.split(" #").next().unwrap_or_default().trim_end().to_string()
+}
+
+/// A name and its value, as they stand in one line. None: it is no such line.
+fn pair(says: &str) -> Option<(String, &str)> {
+    let at = if let Some(quote) = says.chars().next().filter(|c| matches!(c, '\'' | '"')) {
+        says[1..].find(quote)? + 2
+    } else {
+        says.find(": ").or_else(|| says.ends_with(':').then(|| says.len() - 1))?
+    };
+    let value = says[at..].trim_start().strip_prefix(':')?;
+    let name = plain(&says[..at]);
+    (!name.is_empty() && !name.starts_with(['[', '{', '|', '>', '&', '*', '!'])).then_some((name, value.trim()))
+}
+
+fn end_of_line(text: &str) -> &'static str {
+    if text.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    }
+}
+
+/// `text` with `added` as its last lines.
+fn ended_with(mut text: String, added: &[String], ends: &str) -> String {
+    if !text.is_empty() && !text.ends_with('\n') {
+        text.push_str(ends);
+    }
+    added.iter().for_each(|line| text.extend([line.as_str(), ends]));
+    text
+}
+
+// ── An item of a list: DeepSeek Harness' cordis.patch.yml ─────────────────────
+
+/// The items of a file that is one list, each from its dash to the end of the last line that says something.
+fn items(text: &str) -> Result<Vec<Range<usize>>, Odd> {
+    let mut found: Vec<Range<usize>> = Vec::new();
+    for line in lines(text)? {
+        match (line.indent, found.last_mut()) {
+            (None, _) => {}
+            (Some(0), _) if line.is_item() => found.push(line.at..line.end()),
+            // An empty list, and nothing else.
+            (Some(0), None) if plain(line.says()) == "[]" => {}
+            (Some(1..), Some(item)) => item.end = line.end(),
+            _ => return Err(Odd),
+        }
+    }
+    Ok(found)
+}
+
+/// The file that an item of Nobi's leads to. None: it isn't Nobi's. However it is indented and quoted, it
+/// puts in one plugin under Nobi's name and says nothing else.
+fn leads_to(item: &str) -> Option<String> {
+    let all = lines(item).ok()?;
+    let mut said = all.iter().filter(|line| line.indent.is_some()).map(Line::says);
+    if said.next()?.strip_prefix('-')?.trim() != "insert:" {
+        return None;
+    }
+    let (first, second) = (said.next()?.strip_prefix("- ")?, said.next()?);
+    let (one, two) = (pair(first.trim())?, pair(second)?);
+    let of = |key: &str| [&one, &two].into_iter().find(|(name, _)| name == key).map(|(_, value)| plain(value));
+    (said.next().is_none() && of("id").as_deref() == Some(NAME)).then(|| of("name")).flatten()
+}
+
+/// The file that Nobi's item leads to, if there is one.
+pub(super) fn item(text: &str) -> Result<Option<String>, Odd> {
+    Ok(items(text)?.into_iter().find_map(|at| leads_to(&text[at])))
+}
+
+/// `text` with Nobi's item leading to `file`, or without any.
+pub(super) fn with_item(text: &str, file: Option<&str>) -> Result<String, Odd> {
+    let mut out = text.to_string();
+    for at in items(text)?.into_iter().rev() {
+        let item = &text[at.clone()];
+        if leads_to(item).is_some() {
+            out.replace_range(at, "");
+        } else if item.lines().any(|line| {
+            let says = line.trim_start_matches([' ', '-', '{', '[']);
+            says.strip_prefix("id:").is_some_and(|id| plain(id.trim_end_matches(['}', ']'])) == NAME)
+        }) {
+            // A plugin of that name that somebody else has put there.
+            return Err(Odd);
+        }
+    }
+    let Some(file) = file else { return Ok(out) };
+    let ends = end_of_line(text);
+    // An empty list has no place for an item.
+    if let Some(line) = lines(&out)?.iter().find(|line| line.indent.is_some() && plain(line.says()) == "[]") {
+        let at = line.at..line.end();
+        out.replace_range(at, "");
+    }
+    let name = file.replace('\'', "''");
+    let added = ["- insert:".to_string(), format!("    - id: {NAME}"), format!("      name: '{name}'")];
+    Ok(ended_with(out, &added, ends))
+}
+
+// ── A name in a list: `plugins: enabled:` in Hermes' config.yaml ──────────────
+
+/// The lines from `range` that belong to `key`, one of the names that stand `indent` in. Ends with the last line
+/// that says something. `None`: there is no such name.
+fn under(all: &[Line], range: Range<usize>, indent: usize, key: &str) -> Result<Option<Range<usize>>, Odd> {
+    let mut found: Option<Range<usize>> = None;
+    let mut open = None;
+    for at in range {
+        let line = &all[at];
+        let Some(stands) = line.indent else { continue };
+        // A list may stand right below its name, no step further in.
+        if stands == indent && !line.is_item() {
+            let (name, _) = pair(line.says()).ok_or(Odd)?;
+            open = Some(name == key);
+            if name == key {
+                if found.is_some() {
+                    return Err(Odd);
+                }
+                found = Some(at..at + 1);
+                continue;
+            }
+        }
+        match (open, &mut found) {
+            (None, _) => return Err(Odd),
+            _ if stands < indent => return Err(Odd),
+            (Some(true), Some(found)) => found.end = at + 1,
+            _ => {}
+        }
+    }
+    Ok(found)
+}
+
+/// What stands behind the name in its line, without a remark.
+fn value_of<'a>(line: &Line<'a>) -> Result<&'a str, Odd> {
+    let (_, value) = pair(line.says()).ok_or(Odd)?;
+    Ok(if value.starts_with('#') { "" } else { value.split(" #").next().unwrap_or_default().trim() })
+}
+
+/// How a list is written down.
+enum List {
+    /// An item a line; the lines of each, and how far in the dashes stand.
+    Lines(Vec<Range<usize>>, usize),
+    /// `[a, b]` in the line of its name; empty too where nothing stands there at all.
+    Short(Vec<String>),
+}
+
+fn list(all: &[Line], at: &Range<usize>) -> Result<List, Odd> {
+    let value = value_of(&all[at.start])?;
+    if let Some(within) = value.strip_prefix('[').and_then(|rest| rest.strip_suffix(']')) {
+        let odd = within.contains(['[', ']', '{', '}', '"', '\'', '#']) || at.len() > 1;
+        let words = within.split(',').map(str::trim).filter(|word| !word.is_empty()).map(str::to_string);
+        return if odd { Err(Odd) } else { Ok(List::Short(words.collect())) };
+    }
+    if !matches!(value, "" | "null" | "~") || (at.len() > 1 && !value.is_empty()) {
+        return Err(Odd);
+    }
+    let mut found: Vec<Range<usize>> = Vec::new();
+    let mut dashes = 0;
+    for line in at.start + 1..at.end {
+        let Some(stands) = all[line].indent else { continue };
+        match found.last_mut() {
+            None if all[line].is_item() => {
+                dashes = stands;
+                found.push(line..line + 1);
+            }
+            Some(_) if all[line].is_item() && stands == dashes => found.push(line..line + 1),
+            Some(item) if stands > dashes => item.end = line + 1,
+            _ => return Err(Odd),
+        }
+    }
+    Ok(if found.is_empty() { List::Short(Vec::new()) } else { List::Lines(found, dashes) })
+}
+
+fn is_ours(all: &[Line], item: &Range<usize>) -> bool {
+    item.len() == 1 && all[item.start].says().strip_prefix('-').is_some_and(|word| plain(word) == NAME)
+}
+
+fn has_us(all: &[Line], list: &List) -> bool {
+    match list {
+        List::Lines(items, _) => items.iter().any(|item| is_ours(all, item)),
+        List::Short(words) => words.iter().any(|word| word == NAME),
+    }
+}
+
+/// Where the plugins are, how far in their lists stand, and the lists that are there.
+struct Plugins {
+    all: Range<usize>,
+    indent: usize,
+    on: Option<Range<usize>>,
+    off: Option<Range<usize>>,
+}
+
+fn plugins(all: &[Line]) -> Result<Option<Plugins>, Odd> {
+    let Some(at) = under(all, 0..all.len(), 0, "plugins")? else { return Ok(None) };
+    let value = value_of(&all[at.start])?;
+    let within = at.start + 1..at.end;
+    let indent = within.clone().find_map(|line| all[line].indent);
+    if !matches!(value, "" | "{}" | "null" | "~") || (indent.is_some() && !value.is_empty()) || indent == Some(0) {
+        return Err(Odd);
+    }
+    let indent = indent.unwrap_or(2);
+    let of = |key: &str| under(all, within.clone(), indent, key);
+    Ok(Some(Plugins { indent, on: of("enabled")?, off: of("disabled")?, all: at }))
+}
+
+/// Whether Nobi's plugin is switched on.
+pub(super) fn switched_on(text: &str) -> Result<bool, Odd> {
+    let all = lines(text)?;
+    let Some(plugins) = plugins(&all)? else { return Ok(false) };
+    let has = |at: &Option<Range<usize>>| match at {
+        Some(at) => list(&all, at).map(|list| has_us(&all, &list)),
+        None => Ok(false),
+    };
+    Ok(has(&plugins.on)? && !has(&plugins.off)?)
+}
+
+/// `text` with Nobi's plugin switched on, or without a word of it.
+pub(super) fn with_switch(text: &str, on: bool) -> Result<String, Odd> {
+    let all = lines(text)?;
+    let ends = end_of_line(text);
+    let step = |by: usize, says: &str| format!("{}{says}", " ".repeat(by));
+    let Some(plugins) = plugins(&all)? else {
+        let added = ["plugins:".to_string(), step(2, "enabled:"), step(4, &format!("- {NAME}"))];
+        return Ok(if on { ended_with(text.to_string(), &added, ends) } else { text.to_string() });
+    };
+    // The lines as they will be; None: gone. What is added stands with the line before it.
+    let mut out: Vec<Option<String>> = all.iter().map(|line| Some(line.text.to_string())).collect();
+    let add = |out: &mut Vec<Option<String>>, after: usize, line: String| {
+        let before = out[after].get_or_insert_default();
+        if !before.is_empty() && !before.ends_with('\n') {
+            before.push_str(ends);
+        }
+        before.extend([line.as_str(), ends]);
+    };
+    let take = |out: &mut Vec<Option<String>>, at: &Range<usize>, key: &str| -> Result<bool, Odd> {
+        let found = list(&all, at)?;
+        if !has_us(&all, &found) {
+            return Ok(false);
+        }
+        match found {
+            List::Lines(items, _) => {
+                let (ours, others): (Vec<_>, Vec<_>) = items.into_iter().partition(|item| is_ours(&all, item));
+                ours.into_iter().flatten().for_each(|line| out[line] = None);
+                if others.is_empty() {
+                    out[at.start] = Some(step(plugins.indent, &format!("{key}: []{ends}")));
+                    return Ok(true);
+                }
+            }
+            List::Short(words) => {
+                let rest: Vec<String> = words.into_iter().filter(|word| word != NAME).collect();
+                out[at.start] = Some(step(plugins.indent, &format!("{key}: [{}]{ends}", rest.join(", "))));
+                return Ok(rest.is_empty());
+            }
+        }
+        Ok(false)
+    };
+    if let Some(off) = plugins.off.as_ref().filter(|_| on) {
+        take(&mut out, off, "disabled")?;
+    }
+    match (&plugins.on, on) {
+        (None, false) => {}
+        (None, true) => {
+            if !value_of(&all[plugins.all.start])?.is_empty() {
+                out[plugins.all.start] = Some(format!("plugins:{ends}"));
+            }
+            add(&mut out, plugins.all.start, step(plugins.indent, "enabled:"));
+            add(&mut out, plugins.all.start, step(plugins.indent + 2, &format!("- {NAME}")));
+        }
+        (Some(at), true) => match list(&all, at)? {
+            list if has_us(&all, &list) => {}
+            List::Lines(items, dashes) => {
+                let last = items.last().map_or(at.start, |item| item.end - 1);
+                add(&mut out, last, step(dashes, &format!("- {NAME}")));
+            }
+            List::Short(words) if words.is_empty() => {
+                out[at.start] = Some(step(plugins.indent, &format!("enabled:{ends}")));
+                add(&mut out, at.start, step(plugins.indent + 2, &format!("- {NAME}")));
+            }
+            List::Short(words) => {
+                let line = format!("enabled: [{}, {NAME}]{ends}", words.join(", "));
+                out[at.start] = Some(step(plugins.indent, &line));
+            }
+        },
+        (Some(at), false) => {
+            let alone = take(&mut out, at, "enabled")?;
+            // What held nothing but Nobi's name was made for it.
+            let inside = plugins.all.start + 1..plugins.all.end;
+            let whole =
+                inside.clone().all(|line| at.contains(&line)) && inside.clone().all(|i| all[i].indent.is_some());
+            if alone && whole {
+                plugins.all.clone().for_each(|line| out[line] = None);
+            }
+        }
+    }
+    Ok(out.into_iter().flatten().collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const HERE: &str = "/home/o'neil/.local/share/nobi/agents/dsh.mjs";
+    const OURS: &str = "- insert:\n    - id: nobi\n      name: '/home/o''neil/.local/share/nobi/agents/dsh.mjs'\n";
+
+    /// Put in, found, put in once more without a change, and taken out without a trace.
+    fn item_comes_and_goes(text: &str) -> String {
+        let there = with_item(text, Some(HERE)).unwrap();
+        assert_eq!(item(&there).unwrap().as_deref(), Some(HERE), "{there}");
+        assert_eq!(with_item(&there, Some(HERE)).unwrap(), there);
+        there
+    }
+
+    #[test]
+    fn an_item_is_put_at_the_end_of_the_list_and_taken_out_again() {
+        assert_eq!(item_comes_and_goes(""), OURS);
+        let theirs = "# my plugins\n- insert:\n    - id: mine\n      name: '@me/mine'\n      config:\n        text: |\n          - insert:\n          # no remark\n\n- id: agent-default-model\n  config:\n    model: x\n# the end\n";
+        let there = item_comes_and_goes(theirs);
+        assert_eq!(there, format!("{theirs}{OURS}"));
+        assert_eq!(with_item(&there, None).unwrap(), theirs);
+        // Without an end to its last line, and with Windows' ends.
+        assert_eq!(item_comes_and_goes("- id: a"), format!("- id: a\n{OURS}"));
+        assert_eq!(item_comes_and_goes("- id: a\r\n"), format!("- id: a\r\n{}", OURS.replace('\n', "\r\n")));
+        assert_eq!(item_comes_and_goes("# none yet\n[]\n"), format!("# none yet\n{OURS}"));
+        assert_eq!(item_comes_and_goes("---\n- id: a\n"), format!("---\n- id: a\n{OURS}"));
+    }
+
+    #[test]
+    fn an_item_that_was_written_anew_is_still_ours() {
+        let other_way = "- insert:\n  - name: \"/old/nobi/agents/dsh.mjs\" # ours\n    id: 'nobi'\n- id: a\n";
+        assert_eq!(item(other_way).unwrap().as_deref(), Some("/old/nobi/agents/dsh.mjs"));
+        assert_eq!(with_item(other_way, Some(HERE)).unwrap(), format!("- id: a\n{OURS}"));
+        assert_eq!(with_item(other_way, None).unwrap(), "- id: a\n");
+        let plainly = "- insert:\n    - id: nobi\n      name: /home/u/nobi/agents/dsh.mjs\n";
+        assert_eq!(item(plainly).unwrap().as_deref(), Some("/home/u/nobi/agents/dsh.mjs"));
+    }
+
+    #[test]
+    fn what_isnt_understood_is_left_alone() {
+        // Another plugin of that name, or ours with somebody's own words in it.
+        for taken in [
+            "- insert:\n    - id: nobi\n      name: '@me/nobi'\n      config:\n        a: 1\n",
+            "- id: nobi\n  disabled: true\n",
+            "- insert: [{id: nobi, name: x}]\n",
+        ] {
+            assert_eq!(item(taken), Ok(None), "{taken}");
+            if !taken.contains("[{") {
+                assert_eq!(with_item(taken, Some(HERE)), Err(Odd), "{taken}");
+            }
+        }
+        for odd in ["plugins:\n  - a\n", "[{id: a}]\n", "- a\n---\n- b\n", "-\ta\n\t- b\n", "text\n"] {
+            assert_eq!(with_item(odd, Some(HERE)), Err(Odd), "{odd}");
+        }
+        assert_eq!(items("- a\n...\n"), Err(Odd));
+    }
+
+    fn switch_comes_and_goes(text: &str) -> String {
+        let there = with_switch(text, true).unwrap();
+        assert_eq!(switched_on(&there), Ok(true), "{there}");
+        assert_eq!(with_switch(&there, true).unwrap(), there);
+        let gone = with_switch(&there, false).unwrap();
+        assert!(!switched_on(&gone).unwrap() && !gone.contains("nobi"), "{gone}");
+        there
+    }
+
+    #[test]
+    fn the_name_is_put_into_the_list_that_is_there() {
+        assert_eq!(switch_comes_and_goes(""), "plugins:\n  enabled:\n    - nobi\n");
+        let theirs =
+            "# Hermes\nmodel:\n  default: x # which\n  text: |\n    plugins:\n      enabled: no\ntoolsets:\n- cli\n";
+        let there = switch_comes_and_goes(theirs);
+        assert_eq!(there, format!("{theirs}plugins:\n  enabled:\n    - nobi\n"));
+        assert_eq!(with_switch(&there, false).unwrap(), theirs, "what was made for it goes with it");
+
+        // As people write it, and as Hermes does when it saves its settings.
+        let people =
+            "plugins:\n  enabled:\n    - disk-cleanup # mine\n\n  # what I don't want\n  disabled: [x]\nmodel: y\n";
+        let there = switch_comes_and_goes(people);
+        assert!(there.contains("    - disk-cleanup # mine\n    - nobi\n\n  # what"), "{there}");
+        assert_eq!(with_switch(&there, false).unwrap(), people);
+        let saved = "plugins:\n  disabled: []\n  enabled:\n  - a\n  - image_gen/b\nzone: z\n";
+        let there = switch_comes_and_goes(saved);
+        assert!(there.contains("  - image_gen/b\n  - nobi\nzone: z\n"), "{there}");
+        assert_eq!(with_switch(&there, false).unwrap(), saved);
+    }
+
+    #[test]
+    fn an_empty_or_a_short_list_will_do() {
+        for none in ["plugins:\n", "plugins: {}\n", "plugins: null\n"] {
+            assert_eq!(switch_comes_and_goes(none), "plugins:\n  enabled:\n    - nobi\n", "{none}");
+        }
+        assert_eq!(switch_comes_and_goes("plugins:\n  enabled: []\n"), "plugins:\n  enabled:\n    - nobi\n");
+        assert_eq!(switch_comes_and_goes("plugins:\n    enabled: [a, b]\n"), "plugins:\n    enabled: [a, b, nobi]\n");
+        let other = "plugins:\r\n  entries:\r\n    a:\r\n      b: 1\r\nx: 1";
+        let there = switch_comes_and_goes(other);
+        assert!(there.starts_with("plugins:\r\n  enabled:\r\n    - nobi\r\n  entries:\r\n"), "{there}");
+        // Another list of its own stays where it is.
+        let gone = with_switch("plugins:\n  enabled:\n  - nobi\n  entries:\n    a: 1\n", false).unwrap();
+        assert_eq!(gone, "plugins:\n  enabled: []\n  entries:\n    a: 1\n");
+    }
+
+    #[test]
+    fn who_switched_it_off_in_hermes_can_switch_it_on_here() {
+        let off = "plugins:\n  enabled:\n  - a\n  disabled:\n  - nobi\n";
+        assert_eq!(switched_on(off), Ok(false));
+        assert_eq!(switched_on("plugins:\n  enabled: [nobi]\n  disabled: [nobi]\n"), Ok(false));
+        assert_eq!(with_switch(off, true).unwrap(), "plugins:\n  enabled:\n  - a\n  - nobi\n  disabled: []\n");
+        // Nobody asked for more than taking Nobi out.
+        assert_eq!(with_switch(off, false).unwrap(), off);
+    }
+
+    #[test]
+    fn settings_in_another_form_are_refused() {
+        for odd in [
+            "{plugins: {enabled: [a]}}\n",
+            "plugins: {enabled: [a]}\n",
+            "plugins:\n  enabled: a\n",
+            "plugins:\n  enabled: [a,\n    b]\n",
+            "plugins:\n  enabled: ['a', \"b\"]\n",
+            "plugins:\n  - a\n",
+            "plugins:\n  enabled:\n    a: 1\n",
+            "plugins:\n\tenabled: []\n",
+            "plugins:\n  enabled: []\nplugins:\n  enabled: []\n",
+            "a: 1\n---\nplugins: {}\n",
+            "just a text\n",
+        ] {
+            assert_eq!(with_switch(odd, true), Err(Odd), "{odd}");
+        }
+        // An item with a name of its own is no name.
+        assert_eq!(switched_on("plugins:\n  enabled:\n    - nobi: 1\n"), Ok(false));
+    }
+}

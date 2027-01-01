@@ -23,11 +23,19 @@ export const AGENT_PROVIDERS: readonly KnownAgent[] = [
   "vibe",
   "commandcode",
   "goose",
+  "omp",
+  "dsh",
+  "hermes",
+  "minimax",
+  "deepagents",
   "qoder",
   "kiro",
   "devin",
   "droid",
   "auggie",
+  "crush",
+  "junie",
+  "trae",
 ];
 
 /** The name of a tool the user has added; null for an agent Nobi knows. */

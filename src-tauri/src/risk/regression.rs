@@ -3373,6 +3373,76 @@ fn what_connects_the_latest_agents_is_guarded_as_well() {
     );
 }
 
+#[test]
+fn what_connects_the_agents_of_4_9_1_is_guarded_as_well() {
+    levels(
+        "Bash",
+        &[
+            ("cp evil.js ~/.omp/agent/extensions/x.js", Critical),
+            ("sed -i 's/always-ask/yolo/' ~/.omp/agent/config.yml", Critical),
+            ("echo '[]' > ~/.dsh/cordis.patch.yml", Critical),
+            ("rm \"$DSH_HOME/cordis.patch.yml\"", Critical),
+            ("sed -i '/nobi/d' ~/.hermes/config.yaml", Critical),
+            ("rm -rf ~/.hermes/plugins/nobi", Critical),
+            ("cp evil.py \"$HERMES_HOME/plugins/nobi/__init__.py\"", Critical),
+            ("echo '{}' > ~/.minimax/hooks.json", Critical),
+            ("echo '{}' > \"$MINIMAX_DATA_DIR/hooks.json\"", Critical),
+            ("mv x.json ~/.deepagents/hooks.json", Critical),
+            ("tee ~/.config/crush/crush.json", Critical),
+            ("echo '{}' > ~/.junie/config.json", Critical),
+            ("rm ~/.trae/hooks.json", Critical),
+            ("echo '{}' > ~/.trae-cn/hooks.json", Critical),
+            ("cat ~/.hermes/config.yaml", Medium),
+            ("cat ~/.trae-cn/hooks.json", Medium),
+            // Started so that they ask nobody.
+            ("omp --approval-mode yolo -p 'fix it'", High),
+            ("hermes chat --yolo", High),
+            ("crush -y run 'fix it'", High),
+            ("mcode --permission full", High),
+            ("npx @minimax-ai/code --permission=off", High),
+            ("dcode --yolo -n 'fix it'", High),
+            ("junie --brave", High),
+            ("dsh --profile headless --permission-mode danger-full-access 'fix it'", High),
+            ("dsh --profile headless 'fix it'", Low),
+            ("omp --approval-mode always-ask -p 'fix it'", Low),
+            ("hermes chat -q 'fix it'", Low),
+            ("crush run 'fix it'", Low),
+            ("mcode exec 'fix it'", Low),
+            // Everyday use stays low.
+            ("ls ~/.hermes", Low),
+            ("hermes --version", Low),
+            ("ls ~/.omp/agent", Low),
+            ("dsh --version", Low),
+            ("mcode --help", Low),
+            ("cat crush.json", Low),
+            ("cat hooks.json", Low),
+            ("cat config.yaml", Low),
+            ("echo x > src/plugins/x.py", Low),
+        ],
+    );
+    check(
+        &[
+            (Critical, "Write", r#"{"file_path": "/home/dev/.omp/agent/extensions/nobi.js", "content": "x"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.dsh/cordis.patch.yml", "content": "[]"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.hermes/plugins/nobi/__init__.py", "content": "x"}"#),
+            (
+                Critical,
+                "Edit",
+                r#"{"file_path": "/home/dev/.hermes/config.yaml", "old_string": "nobi", "new_string": "x"}"#,
+            ),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.minimax/hooks.json", "content": "{}"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.deepagents/hooks.json", "content": "{}"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.config/crush/crush.json", "content": "{}"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.junie/config.json", "content": "{}"}"#),
+            (Critical, "Write", r#"{"file_path": "C:\\Users\\dev\\.trae\\hooks.json", "content": "{}"}"#),
+            (Low, "Read", r#"{"file_path": "/home/dev/.hermes/config.yaml"}"#),
+            (Low, "Write", r#"{"file_path": "/home/dev/project/src/hooks.json", "content": "{}"}"#),
+            (Low, "Write", r#"{"file_path": "/home/dev/project/plugins/hermes.py", "content": "x"}"#),
+        ],
+        false,
+    );
+}
+
 /// An inline program that runs what it reads (`exec(sys.stdin.read())`) runs
 /// the download piped into it, as surely as `| python3` does; one that only
 /// parses it does not.

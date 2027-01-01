@@ -13,6 +13,7 @@
   "{path} isn't a file Nobi wrote — Nobi won't overwrite it.": "{path} không phải tệp do Nobi viết: Nobi sẽ không ghi đè nó.",
   "{path} already has a \"{key}\" entry Nobi didn't write — Nobi won't touch it.": "{path} đã có mục \"{key}\" không phải do Nobi viết: Nobi sẽ không động đến nó.",
   "{path} isn't valid TOML ({err}). Fix or move it, then try again — Nobi won't overwrite it.": "{path} không phải TOML hợp lệ ({err}). Hãy sửa hoặc chuyển nó đi rồi thử lại: Nobi sẽ không ghi đè nó.",
+  "Nobi can't read the form {path} is written in, and won't change it.": "Nobi không đọc được cách viết của {path} nên sẽ không sửa tệp này.",
   "Nobi can't change the hooks in {path}: write each of them as a [[hooks]] table, then try again.": "Nobi không đổi được các hook trong {path}: hãy viết mỗi hook thành một bảng [[hooks]] rồi thử lại.",
   "{agent} can't be stopped through its hook, so it was only denied": "Không thể dừng {agent} qua hook của nó, nên chỉ từ chối",
   "Cursor asked the user itself": "Cursor đã tự hỏi người dùng",

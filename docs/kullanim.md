@@ -686,9 +686,8 @@ değişiklik olarak döner, commit'e hazır (staged) olarak değil.
 
 - **Ne kadar süre:** 7 gün; istersen 1, 30 ya da **Kapalı**. Hepsi birlikte en çok 1 GB yer tutar, dolunca en
   eskiler gider.
-- **Kimin sildikleri:** Antigravity ve Amp dışındaki ajanlarının her komutu; Cursor'un ve Kiro'nun yalnız Nobi'ye
-  sorulan komutları. Nobi'nin çalışıyor olması gerekir; duraklatılmış olması
-  fark etmez.
+- **Kimin sildikleri:** ajanlarının her komutu; Cursor'un ve Kiro'nun yalnız Nobi'ye sorulan komutları. Nobi'nin
+  çalışıyor olması gerekir; duraklatılmış olması fark etmez.
 - **Saklanmayanlar:** yeniden kurulanlar ve derlenenler (`node_modules`), geçici klasördekiler; bir betiğin
   kendi sildikleri; komutun bir değişkenle ya da başka bir komutun çıktısıyla adlandırdığı dosya; başka bir
   bilgisayarda silinenler (`ssh`); atılan bir stash, silinen bir dal, `git clean`'in çalıştığı deponun
@@ -726,8 +725,7 @@ Adada bir oturumun satırına tıkla: ajanın son söylediğinin altında bir me
 - **Çalışan bütün ajanları durdurmak için** adanın üstündeki kırmızı düğmeye bas, üç saniye içinde bir daha
   bas. Tepsi menüsünde de **Bütün ajanları durdur** var; kısayolu **Ayarlar → Kısayollar**'dadır, sen seçene
   kadar boştur.
-- **Cursor, Antigravity, Amp** ve kendi bağladığın araçlar çalışırken dinlemez: onlarda mesaj hep panoya
-  gider, **Durdur** da yoktur.
+- **Cursor** ve kendi bağladığın araçlar çalışırken dinlemez: onlarda mesaj hep panoya gider, **Durdur** da yoktur.
 
 Ada bazen bir ajanın **dönüp duruyor olabileceğini** söyler: aynı bir ila üç adımı aynı sonuçlarla dört kez
 atmıştır, bir şey beş kez başarısız olmuştur, art arda altı hata almıştır ya da aynı değişikliği üçüncü kez
@@ -859,9 +857,7 @@ maskelenir. Biten bir iş kartından notlara eklenebilir.
   payments`. İçinde `/` olmayan bir ad, nerede durursa dursun adı o olan her şeydir; `*` adın herhangi bir parçasının
   yerine geçer. İkisi ajana da söylenir.
 - **Ağa çıkmadan sorsun** ve **Komuttan önce sorsun**: projenin kendi denetimlerine, iş onların yaptığını
-  değiştirmediyse, izin verilir. Amp bir çağrıdan önce durdurulamaz: o seçiliyken bu ikisi **Ağa çıkınca
-  haber ver** ve **Komut çalıştırınca haber ver** olur, adanın yaptığı da budur. Cursor'ın ajanı sınırların dışında bir
-  dosya yazarsa ada bunu da sonradan söyler.
+  değiştirmediyse, izin verilir. Cursor'ın ajanı sınırların dışında bir dosya yazarsa ada bunu sonradan söyler.
 - **En çok 15 dk,** iki saate kadar: süre geçer ve ajan hâlâ çalışıyorsa ada söyler. Onu durdurmaz.
 
 Bir sınırı aşan sana sorulur, onu kim geçirecek olsa da. Bu yalnızca fazladan bir sorudur: reddeden bir kural yine

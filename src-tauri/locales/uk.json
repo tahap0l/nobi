@@ -16,6 +16,7 @@
   "{path} isn't a file Nobi wrote — Nobi won't overwrite it.": "Файл {path} написав не Nobi: Nobi його не перезаписуватиме.",
   "{path} already has a \"{key}\" entry Nobi didn't write — Nobi won't touch it.": "У {path} уже є запис \"{key}\", який написав не Nobi: Nobi його не чіпатиме.",
   "{path} isn't valid TOML ({err}). Fix or move it, then try again — Nobi won't overwrite it.": "{path} — хибний TOML ({err}). Виправте або перемістіть файл і спробуйте ще раз: Nobi його не перезаписуватиме.",
+  "Nobi can't read the form {path} is written in, and won't change it.": "Nobi не розуміє, як записано {path}, і не змінюватиме цей файл.",
   "Nobi can't change the hooks in {path}: write each of them as a [[hooks]] table, then try again.": "Nobi не може змінити хуки в {path}: запишіть кожен із них таблицею [[hooks]] і спробуйте ще раз.",
   "{agent} can't be stopped through its hook, so it was only denied": "{agent} не можна зупинити через його хук, тому запит просто відхилено",
   "Cursor asked the user itself": "Cursor сам спитав користувача",

@@ -94,6 +94,7 @@ fn ask(row: &Row, word: &Value) -> Option<String> {
             }
         }),
         Ask::Gemini => json!({ "decision": "ask", "reason": why, "systemMessage": why }),
+        Ask::Decision(ask) => json!({ "decision": ask, "reason": why }),
         // Said only to one that can (`nobi_can_ask`).
         Ask::Plugin => json!({ "behavior": "ask", "message": why }),
         Ask::No => return None,
@@ -125,7 +126,7 @@ fn deny(row: &Row, word: &Value) -> Option<String> {
     Some(out.to_string())
 }
 
-/// Copilot CLI's one hook decides the request, and Droid's spares it its own question.
+/// Copilot CLI's one hook decides the request, and that of some others spares them their own question.
 /// For the others there is nothing to say; whatever they would ask, they still do.
 fn allow(row: &Row) -> Option<String> {
     let out = match row.allow {
@@ -137,6 +138,7 @@ fn allow(row: &Row) -> Option<String> {
                 "permissionDecisionReason": APPROVED
             }
         }),
+        Allow::Decision => json!({ "decision": "allow", "reason": APPROVED }),
         Allow::No => return None,
     };
     Some(out.to_string())
@@ -159,7 +161,12 @@ fn after(row: &Row, event: &str, word: &Value) -> Option<String> {
             .then(|| json!({ "stop": stop.is_some(), "context": message, "note": note }).to_string());
     }
     if let Some(why) = stop {
-        return (row.halt == Halt::Claude).then(|| json!({ "continue": false, "stopReason": why }).to_string());
+        let out = match row.halt {
+            Halt::Claude => json!({ "continue": false, "stopReason": why }),
+            Halt::Antigravity => json!({ "terminationBehavior": "terminate" }),
+            Halt::No => return None,
+        };
+        return Some(out.to_string());
     }
     let text = match (note, message) {
         (Some(note), Some(message)) => format!("{note}\n\n{message}"),
@@ -171,6 +178,10 @@ fn after(row: &Row, event: &str, word: &Value) -> Option<String> {
         }),
         Tell::Bare => json!({ "additionalContext": text }),
         Tell::Vibe => json!({ "hook_specific_output": { "additional_context": text } }),
+        Tell::Crush => json!({ "context": text }),
+        Tell::Kimi if event != "PostToolUse" => return None,
+        Tell::Kimi => json!({ "hookSpecificOutput": { "hookEventName": event, "appendToolOutput": text } }),
+        Tell::Antigravity => json!({ "injectSteps": [{ "userMessage": text }] }),
         Tell::Plugin | Tell::No => return None,
     };
     Some(out.to_string())
@@ -365,9 +376,14 @@ mod tests {
         }
         let vibe = json!({ "hook_specific_output": { "additional_context": "Use pnpm." } });
         assert_eq!(heard("vibe", "PostToolUse", &[note]), Some(vibe));
-        for deaf in ["kimi", "goose"] {
-            assert_eq!(heard(deaf, "PostToolUse", &[note]), None, "{deaf}");
-        }
+        assert_eq!(heard("goose", "PostToolUse", &[note]), None);
+        // Kimi puts it below what it reads of the call, and has no place for it after one that failed.
+        let kimi = heard("kimi", "PostToolUse", &[note]).unwrap();
+        assert_eq!(
+            kimi["hookSpecificOutput"],
+            json!({ "hookEventName": "PostToolUse", "appendToolOutput": "Use pnpm." })
+        );
+        assert!(wanted("kimi", "PostToolUse", false) && !wanted("kimi", "PostToolUseFailure", false));
         for (own, word) in [("codebuddy", "block"), ("zcode", "block"), ("grok", "block"), ("vibe", "deny")] {
             let said = json!({ "decision": word, "reason": "Use pnpm." });
             assert_eq!(heard(own, "Stop", &[note]), Some(said), "{own}");
@@ -378,11 +394,76 @@ mod tests {
             assert_eq!(heard(over, "Stop", &[note]), None, "{over}");
         }
 
-        // The user's own yes to a held call spares Droid its question, and nobody else.
+        // The user's own yes to a held call spares these their own question, and nobody else.
         let held = [r#"{"behavior":"hold"}"#, r#"{"behavior":"allow"}"#];
         for row in crate::table::ROWS.iter().filter(|row| row.deny != Deny::No) {
             let said = heard(row.tag, "PreToolUse", &held);
-            assert_eq!(said.is_some(), ["copilot", "droid"].contains(&row.tag), "{}", row.tag);
+            let spares = ["copilot", "droid", "crush", "junie", "trae"];
+            assert_eq!(said.is_some(), spares.contains(&row.tag), "{}", row.tag);
+        }
+    }
+
+    #[test]
+    fn the_agents_of_4_9_1_hear_each_word_as_they_take_it() {
+        let [ask, no] = ["ask", "deny"].map(|kind| json!({ "behavior": kind, "message": "Nobi: HIGH" }).to_string());
+        let claude = |kind: &str| {
+            json!({ "hookSpecificOutput": {
+                "hookEventName": "PreToolUse", "permissionDecision": kind, "permissionDecisionReason": "Nobi: HIGH"
+            } })
+        };
+        for tag in ["minimax", "deepagents", "trae"] {
+            assert_eq!(heard(tag, "PreToolUse", &[&ask]), Some(claude("ask")), "{tag}");
+            assert_eq!(heard(tag, "PreToolUse", &[&no]), Some(claude("deny")), "{tag}");
+        }
+        let said = |tag: &str, word: &str| heard(tag, "PreToolUse", &[word]).unwrap_or_default();
+        assert_eq!(
+            (&said("junie", &ask)["decision"], &said("junie", &no)["decision"]),
+            (&json!("ask"), &json!("deny"))
+        );
+        // Crush can't be made to ask: a word it doesn't know would have it run the call.
+        assert_eq!((heard("crush", "PreToolUse", &[&ask]), &said("crush", &no)["decision"]), (None, &json!("deny")));
+        for (tag, word, decision) in [("antigravity", &ask, "force_ask"), ("antigravity", &no, "deny")] {
+            assert_eq!(said(tag, word), json!({ "decision": decision, "reason": "Nobi: HIGH" }), "{tag}");
+        }
+
+        let [note, stop] = [r#"{"context":"Use pnpm."}"#, r#"{"stop":true,"message":"Stopped."}"#];
+        for tag in ["minimax", "deepagents", "junie", "trae"] {
+            let said = heard(tag, "PostToolUse", &[note]).unwrap();
+            assert_eq!(said["hookSpecificOutput"]["additionalContext"], "Use pnpm.", "{tag}");
+            assert_eq!(
+                heard(tag, "Stop", &[note]),
+                Some(json!({ "decision": "block", "reason": "Use pnpm." })),
+                "{tag}"
+            );
+        }
+        assert_eq!(heard("crush", "PostToolUse", &[note]), Some(json!({ "context": "Use pnpm." })));
+        for tag in ["minimax", "crush", "trae"] {
+            assert_eq!(heard(tag, "PostToolUse", &[stop]).unwrap()["continue"], false, "{tag}");
+        }
+        for tag in ["deepagents", "junie"] {
+            assert_eq!(heard(tag, "PostToolUse", &[stop]), None, "{tag}: it goes on all the same");
+        }
+        assert!(!wanted("crush", "Stop", false), "nothing keeps its turn from ending");
+
+        // Antigravity is told before the next question to its model, not after the call.
+        for event in ["PostToolUse", "PostToolUseFailure"] {
+            assert!(!wanted("antigravity", event, false), "{event}");
+        }
+        assert!(wanted("antigravity", "PreModelRequest", false) && !wanted("minimax", "PreModelRequest", false));
+        let told = json!({ "injectSteps": [{ "userMessage": "Use pnpm." }] });
+        assert_eq!(heard("antigravity", "PreModelRequest", &[note]), Some(told));
+        let ended = json!({ "terminationBehavior": "terminate" });
+        assert_eq!(heard("antigravity", "PreModelRequest", &[stop]), Some(ended));
+        let on = json!({ "decision": "continue", "reason": "Use pnpm." });
+        assert_eq!(heard("antigravity", "Stop", &[note]), Some(on));
+
+        // Those with a plugin of Nobi's hear the word as it is.
+        for tag in ["omp", "dsh", "hermes", "amp"] {
+            assert_eq!(said(tag, &no)["behavior"], "deny", "{tag}");
+            assert_eq!(heard(tag, "PostToolUse", &[note]).unwrap()["context"], "Use pnpm.", "{tag}");
+            assert_eq!(heard(tag, "Stop", &[note]).unwrap()["context"], "Use pnpm.", "{tag}");
+            let asks = heard(tag, "PreToolUse", &[&ask]);
+            assert_eq!(asks.is_some(), tag != "amp", "{tag}");
         }
     }
 
@@ -459,7 +540,7 @@ mod tests {
                 assert!(!wanted(provider, event, false), "{provider} {event}");
             }
         }
-        for other in ["cursor", "antigravity", "amp", "agent:aider"] {
+        for other in ["cursor", "agent:aider"] {
             assert!(!wanted(other, "PreToolUse", false), "{other}");
             assert!(!wanted(other, "Stop", false), "{other}");
         }

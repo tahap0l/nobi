@@ -33,6 +33,21 @@ fn config() -> PathBuf {
     folder("XDG_CONFIG_HOME", ".config")
 }
 
+/// Hermes' folder.
+pub(super) fn hermes_home() -> PathBuf {
+    folder("HERMES_HOME", ".hermes")
+}
+
+/// Trae's folder: the Chinese edition has one of its own, and the other goes by the same pattern.
+fn trae_home() -> PathBuf {
+    let chinese = home().join(".trae-cn");
+    if chinese.is_dir() {
+        chinese
+    } else {
+        home().join(".trae")
+    }
+}
+
 pub(super) const ROWS: &[Row] = &[
     Row {
         provider: Provider::Codex,
@@ -154,14 +169,21 @@ pub(super) const ROWS: &[Row] = &[
         events: &[("SessionStart", 10), ("PreInvocation", 10), ("PreToolUse", 10), ("PostToolUse", 10), ("Stop", 10)],
     },
     // What the plugins report, under the names the island knows; the number
-    // is unused (Amp's doesn't wait, and OpenCode puts no limit to its own).
+    // is unused (neither Amp nor OpenCode puts a limit to its own).
     Row {
         provider: Provider::Amp,
         name: "amp",
         title: "Amp",
         shape: Shape::Owned,
         file: || config().join("amp").join("plugins").join("nobi.ts"),
-        events: &[("SessionStart", 0), ("UserPromptSubmit", 0), ("PostToolUse", 0), ("Stop", 0)],
+        events: &[
+            ("SessionStart", 0),
+            ("UserPromptSubmit", 0),
+            ("PreToolUse", 0),
+            ("PostToolUse", 0),
+            ("PostToolUseFailure", 0),
+            ("Stop", 0),
+        ],
     },
     Row {
         provider: Provider::Opencode,
@@ -205,6 +227,32 @@ pub(super) const ROWS: &[Row] = &[
             ("PostToolUse", 0),
             ("Stop", 0),
         ],
+    },
+    // It keeps to Pi's variable, too.
+    Row {
+        provider: Provider::Omp,
+        name: "omp",
+        title: "Oh My Pi",
+        shape: Shape::Owned,
+        file: || folder("PI_CODING_AGENT_DIR", ".omp/agent").join("extensions").join("nobi.js"),
+        events: PLUGINS,
+    },
+    // One file for all its profiles.
+    Row {
+        provider: Provider::Dsh,
+        name: "dsh",
+        title: "DeepSeek Harness",
+        shape: Shape::Led,
+        file: || folder("DSH_HOME", ".dsh").join("cordis.patch.yml"),
+        events: PLUGINS,
+    },
+    Row {
+        provider: Provider::Hermes,
+        name: "hermes",
+        title: "Hermes",
+        shape: Shape::Led,
+        file: || hermes_home().join("config.yaml"),
+        events: PLUGINS,
     },
     Row {
         provider: Provider::Grok,
@@ -323,6 +371,49 @@ pub(super) const ROWS: &[Row] = &[
             ("Stop", 10),
         ],
     },
+    // Ten seconds are the most it gives a hook.
+    Row {
+        provider: Provider::Minimax,
+        name: "minimax",
+        title: "MiniMax Code",
+        shape: Shape::Merged,
+        file: || folder("MINIMAX_DATA_DIR", ".minimax").join("hooks.json"),
+        events: &[
+            ("SessionStart", 10),
+            ("SessionEnd", 3),
+            ("UserPromptSubmit", 10),
+            ("PreToolUse", 10),
+            ("PermissionRequest", 10),
+            ("PostToolUse", 10),
+            ("Stop", 10),
+            ("SubagentStart", 10),
+            ("SubagentStop", 10),
+            ("PreCompact", 10),
+            ("PostCompact", 10),
+        ],
+    },
+    // At each start it complains of a name it doesn't know: these are all it has.
+    Row {
+        provider: Provider::Deepagents,
+        name: "deepagents",
+        title: "Deep Agents Code",
+        shape: Shape::Merged,
+        file: || home().join(".deepagents").join("hooks.json"),
+        events: &[
+            ("SessionStart", 10),
+            ("SessionEnd", 3),
+            ("UserPromptSubmit", 10),
+            ("PreToolUse", 120),
+            ("PostToolUse", 10),
+            ("PostToolUseFailure", 10),
+            ("PermissionRequest", 120),
+            ("Notification", 10),
+            ("Stop", 10),
+            ("SubagentStart", 10),
+            ("SubagentStop", 10),
+            ("PreCompact", 10),
+        ],
+    },
     // The rest by their makers' documents.
     Row {
         provider: Provider::Qoder,
@@ -405,6 +496,60 @@ pub(super) const ROWS: &[Row] = &[
             ("Stop", 10_000),
         ],
     },
+    // Its own names for the start and the end of a turn. Its requests are only told, so nobody is waited for there.
+    Row {
+        provider: Provider::Crush,
+        name: "crush",
+        title: "Crush",
+        shape: Shape::Merged,
+        file: || config().join("crush").join("crush.json"),
+        events: &[
+            ("SessionStart", 10),
+            ("SessionEnd", 3),
+            ("TurnStart", 10),
+            ("PreToolUse", 120),
+            ("PostToolUse", 10),
+            ("PostToolUseFailure", 10),
+            ("PermissionRequest", 10),
+            ("TurnEnd", 10),
+            ("StopFailure", 10),
+            ("Interrupt", 3),
+            ("PreCompact", 10),
+            ("PostCompact", 10),
+        ],
+    },
+    // Not its `PermissionRequest`: a hook that says nothing there has allowed the call.
+    Row {
+        provider: Provider::Junie,
+        name: "junie",
+        title: "Junie",
+        shape: Shape::Merged,
+        file: || home().join(".junie").join("config.json"),
+        events: &[
+            ("SessionStart", 10),
+            ("SessionEnd", 3),
+            ("UserPromptSubmit", 10),
+            ("PreToolUse", 120),
+            ("PostToolUse", 10),
+            ("Stop", 10),
+            ("StopFailure", 10),
+        ],
+    },
+    Row {
+        provider: Provider::Trae,
+        name: "trae",
+        title: "Trae",
+        shape: Shape::Merged,
+        file: || trae_home().join("hooks.json"),
+        events: &[
+            ("SessionStart", 10),
+            ("UserPromptSubmit", 10),
+            ("PreToolUse", 120),
+            ("PostToolUse", 10),
+            ("Notification", 10),
+            ("Stop", 10),
+        ],
+    },
 ];
 
 /// For any other tool with Claude Code's hooks, those that all of them have. Nobody waits
@@ -430,6 +575,20 @@ const OPENCODES: &[(&str, u64)] = &[
     ("PostToolUse", 0),
     ("PostToolUseFailure", 0),
     ("PostCompact", 0),
+    ("Stop", 0),
+];
+
+/// What Nobi's own plugins for the agents that came later report.
+const PLUGINS: &[(&str, u64)] = &[
+    ("SessionStart", 0),
+    ("SessionEnd", 0),
+    ("UserPromptSubmit", 0),
+    ("PreToolUse", 0),
+    ("PermissionRequest", 0),
+    ("PostToolUse", 0),
+    ("PostToolUseFailure", 0),
+    ("SubagentStart", 0),
+    ("SubagentStop", 0),
     ("Stop", 0),
 ];
 

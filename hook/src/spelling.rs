@@ -276,6 +276,115 @@ pub const AUGGIE: Spells = Spells {
     ..AS_CLAUDE
 };
 
+// ── MiniMax Code and Deep Agents Code ─────────────────────────────────────────
+
+pub const MINIMAX: Spells = Spells {
+    fields: &[("turn_id", "")],
+    tools: &[
+        ("bash", "Bash"),
+        ("read", "Read"),
+        ("write", "Write"),
+        ("edit", "Edit"),
+        ("grep", "Grep"),
+        ("glob", "Glob"),
+        ("todowrite", "TodoWrite"),
+        ("web_fetch", "WebFetch"),
+        ("web_search", "WebSearch"),
+        ("task", "Task"),
+        ("skill", "Skill"),
+    ],
+    ..AS_CLAUDE
+};
+
+pub fn minimax(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    // A server's tool is called through a tool of its own.
+    if text_of(map, "tool_name") == "mcp_invoke" {
+        let asked = map.get("tool_input").cloned().unwrap_or_default();
+        let text = || serde_json::from_str(asked["arguments_json"].as_str()?).ok();
+        let input = asked.get("arguments").filter(|input| input.is_object()).cloned().or_else(text);
+        if let (Some(tool), Some(input)) = (asked["tool_name"].as_str(), input) {
+            map.insert("tool_name".into(), tool.into());
+            map.insert("tool_input".into(), input);
+        }
+    }
+    // What came of a command stands below what it says.
+    if let Some(details) = map.get("tool_response").and_then(|result| result.get("details")) {
+        let code = details["execution"]["exitCode"].as_i64();
+        let failed = code.is_some_and(|code| code != 0) || details["is_error"] == true;
+        map.insert("failed".into(), failed.into());
+    }
+    spelled(row, map, source)
+}
+
+/// Claude Code's own words, and its names for the tools.
+pub fn deepagents(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    // With some models the last answer comes as a list in Python's spelling, and is nothing to read.
+    if text_of(map, "last_assistant_message").starts_with("[{'") {
+        map.remove("last_assistant_message");
+    }
+    let code = map.get("tool_response").and_then(|result| result["artifact"]["exit_code"].as_i64());
+    if code.is_some_and(|code| code != 0) {
+        map.insert("failed".into(), true.into());
+    }
+    spelled(row, map, source)
+}
+
+// ── By their makers' documents: Crush, Junie, Trae, and Amp through Nobi's plugin ─
+
+pub const CRUSH_EVENTS: Names = &[("TurnStart", "UserPromptSubmit"), ("TurnEnd", "Stop")];
+pub const CRUSH: Spells = Spells {
+    // `decision`: what became of a request.
+    fields: &[("event", ""), ("decision", "")],
+    tools: &[
+        ("bash", "Bash"),
+        ("view", "Read"),
+        ("write", "Write"),
+        ("edit", "Edit"),
+        ("multiedit", "MultiEdit"),
+        ("grep", "Grep"),
+        ("glob", "Glob"),
+        ("ls", "LS"),
+        ("fetch", "WebFetch"),
+        ("agentic_fetch", "WebFetch"),
+        ("agent", "Task"),
+        ("todos", "TodoWrite"),
+    ],
+    ..AS_CLAUDE
+};
+
+pub const JUNIE: Spells = Spells { fields: &[("project_path", ""), ("permission_reason", "")], ..AS_CLAUDE };
+
+pub const TRAE: Spells = Spells {
+    fields: &[("workspace_roots", ""), ("llm_tool_name", ""), ("loop_count", "")],
+    tools: &[("RunCommand", "Bash"), ("Read", "Read"), ("Write", "Write"), ("Edit", "Edit")],
+    ..AS_CLAUDE
+};
+
+pub const AMP: Spells = Spells {
+    tools: &[
+        ("shell_command", "Bash"),
+        ("edit_file", "Edit"),
+        ("create_file", "Write"),
+        ("create", "Write"),
+        ("Read", "Read"),
+        ("glob", "Glob"),
+        ("web_search", "WebSearch"),
+        ("read_web_page", "WebFetch"),
+        ("todo_write", "TodoWrite"),
+    ],
+    ..AS_CLAUDE
+};
+
+pub fn amp(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    // A plugin from before it took any words says it in Claude Code's.
+    let event = if map.contains_key("type") { opencode_event(row, map, source)? } else { source.to_string() };
+    let patch = text_of(map, "tool_name") == "apply_patch";
+    let keys: Names = &[("cmd", "command"), ("old_str", "old_string"), ("new_str", "new_string")];
+    let patches: Names = &[("patch", "command"), ("patchText", "command"), ("input", "command")];
+    map.get_mut("tool_input").into_iter().for_each(|input| add_keys(input, if patch { patches } else { keys }));
+    spelled(row, map, &event)
+}
+
 // ── Kimi Code ─────────────────────────────────────────────────────────────────
 
 pub const KIMI: Spells = Spells {
@@ -431,6 +540,93 @@ pub fn pi(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
                 map.insert("tool_name".into(), "MultiEdit".into());
             }
         }
+    }
+    spelled(row, map, &event)
+}
+
+// ── Oh My Pi, DeepSeek Harness and Hermes, through plugins of Nobi's ──────────
+
+pub const OMP: Spells = Spells {
+    tools: &[
+        ("Read", "Read"),
+        ("Write", "Write"),
+        ("Edit", "Edit"),
+        ("task", "Task"),
+        ("todo", "TodoWrite"),
+        ("web_search", "WebSearch"),
+    ],
+    ..AS_CLAUDE
+};
+
+/// Made from Pi, with an edit of its own: one text with what is to change, for one file or for several.
+pub fn omp(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    let event = opencode_event(row, map, source)?;
+    if text_of(map, "tool_name") == "Edit" {
+        let input = map.get_mut("tool_input").and_then(Value::as_object_mut);
+        let many = input.is_some_and(|input| {
+            // What is written is read before it is. Afterwards the plugin has the diff at hand.
+            if matches!(event.as_str(), "PreToolUse" | "PermissionRequest") && !input.contains_key("new_string") {
+                let text = input.get("input").filter(|text| text.is_string()).cloned();
+                text.into_iter().for_each(|text| drop(input.insert("new_string".into(), text)));
+            }
+            !input.contains_key("path") && input.get("paths").and_then(Value::as_array).is_some_and(|all| all.len() > 1)
+        });
+        if many {
+            map.insert("tool_name".into(), "edit_files".into());
+        }
+    }
+    spelled(row, map, &event)
+}
+
+pub const DSH: Spells = Spells {
+    tools: &[
+        ("Read", "Read"),
+        ("Write", "Write"),
+        ("Edit", "Edit"),
+        ("read_image", "Read"),
+        ("subagent", "Task"),
+        ("subagent_fork", "Task"),
+        ("todo_write", "TodoWrite"),
+        ("web_fetch", "WebFetch"),
+    ],
+    ..AS_CLAUDE
+};
+
+/// The patch it hands over is Codex's, under another name.
+pub fn dsh(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    let event = opencode_event(row, map, source)?;
+    if text_of(map, "tool_name") == "apply_patch" {
+        map.get_mut("tool_input").into_iter().for_each(|input| add_keys(input, &[("input", "command")]));
+    }
+    spelled(row, map, &event)
+}
+
+pub const HERMES: Spells = Spells {
+    tools: &[
+        ("terminal", "Bash"),
+        ("read_file", "Read"),
+        ("write_file", "Write"),
+        ("search_files", "Grep"),
+        ("delegate_task", "Task"),
+        ("todo", "TodoWrite"),
+        ("web_search", "WebSearch"),
+    ],
+    ..AS_CLAUDE
+};
+
+pub fn hermes(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    let event = opencode_event(row, map, source)?;
+    // One tool for both: a piece of a file, or a patch in Codex's form for several.
+    if text_of(map, "tool_name") == "patch" {
+        let patch = map.get("tool_input").is_some_and(|input| input["mode"] == "patch" || input["patch"].is_string());
+        let (name, keys) = if patch { ("apply_patch", &[("patch", "command")][..]) } else { ("Edit", FILE_KEYS) };
+        map.insert("tool_name".into(), name.into());
+        map.get_mut("tool_input").into_iter().for_each(|input| add_keys(input, keys));
+    }
+    // What a call gives back is a text with JSON in it.
+    let result = map.get("tool_response").and_then(Value::as_str).and_then(|text| serde_json::from_str(text).ok());
+    if let Some(result @ Value::Object(_)) = result {
+        map.insert("tool_response".into(), result);
     }
     spelled(row, map, &event)
 }
@@ -611,5 +807,81 @@ mod tests {
         let two = edit(json!([{ "oldText": "a", "newText": "b" }, { "oldText": "c", "newText": "d" }]));
         assert_eq!(text_of(&two, "tool_name"), "MultiEdit");
         assert_eq!(two["tool_input"]["edits"][1], json!({ "old_string": "c", "new_string": "d" }));
+    }
+
+    /// A plugin's word on a call before it runs, as the app would read it.
+    fn told(tag: &str, kind: &str, properties: Value) -> (String, Fields) {
+        read(tag, kind, json!({ "type": kind, "directory": "/w", "properties": properties })).unwrap()
+    }
+
+    #[test]
+    fn an_edit_of_oh_my_pis_is_read_before_it_is_made() {
+        // As 19.9.1 hands them to an extension: the patch is its own, and it says which files it is for.
+        let edit = |args: Value| {
+            told("omp", "tool.execute.before", json!({ "sessionID": "s", "callID": "c", "tool": "edit", "args": args }))
+                .1
+        };
+        let patch = "@@:open a.ts\n@@:find\none\n@@:rep\ntwo\n";
+        let one = edit(json!({ "input": patch, "path": "a.ts", "paths": ["a.ts"] }));
+        assert_eq!((text_of(&one, "tool_name"), &one["tool_input"]["file_path"]), ("Edit", &json!("a.ts")));
+        assert_eq!((&one["tool_input"]["new_string"], &one["tool_input"]["input"]), (&json!(patch), &json!(patch)));
+        // Several files have no one path: each of them is looked at by its name.
+        let two = edit(json!({ "input": patch, "paths": ["a.ts", ".git/hooks/pre-commit"] }));
+        assert_eq!(text_of(&two, "tool_name"), "edit_files");
+        assert!(
+            two["tool_input"]["paths"][1] == ".git/hooks/pre-commit" && !two["tool_input"]["file_path"].is_string()
+        );
+        // Afterwards nothing is counted from what was asked for.
+        let state = json!({ "status": "completed", "input": { "input": patch, "path": "a.ts" }, "output": "ok" });
+        let part = json!({ "type": "tool", "sessionID": "s", "callID": "c", "tool": "edit", "state": state });
+        let (event, after) = told("omp", "message.part.updated", json!({ "part": part }));
+        assert!(event == "PostToolUse" && !after["tool_input"]["new_string"].is_string());
+    }
+
+    #[test]
+    fn a_patch_is_codexs_whoever_hands_it_over() {
+        let patch = "*** Begin Patch\n*** Update File: a.ts\n@@\n-a\n+b\n*** End Patch";
+        let of = |tag: &str, tool: &str, args: Value| {
+            let call = json!({ "sessionID": "s", "callID": "c", "tool": tool, "args": args });
+            let (_, map) = told(tag, "tool.execute.before", call);
+            (text_of(&map, "tool_name").to_string(), map["tool_input"].clone())
+        };
+        let (tool, input) = of("dsh", "apply_patch", json!({ "input": patch }));
+        assert_eq!((tool.as_str(), &input["command"]), ("apply_patch", &json!(patch)));
+        let (tool, input) = of("hermes", "patch", json!({ "mode": "patch", "patch": patch }));
+        assert_eq!((tool.as_str(), &input["command"]), ("apply_patch", &json!(patch)));
+        // Hermes has one tool for both.
+        let one = json!({ "mode": "replace", "path": "a.ts", "old_string": "a", "new_string": "b" });
+        let (tool, input) = of("hermes", "patch", one);
+        assert_eq!((tool.as_str(), &input["file_path"], &input["new_string"]), ("Edit", &json!("a.ts"), &json!("b")));
+        assert_eq!(of("hermes", "terminal", json!({ "command": "ls" })).0, "Bash");
+        assert_eq!(of("dsh", "bash", json!({ "command": "ls" })).0, "Bash");
+    }
+
+    #[test]
+    fn a_plugin_tells_of_helpers_and_of_how_a_turn_ended() {
+        for tag in ["omp", "dsh", "hermes"] {
+            let helper = json!({ "sessionID": "s", "agentID": "One", "agentType": "task" });
+            let (event, map) = told(tag, "subagent.started", helper.clone());
+            assert_eq!(
+                (event.as_str(), &map["session_id"], &map["agent_id"]),
+                ("SubagentStart", &json!("s"), &json!("One"))
+            );
+            assert_eq!(map["agent_type"], "task");
+            assert_eq!(told(tag, "subagent.ended", helper).0, "SubagentStop");
+            // A helper's call is its session's, and says that a helper makes it.
+            let call = json!({ "sessionID": "s", "agentID": "One", "callID": "c", "tool": "bash", "args": { "command": "ls" } });
+            let (_, map) = told(tag, "tool.execute.before", call);
+            assert_eq!((&map["session_id"], &map["agent_id"]), (&json!("s"), &json!("One")));
+            let ended =
+                |how: &str| told(tag, "session.status", json!({ "sessionID": "s", "status": { "type": how } })).0;
+            assert_eq!((ended("idle"), ended("interrupted")), ("Stop".to_string(), "Interrupt".to_string()));
+        }
+        // What came of a call is a text with JSON in it.
+        let result = r#"{"output": "no", "exit_code": 2, "error": null}"#;
+        let state = json!({ "status": "completed", "input": { "command": "make" }, "output": result });
+        let part = json!({ "type": "tool", "callID": "c", "tool": "terminal", "state": state });
+        let (_, map) = told("hermes", "message.part.updated", json!({ "sessionID": "s", "part": part }));
+        assert!(map["failed"] == true && map["tool_response"]["exit_code"] == 2);
     }
 }

@@ -12,6 +12,7 @@
   "{path} isn't a file Nobi wrote — Nobi won't overwrite it.": "{path} n'a pas été écrit par Nobi : Nobi ne l'écrasera pas.",
   "{path} already has a \"{key}\" entry Nobi didn't write — Nobi won't touch it.": "{path} a déjà une entrée « {key} » que Nobi n'a pas écrite : Nobi n'y touchera pas.",
   "{path} isn't valid TOML ({err}). Fix or move it, then try again — Nobi won't overwrite it.": "{path} n'est pas du TOML valide ({err}). Réparez-le ou déplacez-le, puis réessayez : Nobi ne l'écrasera pas.",
+  "Nobi can't read the form {path} is written in, and won't change it.": "Nobi ne sait pas lire la façon dont {path} est écrit et n'y changera rien.",
   "Nobi can't change the hooks in {path}: write each of them as a [[hooks]] table, then try again.": "Nobi ne peut pas modifier les hooks de {path} : écrivez chacun d'eux sous forme de table [[hooks]], puis réessayez.",
   "{agent} can't be stopped through its hook, so it was only denied": "{agent} ne peut pas être arrêté par son hook ; c'est donc un simple refus",
   "Cursor asked the user itself": "Cursor a demandé lui-même à l'utilisateur",

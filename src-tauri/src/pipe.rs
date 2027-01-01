@@ -484,7 +484,7 @@ fn top_level_strings(data: &[u8], wanted: &[&str]) -> HashMap<String, String> {
     found
 }
 
-/// The agent's plugin can have it ask the user about the call this is about (OpenCode 2).
+/// The agent's plugin can have it ask the user about the call this is about (OpenCode 2, Hermes).
 fn can_ask(payload: &Value) -> bool {
     payload.get("nobi_can_ask").and_then(Value::as_bool) == Some(true)
 }
@@ -650,7 +650,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     }
     if !hears
         && matches!(event.as_str(), "PreToolUse" | "PostToolUse")
-        && agents::is_never_asked(str_of(&payload, "agent_name"), str_of(&payload, "tool_name"))
+        && agents::is_told_afterwards(str_of(&payload, "agent_name"), str_of(&payload, "tool_name"))
     {
         // Nobody can ask before it: what crosses a bound of its task is at least said.
         if let Some(why) = crossed(&settings, &payload, &app.state::<SessionGrants>()) {
@@ -751,6 +751,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if !shown_only.is_empty() {
         pipe.close().await;
         let _ = brake::asks_in_its_window(&session);
+        // It has a question of its own, then, for what the island holds and nobody answers.
+        if shown_only == "Crush" {
+            brake::asks_itself(&session, true);
+        }
         left_to_agent(&app, &settings, payload, &shown_only);
         return;
     }
@@ -766,6 +770,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if held.is_none() && brake::already_allowed(&about) {
         log::line(format!("PermissionRequest tool={tool}: allowed on the island a moment ago"));
         deliver(&mut pipe, &json!({ "behavior": "allow" })).await;
+        pipe.close().await;
+        return;
+    }
+
+    if held.is_none() && agents::is_no_question(&agent, brake::Mode::of(str_of(&payload, "permission_mode"))) {
         pipe.close().await;
         return;
     }
@@ -1032,7 +1041,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             entry.decision = "none".into();
             entry.by = taken_by(reason, host).into();
             if (held.is_some() || unasked) && reason != GONE {
-                match unanswered(reason, &agent, &session, eval.bound.is_some()) {
+                match when_left(&payload, reason, &agent, &session, eval.bound.is_some()) {
                     Unanswered::Asks => brake::left_to_its_window(&about),
                     Unanswered::Runs => {}
                     // Said here, as the agent would just make the call.
@@ -1377,6 +1386,14 @@ fn unanswered(reason: &str, agent: &str, session: &str, bound: bool) -> Unanswer
             .into(),
         )
     }
+}
+
+/// The same of this very call: an agent whose plugin can have it ask is asked there, whatever its others do.
+fn when_left(payload: &Value, reason: &str, agent: &str, session: &str, bound: bool) -> Unanswered {
+    if can_ask(payload) {
+        return Unanswered::Asks;
+    }
+    unanswered(reason, agent, session, bound)
 }
 
 /// An agent asks in its own window and says no more than that: its open calls are asked
@@ -3336,6 +3353,22 @@ mod tests {
         // A bound of the task's: the agent asks about other things, and knows nothing of this.
         assert!(matches!(unanswered("timeout", "Copilot", "held-2", true), Unanswered::Refused(_)));
         brake::forget_session("held-2");
+    }
+
+    /// Handing a call back is no answer: an agent that can ask does, and isn't told that nobody said anything.
+    #[test]
+    fn a_held_call_that_is_handed_back_is_asked_about_by_whoever_can() {
+        for agent in ["OpenCode", "Hermes"] {
+            for reason in ["terminal", "timeout", "busy"] {
+                let can = json!({ "nobi_can_ask": true });
+                assert!(
+                    matches!(when_left(&can, reason, agent, "held-3", false), Unanswered::Asks),
+                    "{agent} {reason}"
+                );
+                let cannot = when_left(&json!({}), reason, agent, "held-3", false);
+                assert!(matches!(cannot, Unanswered::Refused(_)), "{agent} {reason}");
+            }
+        }
     }
 
     #[test]

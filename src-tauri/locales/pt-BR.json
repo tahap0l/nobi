@@ -15,6 +15,7 @@
   "{path} isn't a file Nobi wrote — Nobi won't overwrite it.": "{path} não é um arquivo gravado pelo Nobi: o Nobi não vai sobrescrevê-lo.",
   "{path} already has a \"{key}\" entry Nobi didn't write — Nobi won't touch it.": "{path} já tem uma entrada \"{key}\" que o Nobi não gravou: o Nobi não vai mexer nela.",
   "{path} isn't valid TOML ({err}). Fix or move it, then try again — Nobi won't overwrite it.": "{path} não é um TOML válido ({err}). Conserte ou mova o arquivo e tente de novo: o Nobi não vai sobrescrevê-lo.",
+  "Nobi can't read the form {path} is written in, and won't change it.": "O Nobi não consegue ler a forma como {path} está escrito e não vai mudá-lo.",
   "Nobi can't change the hooks in {path}: write each of them as a [[hooks]] table, then try again.": "O Nobi não consegue mudar os hooks em {path}: escreva cada um deles como uma tabela [[hooks]] e tente de novo.",
   "{agent} can't be stopped through its hook, so it was only denied": "{agent} não pode ser parado pelo hook, então foi só negado",
   "Cursor asked the user itself": "o próprio Cursor perguntou ao usuário",

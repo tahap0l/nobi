@@ -17,8 +17,10 @@ use crate::hooks::{self, Change, Sum};
 use crate::i18n::say;
 use crate::settings;
 
+mod led;
 mod lines;
 mod table;
+mod yaml;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider {
@@ -31,9 +33,10 @@ pub enum Provider {
     Qwen,
     /// GitHub Copilot CLI: through a hook file of Nobi's own.
     Copilot,
-    /// Google Antigravity: shown only, through one named entry in its hooks file.
+    /// Google Antigravity: asks in its own window; its calls can be refused, through one
+    /// named entry in its hooks file.
     Antigravity,
-    /// Amp: shown only, through a plugin of Nobi's own.
+    /// Amp: its calls can be refused, through a plugin of Nobi's own.
     Amp,
     /// OpenCode: through a plugin of Nobi's own.
     Opencode,
@@ -42,6 +45,11 @@ pub enum Provider {
     Mimo,
     /// Pi: through an extension of Nobi's own.
     Pi,
+    /// Oh My Pi, made from Pi, and DeepSeek Harness: answered, through a plugin of Nobi's own.
+    Omp,
+    Dsh,
+    /// Hermes: asks in its own window; its calls can be refused, through a plugin of Nobi's own.
+    Hermes,
     /// Grok Build in the terminal: asks in its own window; its calls can be refused.
     Grok,
     /// CodeBuddy Code: answered.
@@ -54,13 +62,21 @@ pub enum Provider {
     Vibe,
     Commandcode,
     Goose,
+    /// MiniMax Code: asks in its own window; its calls can be refused.
+    Minimax,
+    /// Deep Agents Code: answered.
+    Deepagents,
     /// Qoder, Kiro and Devin: answered, by their makers' documents.
     Qoder,
     Kiro,
     Devin,
-    /// Factory Droid and Auggie: their calls can be refused, by their makers' documents.
+    /// Factory Droid, Auggie, Crush, Junie and Trae: their calls can be refused, by their
+    /// makers' documents.
     Droid,
     Auggie,
+    Crush,
+    Junie,
+    Trae,
     /// Any other tool with Claude Code's hooks, by the name and the file the user gave it:
     /// shown, and never answered.
     Other(&'static Tool),
@@ -152,6 +168,8 @@ enum Shape {
     Named,
     /// Tables in the agent's own TOML file (`lines.rs`).
     Lines,
+    /// A line in the agent's own YAML file that leads to a program of Nobi's (`led.rs`).
+    Led,
 }
 
 /// First line of a plugin Nobi wrote: how it knows the file is its own.
@@ -234,6 +252,20 @@ impl Provider {
         }
     }
 
+    /// A hook stands in its event's list as it is, with no group around it.
+    fn is_flat(self) -> bool {
+        matches!(self, Self::Cursor | Self::Crush)
+    }
+
+    /// Whether `settings` switch all the hooks in them off.
+    fn is_off(self, settings: &Value) -> bool {
+        match self {
+            Self::Zcode => settings["hooks"]["enabled"] != json!(true),
+            Self::Minimax => settings["enabled"] != json!(true),
+            _ => false,
+        }
+    }
+
     /// How a hook is written in the agent's TOML file.
     fn form(self) -> lines::Form {
         if self == Self::Vibe {
@@ -308,12 +340,12 @@ fn relay_command(provider: Provider, event: &str) -> String {
     format!("{quoted} {} {event}", provider.told_by().join(" "))
 }
 
-/// The hooks of one entry: a Codex, Gemini or Qwen matcher group's `hooks`, or Cursor's entry itself.
+/// The hooks of one entry: a Codex, Gemini or Qwen matcher group's `hooks`, or Cursor's and Crush's entry itself.
 fn hooks_of(provider: Provider, entry: &Value) -> &[Value] {
-    match provider {
-        Provider::Cursor => std::slice::from_ref(entry),
-        _ => entry.get("hooks").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default(),
+    if provider.is_flat() {
+        return std::slice::from_ref(entry);
     }
+    entry.get("hooks").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default()
 }
 
 fn entry_is_ours(provider: Provider, event: &str, entry: &Value) -> bool {
@@ -342,26 +374,24 @@ fn strip_ours(provider: Provider, event: &str, list: &[Value]) -> Option<Vec<Val
     let mut found = false;
     let kept = list
         .iter()
-        .filter_map(|entry| match provider {
-            Provider::Cursor if hook_is_ours(provider, event, entry) => {
-                found = true;
-                None
+        .filter_map(|entry| {
+            if provider.is_flat() {
+                let ours = hook_is_ours(provider, event, entry);
+                found |= ours;
+                return (!ours).then(|| entry.clone());
             }
-            Provider::Cursor => Some(entry.clone()),
-            _ => {
-                let Some(hooks) = entry.get("hooks").and_then(Value::as_array) else { return Some(entry.clone()) };
-                let others: Vec<Value> = hooks.iter().filter(|h| !hook_is_ours(provider, event, h)).cloned().collect();
-                if others.len() == hooks.len() {
-                    return Some(entry.clone());
-                }
-                found = true;
-                if others.is_empty() {
-                    return None;
-                }
-                let mut entry = entry.clone();
-                entry["hooks"] = Value::Array(others);
-                Some(entry)
+            let Some(hooks) = entry.get("hooks").and_then(Value::as_array) else { return Some(entry.clone()) };
+            let others: Vec<Value> = hooks.iter().filter(|h| !hook_is_ours(provider, event, h)).cloned().collect();
+            if others.len() == hooks.len() {
+                return Some(entry.clone());
             }
+            found = true;
+            if others.is_empty() {
+                return None;
+            }
+            let mut entry = entry.clone();
+            entry["hooks"] = Value::Array(others);
+            Some(entry)
         })
         .collect();
     found.then_some(kept)
@@ -474,6 +504,7 @@ fn merged_in(provider: Provider, existing: &Value, key: &str, install: bool) -> 
                     // `ask`, so Cursor asks the user itself instead of blocking.
                     "failClosed": *timeout == 120
                 }),
+                Provider::Crush => json!({ "command": command(provider, event), "timeout": timeout }),
                 _ => group(provider, event, *timeout),
             };
             match hooks.get_mut(*event) {
@@ -503,8 +534,17 @@ fn merged_in(provider: Provider, existing: &Value, key: &str, install: bool) -> 
             root.insert(key.into(), Value::Object(hooks));
         }
     }
-    if install && provider == Provider::Cursor {
-        root.entry("version").or_insert(json!(1));
+    match provider {
+        Provider::Cursor | Provider::Trae if install => {
+            root.entry("version").or_insert(json!(1));
+        }
+        // Without it nothing in the file runs.
+        Provider::Minimax if install => {
+            root.insert("enabled".into(), json!(true));
+        }
+        // Nothing is left for it to switch.
+        Provider::Minimax if root.keys().all(|key| key == "enabled") => root.clear(),
+        _ => {}
     }
     Ok(Value::Object(root))
 }
@@ -527,8 +567,8 @@ fn installed_events(provider: Provider, settings: &Value) -> (Vec<String>, bool)
     let mut events = Vec::new();
     let mut stale = false;
     let at = provider.place().iter().try_fold(settings, |at, key| at.get(*key));
-    // ZCode's hooks all stand still while they are switched off.
-    if provider == Provider::Zcode && settings["hooks"]["enabled"] != json!(true) {
+    // ZCode's and MiniMax Code's hooks all stand still while they are switched off.
+    if provider.is_off(settings) {
         return (events, stale);
     }
     if let Some(hooks) = at.and_then(Value::as_object) {
@@ -559,6 +599,7 @@ fn owned_file(provider: Provider) -> Vec<u8> {
         Provider::Opencode => OPENCODE_PLUGIN.replace("__RELAY__", &relay_js).into_bytes(),
         Provider::Kilo | Provider::Mimo => opencodes_plugin_for(provider).replace("__RELAY__", &relay_js).into_bytes(),
         Provider::Pi => PI_PLUGIN.replace("__RELAY__", &relay_js).into_bytes(),
+        Provider::Omp => OMP_PLUGIN.replace("__RELAY__", &relay_js).into_bytes(),
         Provider::Kiro => {
             let hook = |(event, timeout): &(&str, u64)| {
                 json!({
@@ -722,6 +763,12 @@ fn other_state(provider: Provider) -> (Vec<String>, bool, Option<String>) {
             }
             Err(err) => (Vec::new(), false, Some(err)),
         },
+        Shape::Led => match hooks::settings_bytes(&path).and_then(|bytes| led::stands(provider, &text_of(bytes))) {
+            Ok(led::Stands::In) => (all(), false, None),
+            Ok(led::Stands::Elsewhere) => (all(), true, None),
+            Ok(led::Stands::Out) => (Vec::new(), false, None),
+            Err(err) => (Vec::new(), false, Some(err)),
+        },
         _ => match snapshot(&path) {
             Ok((current, _)) => match current.get(NAMED_KEY).filter(|entry| named_is_ours(provider, entry)) {
                 Some(entry) => (named_events(entry), *entry != named_entry(provider), None),
@@ -732,8 +779,32 @@ fn other_state(provider: Provider) -> (Vec<String>, bool, Option<String>) {
     }
 }
 
+/// A file's text. What in it is no text is no line of Nobi's, and is refused where it would be written back.
+fn text_of(bytes: Option<Vec<u8>>) -> String {
+    String::from_utf8_lossy(&bytes.unwrap_or_default()).into_owned()
+}
+
+/// The change of an agent's YAML file: one line of Nobi's, and every other as it was.
+fn prepare_line(provider: Provider, path: PathBuf, install: bool) -> Result<Change, String> {
+    let before = hooks::settings_bytes(&path)?;
+    let text = match std::str::from_utf8(before.as_deref().unwrap_or_default()) {
+        Ok(text) => text.to_string(),
+        Err(err) => return Err(format!("{}: {err}", path.display())),
+    };
+    let was_out = matches!(led::stands(provider, &text)?, led::Stands::Out);
+    let after = led::with(provider, &text, install)?;
+    if !install && after.trim().is_empty() && !text.trim().is_empty() {
+        return Ok(Change::removal(path, before));
+    }
+    let sum = Sum { plugin: install && was_out, kept: true, ..Sum::default() };
+    Ok(Change::edited(path, before, after.into_bytes(), install).saying(sum))
+}
+
 fn prepare_other(provider: Provider, install: bool) -> Result<Change, String> {
     let path = provider.settings_path();
+    if provider.shape() == Shape::Led {
+        return prepare_line(provider, path, install);
+    }
     if provider.shape() == Shape::Owned {
         let before = hooks::settings_bytes(&path)?;
         let ours = before.as_deref().is_some_and(|bytes| owned_is_ours(provider, bytes));
@@ -820,6 +891,7 @@ fn in_lines(provider: Provider, path: &Path) -> Result<(Option<Vec<u8>>, Vec<lin
 const AMP_PLUGIN: &str = include_str!("../plugins/amp.ts");
 const OPENCODE_PLUGIN: &str = include_str!("../plugins/opencode.js");
 const PI_PLUGIN: &str = include_str!("../plugins/pi.js");
+const OMP_PLUGIN: &str = include_str!("../plugins/omp.js");
 
 /// How long `provider` waits for Nobi's hook on `event`, as its file says right now:
 /// a connection made by an older Nobi has none to spare for a person. Read when a
@@ -916,7 +988,21 @@ pub fn preview(provider: Provider, install: bool) -> Result<Preview, String> {
 /// Writes exactly what the preview `fingerprint` showed (`stale_preview` when
 /// the file changed since); returns the backup path, None when there was no file.
 pub fn apply(provider: Provider, install: bool, fingerprint: &str) -> Result<Option<String>, String> {
-    hooks::apply_reviewed(fingerprint, install, &provider.settings_path())
+    let led = provider.shape() == Shape::Led;
+    if install && led {
+        // The agent may look for its program the moment the line is there.
+        led::write(provider)?;
+    }
+    let done = hooks::apply_reviewed(fingerprint, install, &provider.settings_path());
+    if led {
+        led::settle(provider);
+    }
+    done
+}
+
+/// The programs that a line in an agent's settings leads to go with it, and with each new Nobi: at every start.
+pub fn settle() {
+    Provider::all().filter(|provider| provider.shape() == Shape::Led).for_each(led::settle);
 }
 
 /// How long before the move a backup may have been made to count as the old
@@ -976,9 +1062,13 @@ pub fn lost_in_move(provider: Provider, moved_at: SystemTime) -> bool {
 /// there was nothing of ours.
 pub fn remove_for_uninstall(provider: Provider) -> Result<Option<String>, String> {
     let change = prepare(provider, false)?;
-    hooks::write_change(&change)
+    let done = hooks::write_change(&change)
         .map(|kept| kept.map(|p| p.to_string_lossy().into_owned()))
-        .map_err(|e| e.describe(&change.path))
+        .map_err(|e| e.describe(&change.path));
+    if provider.shape() == Shape::Led {
+        led::settle(provider);
+    }
+    done
 }
 
 #[cfg(test)]
@@ -1490,7 +1580,8 @@ mod tests {
         let _home = hooks::home_lock();
         let amp = String::from_utf8(owned_file(Provider::Amp)).unwrap();
         assert!(amp.starts_with("// nobi-plugin amp\n"), "{}", &amp[..40]);
-        assert!(!amp.contains("tool.call"), "tool.call is the hook that decides, and Amp's is only shown");
+        // What it does with an answer is tried in tests/amp-plugin.test.mjs. It can refuse a call, and change none.
+        assert!(amp.contains("'reject-and-continue'") && !amp.contains("'modify'") && !amp.contains("'synthesize'"));
         let opencode = String::from_utf8(owned_file(Provider::Opencode)).unwrap();
         assert!(opencode.starts_with("// nobi-plugin opencode\n"));
         // What it does with an answer is tried in tests/opencode-plugin.test.mjs.
@@ -1678,7 +1769,9 @@ mod tests {
     #[test]
     fn a_newer_agent_is_connected_and_let_go_without_a_trace() {
         let home = home_with_relay("newer-agents");
-        for provider in Provider::all().skip_while(|provider| *provider != Provider::Kilo) {
+        // Those with a line that leads to a program of Nobi's have a test of their own, below.
+        let newer = Provider::all().skip_while(|provider| *provider != Provider::Kilo);
+        for provider in newer.filter(|provider| provider.shape() != Shape::Led) {
             let path = provider.settings_path();
             assert!(path.starts_with(&home.dir), "{path:?}");
             let name = provider.name();
@@ -1686,7 +1779,7 @@ mod tests {
             let before = match provider.shape() {
                 Shape::Merged => Some("{\n  \"theme\": \"dark\",\n  \"list\": [\n    1\n  ]\n}\n"),
                 Shape::Lines => Some("theme = \"dark\" # mine\n\n[[hooks]]\nevent = \"Stop\"\ncommand = \"done\"\n"),
-                Shape::Owned | Shape::Named => None,
+                Shape::Owned | Shape::Named | Shape::Led => None,
             };
             if let Some(text) = before {
                 std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -1733,6 +1826,115 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// DeepSeek Harness and Hermes: a reviewed line, and the program it leads to comes and goes with it.
+    #[test]
+    fn a_line_brings_its_program_and_takes_it_along() {
+        let home = home_with_relay("led-agents");
+        let dsh = settings::local_dir().join("agents").join("dsh");
+        let hermes = home.dir.join(".hermes").join("plugins").join("nobi");
+        for (provider, file, folder, program, before) in [
+            (
+                Provider::Dsh,
+                ".dsh/cordis.patch.yml",
+                dsh,
+                "nobi.mjs",
+                "# mine\n- insert:\n    - id: other\n      name: 'x'\n",
+            ),
+            (
+                Provider::Hermes,
+                ".hermes/config.yaml",
+                hermes,
+                "__init__.py",
+                "model: mock # mine\nplugins:\n  enabled:\n    - other\n",
+            ),
+        ] {
+            let (path, name) = (home.dir.join(file), provider.name());
+            assert_eq!(provider.settings_path(), path, "{name}");
+            assert!(!status(provider).installed && !prepare(provider, false).unwrap().changes(), "{name}");
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, before).unwrap();
+
+            // Looking at it writes nothing, and the program is no secret: the review says that there is one.
+            let plan = preview(provider, true).unwrap();
+            assert_eq!(plan.sum, Sum { plugin: true, kept: true, ..Sum::default() }, "{name}");
+            assert!(!folder.exists() && std::fs::read_to_string(&path).unwrap() == before, "{name}");
+            let backup = apply(provider, true, &plan.fingerprint).unwrap().expect("a backup");
+            assert_eq!(std::fs::read_to_string(&backup).unwrap(), before, "{name}");
+            let now = status(provider);
+            assert!(now.installed && !now.stale && now.events.len() == provider.events().len(), "{name}");
+            let written = std::fs::read_to_string(&path).unwrap();
+            assert!(written.contains("# mine") && written.contains("nobi"), "{written}");
+            let its = std::fs::read_to_string(folder.join(program)).unwrap();
+            assert!(
+                !its.contains("__RELAY__") && its.contains(&*settings::hook_exe_path().to_string_lossy()),
+                "{name}"
+            );
+            assert!(preview(provider, true).unwrap().diff.contains("No change"), "{name}: once is enough");
+
+            // Each start puts an older program right, and leaves the user's file alone.
+            std::fs::write(folder.join(program), "old").unwrap();
+            settle();
+            assert_eq!(std::fs::read_to_string(folder.join(program)).unwrap(), its, "{name}");
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), written, "{name}");
+
+            // What somebody else keeps in there stays, and what Python made of ours goes.
+            if provider == Provider::Hermes {
+                std::fs::create_dir_all(folder.join("__pycache__")).unwrap();
+                std::fs::write(folder.join("__pycache__").join("__init__.cpython-313.pyc"), "x").unwrap();
+            }
+            change(provider, false);
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), before, "{name}");
+            assert!(!status(provider).installed && !folder.exists(), "{name}");
+            assert!(remove_for_uninstall(provider).unwrap().is_none(), "{name}: nothing is left to take out");
+
+            // The line went by another hand: the program goes at the next start.
+            change(provider, true);
+            std::fs::write(&path, before).unwrap();
+            settle();
+            assert!(!folder.exists(), "{name}");
+            // A form nobody here can read is refused, and the file stays as it is.
+            let odd = if provider == Provider::Hermes { "plugins: [a, b\n" } else { "{ insert: [\n" };
+            std::fs::write(&path, odd).unwrap();
+            assert!(preview(provider, true).is_err() && status(provider).read_error.is_some(), "{name}");
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), odd, "{name}");
+        }
+        drop(home);
+    }
+
+    #[test]
+    fn each_of_the_agents_of_4_9_1_reads_the_form_it_is_given() {
+        let home = home_with_relay("forms-of-4-9-1");
+        // MiniMax Code runs nothing in the file until the file says so, and hooks of the user's keep that word.
+        let mine = json!({ "enabled": true, "hooks": { "Stop": [{ "hooks": [{ "command": "x" }] }] } });
+        let on = merged(Provider::Minimax, &json!({}), true).unwrap();
+        assert!(on["enabled"] == true && on["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"] == 10);
+        assert!(Provider::Minimax.events().iter().all(|(_, time)| *time <= 10), "it gives a hook no more");
+        assert_eq!(merged(Provider::Minimax, &on, false).unwrap(), json!({}));
+        assert_eq!(merged(Provider::Minimax, &merged(Provider::Minimax, &mine, true).unwrap(), false).unwrap(), mine);
+        let mut off = on.clone();
+        off["enabled"] = json!(false);
+        assert!(installed_events(Provider::Minimax, &off).0.is_empty() && !installed_events(Provider::Minimax, &on).1);
+        assert_eq!(merged(Provider::Minimax, &off, true).unwrap(), on);
+
+        // Crush's hooks stand in the list as they are, beside the rest of its settings.
+        let mine = json!({ "options": { "debug": true }, "hooks": { "PreToolUse": [{ "matcher": "^bash$", "command": "./a.sh" }] } });
+        let both = merged(Provider::Crush, &mine, true).unwrap();
+        let list = both["hooks"]["PreToolUse"].as_array().unwrap();
+        assert!(list[0] == mine["hooks"]["PreToolUse"][0] && list.len() == 2 && list[1].get("hooks").is_none());
+        assert!(list[1]["command"].as_str().unwrap().ends_with(" crush PreToolUse") && list[1]["timeout"] == 120);
+        assert_eq!(installed_events(Provider::Crush, &both).0.len(), Provider::Crush.events().len());
+        assert_eq!(merged(Provider::Crush, &both, false).unwrap(), mine);
+
+        // Junie takes a hook's silence on a request for a yes: there is none of Nobi's.
+        assert!(!Provider::Junie.events().iter().any(|(event, _)| *event == "PermissionRequest"));
+
+        assert_eq!(merged(Provider::Trae, &json!({}), true).unwrap()["version"], 1);
+        assert_eq!(Provider::Trae.settings_path(), home.dir.join(".trae").join("hooks.json"));
+        std::fs::create_dir_all(home.dir.join(".trae-cn")).unwrap();
+        assert_eq!(Provider::Trae.settings_path(), home.dir.join(".trae-cn").join("hooks.json"), "the Chinese one");
+        drop(home);
     }
 
     #[test]

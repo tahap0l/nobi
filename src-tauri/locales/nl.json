@@ -12,6 +12,7 @@
   "{path} isn't a file Nobi wrote — Nobi won't overwrite it.": "{path} is niet door Nobi geschreven: Nobi overschrijft het niet.",
   "{path} already has a \"{key}\" entry Nobi didn't write — Nobi won't touch it.": "{path} heeft al een vermelding \"{key}\" die niet van Nobi is: Nobi raakt die niet aan.",
   "{path} isn't valid TOML ({err}). Fix or move it, then try again — Nobi won't overwrite it.": "{path} is geen geldige TOML ({err}). Herstel of verplaats het en probeer het opnieuw: Nobi overschrijft het niet.",
+  "Nobi can't read the form {path} is written in, and won't change it.": "Nobi kan niet lezen hoe {path} geschreven is en verandert het bestand niet.",
   "Nobi can't change the hooks in {path}: write each of them as a [[hooks]] table, then try again.": "Nobi kan de hooks in {path} niet wijzigen: schrijf elke hook als een [[hooks]]-tabel en probeer het opnieuw.",
   "{agent} can't be stopped through its hook, so it was only denied": "{agent} kan niet via zijn hook worden gestopt, dus het is alleen geweigerd",
   "Cursor asked the user itself": "Cursor vroeg het zelf aan de gebruiker",

@@ -102,7 +102,10 @@ pub fn heard(session: &str, agent: &str, event: &str, hears: bool) -> Vec<Note> 
         "UserPromptSubmit" => (ear.busy, ear.stop) = (true, Halt::No),
         // OpenCode says what came of the call a stop cut short after the turn is over.
         "PostToolUse" | "PostToolUseFailure" if matches!(ear.stop, Halt::Done | Halt::Ended) => {}
-        "PreToolUse" | "PostToolUse" | "PostToolUseFailure" | "PermissionRequest" | "PreCompact" => ear.busy = true,
+        "PreToolUse" | "PostToolUse" | "PostToolUseFailure" | "PermissionRequest" | "PreModelRequest"
+        | "PreCompact" => {
+            ear.busy = true;
+        }
         "Stop" | "StopFailure" => {
             ear.busy = false;
             ear.stop = if ear.stop == Halt::Said { Halt::Done } else { Halt::No };
@@ -243,7 +246,8 @@ pub fn put_back(session: &str, notes: Vec<Note>) {
 pub fn ends(agent: &str, event: &str) -> bool {
     let stops = crate::agents::stops(agent);
     match event {
-        "PostToolUse" => stops.after,
+        // Antigravity is told before the next question to its model, not after a call.
+        "PostToolUse" | "PreModelRequest" => stops.after,
         "PostToolUseFailure" => false,
         _ => stops.before,
     }
@@ -262,14 +266,15 @@ pub fn stop_reason(agent: &str, event: &str) -> &'static str {
     told(if ends(agent, event) { STOPPED } else { STOP_NOW })
 }
 
+/// Nobi's plugins for these, and Antigravity's hook, hand a message over as what the user typed.
+const TYPED: [&str; 8] = ["OpenCode", "Kilo", "MiMo", "Pi", "Oh My Pi", "DeepSeek Harness", "Amp", "Antigravity"];
+
 /// The messages as the agent reads them. At the end of a turn most agents take
 /// them for what the user typed, and need no more than the text; Claude Code and
 /// anything read beside a call's result have to be told whose words these are.
 pub fn phrase(notes: &[Note], event: &str, agent: &str) -> String {
     let text = notes.iter().map(|note| note.text.as_str()).collect::<Vec<_>>().join("\n\n");
-    // Nobi's plugins hand it over as what the user typed.
-    let typed = matches!(agent, "OpenCode" | "Kilo" | "MiMo" | "Pi");
-    if typed || (event == "Stop" && !agent.is_empty()) {
+    if TYPED.contains(&agent) || (event == "Stop" && !agent.is_empty()) {
         return text;
     }
     say!(

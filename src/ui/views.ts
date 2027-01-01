@@ -1430,6 +1430,7 @@ const REFUSALS = ["fl.holdRequired", "fl.hotkeyLowOnly", "fl.noHotkey", "fl.answ
 /** Agents that go on after a deny, whatever it says (agents.rs `can_stop`). */
 export const GO_ON = [
   "Codex", "Cursor", "Qwen", "CodeBuddy", "ZCode", "Kimi", "Vibe", "Command Code", "Goose", "Qoder", "Kiro", "Devin", "Droid", "Auggie",
+  "Hermes", "MiniMax", "Deep Agents", "Crush", "Junie", "Trae",
 ];
 
 /** Whether "Deny and stop" can stop the agent that asked. */

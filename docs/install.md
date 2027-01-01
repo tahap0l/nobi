@@ -180,18 +180,27 @@ what the agent lets a hook do:
 | Grok Build CLI | In its own window | Grok asks, in its own window | Yes | 1.0.116 |
 | Command Code | In its own window | The island asks, where it was told never to | Yes | 1.100.3 |
 | Mistral Vibe | In its own window | The island asks, where it was told never to | Yes; it ends its turn itself | 3.2.9 |
-| Kimi Code | In its own window | The island asks, where it was told never to | A message as its turn ends; it ends its turn itself | 2.11.0 |
+| Kimi Code | In its own window | The island asks, where it was told never to | Yes; it ends its turn itself | 2.12.0 |
 | Goose | In its own window | The island asks, where it was told never to | A message as its turn ends; it ends its turn itself | 1.64.0 |
+| Oh My Pi | On the island and in its own window | Oh My Pi asks, in both places | Yes | 19.9.1 |
+| DeepSeek Harness | On the island and in its own window | DeepSeek Harness asks, in both places | Yes | 0.4.0-rc.2 |
+| Hermes | In its own window | The island asks for 20 seconds, where Hermes decides by itself | Yes; it ends its turn itself | 0.19.0 |
+| MiniMax Code | In its own window | MiniMax Code asks, in its own window | Yes | 0.9.4 |
+| Deep Agents Code | On the island and in its own window | Deep Agents Code asks; told never to, the island | Yes; it ends its turn itself | 0.1.88 |
 | Qoder | On the island | The island asks | Yes; it ends its turn itself | By its documents; not tried |
 | Devin CLI | On the island | — | Yes; it ends its turn itself | By its documents; not tried |
 | Kiro | On the island | — | Yes; it ends its turn itself | By its documents; not tried |
 | Factory Droid | In its own window | The island asks, where it was told never to | Yes; it ends its turn itself | By its documents; not tried |
 | Auggie | In its own window | — | A message after a call; it ends its turn itself | By its documents; not tried |
-| Antigravity, Amp | In their own window | — | On the clipboard; no Stop | Not yet |
+| Crush | In its own window | The island asks | A message after a call; Stop ends its turn | By its documents; not tried |
+| Junie | In its own window | The island asks | Yes; it ends its turn itself | By its documents; not tried |
+| Trae | In its own window | The island asks | Yes | By its documents; not tried |
+| Antigravity | In its own window | Antigravity asks, in its own window | Yes | By its documents; not tried |
+| Amp | In its own window | The island asks | Yes | By its documents; not tried |
 
 They were tried on Linux. There the island may not approve HIGH and CRITICAL, so for those Qwen Code, CodeBuddy
-Code and OpenCode 2 ask in their own window, and whoever has no such question decides by itself. A rule that
-denies holds with all but Antigravity and Amp, and with Kiro in what it asks about.
+Code, Hermes, Junie, Trae and OpenCode 2 ask in their own window, and whoever has no such question decides by
+itself. A rule that denies holds with all of them, and with Kiro in what it asks about.
 
 - **Codex and ChatGPT Work:** **Settings → Agents → Codex → Connect…** writes Nobi's hooks into Codex's
   `hooks.json` (in `$CODEX_HOME`, or `~/.codex`) after the same kind of reviewed diff. Then review and trust
@@ -219,7 +228,8 @@ denies holds with all but Antigravity and Amp, and with Kiro in what it asks abo
   folder `QWEN_HOME` names when it is set to an absolute path). Its requests come to the card. Qwen waits
   a minute for a hook and no longer, so after 55 seconds the card goes and Qwen asks in its own window. If
   hooks are switched off in Qwen Code (its `disableAllHooks` setting), nothing reaches the island.
-- **Copilot CLI:** from the same page; Nobi writes a file of its own, `~/.copilot/hooks/nobi.json`. Copilot
+- **Copilot CLI:** from the same page; Nobi writes a file of its own, `~/.copilot/hooks/nobi.json`. By GitHub's
+  and Microsoft's documents the GitHub Copilot app and Copilot in VS Code run it, too. Copilot
   doesn't say in advance which calls it would ask about, so you answer a session's first question in its
   own window. From then on Nobi knows that it asks, and its file changes and everything from MEDIUM up come
   to the card first; without your answer there, Copilot asks in its window. LOW commands it always asks
@@ -232,6 +242,17 @@ denies holds with all but Antigravity and Amp, and with Kiro in what it asks abo
   under `$XDG_CONFIG_HOME` or `~/.config`, or in `$MIMOCODE_HOME/config`; Pi's in `~/.pi/agent/extensions`, or in
   `$PI_CODING_AGENT_DIR`). Restart them after connecting. Pi has no permission requests of its own: what the
   brake stops is all you are asked about there.
+- **Oh My Pi:** made from Pi, and it asks. A small plugin in `~/.omp/agent/extensions` (or in
+  `$PI_CODING_AGENT_DIR`). What it asks shows in its window and on the island, and the first answer counts. As it
+  comes it asks about nothing (`yolo`), so the brake is what brings its HIGH and CRITICAL calls to you.
+- **DeepSeek Harness and Hermes:** each loads a small plugin of Nobi's by one line in its own settings, which is
+  what the diff shows: `~/.dsh/cordis.patch.yml` (or in `$DSH_HOME`) and `~/.hermes/config.yaml` (or in
+  `$HERMES_HOME`). The plugin comes and goes with the line; Hermes' lies in `~/.hermes/plugins/nobi`, the other in
+  Nobi's data folder. Restart them after connecting. Hermes gives a plugin half a minute and refuses the call
+  then, so the island asks for 20 seconds and leaves the rest to Hermes' own window.
+- **MiniMax Code and Deep Agents Code:** `~/.minimax/hooks.json` (or in `$MINIMAX_DATA_DIR`) and
+  `~/.deepagents/hooks.json`. MiniMax Code's hooks are off until the file says otherwise, so the diff has that
+  line as well. It gives a hook ten seconds, which is no time for an answer of yours.
 - **Grok Build CLI:** xAI's `grok`. Nobi writes a file of its own, `~/.grok/hooks/nobi.json` (or in
   `$GROK_HOME`). Grok also runs the hooks in Claude Code's `settings.json` by itself: with only Claude Code
   connected its sessions show already, as Grok, and with both connected nothing comes twice.
@@ -244,18 +265,22 @@ denies holds with all but Antigravity and Amp, and with Kiro in what it asks abo
 - **Goose:** a plugin folder of Nobi's, `~/.agents/plugins/nobi`. As it comes, Goose asks about nothing
   (`GOOSE_MODE` is `auto`), so the brake is what brings its HIGH and CRITICAL calls to you.
 - **Kiro and Devin CLI:** a file of Nobi's in `~/.kiro/hooks`, for the CLI from 3.4 and the editor from 1.4.236; and
-  `~/.config/devin/config.json`, or `%APPDATA%\devin\config.json`. Devin, too, runs the hooks in Claude Code's
-  `settings.json` by itself, and shows as Devin.
-- **Antigravity and Amp:** only shown. Nobi writes an entry named `nobi` in Antigravity's
-  `~/.gemini/config/hooks.json`, and a plugin for Amp, `amp/plugins/nobi.ts` under `$XDG_CONFIG_HOME` or
-  `~/.config`. These two follow each tool's documentation and have not been run against a live install yet, so
-  an event may be missing or named differently. They report no end of a session; like any quiet session, their
-  rows leave the island after the time set in **Settings → Island → Take idle sessions off the list** (45
-  minutes unless you change it).
+  `~/.config/devin/config.json`, or `%APPDATA%\devin\config.json`. Devin Desktop runs the same hooks for the Devin
+  that works on your computer. Devin, too, runs the hooks in Claude Code's `settings.json` by itself, and shows as Devin.
+- **Crush, Junie and Trae:** `~/.config/crush/crush.json` (or under `$XDG_CONFIG_HOME`), `~/.junie/config.json`, and
+  `~/.trae/hooks.json`, or `~/.trae-cn/hooks.json` where the Chinese edition has its folder. Trae runs the hooks in
+  Claude Code's `settings.json` as well, and shows as Trae.
+- **Antigravity and Amp:** Nobi writes an entry named `nobi` in Antigravity's `~/.gemini/config/hooks.json`, and a
+  plugin for Amp, `amp/plugins/nobi.ts` under `$XDG_CONFIG_HOME` or `~/.config`. They report no end of a session;
+  like any quiet session, their rows leave the island after the time set in **Settings → Island → Take idle
+  sessions off the list** (45 minutes unless you change it).
+
+Whoever stands in the table *by its documents* hasn't been run against a live install yet, as that takes an account: an
+event may be missing there, or named differently.
 
 When the brake held a call on the island and you don't answer within 108 seconds, an agent that would have made
-it without a word is refused it and told to ask you first; Qwen Code, CodeBuddy Code and Qoder ask in their own
-window. With Nobi closed or paused nothing is held.
+it without a word is refused it and told to ask you first; Qwen Code, CodeBuddy Code, Hermes, Qoder, Junie and Trae
+ask in their own window. With Nobi closed or paused nothing is held.
 
 ### Any other tool
 

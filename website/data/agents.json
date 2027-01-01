@@ -21,6 +21,14 @@
   { "id": "kiro", "name": "Kiro", "answers": true, "brake": false, "tell": true },
   { "id": "droid", "name": "Factory Droid", "answers": false, "brake": true, "tell": true },
   { "id": "auggie", "name": "Auggie", "answers": false, "brake": false, "tell": false },
-  { "id": "antigravity", "name": "Antigravity", "answers": false, "brake": false, "tell": false },
-  { "id": "amp", "name": "Amp", "answers": false, "brake": false, "tell": false }
+  { "id": "omp", "name": "Oh My Pi", "answers": true, "brake": true, "tell": true },
+  { "id": "dsh", "name": "DeepSeek Harness", "answers": true, "brake": true, "tell": true },
+  { "id": "hermes", "name": "Hermes", "answers": false, "brake": true, "tell": true },
+  { "id": "minimax", "name": "MiniMax Code", "answers": false, "brake": true, "tell": true },
+  { "id": "deepagents", "name": "Deep Agents Code", "answers": true, "brake": true, "tell": true },
+  { "id": "crush", "name": "Crush", "answers": false, "brake": true, "tell": false },
+  { "id": "junie", "name": "Junie", "answers": false, "brake": true, "tell": true },
+  { "id": "trae", "name": "Trae", "answers": false, "brake": true, "tell": true },
+  { "id": "antigravity", "name": "Antigravity", "answers": false, "brake": true, "tell": true },
+  { "id": "amp", "name": "Amp", "answers": false, "brake": true, "tell": true }
 ]

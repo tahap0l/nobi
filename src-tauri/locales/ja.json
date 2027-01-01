@@ -13,6 +13,7 @@
   "{path} isn't a file Nobi wrote — Nobi won't overwrite it.": "{path} は Nobi が書いたファイルではないため、Nobi は上書きしません。",
   "{path} already has a \"{key}\" entry Nobi didn't write — Nobi won't touch it.": "{path} には Nobi が書いていない \"{key}\" の項目がすでにあるため、Nobi は触れません。",
   "{path} isn't valid TOML ({err}). Fix or move it, then try again — Nobi won't overwrite it.": "{path} は正しい TOML ではありません（{err}）。直すか移動してから、もう一度お試しください。Nobi は上書きしません。",
+  "Nobi can't read the form {path} is written in, and won't change it.": "{path} の書き方を Nobi は読み取れないため、変更しません。",
   "Nobi can't change the hooks in {path}: write each of them as a [[hooks]] table, then try again.": "{path} のフックは Nobi では変更できません。フックを一つずつ [[hooks]] テーブルとして書き直してから、もう一度お試しください。",
   "{agent} can't be stopped through its hook, so it was only denied": "{agent} はフックでは止められないため、拒否だけしました",
   "Cursor asked the user itself": "Cursor が自分でユーザーに確認しました",

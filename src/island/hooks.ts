@@ -1219,7 +1219,10 @@ export function giveUp(island: Island, now: number): boolean {
 const SHELLS = /^(sh|bash|zsh|dash|fish|cmd|powershell|pwsh|env|nice|sudo|conhost)(\.exe)?$/i;
 
 /** The tool some agents ask their user with, choices and all; a hook there can refuse it, never answer. */
-const ASKS_THERE: Partial<Record<string, string>> = { Codex: "request_user_input", Grok: "ask_user_question" };
+const ASKS_THERE: Partial<Record<string, string>> = {
+  Codex: "request_user_input", Grok: "ask_user_question", "Oh My Pi": "ask", "DeepSeek Harness": "ask_user_question", Hermes: "clarify",
+  MiniMax: "ask_user", Antigravity: "ask_question",
+};
 
 function turnIsOver(s: Session) {
   if (!s.over) turnEnds(s);
@@ -1439,7 +1442,9 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
 
 function firstQuestion(input: Record<string, unknown> | undefined): string {
   const qs = Array.isArray(input?.questions) ? (input?.questions as { question?: unknown }[]) : [];
-  return typeof qs[0]?.question === "string" ? notifyText(qs[0].question) : "";
+  // Some ask one thing at a time.
+  const question = qs[0]?.question ?? input?.question;
+  return typeof question === "string" ? notifyText(question) : "";
 }
 
 type Usage = Pick<HookPayload, "model" | "context_used" | "cost_usd" | "five_hour" | "seven_day">;

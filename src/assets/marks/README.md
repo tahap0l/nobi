@@ -50,6 +50,14 @@ tint, an edge or a movement of its own.
 | devin | Devin CLI | nobody has looked for its owner's page yet |
 | droid | Factory Droid | nobody has looked for its owner's page yet |
 | auggie | Auggie | nobody has looked for its owner's page yet |
+| omp | Oh My Pi | nobody has looked for its owner's page yet |
+| dsh | DeepSeek Harness | nobody has looked for its owner's page yet |
+| hermes | Hermes | nobody has looked for its owner's page yet |
+| minimax | MiniMax Code | nobody has looked for its owner's page yet |
+| deepagents | Deep Agents Code | nobody has looked for its owner's page yet |
+| crush | Crush | nobody has looked for its owner's page yet |
+| junie | Junie | nobody has looked for its owner's page yet |
+| trae | Trae | nobody has looked for its owner's page yet |
 
 ## Putting one in
 

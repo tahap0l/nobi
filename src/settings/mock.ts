@@ -1885,6 +1885,14 @@ export async function createMockApi(): Promise<Api> {
     devin: "AppData\\Roaming\\devin\\config.json",
     droid: ".factory\\settings.json",
     auggie: ".augment\\settings.json",
+    omp: ".omp\\agent\\extensions\\nobi.js",
+    dsh: ".dsh\\cordis.patch.yml",
+    hermes: ".hermes\\config.yaml",
+    minimax: ".minimax\\hooks.json",
+    deepagents: ".deepagents\\hooks.json",
+    crush: ".config\\crush\\crush.json",
+    junie: ".junie\\config.json",
+    trae: ".trae\\hooks.json",
   };
   const agentFile = (provider: AgentProvider) =>
     settings.otherAgents.find(({ name }) => `other:${name}` === provider)?.file ?? `${HOME}\\${AGENT_FILES[provider] ?? `.${provider}\\hooks.json`}`;
@@ -1979,7 +1987,7 @@ export async function createMockApi(): Promise<Api> {
     ],
   };
   /** Connected through a file that is Nobi's alone. */
-  const OWNED: AgentProvider[] = ["copilot", "amp", "opencode", "kilo", "mimo", "pi", "grok", "goose", "kiro"];
+  const OWNED: AgentProvider[] = ["copilot", "amp", "opencode", "kilo", "mimo", "pi", "omp", "grok", "goose", "kiro"];
   /** What connecting (or removing) an agent would change in its hooks file. */
   const agentDiff = (provider: AgentProvider, install: boolean): string => {
     const status = agentStatus(provider);

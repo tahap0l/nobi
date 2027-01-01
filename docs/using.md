@@ -672,8 +672,8 @@ yours stays on the list; **Put a copy beside it** brings it back under a name of
 
 - **How long:** 7 days; 1, 30 or **Off** if you choose so. All of it takes 1 GB at most, and when that is full
   the oldest go first.
-- **Whose:** every command of your agents but Antigravity's and Amp's; of Cursor's and Kiro's, those that Nobi is
-  asked about. Nobi has to be running; paused is fine.
+- **Whose:** every command of your agents; of Cursor's and Kiro's, those that Nobi is asked about. Nobi has to be
+  running; paused is fine.
 - **Not kept:** what is installed or built again (`node_modules`) and what lies in a temporary folder; what a
   script deletes on its own; a file the command names through a variable or another command's output; what
   goes on another computer (`ssh`); a dropped stash, a deleted branch, another repository inside the one
@@ -715,8 +715,8 @@ the top of the page.
 - **To stop every agent** that is working, press the red button at the top of the island, and once more within
   three seconds. The tray menu has **Stop every agent**, and **Settings → Shortcuts** a shortcut for it, not
   set until you choose one.
-- **Cursor, Antigravity, Amp** and tools of your own don't listen while they work: there a message always goes
-  on the clipboard, and there is no **Stop**.
+- **Cursor** and tools of your own don't listen while they work: there a message always goes on the clipboard, and
+  there is no **Stop**.
 
 Now and then the island says that an agent **may be going in circles**: the same one to three steps four times
 over with the same results, one thing that failed five times, six failures in a row, or the same edit for the
@@ -849,9 +849,8 @@ before it is written down. A finished task can be added to them from its card.
   A name without a `/` is whatever is called so, wherever it lies, and `*` stands for any part of a name. The agent is
   told both.
 - **Asks before the network** and **Asks before a command**: your own checks of the project are let through, unless the
-  task has rewritten what they do. Amp can't be stopped before a call: with it chosen, the two say **Tells when
-  it uses the network** and **Tells when it runs a command**, and that is what the island does. Of a file that Cursor's
-  agent writes outside of its bounds the island tells afterwards, too.
+  task has rewritten what they do. Of a file that Cursor's agent writes outside of its bounds the island tells
+  afterwards.
 - **At most 15 minutes,** up to two hours: when they are over and it still works, the island says so. It isn't stopped.
 
 What crosses a bound is asked about, whoever would have let it through. That is only ever one question more: a rule that

@@ -19,7 +19,7 @@ export interface Can {
 const can = (tried: Can["tried"], asks: Can["asks"], takes: Can["takes"], stops: Can["stops"], starts: boolean): Can => ({ tried, asks, takes, stops, starts });
 
 /** Agents whose commands nobody hears of before they run, so that a task's bound can only tell of them (agents.rs `is_never_asked`). */
-export const NEVER_HELD: ReadonlySet<string> = new Set(["amp", "antigravity", "kiro", "devin", "auggie"]);
+export const NEVER_HELD: ReadonlySet<string> = new Set(["kiro", "devin", "auggie"]);
 
 export const AGENTS_CAN: Readonly<Record<KnownAgent | "claude", Can>> = {
   claude: can("2.1.357", "island", "yes", "yes", true),
@@ -38,12 +38,20 @@ export const AGENTS_CAN: Readonly<Record<KnownAgent | "claude", Can>> = {
   commandcode: can("1.100.3", "window", "yes", "yes", true),
   vibe: can("3.2.9", "window", "yes", "told", true),
   goose: can("1.64.0", "window", "end", "told", true),
-  kimi: can("2.11.0", "window", "end", "told", false),
+  kimi: can("2.12.0", "window", "yes", "told", false),
   qoder: can("docs", "island", "yes", "told", false),
   devin: can("docs", "island", "yes", "told", false),
   kiro: can("docs", "island", "yes", "told", false),
   droid: can("docs", "window", "yes", "told", false),
   auggie: can("docs", "window", "end", "told", false),
-  amp: can(null, "window", "paste", "no", true),
-  antigravity: can(null, "window", "paste", "no", false),
+  omp: can("19.9.1", "island", "yes", "yes", false),
+  dsh: can("0.4.0", "island", "yes", "yes", false),
+  hermes: can("0.19.0", "window", "yes", "told", false),
+  minimax: can("0.9.4", "window", "yes", "yes", false),
+  deepagents: can("0.1.88", "island", "yes", "told", false),
+  crush: can("docs", "window", "end", "yes", false),
+  junie: can("docs", "window", "yes", "told", false),
+  trae: can("docs", "window", "yes", "yes", false),
+  amp: can("docs", "window", "yes", "yes", true),
+  antigravity: can("docs", "window", "yes", "yes", false),
 };
