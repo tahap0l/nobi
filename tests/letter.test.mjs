@@ -92,6 +92,14 @@ test("several that end are one letter, and its seal is that of the one that need
   assert.deepEqual([more.rows.length, more.more, more.sessions.length], [3, 2, 5]);
 });
 
+test("an agent that says a page in one sentence still gets its letter, and that is cut", () => {
+  State.settings.buddy = true;
+  const letter = ran("shop", 20, `${"🦊ş ".repeat(4000)}and that was it.`);
+  const [{ says }] = letter.rows;
+  assert.ok(Array.from(says).length <= 400 && says.startsWith("🦊ş 🦊ş") && says.endsWith("…"), says.slice(-20));
+  assert.ok(new TextEncoder().encode(JSON.stringify(letter)).length < 16_000, "letter.rs takes no larger one");
+});
+
 test("who wants none has none, and nothing that ended then comes later", () => {
   for (const off of [{ saysBack: false }, { talkLevel: "silent" }, { buddy: false }]) {
     Object.assign(State.settings, { buddy: true, saysBack: true, talkLevel: "normal" }, off);
