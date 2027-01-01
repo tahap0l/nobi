@@ -7,7 +7,7 @@ import { toneOf } from "../src/core/character.ts";
 import { DEFAULT_SETTINGS, SPEAK_NEWS, SPEAK_RATE } from "../src/core/settings-model.ts";
 import { Speech, toneFor } from "../src/core/speech.ts";
 import { setLang } from "../src/i18n/core.ts";
-import { dueLines, timerLine, timerSaid, together } from "../src/island/spoken.ts";
+import { dueLines, microphone, timerLine, timerSaid, together } from "../src/island/spoken.ts";
 
 const ON = { ...DEFAULT_SETTINGS, speak: true, soundEnabled: true };
 
@@ -144,4 +144,31 @@ test("only the kinds the user ticked are said, as one sentence after the other",
   assert.equal(together(lines, () => true), "Team sync, in 5 minutes. Call the dentist");
   assert.equal(together(lines, (kind) => kind === "timer"), "Call the dentist");
   assert.equal(together(lines, () => false), "", "and then the speaker is told nothing");
+});
+
+test("while a talk or a dictation has the microphone, nothing is said into it", () => {
+  const held = [];
+  const hush = (on) => void held.push(on);
+  microphone("dictation", true, hush);
+  microphone("talk", true, hush);
+  microphone("dictation", false, hush);
+  assert.deepEqual(held, [true, true, true], "the talk still listens");
+  microphone("talk", false, hush);
+  microphone("dictation", false, hush);
+  assert.deepEqual(held.slice(3), [false, false]);
+  // What came up meanwhile is said once it is closed.
+  const lines = [];
+  const { later } = Speech;
+  Speech.later = (line) => void lines.push(line);
+  try {
+    Speech.setQuiet(false);
+    Speech.apply(ON, "en");
+    microphone("dictation", true, (on) => Speech.hold(on));
+    Speech.say("shop-web finished", 0, false, "done");
+    assert.deepEqual(lines, []);
+    microphone("dictation", false, (on) => Speech.hold(on));
+    assert.deepEqual(lines, ["shop-web finished"]);
+  } finally {
+    Speech.later = later;
+  }
 });

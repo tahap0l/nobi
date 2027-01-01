@@ -1243,8 +1243,9 @@ kapalıdır.
 Konuşmanın neyle yapılacağı da aynı karttadır:
 
 - **Mikrofon** ve, Windows'ta, **Hoparlör:** sistemin seçtiği ya da senin seçtiğin. **Dene**, mikrofonun seni
-  ne kadar duyduğunu altı saniye gösterir, hoparlörde de iki nota çalar. Takılı olmayan bir aygıtın yerine,
-  geri gelene kadar, sistemin seçtiği kullanılır.
+  ne kadar duyduğunu altı saniye gösterir, hoparlörde de iki nota çalar. Listeye ilk bakışında da aynısı olur:
+  aygıtların adı yalnızca bir mikrofon açıkken okunabilir. Takılı olmayan bir aygıtın yerine, geri gelene
+  kadar, sistemin seçtiği kullanılır.
 - **Dili:** Nobi'nin dili ya da yalnız konuşma için başka bir dil.
 - **Araya girince sussun:** kapalıyken maskot önce cümlesini bitirir, o zamana kadar da bir şey duymaz.
 - **Söylenenler yazılsın:** kapalıyken balonda dalga ve yapılanlar görünür, sözler görünmez.

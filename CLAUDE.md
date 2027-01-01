@@ -162,11 +162,20 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   `scripts/update-test.mjs` (CI's **Update test** does it on all three systems).
 - The assistant may open a desktop AI app only through the fixed links in `assistant.rs`'s `APPS`
   table (`sys::open_app_link`, never http/file schemes), and only when the scheme's handler name
-  matches. Dictation is the OS's own (Win+H, `startDictation:`).
-- **The microphone is open only while the user talks with the mascot** (`live.rs`, `src/talk/live.ts`): from the press of the wave to the
-  end of the talk; the bubble and the island say so all the while, each with a way to end it, and muted it is closed. The sound goes
+  matches.
+- **Speaking instead of typing only writes** (`dictate.rs`, `src/talk/dictate.ts`, `src/ui/dictate.ts`): a box's microphone, or the key
+  while that box has the keyboard, puts the words into the box, and nothing sends them. Who listens is `dictate_by`: the system's own
+  dictation (Win+H, `startDictation:`), which Nobi never hears, or OpenAI's transcription with the stored key, and only for whoever has
+  said yes to it (`mind::agreed_to`). Nobody else, and no model on the computer: the one there was has been taken out. The bubble alone
+  records, for a box of the island's too, and shows it all the while; what Nobi would say out loud waits meanwhile, as in a talk
+  (`microphone` in `src/island/spoken.ts`). Neither the sound nor the words are kept or logged. A new box needs
+  `dictateButton(box, "<its name>")` and nothing else. Linux has none: no dictation of its own, and a web view that records nothing.
+- **The microphone is open only while the user talks with the mascot, dictates or tries it** (`live.rs`, `src/talk/live.ts`): in a talk
+  from the press of the wave to its end; the bubble and the island say so all the while, each with a way to end it, and muted it is closed. The sound goes
   straight from the bubble's web view to OpenAI. What is said stands in the bubble and nowhere else: never in a log, a file or an event to
-  another window. `live::may` gives the microphone to the bubble alone, and only while a talk is on. A talk ends by itself after the silence
+  another window. `live::may` gives the microphone to the bubble alone, while a talk is on or it records a dictation, and to the settings
+  window for the seconds after *Try* on its page Voice or the first look at its list of microphones (`live_try`), which shows a level and keeps and sends nothing. Which microphone and
+  speaker a talk has (`src/core/audio-devices.ts`) is kept by id and by name, and one that is unplugged gives way to the system's. A talk ends by itself after the silence
   the user has set (a minute), an hour, a locked screen, a sleep or a page that says nothing any more. Nothing in it answers an agent, stops one, writes to
   one or pauses Nobi, and the page never sees the key. The Codex started for it (`live/codex.rs`) runs without the user's
   servers, hooks and tools, and its own turns are interrupted before they ask a model; its methods are experimental, so try a change with
@@ -184,6 +193,9 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   voice and to whoever answers for it, and a new wish that may be had out loud needs its line there and a yes or no in `atOnce`.
   `src/talk/live-does.ts` does it, and only as a button once the web was looked at for it. What a mascot is like when it speaks (character,
   tone, its voice at OpenAI) is `src/core/character.ts`; its mouth is `OwlEngine.voice`, and every character draws it from `Stage.mouth`.
+- What Nobi says in words is said by a voice the computer has (`src/core/speech.ts`), and only the kinds of news the user ticked
+  (`speakNews`). A new kind needs its word in `SPEAK_NEWS` on both sides, its name in `src/settings/speech-news.ts`, and to be named
+  where it is said (`Speech.say(…, kind)`).
 - The system card (`widgets/stats.rs`) is polled only while it is on screen. Players tell of changes
   (`media-changed`, from `widgets/media/{windows,linux}.rs`), and only the open card asks where the song is; on macOS nobody tells, and
   they are asked now and then while something shows them. Looping CSS animations are scoped to `#island[data-mode="expanded"]`.

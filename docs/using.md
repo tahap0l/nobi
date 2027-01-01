@@ -1246,8 +1246,9 @@ shortcut that begins a talk and ends it is in **Settings → Shortcuts**, off un
 The same card has what a talk is held with:
 
 - **Microphone** and, on Windows, **Speaker:** the system's choice, or one you pick. **Try** shows for six
-  seconds how loud the microphone hears you, and plays two notes on the speaker. One that is unplugged gives
-  way to the system's until it is back.
+  seconds how loud the microphone hears you, and plays two notes on the speaker. Your first look at the list
+  does the same, as the devices have names only while a microphone is open. One that is unplugged gives way
+  to the system's until it is back.
 - **Its language:** Nobi's, or another one for the talk alone.
 - **Stops when you speak:** switched off, the mascot finishes its sentence first, and hears nothing until then.
 - **What is said as text:** switched off, the bubble shows the wave and what was done, and no words.

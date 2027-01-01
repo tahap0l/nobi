@@ -349,7 +349,8 @@ show the whole time that it is open, and each has a button that ends the talk. M
 itself.
 
 **Try** beside the microphone in **Settings → Voice** opens it for six seconds, or until you press again, and
-shows how loud it hears you. Nothing of that is recorded, kept or sent.
+shows how loud it hears you. So does your first look at the list of microphones there, as the system names
+them only while one is open. Nothing of that is recorded, kept or sent.
 
 OpenAI receives the sound of your microphone and a short text that says who the mascot is, which language
 Nobi speaks, what day and time it is and what you two wrote in the bubble just before, without what was
@@ -890,7 +891,8 @@ açık olduğunu hep gösterir, ikisinde de konuşmayı bitiren bir düğme vard
 kendisi kapanır.
 
 **Ayarlar → Konuşma**'da mikrofonun yanındaki **Dene**, onu altı saniyeliğine ya da sen bir daha basana kadar
-açar ve seni ne kadar duyduğunu gösterir. Bundan hiçbir şey kaydedilmez, saklanmaz, bir yere gönderilmez.
+açar ve seni ne kadar duyduğunu gösterir. Oradaki mikrofon listesine ilk bakışın da öyledir: sistem onların
+adını yalnızca biri açıkken söyler. Bundan hiçbir şey kaydedilmez, saklanmaz, bir yere gönderilmez.
 
 OpenAI, mikrofonunun sesini ve kısa bir metin alır: maskotun kim olduğunu, Nobi'nin hangi dili konuştuğunu,
 günü ve saati, bir de hemen önce balonda yazıştıklarınızı söyler; notlarınla ya da bir dosyayla ilgili

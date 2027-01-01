@@ -41,7 +41,7 @@ const LONGEST: Duration = Duration::from_secs(60 * 60);
 /// A page that has said nothing for so long has gone, and maybe left the microphone open.
 const PATIENCE: Duration = Duration::from_secs(15);
 /// The clock on the wall goes on while the computer sleeps, and so far ahead of a second is no hiccup.
-const SLEPT: Duration = Duration::from_secs(10);
+pub(crate) const SLEPT: Duration = Duration::from_secs(10);
 /// More than any offer, and more than OpenAI takes of a prompt.
 const MOST_OFFER: usize = 64 * 1024;
 const MOST_PROMPT: usize = 40_000;
@@ -298,7 +298,7 @@ fn watch(app: &AppHandle, id: u64) {
 
 /// Whether the screen is locked: whoever is in front of it now isn't the one who talks.
 #[cfg(windows)]
-fn locked() -> bool {
+pub(crate) fn locked() -> bool {
     use windows::core::PWSTR;
     use windows::Win32::System::RemoteDesktop::{
         WTSFreeMemory, WTSQuerySessionInformationW, WTSSessionInfoEx, WTSINFOEXW, WTS_CURRENT_SESSION,
@@ -321,7 +321,7 @@ fn locked() -> bool {
 }
 
 #[cfg(target_os = "macos")]
-fn locked() -> bool {
+pub(crate) fn locked() -> bool {
     use objc2::msg_send;
     use objc2::rc::Retained;
     use objc2::runtime::{AnyObject, Bool};
@@ -343,7 +343,7 @@ fn locked() -> bool {
 }
 
 #[cfg(target_os = "linux")]
-fn locked() -> bool {
+pub(crate) fn locked() -> bool {
     false
 }
 
@@ -583,6 +583,11 @@ pub fn live_end(app: AppHandle, id: u64, why: String) {
     over(&app, id, &Why::new(if plain { why.as_str() } else { "broken" }, ""));
 }
 
+/// The tests that change who may have the microphone, here and in `dictate`, one at a time: they share what
+/// `may` looks at.
+#[cfg(test)]
+pub(crate) static MICROPHONE: Mutex<()> = Mutex::new(());
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -603,7 +608,7 @@ mod tests {
 
     #[test]
     fn the_microphone_is_the_bubbles_and_only_during_a_talk() {
-        let _one = TRIES.lock().unwrap_or_else(PoisonError::into_inner);
+        let _one = MICROPHONE.lock().unwrap_or_else(PoisonError::into_inner);
         try_for(None);
         let mic = |window: &str| matches!(may(window, PermissionKind::Microphone), PermissionResponse::Allow);
         assert!(!mic("talk") && !mic("island"), "nobody has pressed anything");
@@ -617,12 +622,9 @@ mod tests {
         assert!(!mic("talk"), "it was a yes to that talk");
     }
 
-    /// The tests that try the microphone, one at a time: they share what `try_for` keeps.
-    static TRIES: Mutex<()> = Mutex::new(());
-
     #[test]
     fn the_settings_window_hears_the_microphone_only_for_a_moment_after_try() {
-        let _one = TRIES.lock().unwrap_or_else(PoisonError::into_inner);
+        let _one = MICROPHONE.lock().unwrap_or_else(PoisonError::into_inner);
         let mic = |window: &str| matches!(may(window, PermissionKind::Microphone), PermissionResponse::Allow);
         try_for(None);
         assert!(!mic("settings"), "nobody has pressed anything");

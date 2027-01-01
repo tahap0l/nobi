@@ -42,6 +42,10 @@ const MOST_WORDS: usize = crate::tell::MAX_TEXT;
 /// next one ends it.
 const HELD: Duration = Duration::from_millis(450);
 
+/// So long after it was told to stop the bubble's page has to hand in what it recorded. A page that doesn't has
+/// gone, and may have left the microphone open.
+const HANDS_IN: Duration = Duration::from_secs(10);
+
 /// The dictation the bubble records for.
 struct Taking {
     id: u64,
@@ -49,6 +53,8 @@ struct Taking {
     asker: String,
     into: String,
     began: Instant,
+    /// When the page was told to stop and hand in what it has.
+    asked: Option<Instant>,
 }
 
 static TAKING: Mutex<Option<Taking>> = Mutex::new(None);
@@ -58,15 +64,81 @@ fn taking() -> MutexGuard<'static, Option<Taking>> {
     TAKING.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Whether the bubble records for a dictation: then it may have the microphone (`live::may`).
+/// Whether the bubble records for a dictation: then it may have the microphone (`live::may`). Once its sound is
+/// here it is no longer in there, and the page gets none.
 pub fn is_on() -> bool {
     taking().is_some()
 }
 
+/// Takes the dictation `id` out, if it is the one the bubble records for.
+fn taken(id: u64) -> Option<Taking> {
+    taking().take_if(|taking| taking.id == id)
+}
+
 /// Which of Nobi's boxes has the keyboard, as its page says: the window, and the box. The key goes there.
 static AT: Mutex<Option<(String, String)>> = Mutex::new(None);
-/// When the key went down, and when it came up again.
-static KEY: Mutex<(Option<Instant>, Option<Instant>)> = Mutex::new((None, None));
+/// So long after a held key was let go of, a page that only now asks for its dictation comes too late.
+const LATE: Duration = Duration::from_secs(2);
+
+/// The key for it. Down, it begins a dictation where the keyboard is; up again after being held, it ends it. A
+/// short press begins, and the next one ends.
+#[derive(Default)]
+struct Key {
+    /// When it went down; None once it is up again.
+    down: Option<Instant>,
+    /// A page has asked for a dictation since it went down.
+    answered: bool,
+    /// It was held and let go of before any page came to ask: what is said from then on was not meant for it.
+    gone: Option<Instant>,
+}
+
+/// What a move of the key asks for.
+#[derive(Debug, PartialEq)]
+enum Press {
+    /// A dictation where the keyboard is.
+    Begin,
+    /// Enough said for this one.
+    End(u64),
+    Nothing,
+}
+
+impl Key {
+    /// `on`: the dictation the bubble records for, if there is one.
+    fn goes_down(&mut self, now: Instant, on: Option<u64>) -> Press {
+        match on {
+            Some(id) => {
+                *self = Key::default();
+                Press::End(id)
+            }
+            None => {
+                *self = Key { down: Some(now), answered: false, gone: None };
+                Press::Begin
+            }
+        }
+    }
+
+    fn comes_up(&mut self, now: Instant, on: Option<u64>) -> Press {
+        let held = self.down.take().is_some_and(|went| now.duration_since(went) >= HELD);
+        match on {
+            Some(id) if held => Press::End(id),
+            // Nothing records yet, and nobody has asked: whoever asks now is late. Where the system's own
+            // listens, nothing is recorded at all, and letting go means nothing.
+            None if held && !self.answered => {
+                self.gone = Some(now);
+                Press::Nothing
+            }
+            _ => Press::Nothing,
+        }
+    }
+
+    /// A page asks for a dictation: whether that comes too late for the press that wanted it.
+    fn is_late(&mut self, now: Instant) -> bool {
+        self.answered = true;
+        self.gone.take().is_some_and(|at| now.duration_since(at) < LATE)
+    }
+}
+
+static KEY: Mutex<Key> = Mutex::new(Key { down: None, answered: false, gone: None });
 
 /// A box's name is a word of its page's, and no more.
 fn is_a_box(into: &str) -> bool {
@@ -111,12 +183,8 @@ pub fn dictate_begin(app: AppHandle, window: WebviewWindow, into: String) -> Res
         return Err("broken".into());
     }
     // The key was held, and let go of before the page came to ask: what is said now was not meant for it.
-    let key = *KEY.lock().unwrap_or_else(PoisonError::into_inner);
-    if let (Some(down), Some(up)) = key {
-        if up > down && up.duration_since(down) >= HELD {
-            *KEY.lock().unwrap_or_else(PoisonError::into_inner) = (None, None);
-            return Err("late".into());
-        }
+    if KEY.lock().unwrap_or_else(PoisonError::into_inner).is_late(Instant::now()) {
+        return Err("late".into());
     }
     let s = crate::current(&app);
     let by = listener(&s.dictate_by, HAS_SYSTEM, mind::agreed_to(&s, Who::OpenAi), || {
@@ -136,11 +204,15 @@ pub fn dictate_begin(app: AppHandle, window: WebviewWindow, into: String) -> Res
         return Err("talk".into());
     }
     let id = COUNT.fetch_add(1, Ordering::Relaxed) + 1;
-    let before = taking().replace(Taking { id, asker: asker.clone(), into, began: Instant::now() });
+    let begun = Taking { id, asker: asker.clone(), into, began: Instant::now(), asked: None };
+    let before = taking().replace(begun);
+    // They turned to another box while the one before was recorded: that goes unwritten, and its box hears of it.
     if let Some(before) = before {
         let _ = app.emit_to(talk::LABEL, "dictate-stop", json!({ "id": before.id, "keep": false }));
+        tell(&app, &before, "", "");
     }
     watch(&app, id);
+    records(&app, true);
     // Its own line is recorded where the user is; for another window's box the bubble comes to say that it listens.
     if asker != talk::LABEL {
         talk::say(&app, "hears", &json!({ "id": id }).to_string());
@@ -148,23 +220,66 @@ pub fn dictate_begin(app: AppHandle, window: WebviewWindow, into: String) -> Res
     Ok(Begun { by, id })
 }
 
-/// Ends `id` when it has gone on for too long.
+/// What is to be done about a dictation now.
+#[derive(Debug, PartialEq)]
+enum Due {
+    /// It has gone on for too long: enough said.
+    Stop,
+    /// Whoever is in front of the computer now isn't the one who spoke: it goes unwritten.
+    Drop,
+    /// The page was told to stop and hands nothing in: it has gone, and the microphone with it.
+    Gone,
+}
+
+/// `lasted`: since it began; `asked`: since the page was told to stop; `passed`: how far the clock on the wall
+/// went since the last look (`live::SLEPT`); `locked`: the screen is.
+fn due(lasted: Duration, asked: Option<Duration>, passed: Duration, locked: bool) -> Option<Due> {
+    if passed >= live::SLEPT || locked {
+        return Some(Due::Drop);
+    }
+    match asked {
+        Some(since) => (since >= HANDS_IN).then_some(Due::Gone),
+        None => (lasted >= LONGEST).then_some(Due::Stop),
+    }
+}
+
+/// Looks after the dictation `id` once a second, for as long as the bubble records for it.
 fn watch(app: &AppHandle, id: u64) {
     let app = app.clone();
     std::thread::spawn(move || {
-        std::thread::sleep(LONGEST);
-        stop(&app, id, true);
+        let mut then = std::time::SystemTime::now();
+        loop {
+            std::thread::sleep(Duration::from_secs(1));
+            let passed = then.elapsed().unwrap_or_default();
+            then = std::time::SystemTime::now();
+            let how = taking()
+                .as_ref()
+                .filter(|taking| taking.id == id)
+                .map(|taking| (taking.began.elapsed(), taking.asked.map(|at| at.elapsed())));
+            let Some((lasted, asked)) = how else { return };
+            match due(lasted, asked, passed, live::locked()) {
+                Some(Due::Stop) => stop(&app, id, true),
+                Some(Due::Drop) => return stop(&app, id, false),
+                Some(Due::Gone) => {
+                    over(&app, id, "gone");
+                    return talk::renew(&app);
+                }
+                None => {}
+            }
+        }
     });
 }
 
 /// Tells the bubble to stop recording for `id`: with `keep` what it has is written down, without it is thrown away.
 fn stop(app: &AppHandle, id: u64, keep: bool) {
-    let is_it = taking().as_ref().is_some_and(|taking| taking.id == id);
-    if !is_it {
-        return;
+    {
+        let mut taking = taking();
+        let Some(mine) = taking.as_mut().filter(|taking| taking.id == id) else { return };
+        // From the first time it is told, the page has a moment to hand in what it has (`due`).
+        mine.asked.get_or_insert_with(Instant::now);
     }
     if !keep {
-        over(app, id, "", "");
+        over(app, id, "");
     }
     let _ = app.emit_to(talk::LABEL, "dictate-stop", json!({ "id": id, "keep": keep }));
 }
@@ -183,23 +298,30 @@ pub fn dictate_end(app: AppHandle, id: u64, keep: bool) {
     stop(&app, id, keep);
 }
 
-/// The dictation `id` is over: its box gets the words, or a word for why there are none.
-fn over(app: &AppHandle, id: u64, words: &str, why: &str) {
-    let done = {
-        let mut taking = taking();
-        if taking.as_ref().is_some_and(|taking| taking.id == id) {
-            taking.take()
-        } else {
-            None
-        }
-    };
-    let Some(done) = done else { return };
+/// The dictation `id`, which the bubble still records for, is over with nothing written: `why`, if there is
+/// something to say about it.
+fn over(app: &AppHandle, id: u64, why: &str) {
+    let Some(done) = taken(id) else { return };
     live::let_go_of_the_microphone();
-    log::line(format!(
-        "dictate: openai, {} s: {}",
-        done.began.elapsed().as_secs(),
-        if why.is_empty() { "written" } else { why }
-    ));
+    records(app, false);
+    tell(app, &done, "", why);
+}
+
+/// The island hears that the bubble records, and that it does no more: what Nobi would say out loud waits
+/// meanwhile, as in a talk, or it would be written down with the rest.
+fn records(app: &AppHandle, on: bool) {
+    let _ = app.emit_to(island::WINDOW_LABEL, "dictating", on);
+}
+
+/// A dictation is over: its box gets the words, or a word for why there are none.
+fn tell(app: &AppHandle, done: &Taking, words: &str, why: &str) {
+    let id = done.id;
+    let came = match (why, words) {
+        ("", "") => "nothing",
+        ("", _) => "written",
+        (why, _) => why,
+    };
+    log::line(format!("dictate: openai, {} s: {came}", done.began.elapsed().as_secs()));
     let told = json!({ "id": id, "into": done.into, "text": words, "why": why });
     let _ = app.emit_to(done.asker.as_str(), "dictated", &told);
     // The bubble that came only to listen goes again.
@@ -212,10 +334,11 @@ fn over(app: &AppHandle, id: u64, words: &str, why: &str) {
 /// Gives nothing back: the words go to the box that asked (`dictated`).
 #[tauri::command]
 pub async fn dictate_heard(app: AppHandle, id: u64, sound: String, kind: String) {
-    let is_it = taking().as_ref().is_some_and(|taking| taking.id == id);
-    if !is_it {
-        return;
-    }
+    // Once, for the dictation that is on. From here the sound is Rust's and the page needs no microphone: the
+    // next dictation may begin while this one is written down, and each finds its own box.
+    let Some(done) = taken(id) else { return };
+    live::let_go_of_the_microphone();
+    records(&app, false);
     let lang = crate::i18n::current().to_string();
     let written = async {
         if sound.len() > MOST_SOUND * 4 / 3 + 4 {
@@ -236,8 +359,8 @@ pub async fn dictate_heard(app: AppHandle, id: u64, sound: String, kind: String)
     }
     .await;
     match written {
-        Ok(words) => over(&app, id, &words, ""),
-        Err(why) => over(&app, id, "", &why.code),
+        Ok(words) => tell(&app, &done, &words, ""),
+        Err(why) => tell(&app, &done, "", &why.code),
     }
 }
 
@@ -257,31 +380,28 @@ pub fn dictate_at(window: WebviewWindow, into: String) {
 /// Nobi's boxes; up again after being held, it ends it. A short press begins, and the next one ends.
 pub fn key(app: &AppHandle, down: bool) {
     let now = Instant::now();
-    if !down {
-        let held = {
-            let mut key = KEY.lock().unwrap_or_else(PoisonError::into_inner);
-            key.1 = Some(now);
-            key.0.is_some_and(|went| now.duration_since(went) >= HELD)
-        };
-        let id = taking().as_ref().map(|taking| taking.id);
-        if let Some(id) = id.filter(|_| held) {
-            stop(app, id, true);
-        }
-        return;
-    }
     let on = taking().as_ref().map(|taking| taking.id);
-    if let Some(id) = on {
-        *KEY.lock().unwrap_or_else(PoisonError::into_inner) = (None, None);
-        return stop(app, id, true);
-    }
-    *KEY.lock().unwrap_or_else(PoisonError::into_inner) = (Some(now), None);
-    let at = AT.lock().unwrap_or_else(PoisonError::into_inner).clone();
-    match at {
-        // The island's page asks for its own box, as its button would.
-        Some((window, into)) if window == island::WINDOW_LABEL => {
-            let _ = app.emit_to(island::WINDOW_LABEL, "dictate-key", into);
+    let press = {
+        let mut key = KEY.lock().unwrap_or_else(PoisonError::into_inner);
+        if down {
+            key.goes_down(now, on)
+        } else {
+            key.comes_up(now, on)
         }
-        _ => talk::say(app, "dictate", ""),
+    };
+    match press {
+        Press::End(id) => stop(app, id, true),
+        Press::Begin => {
+            let at = AT.lock().unwrap_or_else(PoisonError::into_inner).clone();
+            match at {
+                // The island's page asks for its own box, as its button would.
+                Some((window, into)) if window == island::WINDOW_LABEL => {
+                    let _ = app.emit_to(island::WINDOW_LABEL, "dictate-key", into);
+                }
+                _ => talk::say(app, "dictate", ""),
+            }
+        }
+        Press::Nothing => {}
     }
 }
 
@@ -292,9 +412,23 @@ pub fn key(app: &AppHandle, down: bool) {
 #[cfg(windows)]
 pub fn by_the_system(_app: &AppHandle) -> Result<(), String> {
     use windows::Win32::UI::Input::KeyboardAndMouse::{
-        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_H,
-        VK_LWIN,
+        GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
+        VIRTUAL_KEY, VK_CONTROL, VK_H, VK_LWIN, VK_MENU, VK_SHIFT,
     };
+    // The shortcut that asked may still be held: with its Ctrl, Alt or Shift down, Win+H is another chord, and
+    // nothing would listen. It waits for them to come up, a second and a half at most.
+    let held = || {
+        [VK_CONTROL, VK_MENU, VK_SHIFT]
+            .into_iter()
+            // SAFETY: asks whether a key is down, and nothing else.
+            .any(|key| unsafe { GetAsyncKeyState(i32::from(key.0)) } < 0)
+    };
+    for _ in 0..50 {
+        if !held() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(30));
+    }
     let key = |vk: VIRTUAL_KEY, up: bool| INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
@@ -471,6 +605,67 @@ mod tests {
     }
 
     #[test]
+    fn a_dictation_ends_by_itself_and_a_page_that_hands_nothing_in_has_gone() {
+        let secs = Duration::from_secs;
+        let none = Duration::ZERO;
+        assert_eq!(due(secs(5), None, none, false), None);
+        assert_eq!(due(LONGEST, None, none, false), Some(Due::Stop), "nobody dictates for longer");
+        // Told to stop, the page has a moment to hand in what it has, and no more.
+        assert_eq!(due(LONGEST + secs(3), Some(secs(3)), none, false), None);
+        assert_eq!(due(secs(8), Some(HANDS_IN), none, false), Some(Due::Gone));
+        // A locked screen, or a sleep: whoever is there now didn't say it.
+        assert_eq!(due(secs(5), None, none, true), Some(Due::Drop));
+        assert_eq!(due(secs(5), Some(secs(1)), live::SLEPT, false), Some(Due::Drop));
+        assert!(HANDS_IN < LONGEST);
+    }
+
+    #[test]
+    fn the_key_is_held_or_pressed_twice_and_a_page_that_asks_too_late_hears_nothing() {
+        let t = Instant::now();
+        let ms = Duration::from_millis;
+        // Held: down begins, up ends. A press on a button afterwards is nobody's late one.
+        let mut key = Key::default();
+        assert_eq!(key.goes_down(t, None), Press::Begin);
+        assert!(!key.is_late(t + ms(50)));
+        assert_eq!(key.comes_up(t + ms(900), Some(4)), Press::End(4));
+        assert!(!key.is_late(t + ms(1_500)));
+        // A short press begins, and the next one ends.
+        assert_eq!(key.goes_down(t, None), Press::Begin);
+        assert!(!key.is_late(t + ms(40)));
+        assert_eq!(key.comes_up(t + ms(120), Some(5)), Press::Nothing);
+        assert_eq!(key.goes_down(t + ms(3_000), Some(5)), Press::End(5));
+        assert_eq!(key.comes_up(t + ms(3_900), None), Press::Nothing);
+        assert!(!key.is_late(t + ms(4_000)));
+        // Let go of before the page came to ask: what is said now was not meant for it. Once.
+        assert_eq!(key.goes_down(t, None), Press::Begin);
+        assert_eq!(key.comes_up(t + HELD, None), Press::Nothing);
+        assert!(key.is_late(t + HELD + ms(100)));
+        assert!(!key.is_late(t + HELD + ms(200)));
+        // The system's own listens: nothing is recorded, and letting go is nothing to be late for.
+        assert_eq!(key.goes_down(t, None), Press::Begin);
+        assert!(!key.is_late(t + ms(60)));
+        assert_eq!(key.comes_up(t + ms(700), None), Press::Nothing);
+        assert!(!key.is_late(t + ms(900)));
+        // A page that never asked: a press on a button long after is not late either.
+        assert_eq!(key.goes_down(t, None), Press::Begin);
+        assert_eq!(key.comes_up(t + ms(600), None), Press::Nothing);
+        assert!(!key.is_late(t + ms(600) + LATE));
+    }
+
+    #[test]
+    fn only_the_dictation_that_is_recorded_is_taken_out() {
+        let _one = live::MICROPHONE.lock().unwrap_or_else(PoisonError::into_inner);
+        let begun = |id| Taking { id, asker: "island".into(), into: "tell".into(), began: Instant::now(), asked: None };
+        *taking() = Some(begun(7));
+        assert!(is_on());
+        assert!(taken(6).is_none(), "one that was replaced takes nothing with it");
+        assert!(is_on());
+        assert_eq!(taken(7).map(|taking| taking.into), Some("tell".to_string()));
+        assert!(!is_on(), "its sound is here: the page gets no microphone for it any more");
+        assert!(taken(7).is_none(), "and it is handed in once");
+    }
+
+    #[test]
     fn the_sound_goes_as_the_web_view_recorded_it() {
         assert_eq!(Form::of("audio/webm;codecs=opus"), Some(WEBM));
         assert_eq!(Form::of(" Audio/MP4 ").map(|form| form.file), Some("speech.mp4"));
@@ -514,8 +709,11 @@ mod tests {
         }
     }
 
-    /// Answers one request after another with these, and gives what was asked: the key's line, and the body.
-    fn far_end(replies: Vec<(u16, &'static str)>) -> (String, std::thread::JoinHandle<Vec<(String, String, Vec<u8>)>>) {
+    /// What was asked of the far end: the key's line, the line that says what kind of body it is, and the body.
+    type Asked = (String, String, Vec<u8>);
+
+    /// Answers one request after another with these, and gives what was asked.
+    fn far_end(replies: Vec<(u16, &'static str)>) -> (String, std::thread::JoinHandle<Vec<Asked>>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = format!("http://{}/v1/audio/transcriptions", listener.local_addr().unwrap());
         let served = std::thread::spawn(move || {
@@ -617,16 +815,14 @@ mod tests {
     fn the_bubble_has_the_microphone_while_it_records_for_a_dictation_and_no_longer() {
         use tauri::webview::{PermissionKind, PermissionResponse};
         let mic = |window: &str| matches!(live::may(window, PermissionKind::Microphone), PermissionResponse::Allow);
-        let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
+        let _one = live::MICROPHONE.lock().unwrap_or_else(PoisonError::into_inner);
         *taking() = None;
         assert!(!mic("talk"));
-        *taking() = Some(Taking { id: 3, asker: "island".into(), into: "tell".into(), began: Instant::now() });
+        *taking() =
+            Some(Taking { id: 3, asker: "island".into(), into: "tell".into(), began: Instant::now(), asked: None });
         assert!(mic("talk"), "it records for the island's box");
         assert!(!mic("island") && !mic("settings") && !mic("buddy"), "the island never has it");
         *taking() = None;
         assert!(!mic("talk"));
     }
-
-    /// The tests that keep a dictation, one at a time.
-    static ONE: Mutex<()> = Mutex::new(());
 }

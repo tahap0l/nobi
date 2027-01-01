@@ -11,6 +11,19 @@ import { capital } from "../core/when-said";
 import { getLang } from "../i18n/core";
 import { k } from "../i18n/talk";
 
+/** Who has Nobi's microphone open: somebody who talks with the mascot, or the bubble that records what is dictated. */
+const listening = new Set<"talk" | "dictation">();
+
+/**
+ * `who` has the microphone, or has it no more. `hush` hears whether anybody has: then nothing of Nobi's is said or
+ * played into it, and what was to be said waits (`Speech.hold`).
+ */
+export function microphone(who: "talk" | "dictation", on: boolean, hush: (on: boolean) => void): void {
+  if (on) listening.add(who);
+  else listening.delete(who);
+  hush(listening.size > 0);
+}
+
 /** A sentence, and what kind of news it is. */
 export interface Spoken {
   kind: SpeakNews;

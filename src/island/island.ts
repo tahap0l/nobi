@@ -69,7 +69,7 @@ import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import { look } from "./left";
 import { checksWait } from "./results";
-import { dueLines, timerSaid, together } from "./spoken";
+import { dueLines, microphone, timerSaid, together } from "./spoken";
 import { Light } from "./light";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
@@ -401,6 +401,8 @@ export class Island {
         if (said) Speech.say(said, Sound.length("reminder") + 0.15);
       });
     });
+    // The bubble records what is dictated (dictate.rs), or no more: nothing of Nobi's is said into that either.
+    void onEvent<boolean>("dictating", (on) => microphone("dictation", on, this.hush));
     // A timer has run out: again and again, until somebody answers it (timers.rs). It is said the first time.
     void onEvent<Timer | null>("timer-rings", (timer) => {
       this.react("surprised");
@@ -1563,6 +1565,12 @@ export class Island {
     this.ensureRunning();
   }
 
+  /** The microphone is open, for a talk or for what is dictated: what Nobi would say waits, and its sounds to concentrate by are still. */
+  private hush = (on: boolean) => {
+    Speech.hold(on);
+    Murmur.hush(on);
+  };
+
   /** Somebody talks with the mascot (src/talk/live.ts): seen here for as long as it lasts. Its voice isn't talked into. */
   talks({ id, state, works }: LiveNews) {
     const { talk } = State;
@@ -1571,8 +1579,7 @@ export class Island {
     State.talk = state === "over" ? null : { id, state, works };
     this.talkHears = 0;
     this.owl.voice = State.talk ? (this.owl.voice ?? 0) : null;
-    Speech.hold(!!State.talk);
-    Murmur.hush(!!State.talk);
+    microphone("talk", !!State.talk, this.hush);
     if (State.talk && State.mode === "hidden") this.reveal();
     // A paused Nobi had stepped aside, and only came for this.
     else if (!State.talk && State.paused && !State.approvals.length) this.fsm.forceHidden();
