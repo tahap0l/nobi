@@ -75,6 +75,8 @@ export interface EyeKind {
   rides?: (p: Pose, side: number) => Move;
   /** So far its pupil goes to either side, 1 as the owl's. */
   reach?: number;
+  /** Its lids take on the colour of what is going on, as the skin round them does (`Part.changes`). */
+  changes?: boolean;
 }
 
 /** A mouth painted on the head. A beak is made of parts instead. */
@@ -415,6 +417,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
   light("head");
   now = null;
   const { eye: e, mouth, cheeks } = f;
+  const skin = (c: Rgb): Rgb => (e.changes ? [c[0] + (p.tint[0] - c[0]) * p.tint[3], c[1] + (p.tint[1] - c[1]) * p.tint[3], c[2] + (p.tint[2] - c[2]) * p.tint[3]] : c);
   for (const side of e.single ? [1] : [1, -1]) {
     const bone = chain(
       e.rides ? moved(side < 0 ? times(head, other) : head, e.rides(p, side)) : side < 0 ? times(head, other) : head,
@@ -430,7 +433,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
     const isSlit = e.slit ?? 0;
     const narrow = 1 + (0.42 + 0.58 * Math.min(1, Math.max(0, (p.eyes.wide - 0.5)) * 1.1) - 1) * isSlit;
     const look: EyeLook = {
-      iris: irisOf(side > 0 ? e.right ?? e.iris : e.iris, g), rim: e.rim, pupil: e.pupil, lid: e.lid, face: e.face, line: e.line,
+      iris: irisOf(side > 0 ? e.right ?? e.iris : e.iris, g), rim: e.rim, pupil: e.pupil, lid: skin(e.lid), face: skin(e.face), line: e.line,
       at: [ox, oy], size: pupil, slit: narrow, isSlit, around: 1.13, side, lamp: e.lamp,
       open: Math.max(0, g.open * p.eyes.shut[side < 0 ? 0 : 1]), slant: e.single ? 0 : g.slant, happy: g.happy, love: g.love, spiral: p.eyes.spiral, turn: g.still ? 0 : g.t * 7 * side,
       lash: Math.max(0.055, 0.75 / e.r),
