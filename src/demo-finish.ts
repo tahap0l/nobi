@@ -29,11 +29,11 @@ export function pretendFinish(at: string, params: URLSearchParams, root: string)
   const pull = (over: Partial<Pull> = {}): Pull => ({ number: 128, title: went.title, state: "open", draft: true, base: "main", checks: [check("CI / lint", "passed"), check("CI / test (ubuntu)", "running"), check("CI / test (windows)", "running")], ...over });
   const branch = L("nobi/ayarlar-sekmeler", "nobi/split-settings");
   let stand: Stand = {
-    root, branch: "main", main: "main", propose: branch, head: "a1b2c3d", changes: 8, mine: 6, ahead: 0, commits: [], remote: "github.com/ada/nobi", pushed: false,
+    root, branch: "main", main: "main", propose: branch, head: "a1b2c3d", changes: 8, mine: 6, secrets: 1, ahead: 0, commits: [], remote: "github.com/ada/nobi", pushed: false,
     underway: false, merged: false, tree: "", running: false, pull: null,
   };
   const goes = (over: Partial<Stand>) => void (stand = { ...stand, ...over });
-  const committed = { branch, propose: "", mine: 0, changes: 2, ahead: 1, commits: [went], head: "b2c3d4e" };
+  const committed = { branch, propose: "", mine: 0, secrets: 0, changes: 2, ahead: 1, commits: [went], head: "b2c3d4e" };
   const failed = [check("CI / test (windows)", "failed"), check("CI / lint", "passed"), check("CI / test (ubuntu)", "passed"), check("docs", "skipped")];
   if (at !== "commit" && at !== "held") goes(committed);
   if (at === "checks" || at === "failed" || at === "new") goes({ pushed: at !== "new", ahead: at === "new" ? 1 : 0, pull: pull(at === "checks" ? {} : { checks: failed }) });

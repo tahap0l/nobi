@@ -34,9 +34,10 @@ export interface Stand {
   /** A branch for the work, where it stands on that one or on none. */
   propose: string;
   head: string;
-  /** Files in no commit, and those of them that the session has changed. */
+  /** Files in no commit, those of them that the session has changed, and of these the ones whose names say that they hold secrets. */
   changes: number;
   mine: number;
+  secrets: number;
   /** Commits that are on no server. */
   ahead: number;
   /** Those a pull request would have, the oldest first. */
@@ -150,14 +151,15 @@ export function trackOf(stand: Stand | null, worked: boolean): Station[] {
   if (!stand || stand.underway) return [];
   const { ahead, commits, merged } = stand;
   const pull = pullOf(stand);
-  const opens = stand.mine > 0;
+  // What is left are secrets, which nobody ticks: it is there to be looked at, and isn't waited for.
+  const commit: Mark = stand.mine > stand.secrets ? "next" : stand.mine ? "open" : "done";
   const sends = !!stand.remote && (ahead > 0 || commits.length > 0);
-  if (!opens && !ahead && !pull && !merged && !(worked && sends)) return [];
-  const track: Station[] = [{ step: "commit", mark: opens ? "next" : "done" }];
+  if (!stand.mine && !ahead && !pull && !merged && !(worked && sends)) return [];
+  const track: Station[] = [{ step: "commit", mark: commit }];
   if (!stand.remote) return track;
   const step = (step: Step, mark: Mark) => track.push({ step, mark });
   // One thing is next; what could be done beside it is there, too.
-  const after: Mark = opens ? "open" : "next";
+  const after: Mark = commit === "next" ? "open" : "next";
   step("pull", merged || (pull && !ahead) ? "done" : sends ? after : "later");
   if (pull || !merged) step("checks", checksMark(pull));
   if (stand.tree !== "other") step("tidy", merged ? after : "later");

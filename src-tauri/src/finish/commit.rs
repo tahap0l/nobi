@@ -113,6 +113,11 @@ pub struct Made {
     pub files: usize,
 }
 
+/// Its name says that it holds secrets.
+pub(super) fn is_secret(root: &Path, file: &str) -> bool {
+    risk::is_secret_file(&slashed(&root.join(file)))
+}
+
 /// Takes a picture of the folder and lays it out: what is named, in which order, and what is set apart.
 pub fn show(session: &str, cwd: &Path) -> Result<(Arc<Shown>, Work), Sorry> {
     lay_out(Picture::take(session, cwd).map_err(Sorry::word)?, session)
@@ -125,8 +130,7 @@ pub(super) fn lay_out(picture: Picture, session: &str) -> Result<(Arc<Shown>, Wo
     let of = |file: File| Row {
         mine: picture.mine.contains(&file.file),
         before: picture.before.contains(&file.file),
-        secret: !file.gone
-            && (with_keys.contains(&file.file) || risk::is_secret_file(&slashed(&picture.root.join(&file.file)))),
+        secret: !file.gone && (with_keys.contains(&file.file) || is_secret(&picture.root, &file.file)),
         repo: picture.entry(&file.file).is_some_and(|now| now.as_ref().is_some_and(|(mode, _)| mode == "160000")),
         file,
     };
