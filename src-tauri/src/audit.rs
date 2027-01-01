@@ -28,6 +28,9 @@ use crate::risk::Level;
 /// The `decision` of what Claude Code ran without asking anybody (`brake.rs`):
 /// no request, and counted apart from them.
 pub const RAN: &str = "ran";
+/// The `decision` of what its user has done from the phone (`phone/work.rs`): a message, a stop, a new session. No
+/// request either.
+pub const FROM_PHONE: &str = "phone";
 
 /// Longest target kept per line; the card shows more, the history needs less.
 const MAX_TARGET: usize = 4000;
@@ -71,7 +74,7 @@ pub struct Entry {
     /// the same order. Absent in entries written before they were kept.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub categories: Vec<String>,
-    /// allow, deny or none (nobody decided here); `RAN` for what ran unasked.
+    /// allow, deny or none (nobody decided here); `RAN` for what ran unasked, `FROM_PHONE` for what was done from there.
     pub decision: String,
     /// user, hotkey, batch, phone, rule, trusted, session, timeout, terminal,
     /// paused, busy, undelivered, unattended (a script, with nobody to ask), quit
@@ -717,6 +720,9 @@ impl Log {
                 }
                 if e.decision == RAN {
                     s.ran += 1;
+                    continue;
+                }
+                if e.decision == FROM_PHONE {
                     continue;
                 }
                 s.total += 1;

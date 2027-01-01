@@ -70,7 +70,7 @@ pub fn heard(event: &str, payload: &Value, chain: Vec<u32>) {
 
 /// Whether an event means that the user has just typed in the session's own window: a prompt, or the command that began
 /// it. What an agent gives its helpers to do is a prompt too, and so is what Claude Code writes to itself.
-fn is_typed(event: &str, payload: &Value) -> bool {
+pub fn is_typed(event: &str, payload: &Value) -> bool {
     let of = |key: &str| payload.get(key).and_then(Value::as_str).unwrap_or_default();
     match event {
         "UserPromptSubmit" => {

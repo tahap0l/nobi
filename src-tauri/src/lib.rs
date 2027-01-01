@@ -507,6 +507,10 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if prev.awake_agents != next.awake_agents {
         awake::look_again();
     }
+    let of_the_phone = |s: &Settings| (s.phone_approvals && s.phone_work, s.language.clone());
+    if of_the_phone(&prev) != of_the_phone(&next) {
+        phone::settle(app);
+    }
     if prev.not_shared != next.not_shared {
         for label in [island::WINDOW_LABEL, buddy::LABEL, talk::LABEL] {
             if let Some(win) = app.get_webview_window(label) {
@@ -956,18 +960,18 @@ fn focus_session(session: String, pids: Vec<u32>) -> bool {
 /// How a message written on the island went.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Told {
+pub(crate) struct Told {
     /// "typed" into the session's terminal and sent there, "queued" for its agent's
     /// next result, "filled" into its box, where the user has to send it, or, where
     /// files go along that the page can't name, "copies": `text` is the user's to paste.
-    way: &'static str,
+    pub(crate) way: &'static str,
     /// The queued or copied message's, to take it back with.
-    id: Option<u64>,
+    pub(crate) id: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     text: Option<String>,
     /// It stands where the agent's user types (`enclosed::Letter::told`).
     #[serde(skip)]
-    in_its_box: bool,
+    pub(crate) in_its_box: bool,
 }
 
 impl Told {
@@ -976,20 +980,19 @@ impl Told {
     }
 }
 
-/// Hands the user's message to a session's agent: typed where they would type it,
+/// Hands a message to a session's agent: typed where its user would type it,
 /// if Claude Code's terminal lets Nobi do that (`typing`), else with the next thing
 /// the agent's hooks are asked (`tell`). A session that waits runs no hooks: a Codex has
 /// a command for it (`codex::queue`), a Claude Code the mod it has loaded (`post`).
 /// `files`: of what lies in the session's box, what goes along (`enclosed`). `after`: for when the turn that runs is
-/// over (`tell::tell_after`).
-#[tauri::command]
-async fn session_tell(
-    app: AppHandle,
+/// over (`tell::tell_after`). Gives the letter back with what came of it: what is left to do with one that nobody takes
+/// is for whoever wrote it.
+pub(crate) async fn on_its_way(
     session: String,
     text: String,
     files: Vec<String>,
     after: bool,
-) -> Result<Told, String> {
+) -> Result<(enclosed::Letter, Result<Told, &'static str>), &'static str> {
     // A terminal takes a moment to answer, and so may the drive a file is on: nobody's events are to wait for that.
     let begun = tauri::async_runtime::spawn_blocking(move || {
         let letter = enclosed::Letter::new(&session, &text, &files)?;
@@ -1003,6 +1006,19 @@ async fn session_tell(
         Err("not_listening") => told_by_its_mod(&letter).await,
         told => told,
     };
+    Ok((letter, told))
+}
+
+/// What its user has written to a session on the island.
+#[tauri::command]
+async fn session_tell(
+    app: AppHandle,
+    session: String,
+    text: String,
+    files: Vec<String>,
+    after: bool,
+) -> Result<Told, String> {
+    let (letter, told) = on_its_way(session, text, files, after).await?;
     let (told, by_hand) = match told {
         // The page knows no more than what was written: with files the text for the clipboard comes from here.
         Err("not_listening" | "unsure") if letter.has_files() => {
@@ -1014,6 +1030,10 @@ async fn session_tell(
         told => (told?, false),
     };
     letter.went(&app, told.id.unwrap_or_else(tell::number), told.in_its_box, by_hand);
+    if !by_hand {
+        // Whatever the phone had told it before: now its user has, and is here.
+        bounds::at_the_computer(&letter.session);
+    }
     Ok(told)
 }
 
@@ -2613,6 +2633,7 @@ pub fn run() {
             phone::phone_disconnect,
             phone::phone_test,
             phone::phone_done,
+            phone::phone_tells,
             assistant::assistant_open,
             assistant::assistant_ask,
             assistant::assistant_apps,
@@ -2868,6 +2889,9 @@ pub fn run() {
             desk::watch(&handle);
             awake::spawn(handle.clone());
             planned::spawn(handle.clone());
+            if loaded.phone_approvals && loaded.phone_work {
+                phone::settle(&handle);
+            }
             machine::spawn(handle.clone());
             call::begin(handle.clone());
             update::start(&handle);

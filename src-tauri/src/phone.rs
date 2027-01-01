@@ -19,6 +19,20 @@
 //! is taken out first, and once a request is over its message shrinks to one
 //! line without the command. The bot's token, and whom it is connected to, are
 //! in the system's credential store — not in the settings, never in the log.
+//!
+//! With a switch of its own, off at first, the same person works from there, too
+//! (`phone/work.rs`). Then the bot is listened to all the while. It has one reader
+//! for both: two would take each other's messages away.
+
+mod bench;
+mod form;
+mod gate;
+mod parcel;
+mod plan;
+#[cfg(test)]
+mod pretend;
+mod words;
+mod work;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -29,7 +43,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager, State};
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, Notify};
 
 use crate::i18n::{pick, say};
 use crate::log;
@@ -44,8 +58,18 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// anything (`getUpdates`). Listening ends at most this long after the last
 /// request did.
 const HELD: u64 = 10;
-/// The longest answer read. A few button presses are a few kilobytes.
+/// The same while nothing waits and somebody may write at any moment: as long as Telegram holds one back.
+const HELD_LONG: u64 = 50;
+/// While nothing waits nobody tries again more often than this, in seconds, once the net is gone.
+const REST: u64 = 60;
+/// After a week without any, Telegram begins at another number, which may be a smaller one.
+const A_WEEK: Duration = Duration::from_secs(6 * 24 * 3600);
+/// The longest answer read.
 const LONGEST_ANSWER: usize = 1 << 20;
+/// So many presses and messages are asked for at once, and so long may they be together. Anybody can write to a bot: no
+/// pile of long messages may stand between it and its user's presses.
+const AT_ONCE: u64 = 20;
+const LONGEST_NEWS: usize = 8 << 20;
 
 /// How long a pairing code holds, and how many wrong ones it survives.
 const PAIRING: Duration = Duration::from_secs(5 * 60);
@@ -159,6 +183,10 @@ fn cut(text: &str, most: usize) -> (&str, bool) {
 }
 
 impl Text {
+    fn plain(text: &str) -> Self {
+        Self { text: text.into(), marks: Vec::new() }
+    }
+
     fn put(&mut self, text: &str) -> &mut Self {
         self.text.push_str(text);
         self
@@ -179,6 +207,8 @@ struct Message {
     deny: bool,
     /// "Bash · shop-web": what is left of it once the request is over.
     about: String,
+    /// The session it is about: with *Work from your phone* a reply goes there.
+    session: String,
 }
 
 fn level_name(level: Level) -> &'static str {
@@ -242,7 +272,7 @@ fn compose(a: &Asked) -> Message {
         };
         text.mark("bold", project).put(&format!("\n{what}\n"));
         text.put(pick("It is waiting at the computer.", "Cevabını bilgisayarda bekliyor."));
-        return Message { text, allow: false, deny: false, about: project.to_string() };
+        return Message { text, allow: false, deny: false, about: project.to_string(), session: String::new() };
     }
 
     let full = whole(a.tool, a.input);
@@ -294,13 +324,14 @@ fn compose(a: &Asked) -> Message {
     if let Some(why) = why {
         text.put(&format!("\n{why}"));
     }
-    Message { text, allow: why.is_none(), deny: true, about }
+    Message { text, allow: why.is_none(), deny: true, about, session: String::new() }
 }
 
 /// The one line a message becomes when its request is over. `asked`: it was a
 /// permission request, not a question or a plan.
 fn closing(asked: bool, decision: &str, by: &str) -> &'static str {
     match (decision, by) {
+        ("allow" | "deny", "phone") if !asked => work::closes(decision),
         ("allow" | "deny", _) if !asked => pick("✓ Answered at the computer", "✓ Bilgisayarda cevaplandı"),
         ("allow", "phone") => pick("✓ Allowed", "✓ İzin verildi"),
         ("deny", "phone") => pick("✕ Denied", "✕ Reddedildi"),
@@ -325,12 +356,42 @@ struct Update {
     callback_query: Option<Press>,
 }
 
+/// A message. What is an `Option<Value>` is only looked for, whatever stands in it.
 #[derive(Deserialize)]
 struct Said {
+    #[serde(default)]
     from: Option<Person>,
     chat: Chat,
+    /// Seconds since 1970.
+    #[serde(default)]
+    date: i64,
     #[serde(default)]
     text: String,
+    #[serde(default)]
+    caption: String,
+    #[serde(default)]
+    reply_to_message: Option<Replied>,
+    #[serde(default)]
+    photo: Vec<Value>,
+    document: Option<Value>,
+    voice: Option<Value>,
+    audio: Option<Value>,
+    video_note: Option<Value>,
+    // Marks of what its sender hasn't written there and just now (`phone/gate.rs`).
+    forward_origin: Option<Value>,
+    forward_from: Option<Value>,
+    forward_from_chat: Option<Value>,
+    forward_sender_name: Option<Value>,
+    forward_date: Option<Value>,
+    is_automatic_forward: Option<Value>,
+    via_bot: Option<Value>,
+    edit_date: Option<Value>,
+    sender_chat: Option<Value>,
+}
+
+#[derive(Deserialize)]
+struct Replied {
+    message_id: i64,
 }
 
 #[derive(Deserialize)]
@@ -386,17 +447,27 @@ impl Line {
     /// Asks Telegram one thing. An error says only what kind it is: the address
     /// asked holds the token, and reqwest's own errors name the address.
     async fn ask<T: DeserializeOwned>(&self, token: &str, method: &str, body: &Value) -> Result<T, Trouble> {
+        let http = self.http.as_ref().ok_or(Trouble::Offline)?;
+        let asked = http.post(format!("{}/bot{token}/{method}", self.base)).json(body);
+        self.answer(asked, LONGEST_ANSWER).await.map(|(result, _)| result)
+    }
+
+    /// What comes back, `most` bytes of it, and when that was by Telegram's clock, in seconds since 1970.
+    async fn answer<T: DeserializeOwned>(
+        &self,
+        asked: reqwest::RequestBuilder,
+        most: usize,
+    ) -> Result<(T, Option<i64>), Trouble> {
         #[derive(Deserialize)]
         struct Answer<T> {
             result: Option<T>,
         }
-        let http = self.http.as_ref().ok_or(Trouble::Offline)?;
-        let sent = http.post(format!("{}/bot{token}/{method}", self.base)).json(body).send().await;
-        let mut response = sent.map_err(|_| Trouble::Offline)?;
+        let mut response = asked.send().await.map_err(|_| Trouble::Offline)?;
         let status = response.status().as_u16();
+        let at = response.headers().get("date").and_then(|date| gate::time_of(date.to_str().ok()?));
         let mut bytes = Vec::new();
         while let Some(part) = response.chunk().await.map_err(|_| Trouble::Offline)? {
-            if bytes.len() + part.len() > LONGEST_ANSWER {
+            if bytes.len() + part.len() > most {
                 return Err(Trouble::Refused);
             }
             bytes.extend_from_slice(&part);
@@ -404,7 +475,7 @@ impl Line {
         match status {
             200 => {
                 let answer: Option<Answer<T>> = serde_json::from_slice(&bytes).ok();
-                answer.and_then(|a| a.result).ok_or(Trouble::Refused)
+                answer.and_then(|a| a.result).map(|result| (result, at)).ok_or(Trouble::Refused)
             }
             401 | 404 => Err(Trouble::Token),
             403 => Err(Trouble::Blocked),
@@ -435,6 +506,18 @@ impl Line {
         self.ask::<Sent>(&to.token, "sendMessage", &body).await.map(|s| s.message_id)
     }
 
+    /// A message with whatever is to stand under it (`reply_markup`). Its number there.
+    async fn post(&self, to: &Paired, text: &Text, markup: Option<Value>) -> Result<i64, Trouble> {
+        let mut body = json!({
+            "chat_id": to.chat, "text": text.text, "entities": text.marks,
+            "link_preview_options": { "is_disabled": true },
+        });
+        if let Some(markup) = markup {
+            body["reply_markup"] = markup;
+        }
+        self.ask::<Sent>(&to.token, "sendMessage", &body).await.map(|sent| sent.message_id)
+    }
+
     async fn say(&self, token: &str, chat: i64, text: &str) -> Result<Sent, Trouble> {
         self.ask(token, "sendMessage", &json!({ "chat_id": chat, "text": text })).await
     }
@@ -442,14 +525,23 @@ impl Line {
     /// The next presses and messages, from number `next` on. Telegram holds the
     /// answer back for `held` seconds while there are none.
     async fn updates(&self, token: &str, next: i64, held: u64) -> Result<Vec<Update>, Trouble> {
-        let body = json!({ "offset": next, "timeout": held, "allowed_updates": ["message", "callback_query"] });
-        let told: Vec<Value> = self.ask(token, "getUpdates", &body).await?;
+        self.news(token, next, held).await.map(|(updates, _)| updates)
+    }
+
+    /// The same, and when that was by Telegram's clock.
+    async fn news(&self, token: &str, next: i64, held: u64) -> Result<(Vec<Update>, Option<i64>), Trouble> {
+        let allowed = ["message", "callback_query"];
+        let body = json!({ "offset": next, "limit": AT_ONCE, "timeout": held, "allowed_updates": allowed });
+        let http = self.http.as_ref().ok_or(Trouble::Offline)?;
+        let asked = http.post(format!("{}/bot{token}/getUpdates", self.base)).json(&body);
+        let asked = asked.timeout(PATIENCE + Duration::from_secs(held));
+        let (told, at): (Vec<Value>, _) = self.answer(asked, LONGEST_NEWS).await?;
         // One this cannot read still counts by its number, or it would come again for ever.
         let read = |v: Value| {
             let update_id = v.get("update_id").and_then(Value::as_i64)?;
             Some(serde_json::from_value(v).unwrap_or(Update { update_id, message: None, callback_query: None }))
         };
-        Ok(told.into_iter().filter_map(read).collect())
+        Ok((told.into_iter().filter_map(read).collect(), at))
     }
 }
 
@@ -502,15 +594,23 @@ struct Kept {
     /// By the same word.
     stands: HashMap<String, Stands>,
     listening: bool,
-    /// The number of the next update wanted from Telegram.
+    /// The number of the next update wanted from Telegram, and when one came last.
     next: i64,
+    came: Option<Instant>,
     trouble: Option<Trouble>,
+    /// Nobody works from there any more, as too much that was wrong came at once.
+    flood: bool,
+    /// When a press of somebody else's was written down last.
+    strange: Option<Instant>,
 }
 
 struct Inner {
     line: Line,
     desk: Box<dyn Desk>,
     kept: Mutex<Kept>,
+    work: work::Work,
+    /// Whoever listens looks anew whether there is anything to listen for.
+    news: Notify,
 }
 
 /// How a request ended, for the message about it.
@@ -617,17 +717,23 @@ impl Inner {
             return;
         };
         log::line(format!("id={request} sent to the phone"));
+        self.work_about(id, &message.session);
         let stands = Stands { to, id, asked: message.deny, about: message.about };
         self.kept().stands.insert(word.clone(), stands.clone());
         self.clone().listen();
         let end = over.await.unwrap_or(End { decision: "none".into(), by: String::new() });
         self.kept().open.remove(&word);
+        self.shrinks(&word, &stands, &end).await;
+    }
+
+    /// The message shrinks, a little later where there is no connection just now.
+    async fn shrinks(&self, word: &str, stands: &Stands, end: &End) {
         let mut again = AGAIN.into_iter();
-        while self.shrink(&stands, &end).await == Err(Trouble::Offline) {
+        while self.shrink(stands, end).await == Err(Trouble::Offline) {
             let Some(pause) = again.next() else { return };
             tokio::time::sleep(pause).await;
         }
-        self.kept().stands.remove(&word);
+        self.kept().stands.remove(word);
     }
 
     /// Takes the request out of its message: one line says what became of it.
@@ -650,7 +756,8 @@ impl Inner {
     }
 
     /// Reads what the bot is told, as long as there is something to be told: a
-    /// message with buttons, or a pairing.
+    /// message with buttons, a pairing, or whatever its user may write with
+    /// *Work from your phone* switched on.
     fn listen(self: Arc<Self>) {
         if std::mem::replace(&mut self.kept().listening, true) {
             return;
@@ -658,53 +765,89 @@ impl Inner {
         tauri::async_runtime::spawn(async move {
             let mut failed = 0u32;
             loop {
-                let (token, next, over) = {
+                // Whoever switches it off from here on is heard.
+                let news = self.news.notified();
+                let works = self.work.bench.is_on();
+                let (token, next, over, waits) = {
                     let mut kept = self.kept();
                     let over = kept.pairing.take_if(|p| Instant::now() >= p.until).is_some();
+                    let waits = kept.pairing.is_some() || !kept.open.is_empty();
                     let token = match &kept.pairing {
                         Some(p) => Some(p.token.clone()),
-                        None if kept.open.is_empty() => None,
+                        None if !waits && !works => None,
                         None => kept.paired.as_ref().map(|p| p.token.clone()),
                     };
+                    // A token that is none any more stays none.
+                    let token = token.filter(|_| waits || failed == 0 || kept.trouble != Some(Trouble::Token));
                     kept.listening = token.is_some();
-                    (token, kept.next, over)
+                    if kept.came.is_some_and(|at| at.elapsed() > A_WEEK) {
+                        (kept.next, kept.came) = (0, None);
+                    }
+                    (token, kept.next, over, waits)
                 };
                 if over {
                     self.desk.changed();
                 }
                 let Some(token) = token else { return };
-                match self.line.updates(&token, next, HELD).await {
-                    Ok(updates) => {
+                let held = if waits { HELD } else { HELD_LONG };
+                let told = tokio::select! {
+                    told = self.line.news(&token, next, held) => told,
+                    // What it might just have been told comes again: nobody has said that it was heard.
+                    () = news => continue,
+                };
+                match told {
+                    Ok((updates, at)) => {
                         failed = 0;
                         self.trouble(None);
+                        let at = at.unwrap_or_else(|| (crate::audit::now_ms() / 1_000) as i64);
                         for update in updates {
-                            self.kept().next = update.update_id + 1;
-                            self.take(update).await;
+                            {
+                                // Each is read once, whatever its server says.
+                                let mut kept = self.kept();
+                                if update.update_id < kept.next {
+                                    continue;
+                                }
+                                (kept.next, kept.came) = (update.update_id + 1, Some(Instant::now()));
+                            }
+                            self.take(update, at).await;
                         }
                     }
                     Err(trouble) => {
                         self.trouble(Some(trouble));
                         failed += 1;
-                        tokio::time::sleep(Duration::from_secs(1 << failed.min(4))).await;
+                        let rest = if waits { 1 << failed.min(4) } else { (1 << failed.min(6)).min(REST) };
+                        let _ = tokio::time::timeout(Duration::from_secs(rest), self.news.notified()).await;
                     }
                 }
             }
         });
     }
 
-    async fn take(self: &Arc<Self>, update: Update) {
+    async fn take(self: &Arc<Self>, update: Update, at: i64) {
         if let Some(press) = update.callback_query {
             self.pressed(press).await;
         } else if let Some(said) = update.message {
-            self.said(said).await;
+            self.said(said, at).await;
+        } else {
+            self.work_wrong();
         }
     }
 
     /// A button was pressed.
-    async fn pressed(&self, press: Press) {
+    async fn pressed(self: &Arc<Self>, press: Press) {
         let Some(to) = self.kept().paired.clone() else { return };
-        if press.from.id != to.user || press.message.is_none_or(|m| m.chat.id != to.chat) {
-            log::line("phone: a press from somebody else was ignored");
+        if press.from.id != to.user || press.message.as_ref().is_none_or(|m| m.chat.id != to.chat) {
+            let strange = self.kept().strange.replace(Instant::now());
+            if strange.is_none_or(|at| at.elapsed() >= Duration::from_secs(60)) {
+                log::line("phone: a press from somebody else was ignored");
+            }
+            self.work_wrong();
+            return;
+        }
+        if press.data.as_deref().is_some_and(work::is_ours) {
+            if self.work.bench.is_on() {
+                self.work_pressed(&to, press);
+            }
             return;
         }
         let data = press.data.unwrap_or_default();
@@ -714,6 +857,9 @@ impl Inner {
             return;
         }
         let open = self.kept().open.remove(word);
+        if open.is_none() {
+            self.work_wrong();
+        }
         let done = match open {
             None => Err("not_pending"),
             // The message had no such button.
@@ -730,8 +876,17 @@ impl Inner {
         let _ = self.line.ask::<Value>(&to.token, "answerCallbackQuery", &body).await;
     }
 
-    /// The bot was written to: the pairing code, if one is waited for.
-    async fn said(self: &Arc<Self>, said: Said) {
+    /// The bot was written to: the pairing code, if one is waited for, or what its
+    /// user wants done from there.
+    async fn said(self: &Arc<Self>, said: Said, at: i64) {
+        let works = {
+            let kept = self.kept();
+            kept.paired.clone().filter(|_| kept.pairing.is_none())
+        };
+        if let Some(to) = works.filter(|_| self.work.bench.is_on()) {
+            self.work_said(&to, said, at);
+            return;
+        }
         // Only a person, in their own chat with the bot: in a group anyone
         // could press the buttons.
         let Some(from) = said.from.filter(|f| !f.is_bot && said.chat.kind == "private") else { return };
@@ -829,9 +984,10 @@ impl Inner {
     fn disconnect(&self) -> Result<(), &'static str> {
         self.desk.write(None).map_err(|()| "store")?;
         let mut kept = self.kept();
-        (kept.read, kept.paired, kept.pairing, kept.trouble) = (true, None, None, None);
+        (kept.read, kept.paired, kept.pairing, kept.trouble, kept.flood) = (true, None, None, None, false);
         kept.open.clear();
         drop(kept);
+        self.news.notify_waiters();
         self.desk.switched(false);
         self.desk.changed();
         Ok(())
@@ -854,10 +1010,17 @@ impl Desk for App {
     }
 
     fn read(&self) -> Option<Paired> {
+        if stand_in().is_some() {
+            return IN_MEMORY.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        }
         serde_json::from_str(&Self::entry().ok()?.get_password().ok()?).ok()
     }
 
     fn write(&self, paired: Option<&Paired>) -> Result<(), ()> {
+        if stand_in().is_some() {
+            *IN_MEMORY.lock().unwrap_or_else(PoisonError::into_inner) = paired.cloned();
+            return Ok(());
+        }
         let entry = Self::entry()?;
         match paired {
             Some(p) => entry.set_password(&serde_json::to_string(p).map_err(|_| ())?).map_err(|_| ()),
@@ -870,8 +1033,9 @@ impl Desk for App {
 
     fn switched(&self, on: bool) {
         let mut s = crate::current(&self.0);
-        if s.phone_approvals != on {
-            s.phone_approvals = on;
+        // Another phone, or none: whether somebody may work from there is asked anew.
+        if (s.phone_approvals, s.phone_work) != (on, false) {
+            (s.phone_approvals, s.phone_work) = (on, false);
             crate::store(&self.0, s);
         }
     }
@@ -885,8 +1049,60 @@ pub struct Phone(Arc<Inner>);
 
 impl Phone {
     pub fn new(app: AppHandle) -> Self {
-        Self(Arc::new(Inner { line: Line::new(TELEGRAM), desk: Box::new(App(app)), kept: Mutex::default() }))
+        let work = work::Work::new(Box::new(bench::App(app.clone())));
+        let line = Line::new(&host());
+        Self(Arc::new(Inner { line, desk: Box::new(App(app)), kept: Mutex::default(), work, news: Notify::new() }))
     }
+}
+
+/// Where Telegram is. A developer's build can be pointed at a stand-in
+/// (`NOBI_TELEGRAM=http://127.0.0.1:…`), and the connection lies in memory then;
+/// a build that is released doesn't know the variable.
+fn host() -> String {
+    stand_in().unwrap_or_else(|| TELEGRAM.into())
+}
+
+#[cfg(debug_assertions)]
+fn stand_in() -> Option<String> {
+    std::env::var("NOBI_TELEGRAM").ok().filter(|at| at.starts_with("http://127.0.0.1:"))
+}
+
+#[cfg(not(debug_assertions))]
+fn stand_in() -> Option<String> {
+    None
+}
+
+/// What a stand-in's connection is kept in.
+static IN_MEMORY: Mutex<Option<Paired>> = Mutex::new(None);
+
+/// *Work from your phone*, the language or the phone is another, or Nobi has just
+/// begun: who listens, and what the bot's menu has.
+pub fn settle(app: &AppHandle) {
+    let Some(phone) = app.try_state::<Phone>().map(|phone| phone.0.clone()) else { return };
+    tauri::async_runtime::spawn(async move { phone.work_settles().await });
+}
+
+/// A request that takes a hold waits at the computer now: what the phone has said to
+/// its session and nobody has read yet waits with it.
+pub fn a_hold_waits(app: &AppHandle, session: &str) {
+    app.state::<Phone>().0.work_waits(session);
+}
+
+/// A session is being stopped, before anything that waits in it is denied for that.
+pub fn stops(app: &AppHandle, session: &str) {
+    app.state::<Phone>().0.work_stops(session);
+}
+
+/// Whether a plan asks for so little that it may be approved from there.
+pub fn may_approve(input: &Value, cwd: &str) -> bool {
+    plan::level_of(input, cwd).is_some_and(|level| level <= Level::Medium)
+}
+
+/// A request of the session's is over. `here`: it was answered here, or denied from
+/// there; else its agent asks in its own window now.
+pub fn goes_on(app: &AppHandle, session: &str, here: bool) {
+    let (phone, session) = (app.state::<Phone>().0.clone(), session.to_string());
+    tauri::async_runtime::spawn(async move { phone.work_goes_on(&session, here).await });
 }
 
 /// Nobi ends: what stands on the phone of a request doesn't stay there. It begins at once, and what this gives waits
@@ -904,14 +1120,20 @@ pub fn finish(app: &AppHandle) -> impl FnOnce() {
 
 /// Sends a request to the phone if nobody answers it here first. Quiet hours
 /// and do-not-disturb hold for the phone as well; full screen does not.
-pub fn offer(app: &AppHandle, settings: &Settings, asked: &Asked) -> Trip {
+pub fn offer(app: &AppHandle, settings: &Settings, asked: &Asked, (session, cwd): (&str, &str)) -> Trip {
     if !settings.phone_approvals || crate::quiet::asked_for(settings).is_some() {
         return Trip(None);
     }
     let (tx, over) = oneshot::channel();
     let after = Duration::from_secs(u64::from(settings.phone_after_secs));
     let phone = app.state::<Phone>().0.clone();
-    tauri::async_runtime::spawn(phone.carry(compose(asked), asked.id.to_string(), after, over));
+    let can = settings.phone_work && asked.kind != "permission";
+    if let Some(form) = can.then(|| work::Waits::of(asked, session, cwd)).flatten() {
+        tauri::async_runtime::spawn(phone.carry_form(form, after, over));
+    } else {
+        let message = Message { session: session.into(), ..compose(asked) };
+        tauri::async_runtime::spawn(phone.carry(message, asked.id.to_string(), after, over));
+    }
     Trip(Some(tx))
 }
 
@@ -946,7 +1168,7 @@ impl Inner {
                 code: p.code.clone(),
                 seconds: p.until.saturating_duration_since(Instant::now()).as_secs(),
             }),
-            trouble: kept.trouble.map(Trouble::code),
+            trouble: kept.trouble.map(Trouble::code).or(kept.flood.then_some("flood")),
         }
     }
 }
@@ -972,6 +1194,7 @@ pub async fn phone_cancel(phone: State<'_, Phone>) -> Result<Status, String> {
 #[tauri::command]
 pub async fn phone_disconnect(phone: State<'_, Phone>) -> Result<Status, String> {
     let inner = phone.0.clone();
+    inner.work_leaves().await;
     let done = tauri::async_runtime::spawn_blocking(move || inner.disconnect()).await;
     done.unwrap_or(Err("store"))?;
     Ok(phone.0.status().await)
@@ -988,25 +1211,60 @@ fn news(line: &str) -> String {
 
 /// An agent's turn is over, and its user may be somewhere else: after as long as a request waits, the phone hears how it
 /// ended. Nothing goes while somebody is at the computer, or where nobody can tell whether there is; nothing is listened for because of it.
+/// `asks`: it has ended with a question, which goes there where its user works from the phone, and can be answered there.
 #[tauri::command]
-pub async fn phone_done(app: AppHandle, phone: State<'_, Phone>, line: String) -> Result<(), String> {
-    let wants = |s: &Settings| s.phone_approvals && s.phone_done;
+pub async fn phone_done(
+    app: AppHandle,
+    phone: State<'_, Phone>,
+    session: String,
+    line: String,
+    asks: Option<Ends>,
+) -> Result<(), String> {
+    let done = |s: &Settings| s.phone_approvals && s.phone_done;
+    let works = |s: &Settings| s.phone_approvals && s.phone_work && crate::quiet::asked_for(s).is_none();
     let settings = crate::current(&app);
     let line = news(&line);
-    if !wants(&settings) || line.is_empty() {
+    let asks = asks.filter(|asks| !asks.says.trim().is_empty());
+    if !(done(&settings) && !line.is_empty() || asks.is_some() && works(&settings)) {
         return Ok(());
     }
     let after = Duration::from_secs(settings.phone_after_secs.into());
     tokio::time::sleep(after).await;
     let idle = tauri::async_runtime::spawn_blocking(crate::hands::idle).await.ok().flatten();
-    if idle.is_none_or(|idle| idle < after) || !wants(&crate::current(&app)) {
+    if idle.is_none_or(|idle| idle < after) {
+        return Ok(());
+    }
+    let settings = crate::current(&app);
+    if let Some(asks) = asks.filter(|_| works(&settings)) {
+        if phone.0.work_asks(&session, &asks.project, &asks.agent, &asks.says).await {
+            return Ok(());
+        }
+    }
+    if !done(&settings) || line.is_empty() {
         return Ok(());
     }
     if let Some(to) = phone.0.paired().await {
         let sent = phone.0.line.say(&to.token, to.chat, &line).await;
         phone.0.trouble(sent.as_ref().err().copied());
+        if let Ok(sent) = sent {
+            phone.0.work_about(sent.message_id, &session);
+        }
     }
     Ok(())
+}
+
+/// The question a turn has ended with.
+#[derive(Deserialize)]
+pub struct Ends {
+    project: String,
+    agent: String,
+    says: String,
+}
+
+/// What the island's page was asked (`bench.rs`).
+#[tauri::command(async)]
+pub fn phone_tells(ask: u64, tells: Value) {
+    bench::told(ask, tells);
 }
 
 /// A message to see that it arrives.
@@ -1188,7 +1446,9 @@ mod tests {
         let (telegram, base) = telegram().await;
         let shelf = Arc::new(shelf);
         let desk = Box::new(Table(shelf.clone()));
-        let phone = Arc::new(Inner { line: Line::new(&base), desk, kept: Mutex::default() });
+        let work = work::Work::new(Box::new(pretend::Hands::default()));
+        let (line, kept) = (Line::new(&base), Mutex::default());
+        let phone = Arc::new(Inner { line, desk, kept, work, news: Notify::new() });
         Set { telegram, shelf, phone }
     }
 

@@ -153,7 +153,7 @@ export interface ViewActions extends LeftActions, AskedActions, PictureActions, 
 
 // ── Labels ────────────────────────────────────────────────────────────────────
 
-function stateLabel(s: Session): string {
+export function stateLabel(s: Session): string {
   if (s.limit) return t(s.limit.wantsEnter ? "limit.enterLabel" : "limit.reached");
   if (s.state === "elsewhere") return placed("state.elsewhere", handBackTo(s));
   if (asksYou(s)) return t("state.asks");

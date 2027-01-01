@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees, those the user plans for later, what a turn has changed and the project's own checks. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
+description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees, those the user plans for later, what a turn has changed and the project's own checks, and what Nobi asks it about the sessions for a user who works from their phone. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -184,6 +184,7 @@ commands.allow = [
   "tree_clashes",
   "tree_bring",
   "phone_done",
+  "phone_tells",
   "bounds_of",
   "bounds_crossed",
   "project_notes",

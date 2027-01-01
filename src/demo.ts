@@ -32,6 +32,7 @@ import { getLang, type Lang } from "./i18n/core";
 import { ofRust as L, readRustTexts } from "./i18n/of-rust";
 import { mascotName } from "./ui/labels";
 import { injectHook, onSelfStarts } from "./island/hooks";
+import { did as fromPhone } from "./island/phone";
 import type { Island } from "./island/island";
 import { COMPACT_H, PANEL_H, PANEL_W, seatOf } from "./island/layout";
 import type { Below } from "./island/way";
@@ -1319,8 +1320,15 @@ export async function runDemo(island: Island, name: string) {
       approval(island, "r1", "a", "mcp__claude-in-chrome__computer", sends(), brakeNote());
       break;
     case "phone":
-      // Answered on the phone a moment later: the card goes, the timeline says so.
       sessions(island);
+      // `&told`: its user works from there (`=off`: and too much of it was wrong).
+      if (params.has("told")) {
+        const host = { flash: (...news: Parameters<Island["flash"]>) => island.flash(...news), halts: () => [] };
+        const text = L("Önce testleri çalıştır, sonra devam et.", "Run the tests first, then go on.");
+        window.setTimeout(() => fromPhone(host, params.get("told") === "off" ? { what: "flood" } : { what: "told", session: "a", text, picture: false, id: 1 }), 800);
+        break;
+      }
+      // Answered on the phone a moment later: the card goes, the timeline says so.
       approval(island, "r1", "a", "Bash", medium());
       window.setTimeout(() => {
         island.answeredOnPhone("r1", false);

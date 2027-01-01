@@ -273,6 +273,8 @@ export interface Settings {
   phoneAfterSecs: number;
   /** How an agent's turn has ended goes there as well. */
   phoneDone: boolean;
+  /** Its user works from there, too: sees the sessions, writes to them, starts one (island/phone.ts). Off at first. */
+  phoneWork: boolean;
   autoAllowMax: "none" | "low" | "medium";
   disabledCategories: string[];
   rules: UserRule[];
@@ -448,6 +450,7 @@ export const DEFAULT_SETTINGS: Settings = {
   phoneApprovals: false,
   phoneAfterSecs: 20,
   phoneDone: false,
+  phoneWork: false,
   autoAllowMax: "low",
   disabledCategories: [],
   rules: [],

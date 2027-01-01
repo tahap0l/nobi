@@ -291,6 +291,7 @@ function looserLine({ what, names }: Looser): HTMLElement {
     allowKey: t("about.looser.allowKey", { keys: accelText(names[0] ?? "") }),
     packages: t("about.looser.packages"),
     phone: t("about.looser.phone"),
+    phoneWork: t("about.looser.phoneWork"),
     events: t("about.looser.events"),
     history: t("about.looser.history"),
   };

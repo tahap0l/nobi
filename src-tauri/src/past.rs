@@ -20,6 +20,8 @@ mod qwen;
 mod search;
 mod words;
 
+pub use place::{clean, safe};
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};

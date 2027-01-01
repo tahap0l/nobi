@@ -10,7 +10,7 @@ import { mascot } from "../baykus/temper-link";
 import { asDoing } from "../core/activity";
 import { Agenda } from "../core/agenda";
 import { Tracked, clamp } from "../core/anim";
-import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Left, type Seat } from "../core/bridge";
+import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Left, type Seat, type Stopping } from "../core/bridge";
 import { atHome } from "../core/launcher";
 import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
@@ -57,6 +57,7 @@ import { hearChat } from "./chat-facts";
 import { hearMind } from "./muse";
 import { hearKnocks } from "./knocks";
 import { hearLetters } from "./letters";
+import { hearPhone } from "./phone";
 import { hearNudges } from "./nudges";
 import { watchAgents } from "./untils";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
@@ -435,6 +436,7 @@ export class Island {
     watchAgents();
     hearKnocks();
     hearLetters();
+    hearPhone({ flash: (...news) => this.flash(...news), halts: (stopping) => this.halts(stopping) });
     hearChat();
     hearMind();
     Update.load();
@@ -462,8 +464,8 @@ export class Island {
       if (typeof p?.requestId === "string") this.dropApproval(p.requestId, t("out.gone"), true);
     });
     // The connected phone answered it (src-tauri/src/phone.rs).
-    void onEvent<{ requestId?: string; decision?: string }>("approval-answered", (p) => {
-      if (typeof p?.requestId === "string") this.answeredOnPhone(p.requestId, p.decision !== "allow");
+    void onEvent<{ requestId?: string; decision?: string; answer?: string }>("approval-answered", (p) => {
+      if (typeof p?.requestId === "string") this.answeredOnPhone(p.requestId, p.decision !== "allow", p.answer);
     });
   }
 
@@ -1674,25 +1676,31 @@ export class Island {
     void look([s]);
   }
 
+  /** These are being stopped, from here or from the phone. Their names. */
+  private halts(stopping: readonly Stopping[]): string[] {
+    const names: string[] = [];
+    for (const { session, unread } of stopping) {
+      const s = State.session(session);
+      if (!s) continue;
+      names.push(s.name);
+      // One that is over already said so.
+      s.stopping = canStopNow(s);
+      s.told = [];
+      // What it won't get to any more is the user's again.
+      s.draft = [...unread, s.draft].filter(Boolean).join("\n");
+    }
+    State.notify();
+    return names;
+  }
+
   /** Stops a session's agent, or with null every one that works. */
   stop(id: string | null) {
     void IslandBridge.sessionStop(id).then((stopping) => {
-      const names: string[] = [];
-      for (const { session, unread } of stopping ?? []) {
-        const s = State.session(session);
-        if (!s) continue;
-        names.push(s.name);
-        // One that is over already said so.
-        s.stopping = canStopNow(s);
-        s.told = [];
-        // What it won't get to any more is the user's again.
-        s.draft = [...unread, s.draft].filter(Boolean).join("\n");
-      }
+      const names = this.halts(stopping ?? []);
       if (stopping?.length) Sound.play("deny");
       else this.says(t(id ? "stop.cannot" : "stop.none"), "warn");
       // From the tray or a shortcut nothing else would say so.
       if (!id && names.length) this.says(t("fl.stopping", { names: names.join(", ") }), "info");
-      State.notify();
     });
   }
 
@@ -2023,15 +2031,20 @@ export class Island {
     if (State.approvals.length < 2) this.react(emote);
   }
 
-  /** Its card goes, and the timeline says where the answer came from. */
-  answeredOnPhone(requestId: string, denied: boolean) {
+  /** Its card goes, and the timeline says where the answer came from. `answer`: what an agent's question got there. */
+  answeredOnPhone(requestId: string, denied: boolean, answer = "") {
     const a = State.approvals.find((x) => x.requestId === requestId);
     if (!a) return;
     if (!denied) expectResult(a);
-    this.answers(denied ? "deny" : "approve");
-    this.finishApproval(requestId, t(denied ? "out.deniedPhone" : "out.allowedPhone"), {
-      counted: denied ? "denied" : "approved",
-    });
+    const back = a.kind === "plan" && denied;
+    this.answers(back ? "hoot" : denied ? "deny" : "approve");
+    const note =
+      a.kind === "question" && !denied
+        ? t("out.answeredPhone", { answer: answer.slice(0, 80) })
+        : a.kind === "plan"
+          ? t(denied ? "out.planRevisePhone" : "out.planApprovedPhone")
+          : t(denied ? "out.deniedPhone" : "out.allowedPhone");
+    this.finishApproval(requestId, note, { counted: back ? null : denied ? "denied" : "approved" });
   }
 
   /** A question answered or a plan approved / sent back from its card. */

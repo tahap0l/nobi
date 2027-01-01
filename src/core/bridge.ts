@@ -336,8 +336,11 @@ export interface AuditEntry {
    * order. Absent when there were no findings, and in older entries.
    */
   categories?: string[];
-  /** `ran`: no request — Claude Code ran it without asking anybody (brake.rs). */
-  decision: "allow" | "deny" | "none" | "ran";
+  /**
+   * `ran`: no request — Claude Code ran it without asking anybody (brake.rs). `phone`: none either — what its user has
+   * done from there (phone/work.rs).
+   */
+  decision: "allow" | "deny" | "none" | "ran" | "phone";
   /**
    * user, hotkey, batch, rule, trusted, session, timeout, terminal, cursor,
    * app, paused, busy, unseen, resolved or undelivered (pipe.rs); for what ran
@@ -357,7 +360,7 @@ export interface AuditFilter {
   text?: string;
   /** Minimum level. */
   level?: "" | RiskLevel;
-  decision?: "" | "allow" | "deny" | "none" | "ran";
+  decision?: "" | "allow" | "deny" | "none" | "ran" | "phone";
   by?: string;
   project?: string;
   agent?: string;
@@ -888,7 +891,7 @@ export interface Replaced {
 export interface Looser {
   what:
     | "brake" | "bypass" | "guard" | "hold" | "ceiling" | "categories" | "rules" | "lost" | "trusted" | "strict"
-    | "undo" | "allowKey" | "packages" | "phone" | "events" | "history";
+    | "undo" | "allowKey" | "packages" | "phone" | "phoneWork" | "events" | "history";
   names: string[];
 }
 
@@ -1556,6 +1559,12 @@ export interface Left {
   stop: boolean;
 }
 
+/** One that is being stopped; `unread`: what it won't get to any more. */
+export interface Stopping {
+  session: string;
+  unread: string[];
+}
+
 export type CompactWay = "asks" | "types" | "copies";
 
 export const IslandBridge = {
@@ -1600,8 +1609,14 @@ export const IslandBridge = {
   plannedAfter: (session: string, done: boolean, at: number) => call<void>("planned_after", { session, done, at }),
   /** The limit that one waits for is over at another time than was known. */
   plannedLimit: (id: number, at: number) => call<void>("planned_limit", { id, at }),
-  /** How a turn has ended, in one line, for the phone; Rust says whether it goes (phone.rs). */
-  phoneDone: (line: string) => call<void>("phone_done", { line }),
+  /**
+   * How a turn has ended, in one line, for the phone; Rust says whether it goes (phone.rs). `asks`: it has ended with a
+   * question, which can be answered there by whoever works from there.
+   */
+  phoneDone: (line: string, session: string, asks: { project: string; agent: string; says: string } | null) =>
+    call<void>("phone_done", { session, line, asks }),
+  /** What Rust has asked for with `phone-asks`, for whoever works from the phone (island/phone.ts). */
+  phoneTells: (ask: number, tells: unknown) => call<void>("phone_tells", { ask, tells }),
   /** The bounds the user gave the task of this session, and when it began (bounds.rs); null: none. */
   boundsOf: (session: string) => call<(import("./bounds").Bounds & { at: number }) | null>("bounds_of", { session }),
   /** Which of the files its turn changed lie outside of them; their names begin at `at`. */
@@ -1705,8 +1720,7 @@ export const IslandBridge = {
   /** A text that gives agents orders is fine: no session is held to it any more. */
   textFine: (id: string) => call<void>("text_fine", { id }),
   /** Stops a session's agent, or every one that works; `unread`: what they won't get to any more. */
-  sessionStop: (session: string | null) =>
-    call<{ session: string; unread: string[] }[]>("session_stop", { session }),
+  sessionStop: (session: string | null) => call<Stopping[]>("session_stop", { session }),
   /** "Other folder…": the system's folder picker; null when nothing was chosen. */
   launchPickFolder: (start: string | null) => call<string | null>("launch_pick_folder", { start }),
   /**

@@ -73,7 +73,7 @@ const st = {
   filter: {
     text: "",
     level: "" as "" | RiskLevel,
-    decision: "" as "" | "allow" | "deny" | "none" | "ran",
+    decision: "" as "" | "allow" | "deny" | "none" | "ran" | "phone",
     by: "",
     project: "",
     agent: "",
@@ -237,7 +237,7 @@ function fullWhen(ts: number): string {
 }
 
 function decisionChip(d: string): HTMLElement {
-  const s = SERIES.find((x) => x.key === d) ?? (d === "ran" ? { color: "#d9a14c" } : null);
+  const s = SERIES.find((x) => x.key === d) ?? (d === "ran" ? { color: "#d9a14c" } : d === "phone" ? { color: "#60a5fa" } : null);
   return h(
     "span",
     { class: `dec dec-${d}` },
@@ -631,6 +631,7 @@ function filterBar(): HTMLElement {
           ["deny", decisionLabel("deny")],
           ["none", decisionLabel("none")],
           ["ran", decisionLabel("ran")],
+          ["phone", decisionLabel("phone")],
         ] as const,
         f.decision,
         (v) => ((f.decision = v), refilter()),

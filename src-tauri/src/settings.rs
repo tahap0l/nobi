@@ -436,6 +436,9 @@ pub struct Settings {
     pub phone_after_secs: u32,
     /// How an agent's turn has ended goes there as well, in one line.
     pub phone_done: bool,
+    /// Its user works from there, too: sees the sessions, writes to them, starts one (`phone/work.rs`). Off with every
+    /// phone that is connected, until they switch it on.
+    pub phone_work: bool,
     /// Highest level a rule or a trusted project may approve on its own:
     /// "none", "low" or "medium". High and critical never are.
     pub auto_allow_max: String,
@@ -590,6 +593,7 @@ impl Default for Settings {
             phone_approvals: false,
             phone_after_secs: 20,
             phone_done: false,
+            phone_work: false,
             auto_allow_max: "low".into(),
             disabled_categories: Vec::new(),
             rules: Vec::new(),
@@ -1547,7 +1551,7 @@ pub fn keep_copy() -> Option<PathBuf> {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Looser {
     /// "brake", "bypass", "guard", "hold", "ceiling", "categories", "rules", "lost", "trusted", "strict",
-    /// "undo", "allowKey", "packages", "phone", "events" or "history".
+    /// "undo", "allowKey", "packages", "phone", "phoneWork", "events" or "history".
     pub what: &'static str,
     /// Which ones: the categories, the rules, the folders, the events; the new ceiling, the days,
     /// the shortcut. Nothing where the word says it all.
@@ -1681,6 +1685,10 @@ pub fn looser(now: &Settings, next: &Settings) -> (Vec<Looser>, Settings) {
     if !now.phone_approvals && next.phone_approvals {
         say("phone", Vec::new());
         kept.phone_approvals = false;
+    }
+    if !now.phone_work && next.phone_work {
+        say("phoneWork", Vec::new());
+        kept.phone_work = false;
     }
     // Without these two, the next update of the hooks leaves the island and the brake deaf.
     let has = |s: &Settings, event: &str| s.hook_events.iter().any(|e| e == event);
@@ -2112,6 +2120,7 @@ mod tests {
         file["pastSessions"] = false.into();
         file["purpose"] = "".into();
         file["phoneDone"] = false.into();
+        file["phoneWork"] = false.into();
         file["talkLevel"] = "normal".into();
         file["saysDays"] = true.into();
         file["mascotName"] = "".into();

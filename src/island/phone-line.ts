@@ -1,5 +1,6 @@
 // What a turn came to, in one line for the phone (phone.rs `phone_done`): the project's folder, how sure anybody can be of
-// it, the tests and how many files. No command, no file and nothing that anybody has written.
+// it, the tests and how many files. No command, no file and nothing that anybody has written. Only what an agent asks as
+// its turn ends goes there in its own words, for whoever works from the phone and can answer it there.
 
 import { asksYou } from "../core/attention";
 import { IslandBridge } from "../core/bridge";
@@ -8,9 +9,10 @@ import { ownOf, verdictOf } from "../core/result";
 import { State, type Session } from "../core/state";
 import { t } from "../i18n/island";
 import { countsText } from "../ui/result-card";
+import { agentName } from "../ui/tell";
 
 /** The folder's own name. What the session is called may be a summary of what its user wrote. */
-function projectOf(s: Session): string {
+export function projectOf(s: Session): string {
   const at = s.root || s.cwd;
   return (treeAt(at)?.home ?? at).split(/[\\/]/).filter(Boolean).pop() ?? "Nobi";
 }
@@ -35,6 +37,7 @@ export function phoneLine(s: Session): string {
 }
 
 export function tellPhone(s: Session): void {
-  const { phoneApprovals, phoneDone } = State.settings;
-  if (phoneApprovals && phoneDone && !State.paused) void IslandBridge.phoneDone(phoneLine(s));
+  const { phoneApprovals, phoneDone, phoneWork } = State.settings;
+  const asks = phoneWork && asksYou(s) !== null ? { project: projectOf(s), agent: agentName(s), says: s.answer?.text ?? "" } : null;
+  if (phoneApprovals && (phoneDone || asks) && !State.paused) void IslandBridge.phoneDone(phoneLine(s), s.id, asks);
 }

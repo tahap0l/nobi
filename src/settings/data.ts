@@ -207,7 +207,7 @@ export function policyLabel(p: string): string {
 }
 
 export function decisionLabel(d: string): string {
-  return d === "allow" || d === "deny" || d === "none" || d === "ran" ? t(`decision.${d}`) : d;
+  return d === "allow" || d === "deny" || d === "none" || d === "ran" || d === "phone" ? t(`decision.${d}`) : d;
 }
 
 export function ceilingLabel(c: "none" | "low" | "medium"): string {
