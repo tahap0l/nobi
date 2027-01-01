@@ -12,6 +12,7 @@ import "./ui/weather.css";
 import "./ui/day.css";
 import "./ui/shelf.css";
 import "./ui/session.css";
+import "./ui/finish.css";
 import "./ui/picture.css";
 import "./ui/made.css";
 import "./ui/said.css";

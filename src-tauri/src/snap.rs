@@ -10,10 +10,12 @@
 //! git ignores isn't in it, and a large file only by its size and time. All of it lies in the data folder, for as long
 //! as Nobi runs; with "Keep what agents delete" switched off nothing is taken at all.
 
+mod picture;
+
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use serde::Serialize;
@@ -24,6 +26,8 @@ use crate::noted::print_of;
 use crate::picture_head::No;
 use crate::worktree::Tree;
 use crate::worktrees::git::{Git, Trouble};
+
+pub use picture::Picture;
 
 /// All the time git gets for one step of it.
 const PATIENCE: Duration = Duration::from_secs(5);
@@ -292,22 +296,40 @@ pub struct File {
     pub back: bool,
 }
 
-/// What lies between two trees: the files, and how many more there are. One that was there `before` though the first of
-/// them has none of it (too large, not readable, or `unseen`) isn't new, and there is nothing to put back.
+/// What lies between two trees: the files, and how many more there are.
 fn between(place: &Place, git: &Git, from: &Snap, to: &Snap, unseen: &Unseen) -> Result<(Vec<File>, usize), Why> {
+    let (mut files, _) = all_between(place, git, from, to, unseen)?;
+    let more = files.len().saturating_sub(MOST_FILES);
+    files.truncate(MOST_FILES);
+    with_diffs(git, (&from.tree, &to.tree), &mut files)?;
+    Ok((files, more))
+}
+
+/// Asks git what is another between two trees.
+fn compare(more: &[&str], (from, to): (&str, &str)) -> Vec<String> {
+    let mut all: Vec<&str> = vec!["--literal-pathspecs", "-c", "core.quotePath=false"];
+    all.extend(args(&["diff-tree", "-r", "--no-renames", "--no-ext-diff", "--no-textconv"]));
+    all.extend(more);
+    all.extend([from, to]);
+    all.into_iter().map(str::to_string).collect()
+}
+
+/// All of the files between two trees, by their names and without their diffs, and git's own line for each: ":100644
+/// 100644 <before> <after> M", then the name. One that was there `before` though the first of them has none of it (too
+/// large, not readable, or `unseen`) isn't new, and there is nothing to put back.
+fn all_between(
+    place: &Place,
+    git: &Git,
+    from: &Snap,
+    to: &Snap,
+    unseen: &Unseen,
+) -> Result<(Vec<File>, Vec<String>), Why> {
     if from == to {
-        return Ok((Vec::new(), 0));
+        return Ok((Vec::new(), Vec::new()));
     }
-    let with = |more: &[&'static str]| {
-        let mut all: Vec<&str> = vec!["--literal-pathspecs", "-c", "core.quotePath=false"];
-        all.extend(args(&["diff-tree", "-r", "--no-renames", "--no-ext-diff", "--no-textconv"]));
-        all.extend(more);
-        all.extend([from.tree.as_str(), to.tree.as_str()]);
-        all.into_iter().map(str::to_string).collect::<Vec<_>>()
-    };
-    // ":100644 100644 <before> <after> M", then the name.
-    let raw = git.list(&with(&["-z", "--raw"]))?;
-    let counts = git.list(&with(&["-z", "--numstat"]))?;
+    let trees = (from.tree.as_str(), to.tree.as_str());
+    let raw = git.list(&compare(&["-z", "--raw"], trees))?;
+    let counts = git.list(&compare(&["-z", "--numstat"], trees))?;
     let mut lines = HashMap::new();
     for one in &counts {
         let mut parts = one.splitn(3, '\t');
@@ -371,21 +393,24 @@ fn between(place: &Place, git: &Git, from: &Snap, to: &Snap, unseen: &Unseen) ->
         }
     }
     files.sort_by(|a, b| a.file.cmp(&b.file));
-    let more = files.len().saturating_sub(MOST_FILES);
-    files.truncate(MOST_FILES);
+    Ok((files, raw))
+}
+
+/// Puts the diffs to the first of `files` that have one worth a look.
+fn with_diffs(git: &Git, trees: (&str, &str), files: &mut [File]) -> Result<(), Why> {
     let lines = |one: &File| one.added.saturating_add(one.removed);
     let shown = |one: &&File| !one.binary && (1..=LONG).contains(&lines(one));
     let names: Vec<String> = files.iter().filter(shown).take(MOST_DIFFS).map(|one| one.file.clone()).collect();
     if !names.is_empty() {
-        let mut ask = with(&["-p", "-U3", "--no-color"]);
+        let mut ask = compare(&["-p", "-U3", "--no-color"], trees);
         ask.push("--".into());
         ask.extend(names);
-        put_diffs(&mut files, &String::from_utf8_lossy(&git.bytes(&ask)?));
+        put_diffs(files, &String::from_utf8_lossy(&git.bytes(&ask)?));
     }
     for one in files.iter_mut().filter(|one| one.diff.is_empty() && !one.binary && lines(one) > 0) {
         one.cut = true;
     }
-    Ok((files, more))
+    Ok(())
 }
 
 /// A mode in git's own list: of a file, or of none. Not of a link, nor of a repository inside this one.
@@ -517,6 +542,17 @@ struct Turn {
     files: Vec<File>,
     /// Of a file that went back in parts: which of them (`parts_in`).
     parts: HashMap<String, BTreeSet<usize>>,
+    /// Files that the session's turns before this one have changed here.
+    earlier: BTreeSet<String>,
+    /// The commit and the tree that the first of them began with: what was another by then, somebody else has changed.
+    first: Option<(String, String)>,
+}
+
+impl Turn {
+    /// All that the session has changed in this folder.
+    fn of_the_session(&self) -> BTreeSet<String> {
+        self.earlier.iter().cloned().chain(self.files.iter().map(|file| file.file.clone())).collect()
+    }
 }
 
 /// What Nobi has of one work tree. Whoever takes it or looks into it holds this: two at once would write one index.
@@ -536,6 +572,8 @@ struct Kept {
 struct Turns {
     turns: Mutex<HashMap<String, Turn>>,
     places: Mutex<HashMap<PathBuf, Arc<Mutex<Kept>>>>,
+    /// The places of which somebody has a picture before them (`Picture`).
+    pictures: Mutex<Vec<Weak<Place>>>,
 }
 
 static TURNS: LazyLock<Turns> = LazyLock::new(Turns::default);
@@ -626,6 +664,7 @@ impl Turns {
             return false;
         };
         let place = Arc::new(Place::of(&tree, store));
+        let head = tree.head();
         {
             let mut turns = held(&self.turns);
             if turns.len() >= MOST_SESSIONS && !turns.contains_key(session) {
@@ -634,6 +673,7 @@ impl Turns {
                     turns.remove(&oldest);
                 }
             }
+            let last = turns.remove(session).filter(|last| last.place.root == place.root);
             let turn = Turn {
                 place: place.clone(),
                 began: now_ms(),
@@ -643,6 +683,8 @@ impl Turns {
                 end: None,
                 files: Vec::new(),
                 parts: HashMap::new(),
+                earlier: last.as_ref().map(Turn::of_the_session).unwrap_or_default(),
+                first: last.and_then(|last| last.first),
             };
             turns.insert(session.to_string(), turn);
         }
@@ -653,7 +695,7 @@ impl Turns {
             let turns = held(&self.turns);
             turns.iter().any(|(id, turn)| id != session && turn.place.root == place.root && turn.over.is_none())
         };
-        if kept.much > MOST_IN_ALL && !busy() {
+        if kept.much > MOST_IN_ALL && !busy() && !self.is_looked_at(&place.root) {
             let _ = place.index.parent().map(std::fs::remove_dir_all);
             kept.much = 0;
         }
@@ -673,6 +715,9 @@ impl Turns {
         let taken = start.is_ok();
         if let Some(turn) = held(&self.turns).get_mut(session).filter(|turn| Arc::ptr_eq(&turn.place, &place)) {
             turn.unseen = start.as_ref().map(|(_, unseen)| unseen.clone()).unwrap_or_default();
+            if let (None, Ok((snap, _)), Some(head)) = (&turn.first, &start, head) {
+                turn.first = Some((head, snap.tree.clone()));
+            }
             turn.start = Some(start.map(|(snap, _)| snap));
         }
         taken
@@ -772,7 +817,7 @@ impl Turns {
             // Whoever looks into it now goes on; the next one that ends takes it along.
             let Ok(mut kept) = kept.try_lock() else { continue };
             let turns = held(&self.turns);
-            if turns.values().any(|turn| turn.place.root == root) {
+            if turns.values().any(|turn| turn.place.root == root) || self.is_looked_at(&root) {
                 continue;
             }
             if let Some(folder) = kept.at.take() {
@@ -780,6 +825,10 @@ impl Turns {
                 (kept.much, kept.alone) = (0, false);
             }
         }
+    }
+
+    fn is_looked_at(&self, root: &Path) -> bool {
+        held(&self.pictures).iter().filter_map(Weak::upgrade).any(|place| place.root == root)
     }
 
     /// Of a turn that is over the files that are there and whose names say that they are pictures (`is`), and whether the
@@ -969,7 +1018,7 @@ fn put(git: &Git, at: &Path, name: &str, from: &str, to: &str) -> Option<()> {
 
 /// Whether a file has come to lie there, or was touched, after this moment. What an archive says of its times is no
 /// matter: the system's own word counts.
-fn came_since(path: &Path, moment: u64) -> bool {
+pub(crate) fn came_since(path: &Path, moment: u64) -> bool {
     let Ok(meta) = std::fs::symlink_metadata(path) else { return true };
     #[cfg(unix)]
     let at = u64::try_from(std::os::unix::fs::MetadataExt::ctime(&meta)).unwrap_or(0).saturating_add(1) * 1000;
@@ -1106,6 +1155,44 @@ pub fn now_of(session: &str) -> Option<(PathBuf, Option<String>)> {
     Some((place.root.clone(), print))
 }
 
+/// Another session's turn is under way in the work tree `root`.
+pub fn is_busy(root: &Path, but: &str) -> bool {
+    held(&TURNS.turns).iter().any(|(id, turn)| id != but && turn.place.root == root && turn.over.is_none())
+}
+
+/// What the sessions that are there still have changed in the work tree `root`, in all of their turns.
+pub fn all_changed(root: &Path) -> BTreeSet<String> {
+    let turns = held(&TURNS.turns);
+    turns.values().filter(|turn| turn.place.root == root).flat_map(Turn::of_the_session).collect()
+}
+
+/// What the file `name` held as each session that has changed it began in the work tree `root`. None for one where that
+/// isn't known, or it wasn't there.
+pub fn as_it_was(root: &Path, name: &str) -> Vec<Option<Vec<u8>>> {
+    let firsts: Vec<(Arc<Place>, Option<String>)> = {
+        let turns = held(&TURNS.turns);
+        let its = turns.values().filter(|turn| turn.place.root == root && turn.of_the_session().contains(name));
+        its.map(|turn| (turn.place.clone(), turn.first.clone().map(|(_, tree)| tree))).collect()
+    };
+    let text = |(place, tree): (Arc<Place>, Option<String>)| {
+        let kept = TURNS.place(&place.root);
+        let _kept = held(&kept);
+        place.git(PATIENCE).ok()?.bytes(&["cat-file", "blob", &format!("{}:{name}", tree?)]).ok()
+    };
+    firsts.into_iter().map(text).collect()
+}
+
+/// What `session` has changed in the work tree `root`, in all of its turns there.
+pub fn changed_in(session: &str, root: &Path) -> BTreeSet<String> {
+    let turns = held(&TURNS.turns);
+    turns.get(session).filter(|turn| turn.place.root == root).map(Turn::of_the_session).unwrap_or_default()
+}
+
+/// Lets go of what is kept of folders that no session's turn is known of.
+pub fn let_go() {
+    TURNS.forget("");
+}
+
 // ── For the island ────────────────────────────────────────────────────────────
 
 fn store() -> PathBuf {
@@ -1143,15 +1230,23 @@ async fn aside<T: Default + Send + 'static>(work: impl FnOnce() -> T + Send + 's
     tauri::async_runtime::spawn_blocking(work).await.unwrap_or_default()
 }
 
-/// A turn begins: the folder is taken as it is. False when there is nothing to take, or it is switched off.
+/// A turn begins: the folder is taken as it is. False when there is nothing to take, or it is switched off. `late`: with a
+/// call that is on its way already.
 #[tauri::command]
-pub async fn turn_begins(app: AppHandle, session: String, cwd: String) -> bool {
+pub async fn turn_begins(app: AppHandle, session: String, cwd: String, late: bool) -> bool {
     crate::made::begins(&session);
-    if crate::current(&app).undo_days == 0 || cwd.is_empty() {
+    let is_off = crate::current(&app).undo_days == 0;
+    if is_off || cwd.is_empty() {
         held(&TURNS.turns).remove(&session);
+    }
+    if cwd.is_empty() {
         return false;
     }
-    aside(move || TURNS.begins(&session, Path::new(&cwd), &store())).await
+    aside(move || {
+        crate::finish::turn_begins(&session, Path::new(&cwd), late);
+        !is_off && TURNS.begins(&session, Path::new(&cwd), &store())
+    })
+    .await
 }
 
 /// A turn is over: what it changed.
@@ -1197,7 +1292,11 @@ pub async fn turn_restore_part(session: String, file: String, part: usize, again
 /// The session is over.
 #[tauri::command]
 pub async fn turn_forget(session: String) {
-    aside(move || TURNS.forget(&session)).await;
+    aside(move || {
+        crate::finish::forget(&session);
+        TURNS.forget(&session);
+    })
+    .await;
 }
 
 #[cfg(test)]
@@ -1208,6 +1307,19 @@ pub mod tests {
     /// `tree_of` with a place of a test's own.
     pub fn tree_in(tree: &Tree, store: &Path) -> Option<(String, PathBuf, PathBuf)> {
         Turns::default().tree_of(tree, store)
+    }
+
+    /// A turn of a test's own, among those the app knows.
+    pub fn begins_in(session: &str, cwd: &Path, store: &Path) -> bool {
+        TURNS.begins(session, cwd, store)
+    }
+
+    pub fn ends(session: &str) -> Turned {
+        TURNS.ends(session)
+    }
+
+    pub fn forget(session: &str) {
+        TURNS.forget(session);
     }
 
     /// A place for a test's trees, gone with it.

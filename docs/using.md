@@ -7,7 +7,8 @@ What there is on the island, what a card asks of you, what the mascot can do, an
 ## Contents
 
 - [The island](#the-island): [where the island is](#where-the-island-is), [what the island shows of a
-  session](#what-the-island-shows-of-a-session), [what came of a turn](#what-came-of-a-turn)
+  session](#what-the-island-shows-of-a-session), [what came of a turn](#what-came-of-a-turn), [finishing the
+  work](#finishing-the-work)
 - [Requests](#requests): [the approval card](#the-approval-card), [questions, plans and
   batches](#questions-plans-and-batches), [risk levels](#risk-levels), [rules, project trust and the
   ceiling](#rules-project-trust-and-the-ceiling), [rules Nobi suggests](#rules-nobi-suggests), [approvals on
@@ -207,6 +208,39 @@ An agent that says it is done has said just that. Below its answer stands how su
 
 This needs git. What a turn began with is kept on your disk for it, until the session or Nobi ends (after a crash, until
 Nobi starts again); so it is off while **Settings → History → Deleted files** keeps none.
+
+### Finishing the work
+
+Below that, in a git repository with something to finish, stands how far the work has come: **Commit · PR · Checks · Tidy
+up**. What is done has its mark, what comes next is the button, and each opens in its place. Nothing of it happens
+without a press of yours.
+
+- **Commit.** The files that this session has changed are ticked; the others are behind a press and are not. One that
+  holds a key, like `.env`, is named and not ticked. Press a file to see its changes. On the branch everybody works on a
+  new one is proposed, called after the task; press `main` to stay there. The message says what you asked for and what
+  the agent said first, until you change it. **Write it for me** has whoever answers your questions write it, from the
+  files' names and the number of their lines, and from the changes themselves only where you tick that.
+- **What is committed is what stands there.** A line that is written while you read stays a change, and what you have
+  staged yourself stays staged. Your name, your signature and your hooks are git's, as ever.
+- **Hooks.** A repository can have git run programs, and an agent can write them. Nobi looks at them as a session's
+  first turn begins, and again as you press. As long as they are what they were, they run as if you had typed
+  `git commit`, and the card names them. Where one of them may have been changed or taken away, or a file it takes its
+  orders from is another, nothing runs: **In the terminal** copies the command and brings your terminal up, **Have the
+  agent do it** puts it into the box as a message for you to send. Nobi never leaves a hook out without a word. A push
+  whose address is another one now is held the same way.
+- **PR.** Two presses. **Push** sends this one branch, under its own name; it is never forced, and never the branch
+  everybody works on. **Open the PR** opens a pull request with the title and the description that stand there, as a
+  draft unless you untick that; above them stands where it goes. Nobi has your own [`gh`](https://cli.github.com) do it,
+  with the sign-in it has. Without `gh`, and on GitLab, Bitbucket, Gitea or Codeberg, the page on which you open it
+  yourself comes up in the browser once the branch is there.
+- **Checks.** They stand there as long as the page is open. While they run, Nobi has `gh` look now and then, ever less
+  often and for a day at the most, and the island says once how they came out. One that failed leads to its page, and
+  **Send to the agent** puts its name and link into the box, for you to send.
+- **Tidy up.** Once it is merged, on GitHub's word or git's: an agent's worktree goes the way it always does, with a
+  question about what is in no commit, and its branch goes along. In the project's own folder you are back on `main`, and
+  the merged branch is deleted; only while nothing is uncommitted and no agent is at work there.
+
+Nobi merges nothing itself.
 
 ## Requests
 

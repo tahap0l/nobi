@@ -34,7 +34,7 @@ export function turnBegins(s: Session, late = false): void {
   s.costFrom = s.usage?.costUsd ?? null;
   const folders = [...new Set([s.cwd, s.root].filter(Boolean))];
   const take = async () => {
-    for (const cwd of folders) if (await IslandBridge.turnBegins(s.id, cwd)) return true;
+    for (const cwd of folders) if (await IslandBridge.turnBegins(s.id, cwd, late)) return true;
     return false;
   };
   void take().then((taken) => {

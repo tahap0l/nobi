@@ -19,6 +19,7 @@ import {
   type PlanName, type WindowKey,
 } from "../core/limits";
 import { pathKey, requestFileKey } from "../core/file-overlap";
+import type { ChecksOver } from "../core/finish";
 import { First } from "../core/first";
 import { Focus } from "../core/focus";
 import { asksFor, reaches, saysOf, waitsForLeave, type Screen } from "../core/hands";
@@ -49,6 +50,7 @@ import type { Island } from "./island";
 import { look } from "./left";
 import { boundsBegin, whenLate } from "./bounds";
 import { turnOver } from "./chat-facts";
+import { sessionOf } from "./finish";
 import { runOver } from "./letters";
 import { happens } from "./muse";
 import { callBegins, callOver, turnBegins, turnEnds, turnGone } from "./results";
@@ -1194,6 +1196,19 @@ function fail(island: Island, s: Session, why: string | null, limit: PlanStop | 
   // Out of its plan's limit it may go on by itself: that is no end.
   if (!limit) runOver(s, Date.now() - s.turn.at);
   island.afterApprovalChange();
+}
+
+/** The checks of a pull request that was opened from here are over: said once, by the switches of a turn that is done. */
+export function checksOver(island: Pick<Island, "react" | "flash">, over: ChecksOver) {
+  const s = sessionOf(over) ?? null;
+  const project = lastPathComponent(over.home);
+  const line = over.failed ? t("fin.failed", { project, n: over.number, name: over.name }) : t("fin.passed", { project, n: over.number });
+  if (!over.failed) island.react("happy");
+  if (!State.isQuiet && !Focus.hushes) island.flash(line, over.failed ? "error" : "ok", undefined, false, s?.id);
+  if (Focus.hushes) return;
+  // What a check is called somebody else has written: it is shown, and never said aloud.
+  announce(over.failed ? "error" : "finish", over.failed ? t("fin.failed", { project, n: over.number, name: t("fin.checks") }) : line, null);
+  toast(over.failed ? "error" : "finished", line, over.branch, !!s && onItsPage(s));
 }
 
 /** Its plan's limit is over and it went on by itself: said once, whichever of its two events comes first. */

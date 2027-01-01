@@ -802,6 +802,27 @@ write those (`src-tauri/src/worktrees/git.rs`). It makes no worktree where a lin
 file git doesn't have only when you or the project's `.worktreeinclude` say so, removes only worktrees it made itself,
 and asks before a file goes that is in no commit, one git ignores too, unless an install or a build makes it again.
 
+**A commit, a push and a pull request are yours, a press each.** No window but the island can ask for one, and behind each
+has to stand a press the click guard has seen; on Linux it is worth what it is worth for a MEDIUM request, which is what
+the engine makes of `git push` and `gh pr create`. What stands on the card is what happens (`src-tauri/src/finish.rs`): a
+commit has the contents the card was drawn from and not those of the folder by then, files that hold a key are named and
+not ticked, and a message, title or text with a key in it is turned down. `git` and `gh` are started with fixed arguments
+and without a shell, and no name, title or text can become an option. Only the branch that stands there is pushed, under
+its own name, never by force, and never to the one everybody works on, which the server is asked for. `gh` is started
+outside of every repository and told by name which one it is about; what it says of checks and titles is shown as one line
+of plain text, and of its addresses only those with `https://` are opened.
+
+**What a repository has git run is as it was before the agent came, or nothing runs.** Whoever types `git commit` has the
+repository's hooks, filters and signing program run with their own rights. An agent can write all of that, or have
+`core.hooksPath`, `gpg.program`, `core.sshCommand`, a credential helper or the address of a remote say something else, and
+wait for your press. So Nobi takes a print of each as a session's first turn begins, in memory, and holds them against what
+is there as you press (`src-tauri/src/finish/orders.rs`). Where one is another or has gone, where a session has written a file that a
+hook takes its orders from (the scripts in `package.json`, `.pre-commit-config.yaml`, a script it names), where the session
+has read orders meant for its agent, or where nobody can tell, nothing is run and the card says so: the step is yours to do
+in the terminal, or the agent's, whom you are then asked about as ever. It is never done without the hooks and without a
+word. What this leaves open: a hook that runs your tests runs code of the project, which the agent may have changed, just as
+it does when you run them yourself.
+
 **Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows a diff
 first, saves a dated backup, merges without touching other settings or other tools' hooks, writes only after
 an explicit click, and refuses if the file changed since the preview. What is written is exactly what the

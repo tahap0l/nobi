@@ -38,6 +38,7 @@ mod desk;
 mod dictate;
 mod display;
 mod enclosed;
+mod finish;
 mod fling;
 mod focus;
 mod found;
@@ -2685,6 +2686,22 @@ pub fn run() {
             checks::check_run,
             checks::check_stop,
             clash::tree_clashes,
+            finish::finish_look,
+            finish::finish_files,
+            finish::finish_close,
+            finish::finish_waits,
+            finish::finish_commit,
+            finish::finish_words,
+            finish::finish_line,
+            finish::finish_target,
+            finish::finish_push,
+            finish::finish_open,
+            finish::finish_pull,
+            finish::finish_page,
+            finish::finish_address,
+            finish::finish_forget,
+            finish::finish_tidy,
+            finish::finish_stop,
             snap::turn_begins,
             snap::turn_ends,
             snap::turn_now,
@@ -2885,6 +2902,7 @@ pub fn run() {
             undo::start(&handle);
             snap::start();
             worktrees::start(&handle);
+            finish::start(&handle);
             #[cfg(feature = "cinema-test")]
             cinema::trial::begin(&handle);
             #[cfg(feature = "call-test")]
@@ -2961,6 +2979,7 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     // What was changed or said last is on the disk before Nobi ends.
     if let tauri::RunEvent::Exit = event {
         checks::stop_all();
+        finish::stop_all();
         snap::end();
         let phone = phone::finish(app);
         pipe::left_behind(app);
@@ -3126,6 +3145,10 @@ mod tests {
             "turn_begins" | "turn_ends" | "turn_now" | "turn_mark" | "turn_restore" | "turn_restore_part"
             | "turn_forget" | "tree_bring" | "tree_clashes" | "checks_of" | "check_add" | "check_remove"
             | "checks_wait" | "check_run" | "check_stop" => ISLAND,
+            // What goes out of a repository goes by a press on the island, and from no other window.
+            "finish_look" | "finish_files" | "finish_close" | "finish_waits" | "finish_commit" | "finish_words"
+            | "finish_line" | "finish_target" | "finish_push" | "finish_open" | "finish_pull" | "finish_page"
+            | "finish_address" | "finish_forget" | "finish_tidy" | "finish_stop" => ISLAND,
             "sessions_standing"
             | "set_focus_minutes"
             | "set_island_card"
