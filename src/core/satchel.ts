@@ -39,8 +39,10 @@ export function turnsAt(day: Day, now: number): number | null {
   return [next - RESTLESS_MS, next - DOOR_MS, next + LATE_MS].find((at) => at > now) ?? null;
 }
 
-/** So long after a look at its watch comes the next one (ms), the sooner the nearer it is. `chance`: 0 to 1. */
-export function looksAgainIn(ahead: number, chance: number): number {
+/** What a restless one does, in turn: it looks at its watch, and steps from foot to foot. */
+export const RESTLESS = ["watch", "march"] as const;
+/** So long after the one thing comes the next (ms), the sooner the nearer it is. `chance`: 0 to 1. */
+export function stirsAgainIn(ahead: number, chance: number): number {
   const near = 1 - clamp((ahead - DOOR_MS) / (RESTLESS_MS - DOOR_MS), 0, 1);
-  return (70_000 - 48_000 * near) * (0.8 + 0.4 * chance);
+  return (50_000 - 33_000 * near) * (0.8 + 0.4 * chance);
 }

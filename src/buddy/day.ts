@@ -3,7 +3,7 @@
 // how far it is says the clock here. How it looks is in src/baykus/carries.ts.
 
 import { Glass } from "../core/glass";
-import { FREE, fullness, looksAgainIn, papers, turnsAt, waiting, type Day, type Waiting } from "../core/satchel";
+import { FREE, fullness, papers, RESTLESS, stirsAgainIn, turnsAt, waiting, type Day, type Waiting } from "../core/satchel";
 import type { Timer } from "../core/timers";
 import type { Carries } from "../baykus/carries";
 
@@ -23,7 +23,7 @@ export interface Around {
   chance(): number;
 }
 
-/** One that is in the middle of something looks at its watch a little later. */
+/** One that is in the middle of something is restless a little later. */
 const SOON_MS = 4_000;
 
 export class DayOnIt {
@@ -32,8 +32,9 @@ export class DayOnIt {
   private readonly glass = new Glass();
   private day: Day = FREE;
   private was: Waiting = "no";
-  /** When it next looks at its watch, and for which appointment the door has been shut again. */
-  private looksAt = Infinity;
+  /** When it next stirs for it, how often it has, and for which appointment the door has been shut again. */
+  private stirsAt = Infinity;
+  private stirred = 0;
   private gone: number | null = null;
   private undo: (() => void) | null = null;
 
@@ -87,19 +88,20 @@ export class DayOnIt {
     const waits = this.waits;
     if (waits !== this.was) {
       this.was = waits;
-      if (waits === "restless") this.looksAt = now;
+      if (waits === "restless") [this.stirsAt, this.stirred] = [now, 0];
       // It is time: for that it gets up, and comes out.
       if (waits === "door") around.wakes();
     }
     on.door = waits === "door";
-    if (waits !== "restless") this.looksAt = Infinity;
-    else if (now >= this.looksAt) {
-      const looks = around.free() && around.act("watch");
-      this.looksAt = now + (looks ? looksAgainIn(day.next! - now, around.chance()) : SOON_MS);
+    if (waits !== "restless") this.stirsAt = Infinity;
+    else if (now >= this.stirsAt) {
+      const stirs = around.free() && around.act(RESTLESS[this.stirred % RESTLESS.length]);
+      if (stirs) this.stirred++;
+      this.stirsAt = now + (stirs ? stirsAgainIn(day.next! - now, around.chance()) : SOON_MS);
     }
     around.draw();
     this.undo?.();
-    const next = [this.glass.again(now), (turnsAt(day, now) ?? Infinity) - now, this.looksAt - now].filter((ms): ms is number => ms !== null && ms < Infinity);
+    const next = [this.glass.again(now), (turnsAt(day, now) ?? Infinity) - now, this.stirsAt - now].filter((ms): ms is number => ms !== null && ms < Infinity);
     // A clock that is put on, or a computer that slept: it looks at the time at least once a minute while there is something to wait for.
     this.undo = next.length ? around.later(() => this.step(), Math.max(50, Math.min(60_000, ...next))) : null;
   }

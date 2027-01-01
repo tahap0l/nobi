@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { DOOR_MS, FREE, LATE_MS, RESTLESS_MS, fullness, looksAgainIn, papers, turnsAt, waiting } = await import("../src/core/satchel.ts");
+const { DOOR_MS, FREE, LATE_MS, RESTLESS_MS, fullness, stirsAgainIn, papers, turnsAt, waiting } = await import("../src/core/satchel.ts");
 const { Glass } = await import("../src/core/glass.ts");
 const { DayOnIt } = await import("../src/buddy/day.ts");
 const { Carries, DOOR, glassAt, handsAt, sandHigh } = await import("../src/baykus/carries.ts");
@@ -33,8 +33,8 @@ test("ten minutes before an appointment it is restless, in the last one the door
   assert.equal(turnsAt(day, T0 - 5 * MIN), T0 - DOOR_MS);
   assert.equal(turnsAt(day, T0), T0 + LATE_MS);
   assert.equal(turnsAt(day, T0 + LATE_MS), null);
-  assert.ok(looksAgainIn(9 * MIN, 0.5) > 1.8 * looksAgainIn(1.5 * MIN, 0.5), "the nearer it is the more often it looks");
-  assert.ok(looksAgainIn(MIN, 0) > 15_000, "and never all the time");
+  assert.ok(stirsAgainIn(9 * MIN, 0.5) > 1.8 * stirsAgainIn(1.5 * MIN, 0.5), "the nearer it is the less it can stand still");
+  assert.ok(stirsAgainIn(MIN, 0) > 12_000, "and never all the time");
 });
 
 const timer = (id, at, length = 4 * MIN) => ({ id, text: "", at, length });
@@ -97,16 +97,17 @@ function page(free = true) {
   return { on, it, day, pass };
 }
 
-test("before an appointment it looks at its watch more and more often, then opens the door, and shuts it", () => {
+test("before an appointment it is more and more restless, looks at its watch, then opens the door, and shuts it", () => {
   const { on, it, day, pass } = page();
   day.hears({ left: 3, next: T0 + 15 * MIN, quiet: false });
   assert.ok(on.full > 0 && on.papers === 3 && !on.door);
   pass(4.9 * MIN);
   assert.deepEqual(it.acts, [], "it has time");
   pass(9 * MIN);
-  const looks = it.acts.map(([, at]) => at);
-  assert.ok(it.acts.every(([name]) => name === "watch") && looks.length >= 8 && looks.length <= 16, `${looks}`);
-  assert.ok(looks[1] - looks[0] > looks.at(-1) - looks.at(-2));
+  const stirs = it.acts.map(([, at]) => at);
+  assert.deepEqual(it.acts.slice(0, 4).map(([name]) => name), ["watch", "march", "watch", "march"]);
+  assert.ok(stirs.length >= 10 && stirs.length <= 24, `${stirs}`);
+  assert.ok(stirs[1] - stirs[0] > stirs.at(-1) - stirs.at(-2));
   assert.equal(on.door, false);
   assert.equal(it.woken, 0, "for a look at its watch nobody is woken");
   pass(0.2 * MIN);
