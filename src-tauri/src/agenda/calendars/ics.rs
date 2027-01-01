@@ -25,6 +25,8 @@ pub struct Event {
     pub link: Option<String>,
     /// The calendar says that it takes no time.
     pub free: bool,
+    /// Somebody else is asked to it.
+    pub others: bool,
 }
 
 #[derive(Debug, Default)]
@@ -224,6 +226,14 @@ impl Raw {
         })
     }
 
+    /// Whether anybody but its owner is asked to it, or asks. Where nobody says whose calendar it is, one of them is the owner.
+    fn is_with_others(&self, owner: Option<&str>) -> bool {
+        let of = |line: &Line| line.value.trim().to_ascii_lowercase();
+        let mut all: HashSet<String> = self.all("ATTENDEE").chain(self.all("ORGANIZER")).map(of).collect();
+        all.remove(&format!("mailto:{}", owner.unwrap_or_default()));
+        all.len() > usize::from(owner.is_none())
+    }
+
     /// Called off, or its owner has said no: Google's calendars keep what was declined.
     fn is_off(&self, owner: Option<&str>) -> bool {
         self.is("STATUS", "CANCELLED")
@@ -360,7 +370,7 @@ pub fn read(bytes: &[u8], from: DateTime, to: DateTime, local: &TimeZone, owner:
         }
     }
     for raw in file.events.iter().filter(|raw| !raw.is_off(owner)) {
-        found.events.extend(times(raw, from, to, local, &zones, &moved).unwrap_or_default());
+        found.events.extend(times(raw, from, to, local, &zones, &moved, owner).unwrap_or_default());
         if found.events.len() >= MOST {
             found.events.truncate(MOST);
             break;
@@ -378,6 +388,7 @@ fn times(
     local: &TimeZone,
     zones: &Zones,
     moved: &Moved,
+    owner: Option<&str>,
 ) -> Option<Vec<Event>> {
     let start = raw.when("DTSTART", zones)?;
     let span = Span::new().seconds(raw.length(&start, zones));
@@ -422,6 +433,7 @@ fn times(
         all_day: start.day,
         place: raw.place(),
         link: raw.meeting(),
+        others: raw.is_with_others(owner),
         free: raw.is("TRANSP", "TRANSPARENT") || raw.is("X-MICROSOFT-CDO-BUSYSTATUS", "FREE"),
         uid,
     };
@@ -566,6 +578,26 @@ mod tests {
             date(2026, 12, 23),
         );
         assert_eq!(got, ["2026-12-21 09:00 A", "2026-12-21 09:00 B", "2026-12-22 09:00 A", "2026-12-22 13:00 B moved"]);
+    }
+
+    #[test]
+    fn who_else_is_asked_to_it_makes_it_an_appointment_with_others() {
+        let (ayse, ali) = ("mailto:ayse@example.com", "MAILTO:Ali@example.com");
+        let others = |who: &[(&str, &str)], owner: Option<&str>| {
+            let who: String = who.iter().map(|(what, who)| format!("{what};CN=x:{who}\n")).collect();
+            let file = format!(
+                "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:1\nDTSTART:20261221T060000Z\n{who}END:VEVENT\nEND:VCALENDAR\n"
+            );
+            let (from, to) = (midnight(date(2026, 12, 21)), midnight(date(2026, 12, 22)));
+            read(file.as_bytes(), from, to, &istanbul(), owner).unwrap().events[0].others
+        };
+        let own = Some("ayse@example.com");
+        assert!(!others(&[], own) && !others(&[], None), "a dentist's hour, written down by oneself");
+        assert!(!others(&[("ORGANIZER", ayse), ("ATTENDEE", ayse)], own), "nobody but her");
+        assert!(others(&[("ORGANIZER", ayse), ("ATTENDEE", ali)], own) && others(&[("ORGANIZER", ali)], own));
+        // Of whom nobody says who it is, one is the owner.
+        assert!(!others(&[("ORGANIZER", ayse), ("ATTENDEE", ayse)], None));
+        assert!(others(&[("ORGANIZER", ayse), ("ATTENDEE", ali)], None));
     }
 
     #[test]

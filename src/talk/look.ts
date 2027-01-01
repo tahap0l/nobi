@@ -63,7 +63,7 @@ export function lookView(news: Look, host: LookHost): LookView {
   const img = h("img", { class: "look-picture", alt: k("k.screen.name"), draggable: "false" });
   const mark = h("i", { class: "look-mark", hidden: true });
   const mouse = arrow();
-  const hint = h("span", { class: "look-hint", text: k("k.screen.mark"), hidden: knows });
+  const hint = h("span", { class: "look-hint", text: k("k.screen.mark"), hidden: knows || !!news.part });
   const whole = tool(ICONS.whole, k("k.screen.whole"), () => void back());
   whole.classList.add("look-whole");
   const el = h("div", { class: "look" }, img, mouse, mark, hint, whole,

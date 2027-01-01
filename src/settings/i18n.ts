@@ -437,6 +437,7 @@ const M = {
   "gpt.waits": ["Tarayıcında giriş yap", "Sign in in your browser"],
   "gpt.manage": ["Kullanımı yönet", "Manage usage"],
   "gpt.out": ["Çıkış yap", "Sign out"],
+  "genel.buddy.satchel": ["Gününü çantasında taşısın", "Carries your day in a satchel"],
   "asst.click": ["Tıklayınca balonu açılsın", "A click on the mascot opens its bubble"],
   "asst.mind": ["Kim yanıtlasın", "Who answers"],
   // Who answers when an AI is asked (mind.ts)

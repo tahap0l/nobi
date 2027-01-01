@@ -1,6 +1,7 @@
 //! "Look at my screen": a picture of one display as it is at that moment, for a question about it.
 //!
-//! It is taken when the user presses for it, and never by itself. The mascot's bubble shows what was taken
+//! It is taken when the user presses for it, or sets the mascot down on what is meant (`stoop.rs`), and never by itself.
+//! The mascot's bubble shows what was taken
 //! (`src/talk/look.ts`); there the user marks the part that is meant, and asks. Nothing is sent before that.
 //! The picture stays in memory: here until the page has fetched it, there until it is put away. Until then it is
 //! remembered here where it was taken and what stood out in it (`same`): an answer may say where something is in it
@@ -52,6 +53,8 @@ pub enum Door {
     Menu,
     /// The bubble. A number: that display, to look at it again or at another one.
     Page(Option<usize>),
+    /// The mascot has been set down on this piece of the screen.
+    Over(Rect),
 }
 
 /// Why there is no picture.
@@ -149,6 +152,28 @@ struct News {
     pointer: Option<Pair>,
     /// What an answer says of a place in it can be shown on the screen (`point`).
     points: bool,
+    /// What the mascot was set down on: marked from the first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    part: Option<Piece>,
+}
+
+/// A piece of the picture, in parts of its width and height.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+struct Piece {
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+}
+
+impl Piece {
+    /// What `on` shows of a rectangle on the screen. None: nothing, or nobody could tell what.
+    fn of(on: &Area, (x, y, w, h): Rect) -> Option<Piece> {
+        let (left, top) = (x.max(on.x), y.max(on.y));
+        let (wide, tall) = ((x + w).min(on.x + on.w) - left, (y + h).min(on.y + on.h) - top);
+        let piece = Piece { x: (left - on.x) / on.w, y: (top - on.y) / on.h, w: wide / on.w, h: tall / on.h };
+        (wide > 1.0 && tall > 1.0).then_some(piece)
+    }
 }
 
 /// One at a time. Let go of when it is over, however that comes.
@@ -287,6 +312,7 @@ fn look(app: &AppHandle, door: Door) -> (News, Option<(Area, Pixels)>) {
     let (mouse, displays) = (island::pointer_now(app), buddy::displays(app));
     let display = match door {
         Door::Page(Some(n)) if n < displays.len() => n,
+        Door::Over((x, y, w, h)) => display_at(&displays, Some((x + w / 2.0, y + h / 2.0))),
         _ => display_at(&displays, mouse),
     };
     let mouse = mouse.filter(|&at| points(at, door, &ours(app)));
@@ -298,6 +324,7 @@ fn look(app: &AppHandle, door: Door) -> (News, Option<(Area, Pixels)>) {
         displays: displays.len().max(1),
         pointer: None,
         points: false,
+        part: None,
     };
     let Some(on) = displays.get(display) else { return (news, None) };
     if door == Door::Menu {
@@ -315,6 +342,9 @@ fn look(app: &AppHandle, door: Door) -> (News, Option<(Area, Pixels)>) {
             news.pointer = mouse.and_then(|at| within(on, at));
             news.size = (shown.wide, shown.tall);
             news.points = true;
+            if let Door::Over(piece) = door {
+                news.part = Piece::of(&on.whole, piece);
+            }
             (shown.file(), Some((on.whole, pixels)))
         }
         #[cfg(target_os = "linux")]
@@ -445,12 +475,24 @@ mod tests {
             displays: 2,
             pointer: Some((0.5, 0.25)),
             points: true,
+            part: None,
         };
         let said =
             r#"{"id":3,"trouble":null,"size":[1920,1080],"display":0,"displays":2,"pointer":[0.5,0.25],"points":true}"#;
         assert_eq!(serde_json::to_string(&news).unwrap(), said);
         let why = News { trouble: Some(Trouble::Permission), pointer: None, ..news };
         assert!(serde_json::to_string(&why).unwrap().contains(r#""trouble":"permission""#));
+    }
+
+    #[test]
+    fn what_the_mascot_was_set_down_on_is_told_in_parts_of_the_picture() {
+        let on = Area { x: -1000.0, y: 100.0, w: 1000.0, h: 800.0, scale: 1.0 };
+        let piece = Piece::of(&on, (-750.0, 300.0, 250.0, 200.0)).unwrap();
+        assert_eq!(serde_json::to_string(&piece).unwrap(), r#"{"x":0.25,"y":0.25,"w":0.25,"h":0.25}"#);
+        // No further than the display goes, and none at all beside it.
+        assert_eq!(Piece::of(&on, (-100.0, 800.0, 400.0, 400.0)), Some(Piece { x: 0.9, y: 0.875, w: 0.1, h: 0.125 }));
+        assert_eq!(Piece::of(&on, (100.0, 300.0, 400.0, 400.0)), None);
+        assert!(!points((50.0, 50.0), Door::Over((0.0, 0.0, 400.0, 200.0)), &[None; 3]), "the mouse has the mascot");
     }
 
     #[test]

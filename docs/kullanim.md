@@ -1099,7 +1099,7 @@ veremiyorsa bir düğme yalnızca o soruyu hazır olan başka birine sorar, örn
 Yanıt ortasında kesilirse o ana kadar gelen kalır.
 
 Sunulanların sonundaki *Web'de ara* bunun yerine tarayıcını açar; hangi arama motoruyla olduğunu **Ayarlar →
-Maskot** söyler.
+Genel** söyler.
 
 **Ekranını göster:** maskotun menüsünden ya da balonundaki **+**'nın altından **Ekranıma bak**'ı seç ya da ona
 bir kısayol ver (**Ayarlar → Kısayollar**). Balon, farenin bulunduğu ekranı Nobi'nin kendi pencereleri olmadan

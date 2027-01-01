@@ -730,7 +730,7 @@ fn in_the_air(distance: f64, wide: f64) -> u64 {
 }
 
 /// Where the settings window is while it is open, in the unit places are kept in.
-fn settings(app: &AppHandle) -> Option<Rect> {
+pub fn settings(app: &AppHandle) -> Option<Rect> {
     let win = crate::settings_window(app)?;
     if !win.is_visible().unwrap_or(false) || win.is_minimized().unwrap_or(false) {
         return None;

@@ -1094,7 +1094,7 @@ have signed in, saved a key or pressed a name. When the one you chose can't answ
 plan's limit is reached or the account is empty, a button asks somebody else who is ready, such as *Answer
 with Claude Code*, for that question only. If an answer breaks off in the middle, what had come stays.
 
-*Search the web*, the last of the offers, opens your browser instead; **Settings → Mascot** says with which
+*Search the web*, the last of the offers, opens your browser instead; **Settings → General** says with which
 search engine.
 
 **Show it your screen:** choose **Look at my screen** in the mascot's menu or behind the **+** of its bubble,

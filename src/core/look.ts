@@ -14,6 +14,8 @@ export interface Look {
   pointer: Point | null;
   /** A place in it can be shown on the screen itself (src-tauri/src/point.rs). */
   points: boolean;
+  /** What the mascot was set down on, where that is how it came (src-tauri/src/stoop.rs): marked from the first. */
+  part?: Part;
 }
 
 /** Whether the two show the same display, as far as can be told: one may have been plugged in or out in between. */

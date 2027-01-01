@@ -27,6 +27,7 @@ import { doneOf, type Pastime, type Piece } from "../core/pastime";
 import { isSign, RESTS_LEAST, type Lean, type Sign } from "./aim";
 import { Answers } from "./answers";
 import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
+import { Carries, doorway, hourglass, LOOKS_AT_WATCH, satchel, strap, watch } from "./carries";
 import { Clothes, ceiling } from "./clothes";
 import { dance } from "./dance";
 import { Gaze } from "./gaze";
@@ -640,6 +641,10 @@ export class OwlEngine {
   /** How far that wing is held out, and which one it is. */
   private readonly reach = new Spring(0, 0.34, 0.72);
   private reaching: -1 | 1 = 1;
+  /** Held still over something it bends down to that, and looks at it through its glasses. */
+  stoops = false;
+  private readonly stoopW = new Spring(0, 0.46, 0.78);
+  private stoopT = 0;
   /**
    * Reduced motion: null follows the system's "reduce motion" setting, true or
    * false overrides it. When on, nothing hops, flaps, shakes or spins, nothing
@@ -730,6 +735,8 @@ export class OwlEngine {
   private piece: Piece | null = null;
   private readonly propW = new Spring(0, 0.32, 0.72);
   private readonly clothes = new Clothes();
+  /** What it has with it on the desktop: the day in a satchel, an hourglass, a door (carries.ts). */
+  readonly carries = new Carries();
   /** Headphones on while music plays. */
   private music = false;
   /** While it is `listening`: how loud the voice is, 0 to 1, and how much of that has reached its ears. */
@@ -1421,7 +1428,7 @@ export class OwlEngine {
       const own = smallThings(this.theme).own;
       name = (own.find((one) => !this.whims.lately(one.name)) ?? own[0])?.name ?? name;
     }
-    const trick = this.small.find((small) => small.name === name) ?? [OWN[this.theme], ...this.numbersOf].find((number) => number.name === name);
+    const trick = this.small.find((small) => small.name === name) ?? [OWN[this.theme], ...this.numbersOf, LOOKS_AT_WATCH].find((number) => number.name === name);
     if (trick) {
       this.start(trick, false);
       return true;
@@ -1708,6 +1715,8 @@ export class OwlEngine {
     }
     if (this.moodW[this.moodI] < 0.995 || this.yawnT >= 0 || this.chewT >= 0 || !this.gapeW.settled) return false;
     if (this.mouth > 0.002 || !this.speaks.settled || !this.attends.settled) return false;
+    if (!this.carries.calm) return false;
+    if (!this.stoopW.settled || (this.stoopW.target > 0 && !this.fStill)) return false;
     if (!this.reach.settled || (this.points !== null && !this.fStill && this.pointT < 1.5)) return false;
     if (this.gesture !== null || this.stops > 0 || this.signed !== null) return false;
     if (!this.hushW.settled || (this.who.sloshes && !this.slosh.settled)) return false;
@@ -1779,7 +1788,7 @@ export class OwlEngine {
     let fast = Math.max(
       DRIFT.breath * this.live * (1 + this.exert), own, this.clothes.speed, v(this.stance, 5), v(this.slosh, 26), v(this.hushW, 30), v(this.petW, 12), v(this.heldW, 10), v(this.scare, 14), v(this.joy, 16), v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
       v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40), v(this.tug, 90),
-      v(this.reach, 20), v(this.propW, 30), v(this.musicW, 30), v(this.poise, 60), v(this.drag, 40), v(this.heed, 60), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
+      this.carries.speed, v(this.reach, 20), v(this.stoopW, 40), v(this.propW, 30), v(this.musicW, 30), v(this.poise, 60), v(this.drag, 40), v(this.heed, 60), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
     );
     if (this.yawnT >= 0 || this.heard > 0.02 || this.mouth > 0.02 || this.chewT >= 0 || !this.gapeW.settled) fast = DRIFT.hands;
@@ -1928,6 +1937,8 @@ export class OwlEngine {
     this.talk(tg, dt);
     this.speak(tg, dt);
     this.handled(tg);
+    this.stoop(tg, dt);
+    this.bears(tg, dt);
     const ep = this.dizzyT >= 0 ? envelope(this.dizzyT, DIZZY_EP, 0.08, 0.45) : 0;
     if (ep > 0) {
       tg[P.spiral] = lerp(tg[P.spiral], 1, ep);
@@ -2314,6 +2325,48 @@ export class OwlEngine {
     if (this.sayEnds) return;
     for (const [at, what, spirited] of gesture.beats ?? []) if (was < at && u >= at && !(spirited && dull)) what(this.kicks);
     if (gesture.wave !== undefined && was < gesture.wave && u >= gesture.wave) this.wave();
+  }
+
+  /** Bent over something: its eyes are down on that, and go over it. A wing has put the glasses on first. */
+  private stoop(tg: Float32Array, dt: number): void {
+    this.stoopT = this.stoops ? this.stoopT + dt : 0;
+    this.stoopW.target = this.stoops ? 1 : 0;
+    if (this.stoopW.settled) this.stoopW.set(this.stoopW.target);
+    else this.stoopW.step(dt);
+    const w = clamp(this.stoopW.value, 0, 1);
+    if (w === 0) return;
+    // Along it, and back a little quicker.
+    const u = this.fStill ? 0.5 : (this.stoopT / 2.1) % 1;
+    const across = u < 0.7 ? -0.6 + (1.2 * u) / 0.7 : 0.6 - (1.2 * (u - 0.7)) / 0.3;
+    const pose = [
+      [P.open, 0.96], [P.squint, 0], [P.slant, 0], [P.happy, 0], [P.eye, 1.08], [P.pupil, 1.12], [P.gazeX, across], [P.gazeY, -1],
+      [P.tuft, 0.3], [P.tilt, this.fStill ? 0 : 0.05], [P.nod, this.fStill ? 2 : 6.5], [P.wingL, 0.12], [P.wingR, 0.12],
+    ] as const;
+    for (const [part, value] of pose) tg[part] = lerp(tg[part], value, w);
+  }
+
+  /** What its wings do for what it has with it: one holds the door open and it looks there, the other turns the hourglass over or holds it up. */
+  private bears(tg: Float32Array, dt: number): void {
+    const { carries } = this;
+    carries.away = this.walk !== 0 || this.flight > 0.3 || this.held || this.tumble !== 0;
+    carries.step(dt, this.fStill);
+    const [open, up, turns] = [carries.holdsOpen, carries.showsIt, carries.turnsIt];
+    if (open > 0.001) {
+      // Now out of the door, now at whoever is to go.
+      const there = this.fStill || this.t % 3.4 < 1.9 ? 1 : 0;
+      for (const [part, value] of [[P.wingR, 0.47], [P.tuft, 0.6], [P.eye, 1.07], [P.gazeX, 0.85 * there], [P.gazeY, 0.1], [P.tilt, 0.05]] as const) tg[part] = lerp(tg[part], value, open);
+    }
+    if (up > 0.001) tg[P.wingL] = lerp(tg[P.wingL], 1, up);
+    if (turns > 0.001) {
+      tg[P.wingL] = lerp(tg[P.wingL], 0.34, turns);
+      tg[P.gazeX] = lerp(tg[P.gazeX], -0.8, turns);
+      tg[P.gazeY] = lerp(tg[P.gazeY], -0.7, turns);
+    }
+  }
+
+  /** How far the wing is up that puts its glasses on. */
+  private get putsOn(): number {
+    return this.fStill ? 0 : 0.8 * bump(this.stoopT, 0.02, 0.62);
   }
 
   /** A wing goes out to what it shows, the other one hangs. */
@@ -2833,7 +2886,7 @@ export class OwlEngine {
     const tickle = clamp(this.tickleW.value, 0, 1);
     const hangs = clamp(this.heldW.value, 0, 1);
     const stance = this.stance.value;
-    shakeX += own.x * ow + told.x + (still ? 0 : 1.6 * tickle * Math.sin(t * 17));
+    shakeX += this.carries.aside + own.x * ow + told.x + (still ? 0 : 1.6 * tickle * Math.sin(t * 17));
     // A waddle: from one foot onto the other, the body over the one it stands on.
     // The feet hold the ground meanwhile and take their steps (`Stage.foot`).
     // One that floats has none to take: it leans into its way.
@@ -2879,7 +2932,7 @@ export class OwlEngine {
     }
     const tall =
       own.tall * ow + told.tall + way.low * Math.abs(pace) + pet * (this.pet === "melt" ? -0.045 : this.pet === "push" ? 0.035 : 0) -
-      (still ? 0 : 0.02 * tickle * Math.abs(Math.sin(t * 11))) - 0.03 * Math.max(0, this.scare.value);
+      (still ? 0 : 0.02 * tickle * Math.abs(Math.sin(t * 11)) + 0.07 * this.stoopW.value) - 0.03 * Math.max(0, this.scare.value);
     // One that is stiff keeps its shape, and shows these on itself in its own way.
     const give = 1 - (who.stiff ?? 0);
     const sx = (1 + 0.075 * sq * give) * (1 + (0.05 * puff + 0.022 * pulse) * give) * (1 - 0.6 * tall * give);
@@ -2962,7 +3015,7 @@ export class OwlEngine {
     g.pupil = clamp(sp[P.pupil].value, 0.4, 1.5);
     g.amber = clamp(sp[P.amber].value, 0, 1);
     g.red = clamp(sp[P.red].value, 0, 1);
-    g.touch = Math.min(1, own.touch * ow + told.touch);
+    g.touch = Math.min(1, own.touch * ow + told.touch + this.putsOn);
     g.gone = own.gone * ow;
     g.vigor = this.vigor;
     g.fond = this.fond;
@@ -3059,6 +3112,8 @@ export class OwlEngine {
       ctx.restore();
     };
     if (d1 > 0.01 && trick?.back) mirrored(trick.back);
+    const load = this.carries.load();
+    doorway(g, load);
     ctx.save();
     ctx.translate(shakeX, who.rooted ? 0 : -lift);
     if (g.spin !== 0) {
@@ -3084,6 +3139,7 @@ export class OwlEngine {
       g.solid("body", 0, 20, 34, C.shadow, 0.8, 0.4);
     }
     who.torso(g, C);
+    strap(g, who, load);
 
     // Wings fold behind the head; arms would vanish behind a mane or a ruff, so they go in front.
     const typing = prop === "write" || prop === "run";
@@ -3107,6 +3163,7 @@ export class OwlEngine {
       if (shown <= 0) right();
       if (typing) laptop(g, pw, prop === "run");
       if (prop === "knit" && this.piece) knitting(g, pw, doneOf(this.piece), this.piece.yarn);
+      satchel(g, who, load);
     };
     const inFront = who.limbsInFront === "holding" ? g.holding > 0.02 : who.limbsInFront;
     if (!inFront) limbs();
@@ -3136,7 +3193,13 @@ export class OwlEngine {
     if (!who.belted) neckwear();
     this.clothes.neck(g, who, neckAt, this._accent, this.accentDark);
     ctx.restore();
+    // On the floor it stands by itself; taken along it goes where the mascot goes.
+    ctx.save();
+    ctx.translate(Math.min(1, load.held) * shakeX, -Math.min(1, load.held) * lift);
+    hourglass(g, load);
+    ctx.restore();
     who.over?.(g, C);
+    if (trick === LOOKS_AT_WATCH) watch(g, who, trickT, trickW);
     if (d1 > 0.01 && trick?.front) mirrored(trick.front);
 
     this.drawParticles(ctx, s, h / s, d1);
@@ -3230,7 +3293,7 @@ export class OwlEngine {
     const lids = (side: number) => (side < 0 ? 1 - clamp(sp[P.squint].value, 0, 1) : 1) * (1 - this.blinkClose(side));
     const tint = glowOf(g.glow.color);
     return {
-      g, aside: 0, lift: 0, spin: g.spin, flip: own(moves.flip), lean: 0, dip: moves.dip * trickW, sit: clamp(moves.sit * trickW, 0, 1.2), dangle: moves.dangle * trickW, beat: moves.beat, heel: 0, sx: 1, sy: 1, roll: 0, headDy: 0, arms: [STILL, STILL], swings: null,
+      g, aside: 0, lift: 0, spin: g.spin, flip: own(moves.flip), lean: 0, dip: moves.dip * trickW + (g.still ? 0 : 0.34 * this.stoopW.value), sit: clamp(moves.sit * trickW, 0, 1.2), dangle: moves.dangle * trickW, beat: moves.beat, heel: 0, sx: 1, sy: 1, roll: 0, headDy: 0, arms: [STILL, STILL], swings: null,
       faces, yaw: g.yaw + 0.55 * way + face, pitch: -0.16 * this.pitch.value,
       eyes: {
         size: clamp(sp[P.eye].value, 0.6, 1.5), shut: [lids(-1), lids(1)], wide: clamp(sp[P.pupil].value, 0.4, 1.5),
@@ -3412,8 +3475,9 @@ export class OwlEngine {
     this.clothes.draw(g, who, mw, true);
     if (g.c0 < 0.3) return;
     const wide = who.single ? r * 0.6 : r * (eye.socket ?? 1);
-    if (this.prop === "read" && who.single) monocle(g, this.propW.value, ey, r);
-    else if (this.prop === "read") glasses(g, this.propW.value, eye.x, ey, wide, who.frames);
+    const lens = Math.max(this.prop === "read" ? this.propW.value : 0, this.stoopW.value);
+    if (lens > 0.02 && who.single) monocle(g, lens, ey, r);
+    else if (lens > 0.02) glasses(g, lens, eye.x, ey, wide, who.frames);
     else if (this.prop === "search") {
       magnifier(g, this.propW.value, eye.x, ey, wide, () => {
         if (who.eyeball) who.eyeball(g, C, who.single ? 0 : 1, r, g.open);

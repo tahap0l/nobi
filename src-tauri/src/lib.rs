@@ -110,12 +110,13 @@ mod said;
 mod selfstart;
 mod settings;
 mod shelf;
-mod snap;
 mod sitting;
+mod snap;
 mod sounds;
 mod speech;
 mod stand;
 mod standing;
+mod stoop;
 mod strip;
 mod stroll;
 mod suggest;
@@ -525,6 +526,7 @@ fn tell_settings(app: &AppHandle) {
     let _ = crate::busy::on_main(app, "tell_settings", move || {
         let _ = handle.emit("settings-changed", current(&handle));
     });
+    agenda::satchel::changed(app);
 }
 
 /// `apply_settings` for callers with nobody to show a failed save to (the
@@ -2493,6 +2495,7 @@ pub fn run() {
             buddy::buddy_resize_by,
             buddy::try_mascot_size,
             buddy::buddy_ready,
+            agenda::satchel::buddy_door,
             presence::buddy_gone,
             mascot_menu::buddy_menu,
             hold::buddy_lift,
@@ -3064,7 +3067,6 @@ mod tests {
             | "calendar_days"
             | "event_join"
             | "event_over"
-            | "timers"
             | "timer_set"
             | "timer_stop"
             | "timer_over"
@@ -3076,6 +3078,8 @@ mod tests {
             | "program_quit"
             | "machine" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
+            // The mascot has an hourglass for them.
+            "timers" => &["island", "buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_ask" | "mind_stop" | "open_app" | "app_there"
             | "open_site" | "open_search" => TALK,
             // What the user gives the mascot, and what money is worth.
@@ -3170,7 +3174,7 @@ mod tests {
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
-            "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
+            "buddy_stroll" | "buddy_halt" | "buddy_cursor" | "buddy_door" => BUDDY,
             "buddy_gone" | "buddy_lift" | "buddy_let_go" | "buddy_fall" | "buddy_dropped" | "buddy_travel" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
             "buddy_menu" => &["island", "buddy"],

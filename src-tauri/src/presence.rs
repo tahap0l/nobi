@@ -169,6 +169,7 @@ pub fn buddy_gone(app: AppHandle) {
 pub fn ready(app: &AppHandle) {
     stage().out = false;
     settle(app);
+    crate::agenda::satchel::ready(app);
 }
 
 /// The island's word to the mascot, on its way through `buddy_tell`.
@@ -215,6 +216,7 @@ pub fn tick(app: &AppHandle) {
     crate::nudge::tick(app);
     crate::chat::tick(app);
     crate::sitting::tick(app);
+    crate::agenda::satchel::changed(app);
 }
 
 /// Changes what only Rust keeps: in memory, on disk, in every window.
@@ -376,7 +378,7 @@ fn flush(display: &Display, side: &str, y: f64, size: (f64, f64)) -> (f64, f64) 
 /// Where a mascot dropped at `at` slips behind an edge: the side, the place it
 /// then has, and how far past the side it was, in its own widths. None: it
 /// stays where it was dropped.
-fn slips(at: (f64, f64), size: (f64, f64), displays: &[Display]) -> Option<(&'static str, (f64, f64), f64)> {
+pub fn slips(at: (f64, f64), size: (f64, f64), displays: &[Display]) -> Option<(&'static str, (f64, f64), f64)> {
     let display = under(at, size, displays)?;
     let past = |side: &str| {
         let a = display.work;

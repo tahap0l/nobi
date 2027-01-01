@@ -23,7 +23,7 @@ use tauri::{AppHandle, Emitter, WebviewWindow};
 
 use crate::buddy::{self, Area, Pair, LABEL};
 use crate::settings::Settings;
-use crate::{busy, fling, perch, presence, stand, stroll};
+use crate::{busy, fling, perch, presence, stand, stoop, stroll};
 
 /// The left button and the pointer. Thrown it stands still until somebody has seen that it is in no hand any more.
 const LOOK: Duration = Duration::from_millis(10);
@@ -255,8 +255,8 @@ pub(crate) fn holds(down: bool, seen: bool, page: Option<bool>) -> bool {
 
 /// Looks until the button is up: how fast it went then, and where that was. None where the system stops saying.
 /// `page_tells`: the page hears of the button as well, and of all that went before the first look. A quick throw is
-/// over by then.
-fn carried(asks: &system::Asks, page_tells: bool) -> Option<(Pair, Pair)> {
+/// over by then. `sees` hears of every look: whether the hand rests over something (`stoop.rs`).
+fn carried(asks: &system::Asks, page_tells: bool, mut sees: impl FnMut(Pair, bool)) -> Option<(Pair, Pair)> {
     let start = Instant::now();
     let (mut trail, mut seen): (Vec<(Instant, Pair)>, bool) = (Vec::new(), false);
     loop {
@@ -265,6 +265,7 @@ fn carried(asks: &system::Asks, page_tells: bool) -> Option<(Pair, Pair)> {
         trail.retain(|(at, _)| now.duration_since(*at) < 2 * LATELY);
         trail.push((now, at));
         seen |= down;
+        sees(at, down);
         // X always says how the button stands.
         let page = (page_tells && cfg!(windows)).then(|| let_go_at().is_some());
         if !holds(down, seen, page) || now.duration_since(start) > LONGEST {
@@ -433,7 +434,9 @@ pub fn buddy_lift(app: AppHandle, window: WebviewWindow, less: bool, grip: Optio
         if let Some(along) = along.clone() {
             let _ = std::thread::Builder::new().name("mascot-along".into()).spawn(move || along.goes());
         }
-        let end = carried(&asks, along.is_some());
+        let mut watch = stoop::Watch::new(&app);
+        let end = carried(&asks, along.is_some(), |at, down| watch.sees(at, down));
+        let ended = Instant::now();
         match &along {
             Some(along) => along.held.store(false, Ordering::SeqCst),
             None => std::thread::sleep(SETTLES),
@@ -444,21 +447,26 @@ pub fn buddy_lift(app: AppHandle, window: WebviewWindow, less: bool, grip: Optio
             if let Some((along, (_, at))) = along.zip(end) {
                 along.to(at);
             }
-            let_go(&handle, end.map(|(v, _)| v).unwrap_or_default(), put);
+            let_go(&handle, end.map(|(v, _)| v).unwrap_or_default(), put, ended);
         });
     });
     started.is_ok() && hears.recv().unwrap_or(false)
 }
 
-/// Thrown, or put down. `put`: from a window it had been put on. On the main thread.
-fn let_go(app: &AppHandle, v: Pair, put: bool) {
+/// Thrown, or put down at `ended`: on something, if it had bent down to that. `put`: from a window it had been put on.
+/// On the main thread.
+fn let_go(app: &AppHandle, v: Pair, put: bool, ended: Instant) {
     HELD.store(false, Ordering::SeqCst);
+    let meant = stoop::ends(app, ended);
     let thrown = v.0.hypot(v.1) >= THROWN * stand::scale() && !is_still(app) && presence::is_out();
     if thrown && presence::thrown(app, put) {
         return fling::fling(app, v, true);
     }
     let dropped = presence::dropped(app, put);
     let _ = app.emit_to(LABEL, "buddy-dropped", dropped);
+    if let Some(piece) = meant {
+        stoop::asks(app, piece, dropped.edge.is_empty() && !dropped.seat);
+    }
 }
 
 #[cfg(test)]

@@ -174,8 +174,10 @@ pub fn timer_stop(app: AppHandle, id: String) -> Vec<Timer> {
 
 /// Somebody has heard it: it rings no more.
 #[tauri::command(async)]
-pub fn timer_over(id: String) {
+pub fn timer_over(app: AppHandle, id: String) {
     unheard().retain(|one| one.timer.id != id);
+    // The mascot holds its hourglass up until then.
+    let _ = app.emit_to(crate::buddy::LABEL, "timer-heard", ());
 }
 
 /// Waits for them for as long as Nobi runs.
