@@ -142,6 +142,7 @@ uniform vec4 uTint;
 uniform float uFade;
 uniform float uMarks;
 uniform vec2 uGlass;
+uniform vec2 uFades;
 float grain(vec3 p) {
   p = fract(p * vec3(0.1031, 0.11369, 0.13787));
   p += dot(p, p.yzx + 19.19);
@@ -192,12 +193,15 @@ void main() {
   vec3 l = lit(c, n, sky, uEdge.y, uSkin.x > 0.5 ? 1.0 : 0.45);
   l = mix(l, c * 1.15 + c * c * 0.5, uGlass.y);
   float a = 1.0;
+  // Clear towards one end only: not at all at the first height, all the way at the second.
+  float clear = uGlass.x;
+  if (uFades.x != uFades.y) { float t = clamp((vHome.y - uFades.x) / (uFades.y - uFades.x), 0.0, 1.0); clear *= t * t * (3.0 - 2.0 * t); }
   if (uGlass.x > 0.0) {
     // Glass shows most of itself where one looks along it, and the lamp in it.
     vec3 v = normalize(vec3(0.0, 0.0, ${AWAY.toFixed(1)}) - vAt);
     float away = 1.0 - max(dot(n, v), 0.0);
     float shine = pow(max(dot(n, normalize(KEY + v)), 0.0), 160.0) + 0.5 * pow(max(dot(n, normalize(FILL + v)), 0.0), 60.0);
-    a = clamp(1.0 - uGlass.x + uGlass.x * (0.9 * away * away + shine), 0.0, 1.0);
+    a = clamp(1.0 - clear + clear * (0.9 * away * away + shine), 0.0, 1.0);
     l += vec3(1.0) * shine * 0.9;
   }
   gl_FragColor = vec4(shown(l), 1.0) * uFade * a;
@@ -397,6 +401,8 @@ export interface Stuff {
   clear?: number;
   /** It gives light of its own, 0 to 1. */
   glows?: number;
+  /** What is clear is so towards one end only: not at all at the first height, all the way at the second (in its own frame). */
+  fades?: readonly [number, number];
 }
 
 export interface Lamp {
@@ -670,6 +676,7 @@ export class Studio {
     gl.uniform1f(clay.at("uFade"), fade);
     gl.uniform1f(clay.at("uMarks"), stuff.marks ?? 0);
     gl.uniform2f(clay.at("uGlass"), stuff.clear ?? 0, stuff.glows ?? 0);
+    gl.uniform2f(clay.at("uFades"), stuff.fades?.[0] ?? 0, stuff.fades?.[1] ?? 0);
     if (!stuff.clear) return gl.drawElements(gl.TRIANGLES, k.n, k.type, 0);
     // Its far side first, then the near one; and it hides nothing.
     gl.depthMask(false);
