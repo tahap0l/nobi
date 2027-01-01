@@ -57,7 +57,7 @@ const waterPaint: Paint = (() => {
   return (_x, y) => mixed(mixed(top, mid, soft(y, SURFACE, 14)), deep, soft(y, 14, 46));
 })();
 const shellOf: Solid = (x, y, z) => {
-  const wall = Math.abs(room(x, y, z) + 2.4) - 2;
+  const wall = Math.abs(room(x, y, z) + 4) - 3.6;
   const off = max(SURFACE + 0.4 - y, z - 1.5);
   const h = max(1.6 - Math.abs(wall - off), 0) / 1.6;
   return max(wall, off) + h * h * 0.4;

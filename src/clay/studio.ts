@@ -314,7 +314,7 @@ float heart(vec2 p, float s) {
 }
 void main() {
   if (vSky < 0.5) {
-    gl_FragColor = vec4(shown(lit(mix(uRim, uLid, 0.35), normalize(vN), 0.7, 0.2, 0.3)), 1.0) * uFade;
+    gl_FragColor = vec4(shown(lit(mix(uRim, uLid, 0.35), normalize(vN), 0.7, 0.2, 0.3)), 1.0) * uFade * (1.0 - max(smoothstep(0.45, 0.7, uShape.w), 1.0 - smoothstep(0.0, 0.14, uMood.x)));
     return;
   }
   vec2 p = vHome.xy;
@@ -398,7 +398,9 @@ void main() {
   float wide = uMore.y * 1.9;
   float end = length(max(vec2(abs(p.x) - 0.8, 0.0), 0.0));
   out1 = mix(out1, uLine, arc * (1.0 - smoothstep(wide - px, wide + px, length(vec2(smile * 0.72, end)))));
-  float edge = 1.0 - smoothstep(R * 1.02, R * 1.02 + px, seen);
+  // Closed there is no glass and no rim: its skin runs out into the face round it.
+  float closed = max(arc, shut);
+  float edge = mix(1.0 - smoothstep(R * 1.02, R * 1.02 + px, seen), 1.0 - smoothstep(0.84 * R, 1.01 * R, seen), closed);
   gl_FragColor = vec4(shown(out1), 1.0) * edge * uFade;
 }
 `;
