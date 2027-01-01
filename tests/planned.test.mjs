@@ -67,7 +67,7 @@ test("its session is found, and how it ended goes to its row: a seal and one sen
   ends("s1");
   lookAtPlans();
   lookAtPlans();
-  assert.deepEqual(facts(), [["over", 2, r.at, "said", "Two runs broke."]]);
+  assert.deepEqual(facts(), [["over", 2, r.at, "said", false, "Two runs broke."]]);
   // Somebody has looked at what came of it.
   Plans.heard([again({ last: { at: r.at, seal: "said" } })]);
   const check = { id: "t", line: "npm test", env: "e", moved: false };
@@ -76,7 +76,26 @@ test("its session is found, and how it ended goes to its row: a seal and one sen
     ran: [{ check: "t", outcome: "passed", tree: "p", env: "e", line: "npm test" }], running: null,
   });
   lookAtPlans();
-  assert.deepEqual(facts(), [["over", 2, r.at, "verified", "Two runs broke."]]);
+  assert.deepEqual(facts(), [["over", 2, r.at, "verified", false, "Two runs broke."]]);
+});
+
+test("red tests are a failure of whoever changed the files, and not of a run that only looked", () => {
+  const check = { id: "t", line: "npm test", env: "e", moved: false };
+  const turned = (files) => ({ files, more: 0, print: "p", root: "/w/shop" });
+  const red = { now: null, checks: { checks: [check] }, ran: [{ check: "t", outcome: "failed", tree: "p", env: "e", line: "npm test" }], running: null };
+  for (const [files, failed] of [[[{ file: "a.ts", added: 1, removed: 0 }], true], [[], false]]) {
+    const r = run("s1");
+    begins("s1");
+    Plans.heard([again({ run: r })]);
+    send("s1", "PreToolUse", { tool_name: "Bash", tool_use_id: "t", tool_input: { command: "npm test" } });
+    send("s1", "PostToolUse", { tool_name: "Bash", tool_use_id: "t", tool_input: { command: "npm test" }, nobi_failed: true });
+    ends("s1");
+    Object.assign(State.session("s1").result, { ...red, turned: turned(files) });
+    lookAtPlans();
+    assert.deepEqual(facts().at(-1), ["over", 2, r.at, "failed", failed, "Two runs broke."], `${files.length} changed`);
+    Plans.heard([]);
+    State.sessions = [];
+  }
 });
 
 test("a run that failed says why, and one that ran into its plan's limit has failed, unless it goes on by itself", () => {
@@ -86,7 +105,7 @@ test("a run that failed says why, and one that ran into its plan's limit has fai
     Plans.heard([again({ run: r })]);
     send("s1", "StopFailure", extra);
     lookAtPlans();
-    assert.deepEqual(facts().map(([what, , , how]) => [what, how]), seal ? [["over", seal]] : [], JSON.stringify(extra));
+    assert.deepEqual(facts().map(([what, , , how, failed]) => [what, how, failed]), seal ? [["over", seal, true]] : [], JSON.stringify(extra));
     Plans.heard([]);
     State.sessions = [];
   }
@@ -103,7 +122,7 @@ test("one that asks as it ends has ended with that, one that asks in between wai
   State.setState(State.session("s1"), "working");
   ends("s1", "I found the cause.\n\nShall I fix it?");
   lookAtPlans();
-  assert.deepEqual(facts(), [["over", 2, r.at, "asks", "Shall I fix it?"]]);
+  assert.deepEqual(facts(), [["over", 2, r.at, "asks", false, "Shall I fix it?"]]);
 });
 
 test("what waits for a session begins once that is done, and asks where it came to nothing", () => {

@@ -72,7 +72,7 @@ fn kept_up(all: &mut Vec<Planned>, from: &Clock, hours: u64) -> Vec<String> {
             if !starts(all, &clock) {
                 break;
             }
-            assert!(all[0].over(clock.now, "verified"));
+            assert!(all[0].over(clock.now, "verified", false));
         }
     }
     began
@@ -211,7 +211,7 @@ fn three_runs_that_fail_in_a_row_pause_it() {
         let clock = Clock { now, ..clock.clone() };
         assert_eq!(due(all, &clock).starts, [1], "day {day}");
         starts(all, &clock);
-        assert!(all[0].over(now, seal));
+        assert!(all[0].over(now, seal, seal == "failed"));
         now
     };
     run(&mut all, 0, "failed");
@@ -225,7 +225,7 @@ fn three_runs_that_fail_in_a_row_pause_it() {
     assert_eq!((all[0].failed, all[0].paused), (2, false));
     let last = run(&mut all, 5, "failed");
     assert_eq!((all[0].paused, &all[0].asks), (true, &Some(Why::Failed)));
-    assert!(all[0].over(last, "failed"), "told again, it is the same run");
+    assert!(all[0].over(last, "failed", true), "told again, it is the same run");
     assert_eq!(all[0].failed, 3);
     assert_eq!(due(&mut all, &after(&clock, 240 * HOUR)), Due::default());
     // On again, it begins with a day that is still to come.
@@ -236,14 +236,27 @@ fn three_runs_that_fail_in_a_row_pause_it() {
 }
 
 #[test]
+fn a_look_at_red_tests_has_not_failed_however_often_they_are_red() {
+    let clock = istanbul("2026-12-07 08:00");
+    let mut all = planned(again(DAILY, "09:00"), &clock);
+    for day in 0..5 {
+        let clock = Clock { now: istanbul("2026-12-07 09:00").now + day * 24 * HOUR, ..clock.clone() };
+        starts(&mut all, &clock);
+        assert!(all[0].over(clock.now, "failed", false));
+    }
+    assert_eq!((all[0].failed, all[0].paused), (0, false));
+    assert_eq!(all[0].last.as_ref().map(|last| last.seal.as_str()), Some("failed"), "its seal says what it found");
+}
+
+#[test]
 fn what_is_looked_at_later_is_the_same_run() {
     let clock = istanbul("2026-12-07 08:00");
     let mut all = planned(again(DAILY, "09:00"), &clock);
     let nine = istanbul("2026-12-07 09:00");
     starts(&mut all, &nine);
-    assert!(all[0].over(nine.now, "untested") && all[0].over(nine.now, "verified"));
+    assert!(all[0].over(nine.now, "untested", false) && all[0].over(nine.now, "verified", false));
     assert_eq!(all[0].last.as_ref().map(|last| last.seal.as_str()), Some("verified"));
-    assert!(!all[0].over(nine.now - 1, "failed"), "of another one nobody knows");
+    assert!(!all[0].over(nine.now - 1, "failed", true), "of another one nobody knows");
     assert!(!all[0].heard(nine.now, "s1"));
 }
 
@@ -282,7 +295,7 @@ fn a_run_whose_terminal_was_closed_is_over_and_nobody_knows_how() {
     assert_eq!((all[0].run.as_ref(), all[0].failed), (None, 0));
     assert_eq!(all[0].last.as_ref().map(|last| (last.at, last.seal.as_str())), Some((nine.now, "")));
     // It was heard of after all.
-    assert!(all[0].over(nine.now, "verified"));
+    assert!(all[0].over(nine.now, "verified", false));
     assert_eq!(all[0].last.as_ref().map(|last| last.seal.as_str()), Some("verified"));
 }
 
@@ -332,7 +345,7 @@ fn a_changed_one_keeps_what_came_of_it() {
     let mut all = planned(again(DAILY, "09:00"), &clock);
     let nine = istanbul("2026-12-07 09:00");
     starts(&mut all, &nine);
-    all[0].over(nine.now, "verified");
+    all[0].over(nine.now, "verified", false);
     let eight = Asked { id: Some(1), name: " The  night's\n CI ".into(), ..asked(again(WORKDAYS, "08:00")) };
     put(&mut all, eight, None, &nine).unwrap();
     assert_eq!((all.len(), all[0].name.as_str()), (1, "The night's CI"));

@@ -891,7 +891,7 @@ now or to delete it.
 CI and tell me what broke`. Each of these has a name, and under **Scheduled** stands how its last run went: in one sentence,
 with the seal of the mascot's [letter](#the-mascot-on-your-desktop). There you pause it as well, or start it once in
 between. Every run is a session of its own, in a new worktree if you chose that. One that is still at work isn't started a
-second time, and three that failed in a row pause it. Four things to begin with stand in the launcher, and each is only a
+second time, and three that failed in a row pause it; one that only looked and found the tests red has done its work. Four things to begin with stand in the launcher, and each is only a
 text for you to change: *Last night's CI*, *Dependencies*, *The week's log* and *New issues*.
 
 **What goes out is what you wrote,** word for word: Nobi fills nothing in later, from no file, no website and no agent's

@@ -1577,8 +1577,8 @@ export const IslandBridge = {
   plannedFiles: (id: number) => call<void>("planned_files", { id }),
   /** The session of the run that began at `at`. */
   plannedHeard: (id: number, at: number, session: string) => call<void>("planned_heard", { id, at, session }),
-  /** The turn of that run is over; `seal` is "" where nobody knows how. */
-  plannedOver: (id: number, at: number, seal: Seal | "", says: string) => call<void>("planned_over", { id, at, seal, says }),
+  /** The turn of that run is over; `seal` is "" where nobody knows how, `failed`: nothing came of it. */
+  plannedOver: (id: number, at: number, seal: Seal | "", failed: boolean, says: string) => call<void>("planned_over", { id, at, seal, failed, says }),
   /** The turn of a session is over that something waits for, since `at`; `done`: as it should be. */
   plannedAfter: (session: string, done: boolean, at: number) => call<void>("planned_after", { session, done, at }),
   /** The limit that one waits for is over at another time than was known. */

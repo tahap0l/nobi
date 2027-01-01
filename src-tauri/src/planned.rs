@@ -279,15 +279,16 @@ pub fn planned_heard(app: AppHandle, id: u32, at: u64, session: String) {
     }
 }
 
-/// The turn of that run is over. `seal`: how, as a letter says it, or "" where nobody knows; `says`: in a sentence.
+/// The turn of that run is over. `seal`: how, as a letter says it, or "" where nobody knows; `failed`: nothing came of it,
+/// which is not the same: one that was to look and has found the tests red did its work; `says`: in a sentence.
 #[tauri::command(async)]
-pub fn planned_over(app: AppHandle, id: u32, at: u64, seal: String, says: String) {
+pub fn planned_over(app: AppHandle, id: u32, at: u64, seal: String, failed: bool, says: String) {
     let seal = if letter::SEALS.contains(&seal.as_str()) { seal } else { String::new() };
     let mut guard = book();
     let book = guard.get_or_insert_default();
     let Some(one) = book.all.iter_mut().find(|one| one.id == id) else { return };
     let rested = one.paused;
-    if !one.over(at, &seal) {
+    if !one.over(at, &seal, failed) {
         return;
     }
     if one.paused && !rested {

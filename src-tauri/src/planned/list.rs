@@ -234,7 +234,7 @@ impl Planned {
         self.begins = None;
         self.asks = Some(Why::Stuck { says });
         if self.comes_again() {
-            self.ended(now, "failed");
+            self.ended(now, "failed", true);
         }
     }
 
@@ -245,21 +245,21 @@ impl Planned {
         true
     }
 
-    /// The turn of the run that began at `at` is over, and so it ended. Told a second time it is the same run: by then
-    /// somebody has looked at what came of it.
-    pub fn over(&mut self, at: u64, seal: &str) -> bool {
+    /// The turn of the run that began at `at` is over, and so it ended. `failed`: nothing came of it. Told a second time it
+    /// is the same run: by then somebody has looked at what came of it.
+    pub fn over(&mut self, at: u64, seal: &str, failed: bool) -> bool {
         let is_last = self.last.as_ref().is_some_and(|last| last.at == at);
         if !is_last && self.run.as_ref().is_none_or(|run| run.at != at) {
             return false;
         }
         self.run = self.run.take().filter(|run| run.at != at);
-        self.ended(at, seal);
+        self.ended(at, seal, failed);
         true
     }
 
-    fn ended(&mut self, at: u64, seal: &str) {
+    fn ended(&mut self, at: u64, seal: &str, failed: bool) {
         let before = self.last.as_ref().filter(|last| last.at == at).map_or(self.failed, |last| last.before);
-        self.failed = if seal == "failed" { before.saturating_add(1) } else { 0 };
+        self.failed = if failed { before.saturating_add(1) } else { 0 };
         self.last = Some(Last { at, seal: seal.to_string(), before });
         if self.failed >= FAILS && !self.paused {
             self.paused = true;
@@ -310,14 +310,15 @@ pub fn look(
     for one in all.iter_mut() {
         // Its agent is gone, and has said nothing: somebody closed its terminal.
         if let Some(run) = one.run.as_ref().filter(|run| run.session.is_some() && is_on(run) == Some(false)) {
-            one.over(run.at, "");
+            one.over(run.at, "", false);
             due.changed = true;
         }
         // Nobody has heard of it in all that time: an agent that wants to be signed in to says nothing.
         if let Some(run) = one.run.as_ref().filter(|run| run.session.is_none()) {
             let (at, until) = (run.at, run.at + COMES);
             if until <= clock.now {
-                one.over(at, if hears(&one.wish.agent) { "failed" } else { "" });
+                let failed = hears(&one.wish.agent);
+                one.over(at, if failed { "failed" } else { "" }, failed);
                 due.changed = true;
             } else {
                 soon(until);

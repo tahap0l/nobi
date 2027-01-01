@@ -86,8 +86,12 @@ function lookAt(one: Planned, now: number): void {
   if (!s.over || (s.state !== "finished" && s.state !== "error" && s.state !== "ratelimit" && asksYou(s) === null)) return;
   if (s.state === "ratelimit" && s.limit?.goesOn) return;
   const { seal, says } = rowOf(s);
-  tell(`over/${one.id}`, `${at}/${seal}/${says}`, () => void IslandBridge.plannedOver(one.id, at, seal, says));
+  const failed = seal === "failed" && cameToNothing(s);
+  tell(`over/${one.id}`, `${at}/${seal}/${failed}/${says}`, () => void IslandBridge.plannedOver(one.id, at, seal, failed, says));
 }
+
+/** It broke off, or left the tests red over what it has changed. One that only looked and found them red has done its work. */
+const cameToNothing = (s: Session): boolean => s.state !== "finished" || !!s.result?.turned?.files.length;
 
 /** The session of a run, by the moment that began. */
 const heardOf = new Map<number, string>();
