@@ -261,6 +261,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.autoClose" },
       { label: "genel.expandOnFinish" },
       { label: "genel.editTicker" },
+      { label: "ada.heads" },
       { label: "genel.stale" },
       { label: "ada.notShared", hint: "ada.notSharedHint", on: ["windows", "macos"] },
     ],

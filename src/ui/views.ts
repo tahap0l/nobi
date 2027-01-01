@@ -54,6 +54,7 @@ import { LEVEL_LABEL, levelWord } from "./labels";
 import { startable } from "./launcher";
 import { buildLeftList, type LeftActions } from "./left-list";
 import { limitSummary, stopText } from "./limit-text";
+import { headPicker } from "./heads";
 import { isStale, mini } from "./minis";
 import { buildNews } from "./news-view";
 import { planView } from "./plan";
@@ -848,7 +849,14 @@ const REVIEW_ROWS = 5;
 const folderName = (cwd: string) => cwd.split(/[\\/]/).filter(Boolean).pop() ?? cwd;
 
 function buildSession(actions: ViewActions): ViewHost {
-  const owlSlot = h("span", { class: "detail-mini" });
+  // Where every project has a head of its own, a press on it has another one chosen.
+  const owlSlot = h("button", { type: "button", class: "detail-mini" });
+  const heads = headPicker(() => State.notify());
+  owlSlot.addEventListener("click", () => {
+    const s = State.session(shownId);
+    if (s) heads.toggle(s);
+    State.notify();
+  });
   const name = h("span", { class: "detail-name" });
   const no = h("span", { class: "session-no", hidden: true });
   const state = h("span", { class: "session-state" });
@@ -934,6 +942,7 @@ function buildSession(actions: ViewActions): ViewHost {
       newBtn,
       forgetBtn,
     ),
+    heads.el,
     meta,
     // Does it need me, what does it do or what came of it, what did it change; the rest below, and more quietly.
     asksSlot,
@@ -1081,12 +1090,19 @@ function buildSession(actions: ViewActions): ViewHost {
       if (s.id !== shownId) {
         shownId = s.id;
         owlSlot.replaceChildren(mini(s, 28));
+        heads.shut();
         openDiffs.clear();
         stepsOpen = false;
         el.scrollTop = 0;
         key = "";
       }
       lookAtPage(s);
+      owlSlot.disabled = !State.settings.projectHeads;
+      owlSlot.title = owlSlot.disabled ? "" : t("sd.head");
+      if (owlSlot.disabled) owlSlot.removeAttribute("aria-label");
+      else owlSlot.setAttribute("aria-label", t("sd.head"));
+      owlSlot.setAttribute("aria-expanded", String(heads.open));
+      if (owlSlot.disabled && heads.open) heads.shut();
       paintName(name, no, s);
       // Short enough to stand whole, and to take no more room than it needs.
       name.classList.toggle("short", plainName(s).length < 7);

@@ -211,6 +211,11 @@ function render(): HTMLElement {
         toggle(s.editTicker, (v) => update((x) => (x.editTicker = v)), { label: t("genel.editTicker"), fk: "editTicker" }),
       ),
       row(
+        t("ada.heads"),
+        null,
+        toggle(s.projectHeads, (v) => update((x) => (x.projectHeads = v)), { label: t("ada.heads"), fk: "projectHeads" }),
+      ),
+      row(
         t("genel.stale"),
         null,
         slider({

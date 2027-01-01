@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { ACTIVITY_LINGERS_MS, activityOf } = await import("../src/core/activity.ts");
+const { ACTIVITY_LINGERS_MS, activityOf, asDoing, ofDoing } = await import("../src/core/activity.ts");
 const { State } = await import("../src/core/state.ts");
 
 test("a tool call shows as what it does", () => {
@@ -66,5 +66,54 @@ test("with subagents at work it is seen with them, whatever tool they use", () =
     assert.equal(State.activity, "read", "one from an earlier turn, whose end was never heard of");
   } finally {
     State.sessions = was;
+  }
+});
+
+test("there are as many helpers as work for it, and each window hears how many", () => {
+  const now = Date.now();
+  const session = (id, helpers, more = {}) => ({
+    id, state: "working", activity: { kind: "agents", doneAt: null }, lastEventAt: now, turn: { at: now - 60_000 },
+    subagents: new Set(Array.from({ length: helpers }, (_, i) => i)), subagentAt: now - 1_000, ...more,
+  });
+  const was = State.sessions;
+  try {
+    State.sessions = [session("a", 2, { lastEventAt: now - 9_000 }), session("b", 4)];
+    assert.equal(State.helpersOf(State.sessions), 4, "those of the session it is seen with, and not everybody's");
+    assert.equal(State.helpersOf([State.sessions[0]]), 2);
+    State.sessions = [session("a", 0)];
+    assert.equal(State.helpersOf(State.sessions), 1, "the one that is being called in");
+    State.sessions = [session("a", 3, { subagentAt: now - 90_000, activity: { kind: "read", doneAt: null } })];
+    assert.equal(asDoing(State.activity, State.helpersOf(State.sessions)), "read", "left over from an earlier turn");
+  } finally {
+    State.sessions = was;
+  }
+  for (const [word, is] of [["agents 4", ["agents", 4]], ["agents", ["agents", 1]], ["agents -2", ["agents", 1]], ["write", ["write", 0]], [null, [null, 0]], ["constructor", [null, 0]]]) {
+    assert.deepEqual(ofDoing(word), is, String(word));
+  }
+  assert.deepEqual(ofDoing(asDoing("agents", 5)), ["agents", 5]);
+  assert.equal(asDoing(null, 0), null);
+});
+
+test("so many little ones are in the air, five at most; one that is done leaves the others there", async () => {
+  const { Room } = await import("./room.mjs");
+  const { OwlEngine } = await import("../src/baykus/owl.ts");
+  const { MOST_HELPERS } = await import("../src/baykus/props.ts");
+  const COLORS = ["#8FB4FF", "#FFB35C", "#7BE3A4", "#F29BC1", "#B9A2FF"];
+  assert.equal(MOST_HELPERS, COLORS.length);
+  const engine = new OwlEngine(3);
+  engine.reducedMotion = false;
+  engine.setSkin("owl");
+  engine.setMood("working");
+  const inTheAir = () => {
+    for (let i = 0; i < 150; i++) engine.update(1 / 60);
+    return COLORS.filter((color) => {
+      const room = new Room(new Set([color]));
+      engine.draw(room, 200, 340);
+      return room.painted > 0;
+    }).length;
+  };
+  for (const [many, seen] of [[1, 1], [3, 3], [2, 2], [5, 5], [12, 5]]) {
+    engine.setActivity("agents", many);
+    assert.equal(inTheAir(), seen, `${many} work`);
   }
 });

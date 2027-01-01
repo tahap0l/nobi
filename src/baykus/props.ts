@@ -1,7 +1,7 @@
 // What a mascot holds while the agent works, so that a glance says what it is
 // doing: a book and glasses for reading, a laptop for writing code or running a
-// command, a magnifying glass for a search, a globe for the web, and three
-// little helpers in the air while subagents run.
+// command, a magnifying glass for a search, a globe for the web, and as many
+// little helpers in the air as there are subagents at work, up to five.
 //
 // Every prop is drawn by weight `w` (0..1), which the engine springs in and out.
 
@@ -249,30 +249,36 @@ export function globe(s: Stage, w: number): void {
 
 // ── The helpers ─────────────────────────────────────────────────────────────
 
-const HELPERS = ["#8FB4FF", "#FFB35C", "#7BE3A4"] as const;
+const HELPERS = ["#8FB4FF", "#FFB35C", "#7BE3A4", "#F29BC1", "#B9A2FF"] as const;
+/** More than that two hands don't keep in the air. */
+export const MOST_HELPERS = HELPERS.length;
 const HELPER = sym([0, -6.6], [4.6, -6], [6.4, 0.4], [4.4, 5.6], [0, 6]);
 
-/** Three round little ones, juggled from hand to hand. */
-export function helpers(s: Stage, w: number): void {
+/** Round little ones, juggled from hand to hand: `many` of them, and a part of one while another comes or goes. */
+export function helpers(s: Stage, w: number, many: number): void {
   const { ctx } = s;
   if (w <= 0.02 || s.d1 <= 0.01) return;
-  for (let i = 0; i < 3; i++) {
-    // A cascade: each goes over high and comes back low, two thirds of a throw apart.
-    const p = s.still ? i * 0.667 + 0.2 : (s.t / 0.95 + i * 0.667) % 2;
+  for (let i = 0; i < Math.min(many, MOST_HELPERS); i++) {
+    const here = Math.min(1, many - i);
+    if (here <= 0.02) break;
+    // A cascade: each goes over high and comes back low, and they share the way there and back.
+    const apart = (i * 2) / Math.max(1, many);
+    const p = s.still ? apart + 0.2 : (s.t / 0.95 + apart) % 2;
     const there = p < 1 ? 1 : -1;
     const u = p % 1;
     const x = there * (u - 0.5) * 82;
     const y = 2 - 4 * (there > 0 ? 66 : 45) * u * (1 - u) * w;
-    s.fade(Math.min(1, w * 1.4) * s.d1, () => {
+    s.fade(Math.min(1, w * 1.4) * here * s.d1, () => {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(s.still ? 0 : there * (u - 0.5) * 1.6);
-      ctx.scale(0.6 + 0.4 * w, 0.6 + 0.4 * w);
+      const k = (0.6 + 0.4 * w) * (0.4 + 0.6 * here);
+      ctx.scale(k, k);
       s.fill(HELPER, HELPERS[i]);
       s.model(`helper${i}`, 0, 0, 7, "#1A1440", 0.6, 0.9);
-      for (const k of [-1, 1]) {
-        s.dot(k * 2.2, -0.6, 1.1, 1.5, "#1A1630");
-        s.dot(k * 2.2 - 0.3, -1.1, 0.4, 0.5, "#FFFFFF");
+      for (const side of [-1, 1]) {
+        s.dot(side * 2.2, -0.6, 1.1, 1.5, "#1A1630");
+        s.dot(side * 2.2 - 0.3, -1.1, 0.4, 0.5, "#FFFFFF");
       }
       ctx.restore();
     });

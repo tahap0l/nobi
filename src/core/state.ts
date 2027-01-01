@@ -525,6 +525,12 @@ export function showsSession(shown: { mode: IslandMode; view: IslandView; detail
 
 type Listener = () => void;
 
+/**
+ * How many helpers work for this one. Subagents share their parent's session, so what it is heard doing is theirs. One left
+ * over from an earlier turn (its end was never heard of) does not count.
+ */
+const helpersOf = (s: Session): number => (s.subagentAt >= s.turn.at ? s.subagents.size : 0);
+
 class AppState {
   mode: IslandMode = "hidden";
   view: IslandView = "overview";
@@ -889,18 +895,26 @@ class AppState {
   }
 
   activityOf(sessions: Session[]): Activity | null {
-    // Subagents share their parent's session, so what it is heard doing is
-    // theirs. One left over from an earlier turn (its end was never heard of)
-    // does not count.
-    const helped = (s: Session) => s.subagents.size > 0 && s.subagentAt >= s.turn.at;
-    let latest: Session | null = null;
-    for (const s of sessions) {
-      if (s.state !== "working" || !(s.activity || helped(s))) continue;
-      if (!latest || s.lastEventAt > latest.lastEventAt) latest = s;
-    }
-    if (latest && helped(latest)) return "agents";
+    const latest = this.seenAt(sessions);
+    if (latest && helpersOf(latest)) return "agents";
     const a = latest?.activity;
     return a && (a.doneAt === null || Date.now() - a.doneAt < ACTIVITY_LINGERS_MS) ? a.kind : null;
+  }
+
+  /** While that is "agents": how many work for the session it is seen with. One that is being called in is there already. */
+  helpersOf(sessions: Session[]): number {
+    const latest = this.seenAt(sessions);
+    return latest ? Math.max(1, helpersOf(latest)) : 0;
+  }
+
+  /** The one at work that was heard from last, of those that do something anybody can see. */
+  private seenAt(sessions: Session[]): Session | null {
+    let latest: Session | null = null;
+    for (const s of sessions) {
+      if (s.state !== "working" || !(s.activity || helpersOf(s))) continue;
+      if (!latest || s.lastEventAt > latest.lastEventAt) latest = s;
+    }
+    return latest;
   }
 
   /** What was last heard of a player: whether something is playing, since when that song is on, and until when that is to be believed. */

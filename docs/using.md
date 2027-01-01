@@ -929,7 +929,12 @@ which Nobi makes as it plays.
 </p>
 
 **It shows what is going on.** It waves at a request, bristles at a risky one and hops when a session
-finishes. While an agent works it reads a book, types on a laptop or looks through a magnifier.
+finishes. While an agent works it reads a book, types on a laptop or looks through a magnifier, and it juggles as many
+little helpers as there are subagents at work, up to five.
+
+**A mascot for each project,** if you like: switch that on in **Settings → Island**, and the small heads of the sessions tell
+your projects apart at a glance. Each gets another one of the kind you chose yourself, and keeps it; press the head on a
+session's page to give its project one you pick.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/activities-day.webp"><img src="media/en/activities.webp" width="760" alt="Six mascots at work: the panda reading a book, the owl writing code on a laptop, the wolf running a command, the fox searching with a magnifier, the penguin with a globe and the octopus juggling three helpers"></picture>

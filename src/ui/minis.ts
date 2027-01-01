@@ -11,6 +11,7 @@ import { safely } from "../baykus/safely";
 import { asksYou } from "../core/attention";
 import { SESSION_QUIET_MS, State, type Session, type SessionState } from "../core/state";
 import { h } from "./dom";
+import { headOf } from "./heads";
 
 const STATE_MOOD: Record<SessionState, OwlMood> = {
   idle: "idle",
@@ -72,7 +73,8 @@ function paint(m: Mini, now: number): void {
   const { session: s, size, canvas, el } = m;
   const mood = sessionMood(s, now);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const key = `${mood}|${State.settings.mascotTheme}|${s.accent}|${dpr}`;
+  const theme = headOf(s);
+  const key = `${mood}|${theme}|${s.accent}|${dpr}`;
   if (key !== m.key) {
     m.key = key;
     canvas.width = canvas.height = Math.round(size * dpr);
@@ -81,7 +83,7 @@ function paint(m: Mini, now: number): void {
       safely(canvas, () => {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, size, size);
-        drawOwlMini(ctx, size / 2, size / 2, size, mood, s.accent, 0);
+        drawOwlMini(ctx, size / 2, size / 2, size, mood, s.accent, 0, theme);
       });
     }
   }

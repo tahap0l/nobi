@@ -594,6 +594,7 @@ const M = {
   "genel.autoClose": ["Otomatik kapanma", "Auto-close"],
   "genel.expandOnFinish": ["Oturum bitince ada açılsın", "Open the island when a session finishes"],
   "genel.editTicker": ["Düzenlenen dosya kapalı adada görünsün", "Show edited files on the folded island"],
+  "ada.heads": ["Her projeye kendi maskotu", "A mascot for each project"],
   "genel.stale": ["Duran oturumu listeden kaldır", "Take idle sessions off the list"],
 
   // ── Claude Code ─────────────────────────────────────────────────────────────

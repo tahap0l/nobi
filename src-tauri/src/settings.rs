@@ -280,6 +280,8 @@ pub struct Settings {
     pub expand_on_finish: bool,
     /// The folded island names each file a session edits, with its line counts, for a moment.
     pub edit_ticker: bool,
+    /// Each project has a mascot of its own in the small heads of its sessions.
+    pub project_heads: bool,
     /// The desktop mascot: a copy of the island's mascot that can be dragged anywhere.
     pub buddy: bool,
     /// Where the desktop mascot was left, physical desktop pixels; null = the corner.
@@ -504,6 +506,7 @@ impl Default for Settings {
             not_shared: false,
             expand_on_finish: false,
             edit_ticker: true,
+            project_heads: false,
             buddy: true,
             buddy_pos: None,
             buddy_size: 100,
@@ -2066,6 +2069,7 @@ mod tests {
         file["muse"] = false.into();
         file["museOften"] = "normal".into();
         file["museKeeps"] = true.into();
+        file["projectHeads"] = false.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);

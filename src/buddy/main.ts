@@ -33,10 +33,11 @@ import { isAim, isSign, NO_BODY, type Aim, type Body, type Heads, type Rests, ty
 import { aims } from "../baykus/aim-link";
 import { Answers } from "../baykus/answers";
 import { dreamOf, fresh, isDays, remembers, saw, was, type Days } from "../baykus/dreams";
-import { GROUND, OwlEngine, WAYS, nextFrame, type Activity, type OwlEmote, type OwlMood, type OwlNews, type Touch } from "../baykus/owl";
+import { GROUND, OwlEngine, WAYS, nextFrame, type OwlEmote, type OwlMood, type OwlNews, type Touch } from "../baykus/owl";
 import { Stroke } from "../baykus/stroke";
 import { dayOf } from "../baykus/temper";
 import { mascot } from "../baykus/temper-link";
+import { ofDoing } from "../core/activity";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import { isSeal, type Seal } from "../core/letter";
@@ -2033,8 +2034,8 @@ async function main() {
     if (news === "yawn") owl.yawn();
     else owl.triggerEmote(news);
   });
-  await onEvent<Activity | null>("buddy-activity", (activity) => {
-    owl.setActivity(activity);
+  await onEvent<string | null>("buddy-activity", (word) => {
+    owl.setActivity(...ofDoing(word));
     stir();
   });
   await onEvent<string | null>("buddy-pastime", atHand);

@@ -27,7 +27,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   screen you put it on; and your **agenda notes** (`agenda.json`); a note you ticked off goes 30 days after
   its date, a tick of one that comes again after 7. **Timers** (`timers.json`) go when they are over. Copies
   made of the settings before an import or a reset, and of an agent's settings before Nobi changes them, stay
-  until you delete them.
+  until you delete them. With **A mascot for each project** switched on, which one each has, by its folder, lies in the
+  storage of the island's page; switched off, that is gone.
 - **What the mascot knows about you** (`me.json`), because you told it: what to call you, your birthday
   without the year, and which program a word of yours means. Beside that, while the mascot is on your
   desktop, when you last touched the keyboard or the mouse, by which it tells a morning from a break, and
@@ -546,6 +547,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   **ajanda notların** (`agenda.json`); işaretlediğin bir not tarihinden 30 gün, tekrar eden bir notun tiki 7
   gün sonra silinir. **Sayaçlar** (`timers.json`) süreleri dolunca gider. İçe aktarmadan ya da sıfırlamadan
   önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen silene kadar kalır.
+  **Her projeye kendi maskotu** açıkken hangi klasörün hangi maskotu aldığı adanın sayfasına ait depoda durur;
+  kapatınca silinir.
 - **Maskotun senin hakkında bildikleri** (`me.json`), sen söylediğin için: sana ne diyeceği, yılı olmadan
   doğum günün ve bir sözünle hangi uygulamayı kastettiğin. Bir de, maskot masaüstündeyken, klavyeye ya da
   fareye en son ne zaman dokunduğun, sabahı bir moladan ayırabilsin diye, ve kendiliğinden ne zaman, kaç kez

@@ -219,6 +219,7 @@
     "other": "ещё {n} сессий"
   },
   "Go to window": "К окну",
+  "This project's mascot": "Маскот этого проекта",
   "Remove from list": "Убрать из списка",
   "Start another agent in this project": "Запустить ещё одного агента в этом проекте",
   "Bring the {terminal} window to the front": "Вывести окно {terminal} вперёд",
@@ -2224,6 +2225,7 @@
   "Auto-close": "Автозакрытие",
   "Open the island when a session finishes": "Открывать островок, когда сессия закончилась",
   "Show edited files on the folded island": "Показывать изменённые файлы на свёрнутом островке",
+  "A mascot for each project": "Свой маскот у каждого проекта",
   "Take idle sessions off the list": "Убирать неактивные сессии из списка",
   "Agents": "Агенты",
   "The agents Nobi watches": "Агенты, за которыми следит Nobi",

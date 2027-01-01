@@ -33,7 +33,7 @@ import { HALF, envelope as letterAt, note as noteAt } from "./envelope";
 import { Gaze } from "./gaze";
 import { signColors, standsOn, type Ground } from "./ground";
 import { dip, knitting, umbrella, untilDip } from "./pastimes";
-import { book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
+import { MOST_HELPERS, book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
 import { smallThings } from "./quirks";
 import { GESTURES, syllables, type Gesture, type Saying, type Told } from "./saying";
 import { Headroom } from "./headroom";
@@ -735,6 +735,8 @@ export class OwlEngine {
   private pastime: Pastime | null = null;
   private piece: Piece | null = null;
   private readonly propW = new Spring(0, 0.32, 0.72);
+  /** How many helpers it has in the air; a part of one comes or goes. */
+  private readonly helpersW = new Spring(3, 0.4, 0.9);
   /** The letter in its hand, or that it has just given away: what its seal says; "note": what it runs off with. */
   private letter: Seal | "note" | null = null;
   private readonly letterW = new Spring(0, 0.36, 0.66);
@@ -1244,9 +1246,13 @@ export class OwlEngine {
     return this.mood === "idle" ? "knit" : null;
   }
 
-  /** What the agent is doing while the mood is `working`; null for nothing in particular. */
-  setActivity(a: Activity | null): void {
+  /** What the agent is doing while the mood is `working`; null for nothing in particular. `many`: as many helpers work for it, while it is "agents". */
+  setActivity(a: Activity | null, many = 3): void {
     this.wanted = a;
+    if (a !== "agents") return;
+    this.helpersW.target = clamp(many, 1, MOST_HELPERS);
+    // None of them comes or goes before anybody has seen them.
+    if (this.prop !== "agents" || this.stillNow()) this.helpersW.set(this.helpersW.target);
   }
 
   /** What it does with its own hands while it is calm (core/pastime.ts); null for nothing. */
@@ -1724,7 +1730,7 @@ export class OwlEngine {
     if (this.gesture !== null || this.stops > 0 || this.signed !== null) return false;
     if (!this.hushW.settled || (this.who.sloshes && !this.slosh.settled)) return false;
     if (!this.stance.settled || !this.petW.settled || !this.tickleW.settled || !this.heldW.settled || !this.scare.settled || !this.joy.settled) return false;
-    if (this.holds !== this.prop || !this.propW.settled || !this.letterW.settled || !this.musicW.settled) return false;
+    if (this.holds !== this.prop || !this.propW.settled || !this.helpersW.settled || !this.letterW.settled || !this.musicW.settled) return false;
     if (Math.abs(this.live - this.liveTo) > 0.002 || !this.clothes.calm) return false;
     for (let i = 0; i < NP; i++) if (!this.springs[i].settled) return false;
     return (
@@ -1899,6 +1905,7 @@ export class OwlEngine {
     if (holds !== this.prop && this.propW.value < 0.04) this.prop = holds;
     this.propW.target = holds !== null && holds === this.prop ? 1 : 0;
     this.propW.step(dt);
+    this.helpersW.step(dt);
     this.letterW.step(dt);
     if (this.letterW.target === 0 && this.letterW.settled) this.letter = null;
     this.musicW.target = this.music && this.mood === "idle" ? 1 : 0;
@@ -3152,7 +3159,7 @@ export class OwlEngine {
     if (who.belted) neckwear();
     if (inFront) limbs();
     if (shown !== 0) (shown < 0 ? left : right)();
-    if (prop === "agents") helpers(g, pw);
+    if (prop === "agents") helpers(g, pw, this.helpersW.value);
     this.drawLetter(g, wingR + waveWiggle / LIMB_TURN);
     if (!who.belted) neckwear();
     this.clothes.neck(g, who, neckAt, this._accent, this.accentDark);

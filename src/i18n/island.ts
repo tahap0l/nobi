@@ -202,6 +202,7 @@ const tr = {
   // Session detail
   "sd.back": "Geri",
   "sd.goto": "Pencereye git",
+  "sd.head": "Bu projenin maskotu",
   "sd.folder": "Klasör",
   "sd.forget": "Listeden kaldır",
   "sd.newSessionTitle": "Bu projede bir ajan daha başlat",
@@ -1406,6 +1407,7 @@ const en: { [K in keyof typeof tr]: string } = {
 
   "sd.back": "Back",
   "sd.goto": "Go to window",
+  "sd.head": "This project's mascot",
   "sd.folder": "Folder",
   "sd.forget": "Remove from list",
   "sd.newSessionTitle": "Start another agent in this project",

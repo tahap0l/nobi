@@ -7,6 +7,7 @@ import { OwlGreeting } from "../baykus/greeting";
 import { safely } from "../baykus/safely";
 import { Stroke } from "../baykus/stroke";
 import { mascot } from "../baykus/temper-link";
+import { asDoing } from "../core/activity";
 import { Agenda } from "../core/agenda";
 import { Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Left, type Seat } from "../core/bridge";
@@ -285,7 +286,7 @@ export class Island {
   private lastMood = "";
   /** What the desktop mascot was last told: it shows all sessions, whatever page is open here. */
   private toldMood = "";
-  private toldDoing: Activity | null = null;
+  private toldDoing: string | null = null;
   private toldPastime: string | null = null;
   private readonly lookForRain = watchRain(
     () => State.mode !== "hidden" || State.settings.buddy,
@@ -296,6 +297,7 @@ export class Island {
   private moodOverride: OwlMood | null = null;
   activityOverride: Activity | null = null;
   private lastDoing: Activity | null = null;
+  private lastHelpers = 0;
   /** The island has the keyboard (the assistant's text box is up). */
   private keyboardOn = false;
   /** When the island last gave the keyboard back (performance.now()). */
@@ -2844,6 +2846,11 @@ export class Island {
     return this.pageSession ? State.activityOf([this.pageSession]) : State.activity;
   }
 
+  /** With how many helpers; a demo has three. */
+  private helpers(doing: Activity | null, of = State.sessions): number {
+    return doing !== "agents" ? 0 : this.activityOverride ? 3 : State.helpersOf(of);
+  }
+
   /** What it does with its own hands: it knits while a focus run goes on, and keeps dry while it rains at the user's place. */
   private get pastime(): Pastime | null {
     if (State.paused) return null;
@@ -3149,9 +3156,10 @@ export class Island {
       else if (mood === "error" || mood === "danger") this.self.feel(mood);
     }
     const doing = this.doing(mood);
-    if (doing !== this.lastDoing) {
-      this.lastDoing = doing;
-      this.owl.setActivity(doing);
+    const helpers = this.helpers(doing, this.pageSession ? [this.pageSession] : undefined);
+    if (doing !== this.lastDoing || helpers !== this.lastHelpers) {
+      [this.lastDoing, this.lastHelpers] = [doing, helpers];
+      this.owl.setActivity(doing, helpers);
     }
     const shared = asTold(this.pageSession ? this.moodOfAll : mood, State.onWatch);
     // Somebody is at the island again: the mascot wakes with it.
@@ -3159,7 +3167,8 @@ export class Island {
       this.toldMood = shared;
       void Bridge.toBuddy("buddy-mood", shared);
     }
-    const all = !this.pageSession ? doing : shared === "working" ? State.activity : null;
+    const everywhere = !this.pageSession ? doing : shared === "working" ? State.activity : null;
+    const all = asDoing(everywhere, this.helpers(everywhere));
     if (all !== this.toldDoing) {
       this.toldDoing = all;
       void Bridge.toBuddy("buddy-activity", all);

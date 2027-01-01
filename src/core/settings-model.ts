@@ -157,6 +157,8 @@ export interface Settings {
   expandOnFinish: boolean;
   /** The folded island names each edited file, with its line counts, for a moment. */
   editTicker: boolean;
+  /** Each project has a mascot of its own in the small heads of its sessions (core/heads.ts). */
+  projectHeads: boolean;
   /** The desktop mascot, dragged anywhere on screen. */
   buddy: boolean;
   /** Where it was left (physical desktop pixels), kept by Rust; null = the corner. */
@@ -379,6 +381,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notShared: false,
   expandOnFinish: false,
   editTicker: true,
+  projectHeads: false,
   buddy: true,
   buddyPos: null,
   buddySize: 100,

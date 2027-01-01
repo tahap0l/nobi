@@ -937,7 +937,11 @@ pencerelerinin renklerini de belirler. Her birinin, Nobi'nin çalarken kendisi �
 </p>
 
 **Olan biteni gösterir.** İstekte el sallar, risklisinde kabarır, oturum bitince zıplar. Ajan çalışırken kitap
-okur, dizüstünde yazar, büyüteçle bakar.
+okur, dizüstünde yazar, büyüteçle bakar; kaç alt ajan çalışıyorsa o kadar küçük yardımcıyı havada çevirir, en çok beş.
+
+**İstersen her projenin kendi maskotu olur:** **Ayarlar → Ada**'dan aç, oturumların küçük başlarından projelerini bir bakışta
+ayırt et. Her birine, senin seçtiğinle aynı türden başka bir maskot düşer ve hep onda kalır; oturumun sayfasında başa
+basıp projeye istediğini verirsin.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/activities-day.webp"><img src="media/tr/activities.webp" width="760" alt="İş başında altı maskot: kitap okuyan panda, dizüstünde kod yazan baykuş, komut çalıştıran kurt, büyüteçle arayan tilki, küreli penguen ve üç yardımcıyı çeviren ahtapot"></picture>

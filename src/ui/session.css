@@ -13,7 +13,15 @@
 .view-session::-webkit-scrollbar-thumb { border-radius: var(--r-full); background: rgba(var(--ink), 0.2); }
 
 .detail-head { display: flex; align-items: center; gap: var(--s-2); height: 40px; margin-left: -8px; }
-.detail-mini { display: inline-flex; }
+.detail-mini { display: inline-flex; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; }
+.detail-mini:disabled { cursor: default; }
+.detail-mini:not(:disabled):hover { box-shadow: 0 0 0 3px var(--raised-hover); }
+/* The heads to choose this project's from. */
+.heads { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 2px; justify-items: center; }
+.heads .head { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.heads canvas { width: 30px; height: 30px; }
+.heads .head:hover { background: var(--raised); }
+.heads .head.on { background: var(--raised-hover); box-shadow: inset 0 0 0 2px var(--accent); }
 /* The buttons keep their size; a long name gives way first. */
 .detail-head > .btn { flex: none; }
 .detail-head > .btn svg { flex: none; }
