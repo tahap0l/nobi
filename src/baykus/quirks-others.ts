@@ -233,7 +233,7 @@ const radio: Trick = {
 };
 
 /** Where the pen is that it lets go of: up beside it, as slowly as things fall where it comes from. */
-function penAt(sec: number): [x: number, y: number] {
+export function penAt(sec: number): [x: number, y: number] {
   const u = seg(sec, 0.45, 2.05);
   const way = 1 - (1 - u) ** 2;
   return [lerp(-30, -45, way) + 2.4 * Math.sin(sec * 2.3), lerp(34, 2, way)];
