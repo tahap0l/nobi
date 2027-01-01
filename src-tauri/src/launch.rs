@@ -64,7 +64,6 @@ enum Failure {
     TooLong,
     /// No agent Nobi knows how to start.
     NoAgent,
-    #[cfg_attr(not(windows), allow(dead_code))]
     NoProgram(&'static str),
     /// One of the files that were to go along.
     NoFile(String),
@@ -472,21 +471,21 @@ fn start(line: &Line) -> Result<String, Failure> {
 
 // ── Commands ──────────────────────────────────────────────────────────────────
 
-/// What the launcher asks for.
-#[derive(Clone, Debug, Default, Deserialize)]
+/// What the launcher asks for. What is planned for later is kept so (`planned.rs`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Wish {
-    folder: String,
-    prompt: String,
+    pub folder: String,
+    pub prompt: String,
     /// The agent's id.
-    agent: String,
+    pub agent: String,
     /// In a work tree of its own.
     #[serde(default)]
-    tree: bool,
+    pub tree: bool,
     #[serde(default)]
-    along: Along,
+    pub along: Along,
     /// What the task is to keep to.
     #[serde(default)]
-    bounds: crate::bounds::Bounds,
+    pub bounds: crate::bounds::Bounds,
 }
 
 /// A line that is ready to run, the name of the agent's own work tree, and that itself where Nobi has made it.
@@ -632,16 +631,16 @@ pub async fn launch_session(app: AppHandle, wish: Wish) -> Result<Began, String>
     begin(&app, wish, true).await.map(|(began, _)| began)
 }
 
-/// What the island is told of an agent the mascot was sent off for.
+/// What the island is told of an agent the mascot was sent off for, or that a plan has started.
 #[derive(Clone, Debug, PartialEq, Serialize)]
-struct Sent {
+pub struct Sent {
     /// The agent, as in Settings and as its sessions are called.
-    agent: String,
-    name: &'static str,
+    pub agent: String,
+    pub name: &'static str,
     /// The project it was sent to, and the folder it starts in.
-    home: String,
-    folder: String,
-    tree: Option<String>,
+    pub home: String,
+    pub folder: String,
+    pub tree: Option<String>,
 }
 
 /// The same for a line typed to the mascot (`src/talk/send-off.ts`), once its user has pressed for it. What lies in the
@@ -657,31 +656,63 @@ pub async fn launch_note(app: AppHandle, wish: Wish) -> Result<Began, String> {
 }
 
 async fn begin(app: &AppHandle, wish: Wish, with_files: bool) -> Result<(Began, Sent), String> {
+    // Making a work tree writes all of the project's files once more.
+    let work = tauri::async_runtime::spawn_blocking(move || {
+        let files = if with_files { files::all().map_err(Failure::NoFile) } else { Ok(Vec::new()) };
+        on_its_way(&wish, files)
+    });
+    let sent = work.await.map_err(|err| err.to_string())??;
+    if with_files {
+        files::gone(app);
+    }
+    Ok((Began { tree: sent.tree.clone() }, sent))
+}
+
+/// Starts it, and says how that went: to the log, and with a sentence where it didn't.
+fn on_its_way(wish: &Wish, files: Result<Vec<files::Given>, Failure>) -> Result<Sent, String> {
     // The log gets the folder's name: never its whole path, never the message.
     let name = crate::pipe::folder_name(&wish.folder);
     let agent = who::by_id(&wish.agent).map_or("?", |agent| agent.name());
-    let (id, home) = (wish.agent.clone(), wish.folder.clone());
-    // Making a work tree writes all of the project's files once more.
-    let work = tauri::async_runtime::spawn_blocking(move || {
-        let files = if with_files { files::all().map_err(Failure::NoFile)? } else { Vec::new() };
-        launch(&wish, &files)
-    });
-    match work.await.map_err(|err| err.to_string())? {
+    match files.and_then(|files| launch(wish, &files)) {
         Ok(Started { terminal, folder, tree }) => {
             let of_its_own = if tree.is_some() { ", in a worktree" } else { "" };
             crate::log::line(format!("launch: {agent} in {name} with {terminal}{of_its_own}"));
-            if with_files {
-                files::gone(app);
-            }
             // Those of before that nothing came of: once this one is on its way.
             std::thread::spawn(worktrees::clear_away);
-            Ok((Began { tree: tree.clone() }, Sent { agent: id, name: agent, home, folder, tree }))
+            Ok(Sent { agent: wish.agent.clone(), name: agent, home: wish.folder.clone(), folder, tree })
         }
         Err(failure) => {
             crate::log::line(format!("launch: no {agent} in {name}: {}", failure.log_text()));
             Err(failure.message())
         }
     }
+}
+
+/// The same at the time it was planned for (`planned.rs`). Whoever presses sees in the terminal that a program is gone;
+/// at night nobody does, so that is looked for first.
+pub fn as_planned(wish: &Wish, files: &[files::Later]) -> Result<Sent, String> {
+    let gone = who::by_id(&wish.agent).filter(|agent| !who::here().iter().any(|here| here.id == agent.id));
+    let files = match gone {
+        Some(agent) => Err(Failure::NoProgram(agent.name())),
+        None => files::back(files).map_err(Failure::NoFile),
+    };
+    on_its_way(wish, files)
+}
+
+/// The files that lie in the launcher, for then. Rejects with a sentence about one that is gone.
+pub fn files_for_later() -> Result<Vec<files::Later>, String> {
+    files::for_later().map_err(|name| Failure::NoFile(name).message())
+}
+
+/// Whether that is something an agent can be started on: who, where, and not too long.
+pub fn can(wish: &Wish) -> Result<(), String> {
+    let why = match who::by_id(&wish.agent).filter(|agent| agent.starts_here()) {
+        None => Failure::NoAgent,
+        Some(_) if !valid_folder(&wish.folder) => Failure::Folder,
+        Some(_) if wish.prompt.chars().count() > MAX_PROMPT => Failure::TooLong,
+        Some(_) => return Ok(()),
+    };
+    Err(why.message())
 }
 
 /// "Other folder…" on the island: the system's folder picker, opened where

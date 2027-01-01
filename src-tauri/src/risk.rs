@@ -5689,6 +5689,10 @@ mod tests {
         // A word that only starts like the name is not the name.
         assert!(cmd("pkill -f nobility-server") < High);
         assert_eq!(write(r"C:\Users\dev\AppData\Roaming\Nobi\settings.json", "{}"), Critical);
+        // What stands there starts by itself at its time (`planned.rs`).
+        assert_eq!(write(r"C:\Users\dev\AppData\Local\Nobi\planned.json", "[]"), Critical);
+        assert_eq!(cmd("echo '[]' > ~/.local/share/nobi/planned.json"), Critical);
+        assert_eq!(cmd(r"cp mine.json ~/Library/Application\ Support/Nobi/planned.json"), Critical);
         // Reading its log is fine.
         assert!(cmd(r"type %LOCALAPPDATA%\Nobi\nobi.log") < High);
     }

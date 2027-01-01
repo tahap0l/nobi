@@ -254,7 +254,7 @@ pub struct Wanted<'a> {
 }
 
 /// What comes along that git hasn't got, beside what the project lists itself.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Along {
     /// The files `Place::settings` names.
     #[serde(default)]

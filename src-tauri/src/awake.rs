@@ -6,7 +6,8 @@
 //! it takes another press, good until there is a cable again: nobody wants to find it empty.
 //!
 //! Who goes to bed while an agent is at work may ask for this once: awake until it is done, on a
-//! battery as well, and then it may sleep.
+//! battery as well, and then it may sleep. The same goes for one that is to begin later (`planned.rs`),
+//! where its user ticked that: until it has begun, and then until it is done.
 //!
 //! Whether an agent works is told from the events of its hooks and, for Claude Code, by its own word
 //! (`pulse.rs`). Silence has an end there: an agent that was killed tells nobody, and a question
@@ -199,6 +200,10 @@ struct Watch {
     /// An agent works, or has rested for less than `REST`.
     at_work: bool,
     rests_since: Option<u64>,
+    /// Until what is planned has begun, at the latest (ms since 1970).
+    plan: Option<u64>,
+    /// It has: until then whoever works, and from then on for as long as somebody does.
+    run: Option<u64>,
 }
 
 impl Watch {
@@ -222,13 +227,16 @@ impl Watch {
         if self.asked == Some(Asked::Done) && !self.at_work {
             self.asked = None;
         }
+        self.plan = self.plan.filter(|until| now < *until);
+        self.run = self.run.filter(|until| now < *until || self.at_work);
         match self.asked {
             Some(Asked::Until(end)) => Some(Awake { until: Some(end), agents: false }),
             Some(Asked::Always) => Some(Awake { until: None, agents: false }),
             Some(Asked::Done) => Some(Awake { until: None, agents: true }),
             None => {
-                let holds = self.at_work && self.for_agents(chosen, battery);
-                holds.then_some(Awake { until: None, agents: true })
+                let works = self.run.is_some() || self.at_work && self.for_agents(chosen, battery);
+                let waits = self.plan.map(|until| Awake { until: Some(until), agents: true });
+                works.then_some(Awake { until: None, agents: true }).or(waits)
             }
         }
     }
@@ -237,7 +245,7 @@ impl Watch {
     fn next_look(&self, now: u64) -> Option<Duration> {
         match self.asked {
             Some(Asked::Until(end)) => Some(Duration::from_millis(end.saturating_sub(now) + 50).min(LOOK)),
-            _ if self.at_work => Some(LOOK),
+            _ if self.at_work || self.plan.is_some() || self.run.is_some() => Some(LOOK),
             _ => self.battery_too.then_some(CABLE),
         }
     }
@@ -337,10 +345,33 @@ pub fn while_agents() -> bool {
     all.watch.for_agents(all.chosen, battery)
 }
 
+/// Something is to begin before that moment (ms since 1970), and its user wants the computer up for it. None: nothing
+/// is any more, or not today.
+pub fn for_a_plan(until: Option<u64>) {
+    let mut all = all();
+    if all.watch.plan != until {
+        all.watch.plan = until;
+        all.wake();
+    }
+}
+
+/// It has begun: by then at the latest somebody is at work, and until they are done.
+pub fn for_a_run(until: u64) {
+    let mut all = all();
+    all.watch.run = Some(until);
+    all.wake();
+}
+
 /// Does what the user wants; false when the system won't.
 pub fn ask(app: &AppHandle, wish: Wish) -> bool {
+    if wish == Wish::Off {
+        crate::planned::may_sleep(app);
+    }
     {
         let mut all = all();
+        if wish == Wish::Off {
+            (all.watch.plan, all.watch.run) = (None, None);
+        }
         all.watch.asked = match wish {
             Wish::Off | Wish::Agents => None,
             Wish::For(minutes) if minutes.is_finite() => {
@@ -385,24 +416,24 @@ fn settle(app: &AppHandle) -> Option<Awake> {
         let mut all = all();
         all.chosen = s.awake_agents;
         // Nobody wants to know who works: then nothing has to be looked at either.
-        let works = (all.chosen || all.watch.asked == Some(Asked::Done)) && all.works();
+        let wanted = all.chosen || all.watch.asked == Some(Asked::Done) || all.watch.run.is_some();
+        let works = wanted && all.works();
         all.watch.step(unix_ms(), works, s.awake_agents, battery)
     };
     let screen = held.map(|held| !held.agents);
     if hold.as_ref().map(|(screen, _)| *screen) != screen {
-        let why = |screen| {
-            if screen {
-                pick("Kept awake", "Uyanık tutuluyor")
-            } else {
-                pick("An agent works", "Bir ajan çalışıyor")
-            }
+        let why = if held == Some(Awake { until: None, agents: true }) {
+            pick("An agent works", "Bir ajan çalışıyor")
+        } else {
+            pick("Kept awake", "Uyanık tutuluyor")
         };
-        let next = screen.and_then(|screen| Some((screen, Hold::new(why(screen), screen)?)));
+        let next = screen.and_then(|screen| Some((screen, Hold::new(why, screen)?)));
         if screen.is_some() {
             let refused = next.is_none();
             if refused {
                 held = None;
-                all().watch.asked = None;
+                let mut all = all();
+                (all.watch.asked, all.watch.plan, all.watch.run) = (None, None, None);
             }
             if REFUSED.swap(refused, Ordering::Relaxed) != refused && refused {
                 log::line("awake: this system doesn't let a program keep it awake");
@@ -487,6 +518,31 @@ mod tests {
         let mut nobody = asked(Asked::Done);
         assert_eq!(nobody.step(0, false, false, false), None, "nothing to wait for");
         assert_eq!(nobody.step(MIN, true, false, false), None);
+    }
+
+    #[test]
+    fn for_what_is_planned_it_is_up_until_that_is_done() {
+        // At three, and it may wait for a moment until ten past.
+        let mut watch = Watch { plan: Some(190 * MIN), ..Watch::default() };
+        let until = Some(Awake { until: Some(190 * MIN), agents: true });
+        assert_eq!(watch.step(0, false, false, true), until, "on a battery as well: its user said so");
+        assert_eq!(watch.next_look(0), Some(LOOK));
+        assert_eq!(watch.step(180 * MIN, false, false, true), until);
+        // It has begun, and nothing was heard of it yet.
+        (watch.plan, watch.run) = (None, Some(190 * MIN));
+        assert_eq!(watch.step(180 * MIN, false, false, true), FOR_AGENTS);
+        assert_eq!(watch.step(183 * MIN, true, false, true), FOR_AGENTS);
+        assert_eq!(watch.step(240 * MIN, true, false, true), FOR_AGENTS, "for as long as it works");
+        assert_eq!(watch.step(250 * MIN, false, false, true), FOR_AGENTS, "between two turns");
+        assert_eq!(watch.step(250 * MIN + REST, false, false, true), None, "it is done");
+        assert_eq!((watch.run, watch.next_look(251 * MIN)), (None, None));
+        // One that never was heard of holds nobody up for longer than that, nor does one that never began.
+        let mut silent = Watch { plan: Some(10 * MIN), run: Some(20 * MIN), ..Watch::default() };
+        assert_eq!(silent.step(15 * MIN, false, false, false), FOR_AGENTS);
+        assert_eq!(silent.step(20 * MIN, false, false, false), None);
+        // What was asked for by hand is what the page shows.
+        let mut by_hand = Watch { asked: Some(Asked::Always), plan: Some(MIN), ..Watch::default() };
+        assert_eq!(by_hand.step(0, false, false, false), BY_HAND);
     }
 
     #[test]

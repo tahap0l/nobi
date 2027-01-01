@@ -2266,6 +2266,7 @@ export async function createMockApi(): Promise<Api> {
 
   const api: Api = {
     mock: true,
+    plannedShow: async () => null,
     undoList: async () => {
       await delay(30);
       return clone(deletes);

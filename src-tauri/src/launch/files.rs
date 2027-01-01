@@ -8,7 +8,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
 use super::who::{Agent, Hands};
@@ -135,6 +135,41 @@ pub fn all() -> Result<Vec<Given>, String> {
     }
 }
 
+/// One that goes along with a message that is sent later (`planned.rs`): where it lies, and whether only Nobi has it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Later {
+    path: PathBuf,
+    #[serde(default)]
+    pasted: bool,
+}
+
+impl Later {
+    pub fn name(&self) -> String {
+        self.path.file_name().unwrap_or(self.path.as_os_str()).to_string_lossy().into_owned()
+    }
+
+    /// Whether it lies in `folder`.
+    pub fn is_in(&self, folder: &Path) -> bool {
+        self.path.starts_with(folder)
+    }
+}
+
+/// Those that lie there now, for later. `Err`: one is gone, by its name.
+pub fn for_later() -> Result<Vec<Later>, String> {
+    Ok(all()?.into_iter().map(|one| Later { path: one.path, pasted: one.pasted }).collect())
+}
+
+/// The same once it is later.
+pub fn back(files: &[Later]) -> Result<Vec<Given>, String> {
+    files.iter().map(|one| new(one.path.clone(), one.pasted).ok_or_else(|| one.name())).collect()
+}
+
+/// One that is planned is being changed: what goes along with it lies in the launcher, and nothing else.
+pub fn lay(app: &AppHandle, files: &[Later]) {
+    *given() = files.iter().filter_map(|one| new(one.path.clone(), one.pasted)).collect();
+    tell(app);
+}
+
 /// They have gone along.
 pub fn gone(app: &AppHandle) {
     given().clear();
@@ -201,9 +236,10 @@ fn keep(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
         let at = old.metadata().and_then(|meta| meta.modified()).ok();
         let is_over = at.and_then(|at| at.elapsed().ok()).is_some_and(|age| age > KEPT);
         let made = at.and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok()).map(|at| at.as_millis() as u64);
-        // An agent may have written in the picture it was given.
+        // An agent may have written in the picture it was given, and another waits for its time.
         let as_it_was = made.is_some_and(|at| crate::worktrees::nobody_wrote_in(&old.path(), at));
-        if ours && old.file_type().is_ok_and(|kind| kind.is_dir()) && is_over && as_it_was {
+        let is_done = as_it_was && !crate::planned::needs(&old.path());
+        if ours && old.file_type().is_ok_and(|kind| kind.is_dir()) && is_over && is_done {
             let _ = std::fs::remove_dir_all(old.path());
         }
     }

@@ -94,6 +94,7 @@ mod phone;
 mod picker;
 mod pipe;
 mod place;
+mod planned;
 mod point;
 mod post;
 mod practice;
@@ -1869,12 +1870,13 @@ fn reset_settings(onboarded: bool, hooks_installed: bool, system_lang: &str) -> 
 
 /// Whether a desktop notification of `kind` may show now. Claude's session
 /// events (approval, finished, error, waiting) follow the chosen event list;
-/// `focus`, the end of the island's own focus timer, and `agenda`, a reminder
-/// (`agenda.rs`), are the user's own timers and need no entry there. Never
-/// while notifications are off or it is quiet, nor while the open island
-/// already shows it if the settings say so.
+/// `focus`, the end of the island's own focus timer, `agenda`, a reminder
+/// (`agenda.rs`), and `planned`, what starts later (`planned.rs`), are the
+/// user's own timers and need no entry there. Never while notifications are
+/// off or it is quiet, nor while the open island already shows it if the
+/// settings say so.
 fn notification_wanted(s: &Settings, kind: &str, island_visible: bool, quiet: bool) -> bool {
-    let listed = matches!(kind, "focus" | "agenda") || s.toast_events.iter().any(|event| event == kind);
+    let listed = matches!(kind, "focus" | "agenda" | "planned") || s.toast_events.iter().any(|event| event == kind);
     s.toast_enabled && listed && !quiet && !(s.toast_only_when_hidden && island_visible)
 }
 
@@ -2408,6 +2410,17 @@ pub fn run() {
             launch::files::launch_files_pick,
             launch::files::launch_files_paste,
             launch::files::launch_files_drop,
+            planned::planned,
+            planned::planned_put,
+            planned::planned_files,
+            planned::planned_drop,
+            planned::planned_pause,
+            planned::planned_start,
+            planned::planned_show,
+            planned::planned_heard,
+            planned::planned_over,
+            planned::planned_after,
+            planned::planned_limit,
             worktrees::launch_place,
             worktrees::worktree_of,
             worktrees::worktree_look,
@@ -2772,6 +2785,7 @@ pub fn run() {
             until::spawn(handle.clone());
             desk::watch(&handle);
             awake::spawn(handle.clone());
+            planned::spawn(handle.clone());
             machine::spawn(handle.clone());
             call::begin(handle.clone());
             update::start(&handle);
@@ -3005,6 +3019,13 @@ mod tests {
             // An agent the mascot is sent off for, once its user has pressed for that, and what a copy of the project begins with.
             "launch_note" => TALK,
             "launch_place" => ISLAND_AND_TALK,
+            // What starts later, as its user has planned it: at the launcher, or in a line to the mascot, who can take it
+            // back there. Settings has the list of it, and the island alone says what came of a run.
+            "planned" | "planned_start" | "planned_pause" => ISLAND_AND_SETTINGS,
+            "planned_put" => ISLAND_AND_TALK,
+            "planned_drop" => &["island", "settings", "talk"],
+            "planned_show" => SETTINGS,
+            "planned_files" | "planned_heard" | "planned_over" | "planned_after" | "planned_limit" => ISLAND,
             "turn_begins" | "turn_ends" | "turn_now" | "turn_mark" | "turn_restore" | "turn_restore_part"
             | "turn_forget" | "tree_bring" | "tree_clashes" | "checks_of" | "check_add" | "check_remove"
             | "checks_wait" | "check_run" | "check_stop" => ISLAND,
@@ -3425,6 +3446,7 @@ mod tests {
         assert!(!notification_wanted(&s, "finished", false, false), "not in the default list");
         assert!(notification_wanted(&s, "focus", false, false), "the user's own timer");
         assert!(notification_wanted(&s, "agenda", false, false), "the user's own reminder");
+        assert!(notification_wanted(&s, "planned", false, false), "what the user has planned");
         assert!(!notification_wanted(&s, "unknown", false, false));
         for kind in ["approval", "focus", "agenda"] {
             assert!(!notification_wanted(&s, kind, false, true), "{kind}: quiet");

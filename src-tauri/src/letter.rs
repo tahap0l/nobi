@@ -17,7 +17,7 @@ use crate::nudge::{self, Reason};
 use crate::{audit, hands, island, its_window, knock, log, presence, quiet, talk};
 
 /// What a seal can say, as `src/core/letter.ts` has it, the most pressing first.
-const SEALS: [&str; 6] = ["failed", "asks", "untested", "partly", "verified", "said"];
+pub const SEALS: [&str; 6] = ["failed", "asks", "untested", "partly", "verified", "said"];
 
 /// What the island has for its user.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
