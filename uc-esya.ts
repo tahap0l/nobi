@@ -215,7 +215,7 @@ if (show === "clothes") {
     if (flat(name)) add(`${kind}, as it was drawn`, engine(name as MascotTheme, (e) => e.setLetter(kind), 1.5, true));
     else add("", () => {});
     add(`${name}: ${kind}, as the app has it`, engine(name as MascotTheme, (e) => e.setLetter(kind), 1.5));
-    for (const [view, turn] of VIEWS.slice(0, 3)) add(`${name}: ${kind}, ${view}`, still(name, turn, { letter: { kind, w: 1 } }, { arms: [{ raise: 0, wave: 0, fore: 0 }, { raise: 0.5, wave: 0, fore: 0.3 }] }, {}, 150, 0));
+    for (const [view, turn] of VIEWS.slice(0, 3)) add(`${name}: ${kind}, ${view}`, still(name, turn, { letter: { kind, w: 1 } }, { arms: [{ raise: 0, wave: 0, fore: 0 }, { raise: 0.5, wave: 0, fore: 0.5 }] }, {}, 150, 0));
   }
 } else if (show === "engine") {
   cols = 4;

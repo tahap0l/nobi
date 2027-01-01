@@ -3324,13 +3324,16 @@ export class OwlEngine {
     }
     if (d1 > 0.01 && trick?.back && (!brings || brings.back)) mirrored(trick.back);
 
+    // A letter is held out to whoever looks, not to the side.
+    const shows = this.letter === null ? 0 : 0.5 * clamp(this.letterW.value, 0, 1);
+
     // Both hands on what they hold: brought to the front all the way, they lie before the belly.
     const posed = this.posed({
       // Bent towards you about its heels, its toes would be below the floor.
       aside: shakeX, lift: lift + (still ? 0 : 7 * this.stoopW.value), lean, heel, sx, sy, roll, headDy, swings: this.swings,
       arms: [
         { raise: wingL, wave: -swing * 0.4 + tap * Math.sin(t * 21), fore: hold * 2 + tug + swing },
-        { raise: wingR, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 2 - swing) * free + tug },
+        { raise: wingR, wave: waveWiggle + wiggleR + tap * Math.sin(t * 21 + 2.4), fore: (hold * 2 - swing) * free + tug + shows },
       ],
     });
     // As many pixels as the canvas has for it, whatever it is scaled by.

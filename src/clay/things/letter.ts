@@ -86,6 +86,11 @@ const sheet: Bit = {
   stuff: MATT,
 };
 
+/** So much larger than the drawn one: it is held out, and its seal is to be read. */
+const LARGE = 1.2;
+/** So far to the side there is room for it: the desktop's window ends there. */
+const BESIDE = 59;
+
 /** What it has in its hand: a letter with that seal or a note, so far out (0..1.1). */
 export interface Letter { kind: Seal | "note"; w: number }
 
@@ -95,20 +100,23 @@ export function lettered(shown: Shown, f: Figure, p: Pose, { kind, w }: Letter):
   const fade = min(1, w * 1.7) * g.d1;
   if (fade < 0.01) return;
   const hand: V3 | null = handIn(shown.bones, f, p, 1);
-  const k = 0.4 + 0.6 * min(1, w);
+  const k = LARGE * (0.4 + 0.6 * min(1, w));
   const sways = g.still ? 0 : sin(1.7 * g.t);
   const lean = kind === "note" ? 0.08 : -0.1;
   const turn: V3 = [0.1, -0.32 + 0.12 * sways, lean + 0.03 * sways];
+  const x = hand ? min(hand[0] + 0.42 * A * k, BESIDE - A * k) : 0;
   const bone = hand
-    // By a lower corner: the hand is on it, and the seal and the lines are seen beside the hand.
-    ? chain(at(hand[0] + 0.42 * A * k, hand[1] - 0.45 * B * k, hand[2] + 2.5), turned(turn), size(k, k, k))
+    // By a lower corner: the hand is on it, and the seal and the lines are seen beside the hand; no further out than the window goes.
+    ? chain(at(x, hand[1] - 0.45 * B * k, hand[2] + 3.5 + 0.6 * max(0, hand[0] + 0.42 * A * k - x)), turned(turn), size(k, k, k))
     : chain(shown.bones.body, at(f.shoulder[0] + 12, f.shoulder[1] + 16, f.shoulder[2] + 8), turned(turn), size(k, k, k));
   shown.bones.shade("limb");
   if (kind === "note") return void shown.bit(sheet, bone, fade);
   shown.bit(paper, bone, fade);
-  const [light, , sign] = WAX[kind];
+  const [light, dark, sign] = WAX[kind];
   const on = chain(bone, at(0, 1.2, 2.2));
-  shown.bit(wax, on, fade, tintOf(light));
+  // Between the two colours of the drawn one, which runs from the one to the other.
+  const [r, g2, b] = mixed(rgb(light), rgb(dark), 0.45);
+  shown.bit(wax, on, fade, [r, g2, b, 1]);
   shown.bit(SIGNS[kind], chain(on, at(0, 0, 2.5)), fade, tintOf(sign));
 }
 
