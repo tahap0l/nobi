@@ -5,7 +5,7 @@ import type { Shape } from "../../baykus/stage";
 import { fading, mixed, rgb, soft, within, type Paint, type Rgb } from "../cast";
 import type { EyeKind, MouthKind, Part, Pose } from "../figure";
 import type { Field } from "../relief";
-import { ball, cut, join, limb, rope, type Solid, type V3 } from "../solids";
+import { ball, cut, facing, join, limb, rope, type Solid, type V3 } from "../solids";
 import type { Stuff } from "../studio";
 
 /** Smooth, as clay that was rubbed with a wet thumb. */
@@ -76,6 +76,142 @@ export function ear(C: Palette, { at, tip, wide, deep = 0.62, inner = C.inner, o
 export const hands = (p: Pose): number => Math.min(1, Math.max(0, (p.arms[0].fore + p.arms[1].fore) / 2));
 export const both2 = (a: Rgb, b: Rgb): Rgb => mixed(a, b, 0.5);
 
+// ── Feathers ─────────────────────────────────────────────────────────────────
+
+const unit = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
+/** A wing's feathers, a tail's: smooth, with a little light on them. */
+export const QUILL: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.1 };
+
+/**
+ * One feather as a plate of clay that lies flat, its broad side to z: from `a` to `b`, so `wide` to either side of its
+ * quill where it is widest, fuller along its middle and round at its edge. `tip` and `stem` are its ends against that.
+ */
+export function plume(a: readonly [number, number], b: readonly [number, number], wide: number, z = 0, thick = 3.4, tip = 0.7, stem = 0.45): Solid {
+  const mid: V3 = [a[0] + (b[0] - a[0]) * 0.6, a[1] + (b[1] - a[1]) * 0.6, 0];
+  const [low, high] = [limb([a[0], a[1], 0], mid, wide * stem, wide), limb(mid, [b[0], b[1], 0], wide, wide * tip)];
+  const round = Math.min(0.31 * thick, 1.3);
+  // Far from it there is nothing to reckon: a wing has a dozen of these.
+  const [cx, cy, reach] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + wide];
+  return (x, y, at) => {
+    const away = Math.hypot(x - cx, y - cy) - reach;
+    if (away > 4) return away;
+    const flat = Math.min(low(x, y, 0), high(x, y, 0));
+    const half = (thick / 2) * (0.62 + 0.38 * Math.sqrt(unit(-flat / wide)));
+    const [u, v] = [flat + round, Math.abs(at - z) - half + round];
+    return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - round;
+  };
+}
+
+/** Where on a wing a place is, for whoever paints it. */
+export interface OnWing {
+  /** 0 on its long feathers, 1 on the short ones over their roots and on its front edge, 2 on its shoulder. */
+  row: number;
+  /** Which feather of that row, from the first at its front edge (0) to the last (1), and how far along it, 0 to 1. */
+  which: number;
+  along: number;
+  /** How far across that feather, from the edge that goes first (−1) to the one that comes after (1). */
+  across: number;
+  /** 0 on its upper side, 1 on the one it shows when it is raised. */
+  under: number;
+}
+
+/** How far down its shoulder the fan of a wing is hinged, and how much of a long feather a short one covers. */
+const HUB = 3;
+const COVER = 0.55;
+
+/**
+ * A wing of feathers, hanging from its shoulder at 0,0,0. It is cast spread: `feathers` long ones in a fan that opens
+ * `fan` wide (rad), each a step behind the last, short ones over their roots, a round shoulder over those. At rest the fan
+ * is shut, one feather on the other, and the wing lies along the body with its upper side out (turned `lies` about
+ * itself). Held out it shows that upper side; raised over its shoulder it turns its under side to you, is wide open and
+ * `grows` longer, as a bird's is. Made for your right.
+ */
+export function wing(paint: (at: OnWing) => Rgb, { long, wide = 5.6, feathers: n = 7, fan = 1.62, taper = 0.34, lies = -2.3, grows = 0.15, fine = 1.5, stuff = QUILL, loose = [5, 0.5] }: {
+  long: number; wide?: number; feathers?: number; fan?: number; taper?: number; lies?: number; grows?: number; fine?: number; stuff?: Stuff; loose?: Part["loose"];
+}): Part {
+  const step = 1.1;
+  const far = (u: number): number => long * (1 - taper * u ** 1.4);
+  const way = (u: number): number => 0.05 + fan * u;
+  const out = (u: number, r: number): [number, number] => [-Math.sin(way(u)) * r, HUB + Math.cos(way(u)) * r];
+  // The first ones end in fingers, the last ones round; all as wide, so that the first hides the rest when they are shut.
+  const longs = Array.from({ length: n }, (_, k): Solid => {
+    const u = k / (n - 1);
+    const tip = 0.46 + 0.34 * u;
+    return plume(out(u, 2), out(u, far(u) - wide * tip), wide, -k * step, 3.4, tip);
+  });
+  // Its front edge is the first of the short ones: the arm that is in it.
+  const shorts = [plume(out(0, 0), out(0, 0.6 * long), wide * 0.8, -0.4, 7.2, 0.55, 1.05), ...Array.from({ length: n - 1 }, (_, j): Solid => {
+    const u = (j + 0.5) / (n - 1);
+    return plume(out(u, 1), out(u, COVER * far(u) - wide * 0.84), wide * 1.05, -(j + 0.5) * step, 6, 0.8);
+  })];
+  // Round about the hub: it can be turned about that without anybody seeing it.
+  const shoulder = ball([0, HUB, -2.6], 6.6, 6.6, 5.2);
+  const rows = [join(0.45, ...longs), join(0.45, ...shorts), shoulder];
+  /** Which feather a place is on: its row, and which of that row. */
+  const on = (x: number, y: number, z: number): [row: number, which: number] => {
+    let [row, which, best] = [2, 0, shoulder(x, y, z)];
+    longs.forEach((one, k) => { const d = one(x, y, z); if (d < best) [row, which, best] = [0, k / (n - 1), d]; });
+    shorts.forEach((one, j) => { const d = one(x, y, z); if (d < best) [row, which, best] = [1, j === 0 ? 0 : (j - 0.5) / (n - 1), d]; });
+    return [row, which];
+  };
+  const raised = (p: Pose, side: number): number => Math.max(0, Math.min(1.5, p.arms[side < 0 ? 0 : 1].raise));
+  return {
+    on: "limb", both: true, root: [0, HUB, 0], loose,
+    form: {
+      solid: join(0.7, ...rows), from: [-long - 4, -8, -(n - 1) * step - 6], to: [12, HUB + long + 4, 7], fine,
+      paint: (x, y, z, _nx, _ny, nz) => {
+        const [row, which] = on(x, y, z);
+        const [turn, r] = [Math.atan2(-x, y - HUB), Math.hypot(x, y - HUB)];
+        const reach = row === 0 ? far(which) : row === 1 ? (which === 0 ? 0.6 * long : COVER * far(which)) : long;
+        return paint({ row, which: row === 2 ? unit((turn - 0.05) / fan) : which, along: Math.min(1, r / reach), across: row === 2 ? 0 : Math.max(-1, Math.min(1, (r * Math.sin(turn - way(which))) / wide)), under: soft(nz, -0.2, 0.2) });
+      },
+      // The fan shuts about its hub: each feather in one piece, by as much as it stands away from the first; the shoulder
+      // is combed along with them, and less and less round its far side.
+      gives: (x, y, z) => {
+        const [row, which] = on(x, y, z);
+        if (row < 2) return way(which) / way(1);
+        const turn = Math.atan2(-x, y - HUB);
+        return unit(turn / way(1)) * (1 - soft(turn, way(1) + 0.2, 3));
+      },
+    },
+    stuff,
+    // Nearly shut at rest, open from a third of the way up.
+    bend: (p, side) => [0.25 * p.g.lag, 0, -0.86 * way(1) * (1 - soft(raised(p, side), 0.05, 0.42))],
+    moves: (p, side) => {
+      const r = raised(p, side);
+      return {
+        // Its upper side comes round to you as it is held out, and it turns over as it goes up past that. At the top of a
+        // beat it stays out to the side: straight up it would be behind the head.
+        turn: [0, (lies + (0.32 - Math.PI - lies) * soft(r, 0.03, 0.3)) * (1 - soft(r, 0.45, 0.53)), 0.5 * soft(r, 1, 1.4)],
+        size: 1 + grows * soft(r, 0.1, 0.55),
+      };
+    },
+  };
+}
+
+/**
+ * A bird's foot to stand on: three toes to the front and one to the back, a short leg up into its feathers, and a claw
+ * on each toe where it has them.
+ */
+export function talons(C: Palette, { long = 9.5, thick = 3, spread = 6.2, leg = 6, claws = true }: { long?: number; thick?: number; spread?: number; leg?: number; claws?: boolean } = {}): Part {
+  const toes = [-1, 0, 1].map((k): [V3, V3] => [[k * 1.8, -thick - 0.8, -2.6], [k * spread, -thick * 0.86, long - Math.abs(k) * 2.2]]);
+  const foot = join(1.5,
+    ...toes.map(([from, to]) => limb(from, to, thick * 1.06, thick * 0.94)),
+    limb([0, -thick - 0.4, -2.6], [0, -thick * 0.8, -long * 0.78], thick * 0.86, thick * 0.66),
+    limb([0, -thick - 1, -2.4], [0, -thick - 1 - leg, -3.4], thick, thick * 1.1),
+  );
+  const nails = join(0, ...toes.map(([, to], i) => limb([to[0], to[1] + 0.2, to[2] + thick * 0.4], [to[0] + (i - 1) * 0.5, -0.9, to[2] + thick * 0.9 + 3], thick * 0.66, 0.6)));
+  const skin = fading(-thick * 2.4, 0, C.feet, C.crease);
+  return {
+    on: "foot", both: true,
+    form: {
+      solid: claws ? join(0.8, foot, nails) : foot, from: [-spread - thick - 3, -2 * thick - leg - 5, -long - 3], to: [spread + thick + 3, 2, long + thick + (claws ? 7 : 3)], fine: claws ? 1.3 : 1.5,
+      // A claw is where it is nearer than the toe it grows from.
+      paint: claws ? within(skin, (x, y, z) => nails(x, y, z) - foot(x, y, z), () => rgb(C.claw), 0.8) : skin,
+    },
+    stuff: { ...CLAY, gloss: 0.34 },
+  };
+}
 // ── Solids and shapes more than one thing is made of ─────────────────────────
 
 /** A drum that lies on its side (its axis is x): `half` is half its thickness; with `teeth` it has a rim to take hold of. */
@@ -98,6 +234,73 @@ export const either = (fore: Solid, aft: Solid): Solid => (x, y, z) => (z > 0 ? 
 
 /** A flat shape as a solid that is only there at the front: what `cut` takes out of a head to make a window in it. */
 export const fore = (f: Field): Solid => (x, y, z) => (z < 0 ? 40 : f(x, y));
+// ── What the flat ones were drawn with, for those made after them ────────────
+
+/** Half the width of a flat shape (stage.ts `sym`) at every height: blown up, it keeps the silhouette it was drawn with. */
+export function halves(s: Shape): (y: number) => number {
+  const n = s.length / 2;
+  const P: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const [h, j] = [(i + n - 1) % n, (i + 1) % n];
+    const [x, y] = [s[2 * i], s[2 * i + 1]];
+    const [ax, ay, bx, by] = [(s[2 * h] + x) / 2, (s[2 * h + 1] + y) / 2, (x + s[2 * j]) / 2, (y + s[2 * j + 1]) / 2];
+    for (let k = 0; k < 12; k++) {
+      const t = k / 12;
+      const u = 1 - t;
+      P.push([u * u * ax + 2 * u * t * x + t * t * bx, u * u * ay + 2 * u * t * y + t * t * by]);
+    }
+  }
+  return (y) => {
+    let far = 0;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const [ax, ay] = P[j];
+      const [bx, by] = P[i];
+      if (ay > y !== by > y) far = Math.max(far, ax + ((bx - ax) * (y - ay)) / (by - ay));
+    }
+    return far;
+  };
+}
+
+/**
+ * The middle line of what the flat ones draw with `Stage.taper`, a tentacle or a tail, and half its width there: it
+ * leaves x, y heading `angle` (0 is right, a quarter turn down) and bends by `bend(u)` a unit along its length.
+ */
+export function spine(x: number, y: number, length: number, angle: number, wide: number, tip: number, bend: (u: number) => number, n = 16): [x: number, y: number, r: number][] {
+  const out: [number, number, number][] = [];
+  let a = angle;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    out.push([x, y, (wide + (tip - wide) * u ** 0.8) / 2]);
+    a += bend(u) / n;
+    x += (Math.cos(a) * length) / n;
+    y += (Math.sin(a) * length) / n;
+  }
+  return out;
+}
+
+/**
+ * Round spots of clay on a solid, wherever on it they are: each its middle, on the surface, and its radius. Every one
+ * is the cap of a ball that lies in the solid, `high` for its radius in its middle and thin at its edge, as a drop that
+ * was pressed on.
+ */
+export function studs(of: Solid, at: readonly (readonly [x: number, y: number, z: number, r: number])[], high = 0.25): Solid {
+  const balls = at.map(([x, y, z, r]) => {
+    const n = facing(of, x, y, z, 1.2);
+    const h = Math.max(0.5, high * r);
+    const R = (r * r + h * h) / (2 * h);
+    return [x - n[0] * (R - h), y - n[1] * (R - h), z - n[2] * (R - h), R] as const;
+  });
+  const far = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
+  return (x, y, z) => {
+    let d = Infinity;
+    for (let i = 0; i < at.length; i++) {
+      // No more of each ball than lies about its spot: the rest of it is deep in the solid, and nobody asks for it.
+      const round = far(x - at[i][0], y - at[i][1], z - at[i][2]) - at[i][3] - 1.5;
+      d = Math.min(d, round > 1 ? round : Math.max(round, far(x - balls[i][0], y - balls[i][1], z - balls[i][2]) - balls[i][3]));
+    }
+    return d;
+  };
+}
 
 /** The places the curve of a flat shape runs through, `per` of them for each of its control points. */
 export function curveOf(s: Shape, per = 6): [number, number][] {

@@ -5,15 +5,19 @@
 
 import { castForm, mixed, rgb, soft, type Form, type Mesh, type Paint, type Rgb } from "../cast";
 import { STRIDE } from "../cast";
-import { later, pending, type Bones } from "../figure";
+import { endOf, later, pending, swung, type Bones, type Part, type Pose } from "../figure";
 import type { Solid, V3 } from "../solids";
 import type { M4, Stuff, Studio } from "../studio";
 
-/** One piece of a thing: its form, and what it is made of. What bends does so about `root`, as the parts of a figure do. */
+/**
+ * One piece of a thing: its form, and what it is made of. What bends does so about `root`, as the parts of a figure
+ * do, and what is `loose` swings there by its own weight (`Part.loose`).
+ */
 export interface Bit {
   form: Form;
   stuff: Stuff;
   root?: V3;
+  loose?: Part["loose"];
 }
 
 /** A colour to take on, and how far (0..1): light as the studio reckons with it (`rgb`). */
@@ -59,7 +63,21 @@ export function meshOf(form: Form, grain: number, wait = false): Mesh | null {
   return null;
 }
 
-const NONE = [0, 0, 0] as const;
+/** How many corners a piece has once it is cast, and how long that took (ms): for whoever keeps an eye on what things weigh. */
+export function weigh(bit: Bit): { corners: number; ms: number } {
+  const t = performance.now();
+  const mesh = meshOf(bit.form, 1, true)!;
+  return { corners: mesh.data.length / STRIDE, ms: performance.now() - t };
+}
+
+const NONE: V3 = [0, 0, 0];
+/**
+ * A thing is cast once, as fine as it was made, however coarse the figure is that has it: it is all thin walls and small
+ * parts, which a wider grid would tear, and a few hundred corners more weigh nothing beside a figure's thousands.
+ */
+const GRAIN = 1;
+/** Where the loose end of a bit is, from its root; null: it has none. */
+const ends = new WeakMap<Mesh, V3 | null>();
 
 /**
  * Where things are shown this frame: on a figure's bones, in the studio's picture of it. What is glass comes after
@@ -67,24 +85,45 @@ const NONE = [0, 0, 0] as const;
  */
 export class Shown {
   private readonly glass: (() => void)[] = [];
-  /** How much wider the grid of a thing is: less than a figure's, as a thing is all thin walls and small parts. */
-  readonly grain: number;
+  readonly studio: Studio;
+  readonly bones: Bones;
+  readonly pose: Pose;
+  private readonly wait: boolean;
+  private readonly dt: number;
 
-  constructor(
-    readonly studio: Studio, readonly bones: Bones,
-    /** How coarse the figure is (`grainOf`), and whether what has not been cast yet is waited for. */
-    coarse: number, private readonly wait = false,
-  ) {
-    this.grain = coarse > 1 ? 1.35 : 1;
+  /** `wait`: what is there in full from the first picture on is cast at once, not a moment later. */
+  constructor(studio: Studio, bones: Bones, pose: Pose, wait = false) {
+    this.studio = studio;
+    this.bones = bones;
+    this.pose = pose;
+    this.wait = wait;
+    this.dt = pose.swings ? Math.max(0, pose.g.t - pose.swings.t) : 0;
   }
 
-  /** Draws a piece where `bone` has it, faded by `fade` and taken towards `tint`. False: it has not been cast yet. */
-  bit(bit: Bit, bone: M4, fade = 1, tint?: Tint, bend: V3 = NONE): boolean {
+  /**
+   * Draws a piece where `bone` has it, faded by `fade` and taken towards `tint`. One that is loose swings: `name` tells
+   * it from the others that do. False: it has not been cast yet.
+   */
+  bit(bit: Bit, bone: M4, fade = 1, tint?: Tint, bend: V3 = NONE, name = ""): boolean {
     const a = fade * this.bones.here;
     if (a < 0.01) return true;
-    const mesh = meshOf(bit.form, this.grain, this.wait);
+    // What is only just coming is cast while nobody waits, and is there a moment later.
+    const mesh = meshOf(bit.form, GRAIN, this.wait && fade > 0.6);
     if (!mesh) return false;
-    const draw = () => this.studio.part(mesh, bone, bit.stuff, bend, bit.root, tint, a);
+    const { studio } = this;
+    const { swings, g } = this.pose;
+    if (bit.loose && bit.root && swings && name) {
+      // As a figure's own loose parts do: behind what its bone does, and as it was last drawn in the lamp's picture.
+      let end = ends.get(mesh);
+      if (end === undefined) ends.set(mesh, (end = endOf(mesh, bit.root)));
+      if (studio.shading) bend = swings.bent.get(name) ?? bend;
+      else if (end && !g.still) {
+        const by = swung(swings, name, this.dt, bone, bit.root, end, bit.loose);
+        bend = [bend[0] + by[0], bend[1] + by[1], bend[2] + by[2]];
+        swings.bent.set(name, bend);
+      }
+    }
+    const draw = () => studio.part(mesh, bone, bit.stuff, bend, bit.root, tint, a);
     if (bit.stuff.clear) this.glass.push(draw);
     else draw();
     return true;
