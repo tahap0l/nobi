@@ -9,6 +9,7 @@
 import type { Mood } from "../baykus/temper";
 import type { Lang } from "../i18n/core";
 import { asksSomething, isWork } from "./asked";
+import { asCalled } from "./called";
 import { familyOf } from "./character";
 import { factsWorth, varsOf, type ChatFacts } from "./chat-facts";
 import { candidates, filled, type Lines, type PoolName, type Word } from "./chat-lines";
@@ -136,7 +137,7 @@ const SHORT = 7;
 
 /**
  * What somebody says to the mascot, by the words of `lang` and the English ones; null: nothing it knows, or a question
- * for somebody who can think. `names`: what the mascot is called, which may stand in any line.
+ * for somebody who can think. `names`: what the mascot is called, its own name first, which may stand in any line.
  */
 export function hear(raw: string, lang: Lang, names: readonly string[] = []): Heard | null {
   const line = raw.replace(/\s+/g, " ").trim();
@@ -150,6 +151,8 @@ export function hear(raw: string, lang: Lang, names: readonly string[] = []): He
     const what = whole(words, tongue, names);
     if (what) return { what, sure: true };
   }
+  // Called by its name and nothing else: it is there. What it is ("owl") may be anything.
+  if (names[0] && wordsOf(words, lang).join(" ") === wordsOf(names[0], lang).join(" ")) return { what: "there", sure: true };
   // After the words of the language: "hoi hoi" is a hello.
   const laughs = fold(words, lang).replace(/[\s.!…]+/g, "");
   if (LAUGHS.test(laughs) || (lang === "es" && /^a*(?:j+(?:a+|e+|i+|o+|u+)){2,}j*$/.test(laughs))) return { what: "laugh", sure: true };
@@ -295,6 +298,8 @@ export interface Around {
   felt: "thrown" | "stroked" | null;
   /** What to call the user, or "". */
   name: string;
+  /** What the mascot itself is called, where that isn't Nobi (called.ts). */
+  called?: string;
   /** "4:05", "Saturday, 26 December". */
   clock: string;
   day: string;
@@ -432,7 +437,7 @@ export class Chat {
       this.said = [...this.said.filter((n) => n !== mark(line)), mark(line)].slice(-KEEPS);
       this.keep({ said: this.said, met: this.met });
     }
-    return filled(line, vars);
+    return asCalled(filled(line, vars), a.called ?? "", a.lang);
   }
 
   /** What it says to `raw`; never null: what it doesn't understand it has heard all the same. */
@@ -455,6 +460,12 @@ export class Chat {
   mention(kind: Kind, isToday: boolean, a: Around): Reply {
     this.last = null;
     return this.reply([isToday ? luckFor(kind) : "day.told"], a, { gesture: isToday ? "cheer" : "yes", felt: "kind", offers: isToday ? [] : [{ do: "note" }] });
+  }
+
+  /** It has a name of its own now, or is Nobi again. */
+  named(name: string, a: Around): Reply {
+    this.last = null;
+    return this.reply([name ? "called.new" : "called.off"], a, { gesture: name ? "wow" : "yes", felt: "name", vars: { mine: name } });
   }
 
   /** And that it is off. */

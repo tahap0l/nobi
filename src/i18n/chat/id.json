@@ -527,6 +527,17 @@
       "Mengerti. Sudah kucoret.",
       "Oke, kulepas saja."
     ],
+    "called.new": [
+      "{mine}. Aku suka.",
+      "{mine}… Cocok. Berarti itu aku.",
+      "Baiklah, {mine}. Panggil, nanti aku menoleh.",
+      "Nama bagus. {mine}, sedang berjaga."
+    ],
+    "called.off": [
+      "Nobi lagi. Seperti mantel lama.",
+      "Baik, kembali jadi Nobi.",
+      "Oke. Nama itu simpan saja buat kenangan."
+    ],
     "joke": [
       "Kerjaku melihat yang lain bekerja. Katanya itu namanya manajemen.",
       "Agen yang ditunggui tidak selesai-selesai. Tetap saja kutunggui.",

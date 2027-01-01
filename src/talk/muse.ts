@@ -6,6 +6,7 @@
 import { aims } from "../baykus/aim-link";
 import { mascot } from "../baykus/temper-link";
 import { Bridge, onEvent, type Answerer, type MuseBook } from "../core/bridge";
+import { asCalled } from "../core/called";
 import { hear, howIs, isForTheHead } from "../core/chat";
 import { wordsIn, type Intent } from "../core/chat-words";
 import { Me } from "../core/me";
@@ -92,7 +93,11 @@ export function listens(): () => void {
 }
 
 /** As much of an answer as there is, read out of its mind: how it says it, and the words. */
-export const spokenOf = (text: string, coming: boolean): Spoken => readSpoken(text, coming, Me.known().name);
+export function spokenOf(text: string, coming: boolean): Spoken {
+  const spoken = readSpoken(text, coming, Me.known().name);
+  // Whoever thinks for it knows it as Nobi, and by no other name.
+  return { ...spoken, text: asCalled(spoken.text, State.settings.mascotName) };
+}
 
 /**
  * It is said. What it brought up has come up, and what it would like to keep is kept, if it is the user's own words:
@@ -110,5 +115,5 @@ export async function said({ text, keep }: Spoken, line: string, who: Pick<Answe
 /** A line of its own, as Rust sends it: its name for the user is put in here. */
 export function musing(text: string): string {
   const said = readSpoken(text, false, Me.known().name).text;
-  return capital(said);
+  return capital(asCalled(said, State.settings.mascotName));
 }

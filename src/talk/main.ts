@@ -22,6 +22,7 @@ import { Bridge, IS_TAURI, onEvent, type Answerer, type ChatGptAccount, type Min
 import { Events } from "../core/events";
 import { canRead, type Errand, type GivenFile } from "../core/given";
 import type { LiveNews, LiveSigning } from "../core/live";
+import { calledBy } from "../core/called";
 import { isSameDisplay, type Look, type Part } from "../core/look";
 import { heardBy, isStrange, makerOf, mayLookUp, question, readAnswer, withKept, type Along, type Turn } from "../core/mind";
 import type { Minded, SaysIt } from "../core/muse";
@@ -629,7 +630,7 @@ function wishesIn(text: string): Row[] {
   const mine = taken === "maybe" && hasMind() && isItsOwn(text, false, names()) ? "mine" : taken;
   const heard = !mine && !gift.there && loose && (!mind?.agreed || hasMind()) && !unknown && isToldToIt(text);
   if (mine === "mine" || heard || (mine && loose)) {
-    const row: Row = { icon: ICONS.chat, text: k("k.chat.say"), by: "Nobi", press: () => { box.value = ""; typed(); talksTo(text); } };
+    const row: Row = { icon: ICONS.chat, text: k("k.chat.say"), by: calledBy(State.settings.mascotName), press: () => { box.value = ""; typed(); talksTo(text); } };
     all.splice(mine === "maybe" ? Math.min(1, all.length) : 0, 0, row);
     all.length = Math.min(all.length, OFFERS);
     if (mine === "mine") return all;

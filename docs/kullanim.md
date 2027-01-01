@@ -980,6 +980,9 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   giyiniyorsa o gün parti şapkası taksın; `postamı aç`, bunun hangi uygulama olduğunu bir kez sorsun. Hepsi
   **Ayarlar → Maskot → Senin hakkında bildikleri**'nde görünür. Hiçbiri yapay zekâya giden bir soruyla gitmez.
 
+- **Kendi adı olur,** istersen: `adın Boncuk olsun`, `sana Pamuk diyeceğim`. O andan sonra bu ada bakar, kendini bu adla
+  tanıtır; hangi maskotu seçersen seç, kıyafet değişir, o aynı kalır. `adını unut` onu yine Nobi yapar. **Ayarlar → Maskot**'ta
+  adı, resmin yanında durduğu yerde değiştirir ya da silersin. Yerine cevap veren bir yapay zekâ onu yine Nobi diye bilir, sesi de öyle.
 - **Cumanı aklında tutar.** Laf arasında bir gününden söz et, `cuma günü sınavım var` ya da `ayın 15'inde taşınıyoruz`:
   cevabının altında hangi günü anladığı yazar, yanındaki çarpı geri alır. O sabah sana şans diler, bitince de bir kez nasıl
   geçtiğini sorar; sonra unutur. Sınavı, iş görüşmesini, sunumu, maçı, yolculuğu, taşınmayı, birinin doğum gününü, kutlanacak

@@ -978,6 +978,8 @@ export const Bridge = {
   museSay: (text: string) => call<boolean>("muse_say", { text }),
   museHeard: (read: boolean) => call<void>("muse_heard", { read }),
   /** How much the mascot says of its own accord. */
+  /** The mascot has a name of its own from now on; "" drops it. */
+  chatCalled: (name: string) => call<void>("chat_called", { name }),
   chatLevel: (level: TalkLevel) => call<void>("chat_level", { level }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**

@@ -446,6 +446,17 @@
       "Entendido. Tachado.",
       "De acuerdo, lo dejo ir."
     ],
+    "called.new": [
+      "{mine}. Me gusta.",
+      "{mine}… Me queda bien. Así me llamo.",
+      "Pues {mine}. Llámame y te miro.",
+      "Buen nombre. {mine}, de guardia."
+    ],
+    "called.off": [
+      "Otra vez Nobi. Como un abrigo viejo.",
+      "De acuerdo, vuelvo a ser Nobi.",
+      "Vale. Quédate ese nombre de recuerdo."
+    ],
     "joke": [
       "Mi trabajo es mirar cómo trabajan otros. Me dicen que eso se llama ser jefe.",
       "Tenía un chiste sobre la paciencia. Luego te lo cuento.",

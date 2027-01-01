@@ -446,6 +446,17 @@
       "Capito. Cancellato.",
       "D'accordo, lascio perdere."
     ],
+    "called.new": [
+      "{mine}. Mi piace.",
+      "{mine}… Mi sta bene. Sono io, allora.",
+      "Vada per {mine}. Chiama, e alzo lo sguardo.",
+      "Bel nome. {mine}, di guardia."
+    ],
+    "called.off": [
+      "Di nuovo Nobi. Come un vecchio cappotto.",
+      "D'accordo, torno a Nobi.",
+      "Va bene. Quel nome tienilo per ricordo."
+    ],
     "joke": [
       "Il mio mestiere è guardare gli altri che lavorano. Mi dicono che si chiama dirigere.",
       "Avevo una battuta sulla pazienza. Te la dico dopo.",

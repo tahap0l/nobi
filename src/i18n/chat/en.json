@@ -535,6 +535,17 @@
       "Understood. I'll let it go.",
       "Right. Crossed out."
     ],
+    "called.new": [
+      "{mine}. I like that.",
+      "{mine}… It fits. That's me, then.",
+      "{mine} it is. Call, and I'll look up.",
+      "A good name. {mine}, on watch."
+    ],
+    "called.off": [
+      "Nobi again. Like an old coat.",
+      "All right, back to Nobi.",
+      "Fair enough. Keep that name as a souvenir."
+    ],
     "joke": [
       "My job is to watch other people work. I'm told that's called management.",
       "A watched agent never finishes. I watch anyway.",

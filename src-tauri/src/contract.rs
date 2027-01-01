@@ -922,6 +922,8 @@ fn the_lists_both_sides_keep_are_the_same() {
     let occasion = read("src/core/occasion.ts");
     assert_eq!(strings(&ts_value(&occasion, "KINDS", &none)), crate::occasion::KINDS, "occasion.ts KINDS");
     assert_eq!(number(&ts_value(&occasion, "LONGEST", &none)) as usize, crate::occasion::LONGEST, "occasion.ts LONGEST");
+    let longest = ts_value(&read("src/core/called.ts"), "LONGEST_NAME", &none);
+    assert_eq!(number(&longest) as usize, settings::LONGEST_NAME, "called.ts LONGEST_NAME");
     // The mascots.
     let mascots = object_keys(&ts_value(&read("src/core/mascot-theme.ts"), "MASCOT_THEMES", &none));
     let rust_mascots: BTreeSet<String> = settings::MASCOT_THEMES.iter().map(|m| m.to_string()).collect();

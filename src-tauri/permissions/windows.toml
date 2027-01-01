@@ -436,6 +436,7 @@ commands.allow = [
   # Small talk: what goes on, asked of the island, and how much of it there is to be.
   "chat_facts_wanted",
   "chat_level",
+  "chat_called",
 ]
 
 [[permission]]

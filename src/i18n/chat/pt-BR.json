@@ -446,6 +446,17 @@
       "Entendi. Riscado.",
       "Tudo bem, deixo para lá."
     ],
+    "called.new": [
+      "{mine}. Gostei.",
+      "{mine}… Combina comigo. Sou eu, então.",
+      "Então {mine}. Chame, e eu olho.",
+      "Belo nome. {mine}, de plantão."
+    ],
+    "called.off": [
+      "Nobi de novo. Como um casaco velho.",
+      "Certo, volto a ser Nobi.",
+      "Tudo bem. Guarde esse nome de lembrança."
+    ],
     "joke": [
       "Meu trabalho é olhar os outros trabalhando. Me disseram que isso se chama gestão.",
       "Eu tinha uma piada sobre paciência. Depois eu conto.",

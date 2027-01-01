@@ -516,6 +516,17 @@
       "Rozumiem. Skreślone.",
       "W porządku, daję temu spokój."
     ],
+    "called.new": [
+      "{mine}. Podoba mi się.",
+      "{mine}… Pasuje. Czyli to ja.",
+      "Niech będzie {mine}. Zawołaj, a spojrzę.",
+      "Dobre imię. {mine}, na warcie."
+    ],
+    "called.off": [
+      "Znowu Nobi. Jak stary płaszcz.",
+      "Dobrze, wracam do Nobi.",
+      "W porządku. To imię zachowaj na pamiątkę."
+    ],
     "joke": [
       "Moja praca to patrzeć, jak inni pracują. Podobno nazywa się to zarządzanie.",
       "Pilnowany agent nigdy nie kończy. Pilnuję i tak.",

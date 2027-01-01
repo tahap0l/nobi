@@ -366,6 +366,7 @@ const M = {
   "misread.other": ["“Bunu kastetmedim” dediğin {n} satır, bu bilgisayarda", "{n} lines you said weren't meant so, on this computer"],
   "misread.export": ["Dosyaya kaydet", "Save to a file"],
   "misread.delete": ["Sil", "Delete"],
+  "called.title": ["Maskotun adı", "The mascot's name"],
   "me.title": ["Senin hakkında bildikleri", "What it knows about you"],
   "me.name": ["Adın", "Your name"],
   "me.birthday": ["Doğum günün", "Your birthday"],

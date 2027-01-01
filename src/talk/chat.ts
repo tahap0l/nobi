@@ -5,6 +5,7 @@
 import { Agenda, dayKey } from "../core/agenda";
 import { listed } from "../core/agenda-said";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
+import { BORN, calledBy } from "../core/called";
 import { Chat, hear, isForTheHead, luckFor, type Around, type Gesture, type How, type Memory, type Offer, type Reply } from "../core/chat";
 import { LONG_MS } from "../core/long-day";
 import { NO_FACTS, readFacts, type ChatFacts, type IslandFacts } from "../core/chat-facts";
@@ -114,7 +115,7 @@ function around(asks: boolean, now = new Date()): Around | null {
   const felt = is.lately.find(({ what, ago }) => ago < (what === "stroke" ? LATELY_S : JUST_S) && ["stroke", "throw", "drop", "shake"].includes(what))?.what;
   const clock = dateFormat({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, getLang()).format(now);
   return {
-    lang: getLang(), lines, theme: State.settings.mascotTheme, at: now, mood: is.mood, name: Me.known().name, asks, clock,
+    lang: getLang(), lines, theme: State.settings.mascotTheme, at: now, mood: is.mood, name: Me.known().name, called: State.settings.mascotName, asks, clock,
     day: dateFormat({ weekday: "long", day: "numeric", month: "long" }, getLang()).format(now),
     did: is.did && is.did.ago < LATELY_S ? is.did.what : null,
     felt: felt === "stroke" ? "stroked" : felt ? "thrown" : null,
@@ -126,10 +127,10 @@ function around(asks: boolean, now = new Date()): Around | null {
 /** Somebody is having a bad time: what they write goes to nobody. */
 export const isLow = (): boolean => chat.isLow(Date.now());
 
-/** What it may be called in any line: its own name, and what it is. */
+/** What it may be called in any line: its own name, the one it was born with, and what it is. */
 export const names = (): string[] => {
   const { tr, en } = MASCOT_THEMES[State.settings.mascotTheme] ?? MASCOT_THEMES.owl;
-  return ["Nobi", ofPair([tr, en]), en];
+  return [...new Set([calledBy(State.settings.mascotName), BORN]), ofPair([tr, en]), en];
 };
 
 // ── What is said ─────────────────────────────────────────────────────────────
@@ -211,6 +212,17 @@ export function persona(line: string, goesOn: boolean): Persona {
 export function lineOf(pool: string): string {
   const now = around(false);
   return (now && chat.line(pool, now)) || "";
+}
+
+/** What it says to a name of its own; "" gives that back. */
+export function takesName(name: string): HTMLElement | null {
+  const now = around(false);
+  const reply = now && chat.named(name, now);
+  const text = reply?.parts.join(" ");
+  if (!text) return null;
+  if (reply?.felt) mascot().feel(reply.felt);
+  gestures(reply!.gesture, text);
+  return spoken(text).el;
 }
 
 /** What it says to a day of theirs that came up in a line for somebody else. */

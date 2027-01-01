@@ -19,6 +19,7 @@ import { EVERYBODY, nameOf, type Who } from "../ui/who";
 import { t, type MsgKey } from "./i18n";
 import { AGENT_PROVIDERS } from "./agent-state";
 import type { TabId } from "./nav";
+import { settings } from "./store";
 
 /** A row on a card: its label and the hint under it. */
 interface IndexRow {
@@ -206,6 +207,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     title: "genel.mascotTheme",
     rows: [{ label: "genel.mascots.animals" }, { label: "genel.mascots.others" }, { label: "outfit.title" }],
     names: () => [
+      { label: t("called.title"), fk: "mascotName", words: "nickname; call; rename; lakap; ad; isim" },
       ...(Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ label: mascotName(theme) })),
       ...OUTFITS.map((outfit) => ({ label: t(`outfit.${outfit}`) })),
     ],
@@ -221,7 +223,9 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.buddy.reset" },
     ],
   },
-  { tab: "maskot", title: "says.title", rows: [{ label: "says.level" }, { label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.rain" }, { label: "says.days" }] },
+  { tab: "maskot", title: "says.title", rows: [{ label: "says.level" }, { label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.days" }],
+    // Only who has said when they go out has that one.
+    names: () => (settings().weatherTimes.length ? [{ label: t("says.rain"), fk: "saysRain" }] : []) },
   { tab: "maskot", title: "muse.title", rows: [{ label: "muse.often" }] },
   { tab: "maskot", title: "muse.keeps", fk: "fold:museKept", rows: [{ label: "muse.keeps.on" }] },
   { tab: "maskot", title: "muse.diary", fk: "fold:musePages" },

@@ -2567,6 +2567,7 @@ pub fn run() {
             chat::chat_facts_wanted,
             chat::chat_facts,
             chat::chat_level,
+            chat::chat_called,
             checks::checks_of,
             checks::check_add,
             checks::check_remove,
@@ -3095,7 +3096,7 @@ mod tests {
             "muse_heard" | "muse_unkeep" => TALK,
             "muse_forget" | "muse_share" => SETTINGS,
             // Small talk: what goes on, and how much of it there is to be; and a word without a bubble.
-            "chat_facts_wanted" | "chat_level" => TALK,
+            "chat_facts_wanted" | "chat_level" | "chat_called" => TALK,
             "chat_thought" => ISLAND_AND_BUDDY,
             // Whoever says that Nobi is on watch has to know when nothing can come in.
             "out_of_reach" => &["island", "settings"],

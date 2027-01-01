@@ -237,6 +237,8 @@ pub struct Settings {
     pub mascot_theme: String,
     /// What it wears (`OUTFITS`).
     pub mascot_outfit: String,
+    /// What the mascot is called (src/core/called.ts); "" is Nobi.
+    pub mascot_name: String,
     /// What it knitted, which it wears for the day.
     pub knitted: crate::knitted::Knitted,
     /// Light by day, dark by night: "system", "clock", or always "day" or "night" (`TONES`).
@@ -486,6 +488,7 @@ impl Default for Settings {
             language: "auto".into(),
             mascot_theme: "owl".into(),
             mascot_outfit: "season".into(),
+            mascot_name: String::new(),
             knitted: Default::default(),
             tone: "system".into(),
             island_media: false,
@@ -741,6 +744,7 @@ impl Settings {
         if !OUTFITS.contains(&self.mascot_outfit.as_str()) {
             self.mascot_outfit = d.mascot_outfit;
         }
+        self.mascot_name = as_name(&self.mascot_name);
         if !PURPOSES.contains(&self.purpose.as_str()) {
             self.purpose.clear();
         }
@@ -1085,6 +1089,20 @@ impl LoadProblem {
         });
         out
     }
+}
+
+/// The longest name the mascot may have (`LONGEST_NAME` in called.ts).
+pub const LONGEST_NAME: usize = 24;
+
+/// `name` as the mascot may be called: "" for its own one, for what is none, and for a password that somebody has typed there.
+pub fn as_name(name: &str) -> String {
+    let words = name.split_whitespace().collect::<Vec<_>>().join(" ");
+    let plain = |c: &char| !c.is_control() && !"<>{}\"“”„«»「」".contains(*c);
+    let name = words.chars().filter(plain).take(LONGEST_NAME).collect::<String>().trim().to_string();
+    if name.eq_ignore_ascii_case("Nobi") || crate::given::held(&words).is_some() {
+        return String::new();
+    }
+    name
 }
 
 /// A new habit of the island's or the mascot's is a new install's: whoever has a file from before it
@@ -2070,6 +2088,7 @@ mod tests {
         file["phoneDone"] = false.into();
         file["talkLevel"] = "normal".into();
         file["saysDays"] = true.into();
+        file["mascotName"] = "".into();
         file["muse"] = false.into();
         file["museOften"] = "normal".into();
         file["museKeeps"] = true.into();
@@ -2733,6 +2752,23 @@ mod tests {
         let s = s.sanitized();
         assert_eq!((s.mind.as_str(), s.mind_address.as_str()), ("auto", ""));
         assert_eq!(s.mind_models.into_iter().collect::<Vec<_>>(), [("gemini".to_string(), "gemini-4".to_string())]);
+    }
+
+    #[test]
+    fn a_name_of_its_own_is_a_word_or_two() {
+        for (said, name) in [
+            ("Boncuk", "Boncuk"),
+            ("  Kara \n Boncuk ", "Kara Boncuk"),
+            ("nobi", ""),
+            ("<b>Pamuk</b>", "bPamuk/b"),
+            ("ボンチュク", "ボンチュク"),
+            ("sk-ant-0000-1111-2222-3333-4444", ""),
+        ] {
+            assert_eq!(as_name(said), name, "{said}");
+        }
+        assert_eq!(as_name(&"ü".repeat(60)).chars().count(), LONGEST_NAME);
+        let s = Settings { mascot_name: " Boncuk\u{7} ".into(), ..Settings::default() };
+        assert_eq!(s.sanitized().mascot_name, "Boncuk");
     }
 
     #[test]

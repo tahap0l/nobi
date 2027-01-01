@@ -468,6 +468,17 @@
       "Compris. C'est barré.",
       "D'accord, je laisse tomber."
     ],
+    "called.new": [
+      "{mine}. Ça me plaît.",
+      "{mine}… Ça me va bien. C'est moi, alors.",
+      "Va pour {mine}. Appelle, et je lève les yeux.",
+      "Joli nom. {mine}, à son poste."
+    ],
+    "called.off": [
+      "Nobi de nouveau. Comme un vieux manteau.",
+      "D'accord, retour à Nobi.",
+      "Très bien. Garde ce nom en souvenir."
+    ],
     "joke": [
       "Mon métier, c'est de regarder les autres travailler. Il paraît que ça s'appelle le management.",
       "Toc toc. … Non, c'est tout. Je frappe, tu réponds. Voilà le poste.",

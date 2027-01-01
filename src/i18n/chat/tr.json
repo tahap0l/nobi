@@ -539,6 +539,17 @@
       "Anladım. Üstünü çizdim.",
       "Peki, o konuyu kapattım."
     ],
+    "called.new": [
+      "{mine}. Sevdim bunu.",
+      "{mine}… Üstüme oturdu. Bundan sonra böyle.",
+      "{mine} demek. Seslenince dönüp bakarım.",
+      "Güzel isim. {mine}, nöbette."
+    ],
+    "called.off": [
+      "Yine Nobi. Eski dost.",
+      "Peki, Nobi olarak devam.",
+      "Tamam. O isim sende hatıra kalsın."
+    ],
     "joke": [
       "“Küçük bir değişiklik” diye bir şey duydum. Kendisini hiç görmedim.",
       "Bugün hiç hata yapmadım. Gerçi başka bir şey de yapmadım.",

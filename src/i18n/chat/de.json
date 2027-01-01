@@ -469,6 +469,17 @@
       "Verstanden. Schon gestrichen.",
       "In Ordnung, ich lasse es gut sein."
     ],
+    "called.new": [
+      "{mine}. Das gefällt mir.",
+      "{mine}… Das passt. So heiße ich jetzt.",
+      "Also {mine}. Ruf, und ich schaue auf.",
+      "Ein guter Name. {mine}, auf Wache."
+    ],
+    "called.off": [
+      "Wieder Nobi. Wie ein alter Mantel.",
+      "Gut, dann zurück zu Nobi.",
+      "In Ordnung. Den Namen behältst du als Andenken."
+    ],
     "joke": [
       "Mein Beruf ist es, anderen beim Arbeiten zuzusehen. Man sagt mir, das heißt Management.",
       "Klopf, klopf. … Nein, das war's schon. Ich klopfe, du antwortest. Das ist der ganze Job.",

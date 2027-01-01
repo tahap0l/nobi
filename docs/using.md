@@ -975,6 +975,10 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   you mean. **Settings → Mascot → What it knows about you** shows all of it. No question to an AI takes any of
   it along.
 
+- **It has a name of its own,** if you give it one: `your name is Boncuk`, `I'll call you Pamuk`. From then on it answers to it
+  and introduces itself with it, whichever mascot you choose: it is the same one in another coat. `forget your name` makes it
+  Nobi again. On **Settings → Mascot** the name is changed and emptied where it stands, beside the picture. An AI that answers for it knows it as Nobi
+  all the same, and so does its voice.
 - **It keeps your Friday.** Mention a day of yours in passing, `I have an exam on Friday` or `we're moving house on the
   15th`, and under its answer stands which day it has understood, with a cross to take that back. That morning it wishes you
   luck, and when it is over it asks once how it went; then it is forgotten. It hears of exams, interviews, talks, matches, trips,

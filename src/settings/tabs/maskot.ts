@@ -5,12 +5,12 @@ import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
 import { beLively, LIVELY, livelyOf } from "../../core/lively";
 import type { MascotTheme } from "../../core/mascot-theme";
+import { asName, LONGEST_NAME } from "../../core/called";
 import { Me } from "../../core/me";
 import { forgetDay, tellMe } from "../../core/me-tell";
 import { onReducedMotion, prefersReducedMotion } from "../../core/motion";
 import { wornNow } from "../../core/outfit";
 import { SEARCHES, TALK_LEVELS, type Settings } from "../../core/settings-model";
-import { capital, momentName } from "../../core/when-said";
 import { dateFormat, getLang, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
@@ -83,16 +83,28 @@ function stageCard(s: Settings): HTMLElement {
     if (!activity && extra) mascot.emote(extra as OwlEmote);
     act.textContent = t(key);
   };
-  const name = h("span", { class: "mascot-stage-name", text: mascotName(s.mascotTheme) });
-  const trait = h("span", { class: "mascot-stage-trait", text: t(`genel.trait.${s.mascotTheme}`) });
+  // Its name is written where it stands. Without one of its own it goes by what it is.
+  const name = h("input", { type: "text", class: "mascot-stage-name", maxlength: String(LONGEST_NAME), spellcheck: "false", autocomplete: "off", "aria-label": t("called.title"), title: t("called.title"), "data-fk": "mascotName" });
+  const trait = h("span", { class: "mascot-stage-trait" });
+  const is = (theme: MascotTheme) => {
+    const kind = mascotName(theme);
+    name.placeholder = kind;
+    trait.textContent = [s.mascotName && kind, t(`genel.trait.${theme}`)].filter(Boolean).join(" · ");
+  };
+  name.value = s.mascotName;
+  is(s.mascotTheme);
+  name.addEventListener("change", () => {
+    update((x) => (x.mascotName = asName(name.value)));
+    rerender("maskot");
+  });
+  name.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) name.blur(); });
   const talk = stageTalk(s.mascotTheme, () => stage?.mascot ?? null);
   const picker = mascotPicker({
     fk: "mascotTheme",
     label: t("genel.mascotTheme"),
     onPreview: (theme) => {
       stage?.mascot?.setTheme(theme);
-      name.textContent = mascotName(theme);
-      trait.textContent = t(`genel.trait.${theme}`);
+      is(theme);
       talk.meet(theme);
     },
     onChoose: () => {
@@ -253,6 +265,9 @@ function birthdayPicker(birthday: string): HTMLElement {
   return h("div", { class: "me-birthday" }, ...(order.indexOf("day") < order.indexOf("month") ? [days, months] : [months, days]));
 }
 
+/** "Fri, 8 January". */
+const dayOf = (date: string) => dateFormat({ weekday: "short", day: "numeric", month: "long" }, getLang()).format(new Date(`${date}T12:00`));
+
 export function knowsCard(): HTMLElement {
   const { name, birthday, words } = Me.known();
   const ahead = Me.ahead();
@@ -268,7 +283,7 @@ export function knowsCard(): HTMLElement {
     row(t("me.birthday"), null, birthdayPicker(birthday)),
     // The days ahead that they have mentioned to it, in their own words (src/core/occasion.ts).
     ...ahead.map(({ id, said, date, time }) =>
-      row(quoted(capital(said)), null, h("div", { class: "me-word" }, capital(momentName(date, time)), iconButton("close", t("common.remove"), () => void forgetDay(id), { fk: `meDay:${id}` })))),
+      row(quoted(said), null, h("div", { class: "me-word" }, [dayOf(date), time].filter(Boolean).join(" · "), iconButton("close", t("common.remove"), () => void forgetDay(id), { fk: `meDay:${id}` })))),
     ...Object.entries(words).map(([word, program]) =>
       row(quoted(word), null, h("div", { class: "me-word" }, program, iconButton("close", t("common.remove"), () => void tellMe("word", "", word), { fk: `meWord:${word}` })))),
     misreadRow(),

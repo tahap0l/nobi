@@ -2747,5 +2747,8 @@
   "Good": "Bien",
   "So-so": "Regular",
   "Not good": "Mal",
-  "Days you've told it about": "Días de los que le has hablado"
+  "Days you've told it about": "Días de los que le has hablado",
+  "You're {name} from now on": "A partir de ahora te llamas {name}",
+  "Be Nobi again": "Vuelve a ser Nobi",
+  "The mascot's name": "Nombre de la mascota"
 }

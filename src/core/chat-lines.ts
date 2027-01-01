@@ -60,6 +60,8 @@ export const POOLS = {
   // A day of theirs (occasion.ts): they have mentioned it, it is there, it is over, and how it was; or it is off.
   "day.told": a(4), "day.luck": a(4), "day.trip": a(3), "day.birthday": a(3), "day.party": a(3), "day.move": a(3), "day.went": a(3, "", 60),
   "went.good": a(3), "went.okay": a(3), "went.bad": a(3), "day.off": a(3),
+  // It is given a name of its own (called.ts), and gives it back.
+  "called.new": a(4, "mine"), "called.off": a(3),
   // Without a bubble, two or three words beside it, when it is touched.
   "touch.stroke": a(6, "", 34), "touch.tickle": a(3, "", 34), "touch.poke": a(5, "", 34), "touch.lift": a(4, "", 34), "touch.setdown": a(4, "", 34),
   "touch.throw": a(4, "", 34), "touch.catch": a(3, "", 34), "touch.shake": a(3, "", 34),

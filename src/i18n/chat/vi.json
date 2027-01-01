@@ -527,6 +527,17 @@
       "Hiểu rồi. Mình gạch đi nhé.",
       "Ừ, mình cho qua."
     ],
+    "called.new": [
+      "{mine}. Mình thích đấy.",
+      "{mine}… Hợp với mình. Vậy đó là mình.",
+      "Vậy thì {mine}. Gọi là mình ngẩng lên.",
+      "Tên hay. {mine}, đang trực."
+    ],
+    "called.off": [
+      "Lại là Nobi. Như chiếc áo cũ.",
+      "Được, trở về với Nobi.",
+      "Ừ. Tên kia giữ làm kỷ niệm nhé."
+    ],
     "joke": [
       "Việc của mình là nhìn người khác làm việc. Nghe nói cái đó gọi là quản lý.",
       "Tác nhân mà có người ngồi canh thì chẳng bao giờ xong. Mình vẫn canh.",
