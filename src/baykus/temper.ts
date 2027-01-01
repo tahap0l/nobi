@@ -192,6 +192,12 @@ export const DAY_OF: Partial<Record<MascotTheme, number>> = {
   balloon: -3,
   // The simit has been on the cart since four in the morning.
   simit: -3,
+  // The hedgehog is up when the garden is dark.
+  hedgehog: 9,
+  // The seal sleeps late in its cove.
+  seal: 2,
+  // The bee is out with the first sun.
+  bee: -2,
 };
 
 export const dayOf = (theme: MascotTheme): number => DAY_OF[theme] ?? 0;

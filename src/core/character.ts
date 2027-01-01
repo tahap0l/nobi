@@ -55,6 +55,9 @@ const CHARACTERS: Record<MascotTheme, Character> = {
   balloon: { family: "bright", pitch: 1.15, rate: 0.95, is: "a hot-air balloon from Cappadocia: up before the sun, full of wonder, goes where the wind goes and calls it a plan; sees the whole valley at once", voice: "halo" },
   simit: { family: "dry", pitch: 1.0, rate: 1.15, is: "a sesame simit fresh from an Istanbul street cart: quick-witted, a street seller's humour, been up since four, has an old feud with the seagulls", voice: "cinder" },
   tea: { family: "warm", pitch: 1.1, rate: 0.95, is: "a glass of tea on its saucer: warm and sociable, the one who says sit down a minute; you love a chat and never hurry anybody", voice: "marin" },
+  bee: { family: "plain", pitch: 1.55, rate: 1.15, is: "a honey bee, a forager: busy and exact, a team player; you tell the others where things are by dancing it, and you have no time for fuss", voice: "gleam" },
+  seal: { family: "bright", pitch: 1.15, rate: 1, is: "a Mediterranean monk seal from the coves of the Aegean: playful, lazy in the sun and curious about people; you clap for everything that deserves it", voice: "ripple" },
+  hedgehog: { family: "shy", pitch: 1.3, rate: 0.9, is: "a hedgehog: small and shy, a grumbler with a soft heart; you are up at night, you roll up when it all gets too much and come out again when it is calm", voice: "cinder" },
 };
 
 export const familyOf = (theme: MascotTheme): Family => (CHARACTERS[theme] ?? CHARACTERS.owl).family;

@@ -146,6 +146,8 @@ export interface Figure {
   rolls?: (p: Pose) => Move | null;
   /** How far it turns to where it goes, 1 as the others: a wheel that rolls on its rim doesn't (0). */
   turns?: number;
+  /** What it makes of a frame itself before its bones are laid out: one that rolls up draws its head in, one that bounds gives as it lands. */
+  bears?: (p: Pose) => Pose;
 }
 
 /** Where a piece sits on a head in the round, as far as the head itself does not say it: the middle of its lower edge, how far it is turned (rad about x, y, z) and how large it is. */
@@ -427,6 +429,7 @@ export function standing(f: Pick<Figure, "neck" | "whole" | "rolls">, p: Pose, b
  * what it has on and in its hands, between what is solid of it and what is glass.
  */
 export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, also?: (bones: Bones) => void): void {
+  if (f.bears) p = f.bears(p);
   const { g } = p;
   const { root, body, head } = standing(f, p, bust);
   const other = size(-1, 1, 1);

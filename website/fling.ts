@@ -19,6 +19,8 @@ export const BUILDS: Record<MascotTheme, Build> = {
   lokum: [1.15, 0.4, 0.008],
   balloon: [0.11, 0.12, 0.06],
   simit: [0.7, 0.3, 0.35],
+  hedgehog: [0.7, 0.4, 0.09],
+  seal: [1.3, 0.14, 0.24], bee: [0.28, 0.2, 0.03],
 };
 
 /** A step of the way, and the longest way, in seconds. */

@@ -14,6 +14,7 @@ import { clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
 import { roundRect } from "../core/round-rect";
 import { shape, type Stage } from "./stage";
+import { dipperEnd } from "./meadow";
 import { teaLine } from "./wares";
 
 const TAU = Math.PI * 2;
@@ -1775,6 +1776,133 @@ const spindle: Trick = {
   },
 };
 
+// ── The hedgehog's: a ball, and a loop ──────────────────────────────────────
+
+/** It rolls up, rolls out to one side and back past where it lay, and home; comes out, shakes its spines straight, and the room goes round. */
+const ball: Trick = {
+  name: "ball",
+  dur: 5.6,
+  look(to, sec) {
+    const giddy = hump(sec, 3.7, 3.9, 4.8, 5.3);
+    to("gazeX", 0.8 * Math.sin((sec - 3.7) * 7.2) * giddy);
+    to("gazeY", 0.3 * Math.cos((sec - 3.7) * 7.2) * giddy);
+    to("eye", 1 + 0.1 * giddy);
+    to("open", 1 - hump(sec, 3.98, 4.06, 4.4, 4.5));
+    to("happy", hump(sec, 5.2, 5.35, 5.5, 5.6));
+    to("blush", 0.6 * hump(sec, 4.6, 5, 5.4, 5.6));
+  },
+  move(m, sec) {
+    m.own = hump(sec, 0.15, 0.4, 3.3, 3.75);
+    // Slow to set off and slow to turn, as a ball is: its spines go round by as much as it goes along.
+    const u = seg(sec, 0.6, 3.2);
+    m.x = 19 * Math.sin(TAU * u * u * (3 - 2 * u));
+    // Out, and it shakes them straight.
+    m.other = -hump(sec, 3.95, 4.05, 4.4, 4.55);
+    m.roll = 0.12 * Math.sin((sec - 3.7) * 7.2) * hump(sec, 4.5, 4.7, 5, 5.4);
+    m.tall = 0.03 * hump(sec, 3.6, 3.8, 4.4, 4.7);
+  },
+  beats: [[0.38, (k) => k.squash(2.2)], [3.72, (k) => (k.squash(-2), k.blink())], [4.05, (k) => k.ruffle(7)], [4.9, (k) => k.blink()]],
+  back(s, sec) {
+    // The dust where it turns.
+    for (const [at, x, aim] of [[1.3, 44, -0.2], [2.5, -44, Math.PI + 0.2]] as const) puffs(s, x, 47, sec - at, 0.55, "#C9BBA4", aim, 1);
+  },
+};
+
+// ── The seal's: a ball ──────────────────────────────────────────────────────
+
+/** Up goes the ball and onto its nose; it turns right round under it; over its back with it, off its tail, and into its flippers. */
+const beachball: Trick = {
+  name: "beachball",
+  dur: 6.2,
+  look(to, sec) {
+    const under = hump(sec, 0.9, 1.25, 3.3, 3.6);
+    to("gazeY", 0.85 * under + 0.6 * hump(sec, 3.5, 3.8, 4.6, 5));
+    to("nod", -3.6 * under + 2.6 * hump(sec, 3.4, 3.5, 3.6, 3.8));
+    to("eye", 1 + 0.08 * hump(sec, 0.7, 0.9, 1.3, 1.6) + 0.08 * hump(sec, 3.5, 3.7, 4.9, 5.1));
+    to("gazeX", 0.6 * hump(sec, 3.7, 4, 4.3, 4.6));
+    to("happy", hump(sec, 5.1, 5.3, 5.8, 6.1));
+    to("blush", 0.7 * hump(sec, 5, 5.4, 5.8, 6.1));
+  },
+  move(m, sec) {
+    // There it is; and away again at the end, behind its flippers.
+    m.other = hump(sec, 0.15, 0.4, 5.6, 5.95);
+    // Where it is on its way (`ballAt` in meadow.ts): up, on its nose, over, off its tail, home.
+    m.own = 0.16 * seg(sec, 0.7, 1.2) + 0.39 * seg(sec, 3.25, 3.5) + 0.17 * seg(sec, 3.5, 4.15) + 0.28 * seg(sec, 4.15, 5.05);
+    m.hold = 0.5 * (hump(sec, 0.1, 0.4, 0.7, 0.9) + hump(sec, 4.8, 5.05, 5.7, 6));
+    // Right round, under its ball.
+    const u = seg(sec, 1.5, 3.1);
+    m.face = TAU * u * u * (3 - 2 * u);
+    m.roll = 0.06 * Math.sin(sec * 6.4) * hump(sec, 1.25, 1.5, 3.1, 3.3);
+    m.tall = -0.05 * hump(sec, 0.5, 0.68, 0.72, 0.8) + 0.04 * hump(sec, 0.7, 0.85, 1, 1.2) - 0.05 * hump(sec, 3.3, 3.45, 3.5, 3.6) + 0.04 * hump(sec, 3.5, 3.6, 3.8, 4);
+    m.wag = 0.4 * hump(sec, 4.05, 4.15, 4.2, 4.4);
+  },
+  beats: [[0.72, (k) => k.squash(-1.8)], [1.2, (k) => k.squash(1.2)], [3.5, (k) => k.squash(-2)], [4.15, (k) => k.squash(1.6)], [5.05, (k) => (k.squash(2.4), k.blink())]],
+};
+
+// ── The bee's: honey ────────────────────────────────────────────────────────
+
+/** How far its right arm is up with the dipper, and how far it is to the side, at `sec`. */
+const honeyArm = (sec: number): number => 0.5 * hump(sec, 0.8, 1.2, 9, 9) + 0.56 * seg(sec, 1.5, 2.7) * (1 - seg(sec, 2.9, 3.2)) - 0.1 * seg(sec, 2.9, 3.2);
+const honeyAside = (sec: number): number => 13 * hump(sec, 0.15, 0.6, 0.8, 1.4) + 9 * hump(sec, 0.9, 1.4, 1.5, 2.1) - 10 * hump(sec, 2, 2.7, 2.9, 3.5);
+
+/** Off for its honey dipper, and back with it. It draws a thread of honey in a bow over its head, tastes what is left, and is in heaven. */
+const honey: Trick = {
+  name: "honey",
+  dur: 6,
+  look(to, sec) {
+    to("wingR", honeyArm(sec) * (1 - seg(sec, 5.2, 5.6)));
+    to("gazeX", 0.8 * hump(sec, 0.1, 0.3, 0.7, 1) + 0.5 * hump(sec, 1.4, 1.6, 2, 2.3) - 0.5 * hump(sec, 2.2, 2.5, 2.8, 3));
+    to("gazeY", 0.8 * hump(sec, 1.5, 1.9, 2.7, 2.9));
+    to("eye", 1 + 0.1 * hump(sec, 3.3, 3.45, 3.6, 3.8));
+    const bliss = hump(sec, 3.7, 4, 5.2, 5.6);
+    to("happy", bliss);
+    to("blush", hump(sec, 3.4, 3.9, 5.3, 5.8));
+    to("tuft", 0.6 * hump(sec, 1.5, 1.8, 2.7, 3) - 0.5 * bliss);
+  },
+  move(m, sec) {
+    m.x = honeyAside(sec);
+    // It has it as it turns back from where it fetched it; and puts it away at the end.
+    m.other = hump(sec, 0.55, 0.7, 5.3, 5.7);
+    m.face = -0.9 * hump(sec, 0.15, 0.45, 0.75, 1.1);
+    m.touch = hump(sec, 2.95, 3.3, 3.7, 4);
+    m.mouth = 0.5 * (hump(sec, 3.25, 3.35, 3.45, 3.55) + hump(sec, 3.55, 3.65, 3.72, 3.82));
+    // In heaven: up, slowly, and round with its eyes shut.
+    const bliss = hump(sec, 3.8, 4.3, 5.1, 5.6);
+    m.lift = 7 * bliss;
+    m.roll = 0.14 * Math.sin((sec - 3.8) * 3.1) * bliss;
+    m.lean = 0.05 * Math.sin((sec - 3.8) * 3.1) * bliss;
+    m.own = 0.5 * hump(sec, 0.15, 0.3, 0.7, 0.9) + 0.6 * bliss;
+    m.wag = 0.3 * Math.sin((sec - 3.8) * 6.2) * bliss;
+  },
+  beats: [[0.72, (k) => k.squash(0.9)], [3.35, (k) => k.squash(0.8)], [3.9, (k) => k.blink()], [5.65, (k) => (k.squash(1.4), k.blink())]],
+  front(s, sec, w) {
+    // The thread: it begins where the dipper was when the honey began to run, hangs lower the older it is, and is gone by the time it tastes.
+    const [from, to] = [1.5, Math.min(sec, 2.8)];
+    const there = 1 - seg(sec, 3, 3.9);
+    if (to <= from || there <= 0) return;
+    const at = (t: number): [number, number] => {
+      const [x, y] = dipperEnd(s, honeyArm(t));
+      const age = sec - t;
+      return [x + (honeyAside(t) - honeyAside(sec)) * w, y + 9 * age ** 1.5];
+    };
+    s.fade(w * there, () => {
+      for (const [color, wide] of [["#C9781A", 2.2], ["#FFC44A", 1.1]] as const) {
+        s.strokes(color, wide, (c) => {
+          c.moveTo(...at(from));
+          for (let i = 1; i <= 14; i++) c.lineTo(...at(lerp(from, to, i / 14)));
+        });
+      }
+      // The drop at its older end, and what shines in heaven.
+      const [x, y] = at(from);
+      s.dot(x, y + 1.2, 1.5, 2.1, "#F2A01E");
+    });
+    for (const [t, x, y] of [[4.1, -30, -34], [4.5, 31, -42], [4.9, -22, -52]] as const) {
+      const u = (sec - t) / 0.8;
+      if (u > 0 && u < 1) s.fade(w * Math.sin(Math.PI * u), () => glint(s, x + s.aside, y - s.lift, 4.4 * Math.sin(Math.PI * u), "#FFE9A8"));
+    }
+  },
+};
+
 export const OWN: Record<MascotTheme, Trick> = {
   owl: swivel,
   wolf: howl,
@@ -1809,4 +1937,7 @@ export const OWN: Record<MascotTheme, Trick> = {
   lokum: dice,
   balloon: sunrise,
   simit: spindle,
+  hedgehog: ball,
+  seal: beachball,
+  bee: honey,
 };
