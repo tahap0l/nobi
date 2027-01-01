@@ -166,7 +166,7 @@ const tucks = (p: Pose, more?: Move): Move | null => {
 
 const coatOn: Part = {
   on: "head", root: [0, -10, 0], loose: 0,
-  form: { solid: hood.solid, from: [-50, -56, -49], to: [50, 22, 38], fine: 2.6, paint: quills(hood), gives: (x, y, z) => soft(hood.high(x, y, z), 0.12, 1) },
+  form: { solid: hood.solid, from: [-50, -56, -49], to: [50, 22, 38], fine: 2.8, paint: quills(hood), gives: (x, y, z) => soft(hood.high(x, y, z), 0.12, 1) },
   stuff: QUILL,
   // They stand up in a fright, lie back as it rises, and are shaken straight.
   bend: ({ g }) => {

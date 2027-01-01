@@ -40,7 +40,7 @@ const room = ball([0, BOWL_Y, 0], INSIDE);
 const water: Part = {
   on: "body", loose: 0, moves: level,
   form: {
-    solid: (x, y, z) => max(room(x, y, z), SURFACE - y), from: [-40, SURFACE - 4, -40], to: [40, 49, 40], fine: 2.8,
+    solid: (x, y, z) => max(room(x, y, z), SURFACE - y), from: [-40, SURFACE - 4, -40], to: [40, 49, 40], fine: 3.1,
     // Its surface is the lightest of it.
     paint: (x, y, z, nx, ny, nz) => (ny < -0.6 ? rgb("#D4FFF6") : waterPaint(x, y, z, nx, ny, nz)),
   },
@@ -64,7 +64,7 @@ const shellOf: Solid = (x, y, z) => {
 };
 const depth: Part = {
   on: "body", loose: 0,
-  form: { solid: shellOf, from: [-40, SURFACE - 3, -40], to: [40, 49, 5], fine: 2.6, paint: waterPaint },
+  form: { solid: shellOf, from: [-40, SURFACE - 3, -40], to: [40, 49, 5], fine: 2.85, paint: waterPaint },
   stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 0.75 },
   moves: (p) => { const to = level(p); return { ...to, turn: [to.turn![0], -p.faces, to.turn![2]] }; },
 };
@@ -247,7 +247,7 @@ export const goldfish: Figure = {
     bubble(0), bubble(1), bubble(2), bubble(3),
     ribbon,
     // The glass before the water: the far side of either is drawn as if it were looked at from inside, and the water is what is in the bowl.
-    { on: "body", loose: 0, moves: stands, form: { solid: bowl, from: [-43, LIP_Y - 6, -43], to: [43, 52, 43], fine: 2.6, paint: fading(LIP_Y, 48, "#E6F0FC", "#C4D8F0") }, stuff: GLASS },
+    { on: "body", loose: 0, moves: stands, form: { solid: bowl, from: [-43, LIP_Y - 6, -43], to: [43, 52, 43], fine: 3, paint: fading(LIP_Y, 48, "#E6F0FC", "#C4D8F0") }, stuff: GLASS },
     water,
   ],
   head: fish,

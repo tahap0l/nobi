@@ -66,7 +66,7 @@ const HINGE: V3 = [KEEL_X + 3, 22, 0];
 const hullPart: Part = {
   on: "head", both: true, root: HINGE, loose: [6.5, 0.5],
   form: {
-    solid: (x, y, z) => max(hull(x, y, z), -x), from: [-2, -14, -19], to: [54, 51, 19], fine: 1.4, paint: hullPaint,
+    solid: (x, y, z) => max(hull(x, y, z), -x), from: [-2, -14, -19], to: [54, 51, 19], fine: 1.5, paint: hullPaint,
     // Its points are what gives: a fold from the rim down to the keel's end.
     gives: (x, y) => soft(x - 0.16 * (KEEL - y), 26, 37),
   },
@@ -106,7 +106,7 @@ const hoist = (p: Pose): number => {
 const sailPart: Part = {
   on: "head", loose: 0,
   form: {
-    solid: sail, from: [-30, -45, -15], to: [30, 45, 15], fine: 1.4,
+    solid: sail, from: [-30, -45, -15], to: [30, 45, 15], fine: 1.5,
     paint: (_x, y) => mixed(LIT, SHEET, soft(y, -30, 8)),
   },
   stuff: PAPER,

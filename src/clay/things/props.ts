@@ -52,12 +52,13 @@ export function held(f: Figure, name: string, o: V3, size: number, { rise, back 
   let [tip, far] = [0, -999];
   for (let y = -80; y < 50; y += 1.5) { const z = ahead(y); if (z > far) [tip, far] = [y, z]; }
   const low = (f.mouth ? f.mouth.y + 1.2 * (f.mouth.tall ?? 4) : tip + 1.5) + 3;
-  const small = clamp((o[1] - low) / rise, 0.74 * size, size);
-  const down = clamp(low - (o[1] - rise * small), 0, 9);
+  // Hardly smaller: under a long snout it was a toy. It goes further down and further out instead.
+  const small = clamp((o[1] - low) / rise, 0.9 * size, size);
+  const down = clamp(low - (o[1] - rise * small), 0, 11);
   // The head that hangs over it, as low as it is then: a nod brings it a little further still.
   let out = 0;
   for (let y = o[1] + down - rise * small; y <= o[1] + down; y += 1.5) out = max(out, ahead(y - 2) + 1.5 - (o[2] + back * small));
-  out = clamp(out, 0, 12);
+  out = clamp(out, 0, 17);
   known.set(name, (it = { o: [o[0], o[1] + down, o[2] + out], size: small, down, out }));
   return it;
 }
