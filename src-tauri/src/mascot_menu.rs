@@ -408,7 +408,9 @@ mod tests {
         put_on(&mut s, "patik", true);
         assert_eq!(marks(&s), ["garment:patik"], "with a bare head, nothing has no mark");
         // What the menu can choose, the settings keep.
-        for (piece, on_body) in hats().map(|(id, _)| (id, false)).into_iter().chain(garments().map(|(id, _)| (id, true))) {
+        for (piece, on_body) in
+            hats().map(|(id, _)| (id, false)).into_iter().chain(garments().map(|(id, _)| (id, true)))
+        {
             let mut s = Settings::default();
             put_on(&mut s, piece, on_body);
             let kept = s.clone().sanitized();
@@ -416,7 +418,11 @@ mod tests {
         }
         let odd = Settings { mascot_outfit: "scarf".into(), mascot_garment: "fes".into(), ..Settings::default() };
         let kept = odd.sanitized();
-        assert_eq!((kept.mascot_outfit.as_str(), kept.mascot_garment.as_str()), ("season", "none"), "each in its place");
+        assert_eq!(
+            (kept.mascot_outfit.as_str(), kept.mascot_garment.as_str()),
+            ("season", "none"),
+            "each in its place"
+        );
     }
 
     /// The choice that has the mark.

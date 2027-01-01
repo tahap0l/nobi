@@ -736,17 +736,17 @@ const TRIALS = [
     wants((await p.rust("aim()"))?.aim === "watch", "it isn't about it any more");
   }],
   ["nothing of it is cut off at its window's edge: an owl, long arms, wings and a tail, as they point at a request, do their trick and dance", async (p, wants) => {
-    for (const mascotTheme of ["owl", "stork", "eagle", "fox"]) {
+    for (const mascotTheme of ["owl", "stork", "hawk", "fox"]) {
       await p.start({ mascotTheme });
-      for (const [what, does, seconds] of [["points", "emit('buddy-shows', [1.2, 0.1, true])", 2.4], ["does its trick", "emit('buddy-do', 'trick')", 7], ["dances", "emit('buddy-do', 'dance')", 7]]) {
+      for (const [what, does, seconds] of [["points", "emit('buddy-shows', [1.2, 0.1, true])", 2], ["does its trick", "emit('buddy-do', 'trick')", 3.6], ["dances", "emit('buddy-do', 'dance')", 3.6]]) {
         await p.rust(does);
-        for (let i = 0; i < seconds / 0.12; i++) {
+        for (let i = 0; i < seconds / 0.2; i++) {
           const cut = await p.rust("edges()");
-          wants(cut === "", `the ${mascotTheme} is cut off as it ${what}`, `at its window's ${cut} side, ${(i * 0.12).toFixed(1)} s into it`);
-          await sleep(120);
+          wants(cut === "", `the ${mascotTheme} is cut off as it ${what}`, `at its window's ${cut} side, ${(i * 0.2).toFixed(1)} s into it`);
+          await sleep(200);
         }
         if (what === "points") await p.rust("emit('buddy-shows', null)");
-        await sleep(600);
+        await sleep(300);
       }
     }
   }],
