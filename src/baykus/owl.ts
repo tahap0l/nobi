@@ -3207,7 +3207,8 @@ export class OwlEngine {
     studio.begin(pw2, ph2, wide, high, lamp);
     // What it wears and holds is in both pictures, the lamp's and ours: a hat throws its shadow on the face.
     const work = prop === "knit" || prop === "umbrella" ? null : prop;
-    const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames } };
+    const pastime = prop === "umbrella" ? prop : prop === "knit" && this.piece ? { knit: { done: doneOf(this.piece), yarn: this.piece.yarn } } : null;
+    const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames }, pastime };
     const how = ready(studio, figure, posed, carried);
     // What is still being cast is there a moment later: a picture that stands still waits for it.
     const also = (bones: Bones) => void (carry(studio, bones, figure, how, carried, w >= 56) || (this.awaits = THINGS));

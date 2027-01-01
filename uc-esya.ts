@@ -13,6 +13,7 @@ import { profile } from "./src/clay/relief";
 import { blown } from "./src/clay/solids";
 import { wardrobe } from "./src/clay/things/clothes";
 import { carry, IDLE, ready, type Carried } from "./src/clay/things/index";
+import { pastimeThings } from "./src/clay/things/pastimes";
 import { workshop } from "./src/clay/things/props";
 import type { Activity } from "./src/baykus/props";
 import { weigh, type Bit } from "./src/clay/things/kit";
@@ -123,6 +124,12 @@ if (show === "clothes") {
     ["web", "web", { arms: [{ raise: 0, wave: 0, fore: 0.8 }, { raise: 0, wave: 0, fore: 0.8 }] }, { gazeY: -0.9 }, 0], ["search", "search", {}, { gazeX: 0.5 }, 0],
     ["agents", "agents", { arms: [{ raise: 0.6, wave: 0, fore: 0 }, { raise: 0.5, wave: 0, fore: 0 }] }, { gazeY: 0.9 }, 0], ["music", null, {}, {}, 1],
   ];
+  const past: [string, Carried["pastime"], Partial<Pose>][] = [["knit, begun", { knit: { done: 0.15, yarn: 2 } }, { arms: held }], ["knit, half", { knit: { done: 0.55, yarn: 3 } }, { arms: held }], ["knit, done", { knit: { done: 1, yarn: 1 } }, { arms: held }], ["umbrella", "umbrella", { arms: [{ raise: 0, wave: 0, fore: 0 }, { raise: 0.2, wave: 0, fore: 0 }] }]];
+  for (const name of names) for (const [label, pastime, po] of past) if (!only || label.startsWith(only)) {
+    if (flat(name)) add(`${label}, as it was drawn`, engine(name as MascotTheme, (e) => e.setPastime(pastime === "umbrella" ? pastime : { from: Date.now() - 1e6 * pastime!.knit.done, until: Date.now() + 1e6 * (1 - pastime!.knit.done), yarn: pastime!.knit.yarn }), 2.2, true));
+    else add("", () => {});
+    for (const [view, turn] of VIEWS) add(`${name}: ${label}, ${view}`, still(name, turn, { work: { prop: null, w: 1, music: 0 }, pastime }, po, { t: 1.3, gazeY: -0.5 }, Number(q.get("zoom") ?? 170), Number(q.get("mid") ?? -12)));
+  }
   const act: Record<string, string> = { write: "write", run: "run", read: "read", web: "web", search: "search", agents: "agents" };
   for (const name of names) for (const [label, prop, po, st, music] of works) if (!only || label.startsWith(only)) {
     if (flat(name)) add(`${label}, as it was drawn`, engine(name as MascotTheme, (e) => { if (prop) { e.setMood("working"); e.setActivity(act[label] as Activity); } else e.setMusic(true); }, 2.2, true));
@@ -153,7 +160,7 @@ if (show === "clothes") {
 // What each thing weighs: its corners and how long it took to cast.
 const weights: Record<string, string> = {};
 const weighed = (all: Record<string, Bit[]>) => { for (const [name, bits] of Object.entries(all)) { const w = bits.map((bit) => weigh(bit)); weights[name] = `${w.reduce((n, one) => n + one.corners, 0)} (${w.map((one) => one.corners).join("+")}) ${Math.round(w.reduce((n, one) => n + one.ms, 0))} ms`; } };
-if (show === "weigh") { weighed(wardrobe()); weighed(workshop(figure("owl"))); }
+if (show === "weigh") { weighed(wardrobe()); weighed(workshop(figure("owl"))); weighed(pastimeThings()); }
 const rows = Math.ceil(cells.length / cols);
 c.width = cols * S; c.height = rows * S;
 const paint = () => {

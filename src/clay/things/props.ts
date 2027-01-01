@@ -20,14 +20,15 @@ const { sin, cos, abs, max, min, hypot, atan2, PI } = Math;
 const TAU = 2 * PI;
 
 /** Grown in its place about `about`, as the drawn props are: half its size as it comes. */
-const grown = (w: number, about: V3): M4 => { const k = 0.5 + 0.5 * clamp(w, 0, 1.1); return chain(at(about[0], about[1], about[2]), size(k, k, k), at(-about[0], -about[1], -about[2])); };
+const grown = (w: number, about: V3, by = 1): M4 => { const k = (0.5 + 0.5 * clamp(w, 0, 1.1)) * by; return chain(at(about[0], about[1], about[2]), size(k, k, k), at(-about[0], -about[1], -about[2])); };
 const faded = (p: Pose, w: number): number => Math.min(1, w * 1.6) * p.g.d1;
 
 /** Where what it holds sits: between its hands, before its belly. And how far before that the belly itself comes, in its middle. */
-function lap(f: Figure): { at: V3; gap: number; half: number; belly: number } {
+export function lap(f: Figure): { at: V3; gap: number; half: number; belly: number; size: number } {
   const { at: hand, half } = reachOf(f);
   const belly = front(solidOf(f, "body") ?? f.head, 0, hand[1] + 2, 90, hand[2]);
-  return { at: [0, hand[1], hand[2]], gap: hand[0], half, belly };
+  // Hands that lie far apart hold something larger between them.
+  return { at: [0, hand[1], hand[2]], gap: hand[0], half, belly, size: clamp(hand[0] / 12.5, 1, 1.4) };
 }
 
 // ── The laptop ──────────────────────────────────────────────────────────────
@@ -70,7 +71,7 @@ const SIGNS = {
   run: stroke([-6.4, -4.2], [-2, 0], [-6.4, 4.2]),
   cursor: stroke([1.4, 4.3], [7, 4.3]),
 };
-const sign = (solid: Solid): Bit => ({ form: { solid, under: (x, y, z) => lid(x, y, z) - 0.2, from: [-13, -LAP.h / 2 - 9, LAP.t - 2], to: [13, -LAP.h / 2 + 9, LAP.t + 4.4], fine: 0.86, paint: () => [1, 1, 1] }, stuff: { ...GLAZE, glows: 0.55 } });
+const sign = (solid: Solid): Bit => ({ form: { solid, under: (x, y, z) => lid(x, y, z) - 0.2, from: [-13, -LAP.h / 2 - 9, LAP.t - 2], to: [13, -LAP.h / 2 + 9, LAP.t + 4.4], fine: 1, paint: () => [1, 1, 1] }, stuff: { ...GLAZE, glows: 0.55 } });
 const laptopSign = { write: sign(SIGNS.write), run: sign(SIGNS.run), cursor: sign(SIGNS.cursor) };
 const INK = { write: tintOf("#5B6EEA"), run: tintOf("#18B36F") };
 const GLOW = { write: rgb("#8FD0FF"), run: rgb("#7DFFB4") };
@@ -81,8 +82,8 @@ function laptop(shown: Shown, f: Figure, p: Pose, w: number, run: boolean): void
   const { g } = p;
   const here = lap(f);
   // Its lower half lies under the hands, as far to the front as the belly lets it.
-  const o: V3 = [0, here.at[1] + 0.45 * here.half, max(here.at[2] + 3.2, here.belly + LAP.d - 2.5)];
-  const bone = chain(shown.bones.body, grown(w, o), at(o[0], o[1], o[2]), turned([0.1, 0, 0]));
+  const o: V3 = [0, here.at[1] + 0.45 * here.half, max(here.at[2] + 3.2, here.belly + (LAP.d - 2.5) * here.size)];
+  const bone = chain(shown.bones.body, grown(w, o, here.size), at(o[0], o[1], o[2]), turned([0.1, 0, 0]));
   const fade = faded(p, w);
   shown.bones.shade("limb");
   shown.bit(laptopDeck, bone, fade);
@@ -135,8 +136,8 @@ const TILT = 0.86;
 function book(shown: Shown, f: Figure, p: Pose, w: number): void {
   const { g } = p;
   const here = lap(f);
-  const o: V3 = [0, here.at[1] - 1.5, max(here.at[2] + 5.5, here.belly + 4.5)];
-  const bone = chain(shown.bones.body, grown(w, o), at(o[0], o[1], o[2]), turned([-TILT, 0, 0]));
+  const o: V3 = [0, here.at[1] - 1.5, max(here.at[2] + 5.5, here.belly + 4.5 * here.size)];
+  const bone = chain(shown.bones.body, grown(w, o, here.size), at(o[0], o[1], o[2]), turned([-TILT, 0, 0]));
   const fade = faded(p, w);
   shown.bones.shade("limb");
   shown.bit(bookBody, bone, fade);
@@ -150,7 +151,7 @@ function book(shown: Shown, f: Figure, p: Pose, w: number): void {
 
 /** A rim made for an eye of radius 10; it is sized to the eye it is before. */
 const RIM = 10;
-const rimForm: Form = { solid: ring([0, 0, 0], RIM, 1.55, "z"), from: [-RIM - 4.6, -RIM - 4.6, -4.6], to: [RIM + 4.6, RIM + 4.6, 4.6], fine: 1.12, paint: () => [1, 1, 1] };
+const rimForm: Form = { solid: ring([0, 0, 0], RIM, 1.1, "z", 1.5), from: [-RIM - 4.2, -RIM - 4.2, -4.6], to: [RIM + 4.2, RIM + 4.2, 4.6], fine: 0.92, paint: () => [1, 1, 1] };
 const rim: Bit = { form: rimForm, stuff: { ...GLAZE, gloss: 0.7 } };
 const goldRim: Bit = { form: rimForm, stuff: METAL };
 const nosepiece: Bit = { form: { solid: rope([[-1.5, 0.4, 0, 1.45], [0, -1.1, 0.4, 1.5], [1.5, 0.4, 0, 1.45]], 0.5), from: [-5, -5, -3.5], to: [5, 4.5, 4], fine: 0.9, paint: () => [1, 1, 1] }, stuff: { ...GLAZE, gloss: 0.7 } };
@@ -275,8 +276,8 @@ function globeOf(shown: Shown, f: Figure, p: Pose, w: number): void {
   const { g } = p;
   const here = lap(f);
   const bob = g.still ? 0 : sin(g.t * 2) * 0.8;
-  const o: V3 = [0, here.at[1] + 1 + bob, max(here.at[2] + 0.4 * WORLD, here.belly + 0.72 * WORLD)];
-  const bone = chain(shown.bones.body, grown(w, o), at(o[0], o[1], o[2]));
+  const o: V3 = [0, here.at[1] + 1 + bob, max(here.at[2] + 0.4 * WORLD, here.belly + 0.72 * WORLD * here.size)];
+  const bone = chain(shown.bones.body, grown(w, o, here.size), at(o[0], o[1], o[2]));
   const fade = faded(p, w);
   shown.bones.shade("limb");
   shown.bit(globe, chain(bone, turned([0, g.still ? 0.6 : g.t * 0.9, 0])), fade);
