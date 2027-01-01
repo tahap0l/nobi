@@ -20,7 +20,8 @@ export const BACK = "back";
  * line, without the one that was taken. `again`: the line is to be typed anew.
  */
 export function notMeant(wish: Wish, line: string, said: HTMLElement, others: () => { wish: Wish["do"]; row: Row }[], again: () => void): HTMLElement | null {
-  if (!DOES.has(wish.do) || !line.trim()) return null;
+  // What the day is for was only asked.
+  if (!DOES.has(wish.do) || (wish.do === "one" && wish.said.is === "asked") || !line.trim()) return null;
   const note = (wanted: Wish["do"] | "other") => void Bridge.misreadAdd(line, getLang(), wish.do, wanted).catch(() => {});
   const box = h("div", { class: "not-meant" });
   const first = h("button", { class: "not-meant-button", type: "button", text: k("k.notMeant") });

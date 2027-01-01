@@ -15,6 +15,7 @@ const { ONE_WORDS } = await import("../src/core/one-words.ts");
 const { State } = await import("../src/core/state.ts");
 const { understand } = await import("../src/core/wish.ts");
 const { LANGS, setLang } = await import("../src/i18n/core.ts");
+const { notMeant } = await import("../src/talk/misread.ts");
 const { forgetOne, one, oneRow } = await import("../src/talk/one.ts");
 const { calmLine } = await import("../src/ui/dock.ts");
 
@@ -114,6 +115,11 @@ test("said, it stands there with a cross; asked for, it can be ticked", async ()
   for (const it of [...Agenda.all()]) await Agenda.remove(it.id);
   await Agenda.put(note("a", "gym"));
   assert.match((await one({ is: "asked" })).textContent, /Today.*gym/);
+});
+
+test("only what was done can have been got wrong", () => {
+  const under = (said) => notMeant({ do: "one", said }, "today: x", document.createElement("div"), () => [], () => {});
+  assert.deepEqual([under({ is: "asked" }), !!under({ is: "set", text: "x", time: null }), !!under({ is: "done" })], [null, true, true]);
 });
 
 test("that it is done ticks it", async () => {
