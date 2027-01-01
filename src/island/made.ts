@@ -2,17 +2,9 @@
 // once it is over all that the folder tells of. What the page has of one is its number, its name and its bytes.
 
 import { IslandBridge, onEvent } from "../core/bridge";
+import type { Made } from "../core/made";
 import { State, type Session } from "../core/state";
 import { Thumbs } from "./thumbs";
-
-/** One of them, by its number. */
-export interface Made {
-  id: string;
-  /** From the project's folder on, or its name alone. */
-  file: string;
-  /** There is one as it was before the turn. */
-  was: boolean;
-}
 
 /** As large as a tile on a sharp screen. */
 const thumbs = new Thumbs(144, 108);

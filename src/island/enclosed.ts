@@ -2,11 +2,10 @@
 // pictures of it, and, for as long as one lies there, what its user has done to it, so that it can be taken back later too.
 
 import { IslandBridge, onEvent } from "../core/bridge";
-import { Marks, screenName, takesFiles, drawStrokes, type Enclosed } from "../core/enclosed";
+import { Marks, screenName, takesFiles, drawStrokes, type Enclosed, type OpenPicture } from "../core/enclosed";
 import type { Look } from "../core/look";
 import { State, type Session } from "../core/state";
 import { smaller, type Small } from "../talk/shrink";
-import type { OpenPicture } from "../ui/picture";
 import { canTell } from "../ui/tell";
 import { Thumbs, unpacked } from "./thumbs";
 

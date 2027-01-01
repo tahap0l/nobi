@@ -2,6 +2,7 @@
   "Nobi couldn't read agenda.json, so it doesn't save over it. Check the file, then try again.": "Nobi は agenda.json を読めなかったため、上書き保存しません。ファイルを確認して、もう一度お試しください。",
   "Couldn't keep a copy of the damaged agenda.json, so nothing was saved over it.": "壊れた agenda.json のコピーを残せなかったため、上書き保存していません。",
   "Couldn't save the agenda.": "予定を保存できませんでした。",
+  "Picture": "画像",
   "That item isn't valid.": "その項目は正しくありません。",
   "In 10 min": "10分後",
   "Done": "完了",

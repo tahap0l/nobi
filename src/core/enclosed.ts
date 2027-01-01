@@ -5,7 +5,7 @@
 // Pure: the page that shows it is src/ui/picture.ts.
 
 import type { LaunchFile } from "./launcher";
-import { between, closer, grown, isWhole, WHOLE, type Part, type Point } from "./look";
+import { between, closer, grown, isWhole, WHOLE, type Look, type Part, type Point } from "./look";
 
 /** One of them, by its number: where it lies only Rust knows. */
 export type Enclosed = LaunchFile;
@@ -103,6 +103,24 @@ export class Marks {
   undo(): boolean {
     return !!this.steps.pop();
   }
+}
+
+/** One that is open large (State.picture). */
+export interface OpenPicture {
+  /** Whose message it goes along with. */
+  session: string;
+  /** Its number in the box; null: it isn't in there yet. */
+  id: string | null;
+  /** Null while it is on its way. */
+  img: HTMLImageElement | null;
+  marks: Marks;
+  /** Why there is none (look.ts). */
+  trouble: Look["trouble"];
+  /** Of the screen: which display it shows, of so many. */
+  display: number;
+  displays: number;
+  /** The mouse draws. Else it marks a part. */
+  pen: boolean;
 }
 
 /** A line adds nothing to itself where the hand has hardly moved: so far apart two points are, in parts of the width. */

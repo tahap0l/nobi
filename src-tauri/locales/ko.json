@@ -2,6 +2,7 @@
   "Nobi couldn't read agenda.json, so it doesn't save over it. Check the file, then try again.": "Nobi가 agenda.json을 읽지 못해 그 위에 저장하지 않습니다. 파일을 확인하고 다시 시도하세요.",
   "Couldn't keep a copy of the damaged agenda.json, so nothing was saved over it.": "손상된 agenda.json의 사본을 남기지 못해 그 위에 아무것도 저장하지 않았습니다.",
   "Couldn't save the agenda.": "일정을 저장하지 못했습니다.",
+  "Picture": "이미지",
   "That item isn't valid.": "올바른 항목이 아닙니다.",
   "In 10 min": "10분 후",
   "Done": "완료",

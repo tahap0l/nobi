@@ -2,6 +2,7 @@
   "Nobi couldn't read agenda.json, so it doesn't save over it. Check the file, then try again.": "Nobi no pudo leer agenda.json, así que no guarda nada encima. Revisa el archivo e inténtalo otra vez.",
   "Couldn't keep a copy of the damaged agenda.json, so nothing was saved over it.": "No se pudo guardar una copia del agenda.json dañado, así que no se guardó nada encima.",
   "Couldn't save the agenda.": "No se pudo guardar la agenda.",
+  "Picture": "Imagen",
   "That item isn't valid.": "Ese elemento no es válido.",
   "In 10 min": "En 10 min",
   "Done": "Hecho",

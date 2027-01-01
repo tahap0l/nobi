@@ -5,31 +5,13 @@
 // It has the whole width of the island, and the mascot steps aside for it. It is a view like any other: a request that comes
 // takes its place, and finds the user's lines there again when it has been answered.
 
-import { drawStrokes, goesOn, type Marks, type Stroke } from "../core/enclosed";
+import { drawStrokes, goesOn, type OpenPicture, type Stroke } from "../core/enclosed";
 import { lies, type Part, type Point } from "../core/look";
 import { State } from "../core/state";
 import { t } from "../i18n/island";
 import { HEADER_H, VIEW_GAP } from "../island/layout";
 import { h, icon } from "./dom";
 import type { ViewHost } from "./views";
-
-/** One the user is at (State.picture). */
-export interface OpenPicture {
-  /** Whose message it goes along with. */
-  session: string;
-  /** Its number in the box; null: it isn't in there yet. */
-  id: string | null;
-  /** Null while it is on its way. */
-  img: HTMLImageElement | null;
-  marks: Marks;
-  /** Why there is none (src/core/look.ts). */
-  trouble: "permission" | "refused" | "failed" | null;
-  /** Of the screen: which display it shows, of so many. */
-  display: number;
-  displays: number;
-  /** The mouse draws. Else it marks a part. */
-  pen: boolean;
-}
 
 export interface PictureActions {
   /** Done with it: it goes into the box as it is now. */

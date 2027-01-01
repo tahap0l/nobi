@@ -4,7 +4,8 @@
 import { IslandBridge } from "../core/bridge";
 import { State } from "../core/state";
 import { getLang } from "../i18n/core";
-import { madeNow, type Made } from "./made";
+import type { Made } from "../core/made";
+import { madeNow } from "./made";
 
 const said = (tr: string, en: string) => (getLang() === "tr" ? tr : en);
 

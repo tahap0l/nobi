@@ -175,7 +175,7 @@ export interface Session {
   /** What the user last asked of it, as they typed it. */
   prompt: string;
   /** The pictures its last turn has made or changed, the last one first (made.rs). */
-  pictures: import("../island/made").Made[];
+  pictures: import("./made").Made[];
   /** What it has read lately from outside its project (heard-from.ts). */
   sources: Source[];
   /** The folder it was first seen in: `cwd` goes along with every `cd`. */
@@ -546,9 +546,9 @@ class AppState {
   /** Session shown in the detail view. */
   detailId: string | null = null;
   /** The picture on its way to an agent that is open large (ui/picture.ts). */
-  picture: import("../ui/picture").OpenPicture | null = null;
+  picture: import("./enclosed").OpenPicture | null = null;
   /** The one an agent has made that is open large (ui/made.ts). */
-  made: import("../ui/made").OpenMade | null = null;
+  made: import("./made").OpenMade | null = null;
 
   sessions: Session[] = [];
   approvals: Approval[] = [];

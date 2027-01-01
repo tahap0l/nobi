@@ -9,7 +9,8 @@ import { State, type Session } from "../core/state";
 import { prefersReducedMotion } from "../core/motion";
 import { t } from "../i18n/island";
 import { HEADER_H, VIEW_GAP } from "../island/layout";
-import { madeBytes, madeThumb, type Made } from "../island/made";
+import type { Made } from "../core/made";
+import { madeBytes, madeThumb } from "../island/made";
 import { h, icon, refocus } from "./dom";
 import { plainly } from "./island-reveal";
 import { agentName } from "./tell";
@@ -92,13 +93,6 @@ export function buildTinyMade(s: Session, actions: Pick<MadeActions, "openMade">
 }
 
 // ── One of them, large ───────────────────────────────────────────────────────
-
-/** The one that is open (State.made), and how far the slider is, in hundredths. */
-export interface OpenMade {
-  session: string;
-  id: string;
-  slide: number;
-}
 
 /** The mat is as large as the tallest island leaves room for, and the picture on it smaller by the rim. */
 const [MAT_W, MAT_H, RIM] = [628, 372, 16];
