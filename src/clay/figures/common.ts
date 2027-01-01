@@ -1,9 +1,11 @@
 // What more than one figure has: stuffs, arms and paws, ears, a mouth under a nose. Make them your own by what you give them.
 
 import type { Palette } from "../../baykus/cast";
+import type { Shape } from "../../baykus/stage";
 import { fading, mixed, rgb, soft, within, type Paint, type Rgb } from "../cast";
 import type { EyeKind, MouthKind, Part, Pose } from "../figure";
-import { ball, cut, join, limb, rope, type Solid, type V3 } from "../solids";
+import type { Field } from "../relief";
+import { ball, cut, facing, join, limb, rope, type Solid, type V3 } from "../solids";
 import type { Stuff } from "../studio";
 
 /** Smooth, as clay that was rubbed with a wet thumb. */
@@ -232,5 +234,94 @@ export function talons(C: Palette, { long = 9.5, thick = 3, spread = 6.2, leg = 
       paint: claws ? within(skin, (x, y, z) => nails(x, y, z) - foot(x, y, z), () => rgb(C.claw), 0.8) : skin,
     },
     stuff: { ...CLAY, gloss: 0.34 },
+  };
+}
+// ── Solids and shapes more than one thing is made of ─────────────────────────
+
+/** A drum that lies on its side (its axis is x): `half` is half its thickness; with `teeth` it has a rim to take hold of. */
+export function drum(cx: number, cy: number, half: number, r: number, round = 1.6, teeth = 0): Solid {
+  return (x, y, z) => {
+    const grip = teeth ? 0.45 * Math.cos(teeth * Math.atan2(y - cy, z)) : 0;
+    const [a, b] = [Math.hypot(y - cy, z) - r - grip + round, Math.abs(x - cx) - half + round];
+    return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - round;
+  };
+}
+
+/** A flat box with round corners, for `sheet`: a plate, and what is cut out of one. */
+export const slab = (cx: number, cy: number, hx: number, hy: number, round: number): Field => (x, y) => {
+  const [qx, qy] = [Math.abs(x - cx) - hx + round, Math.abs(y - cy) - hy + round];
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - round;
+};
+
+/** One thing at the front and another at the back, each looked at only where it is: cheaper than `join` for what lies so far apart. */
+export const either = (fore: Solid, aft: Solid): Solid => (x, y, z) => (z > 0 ? fore(x, y, z) : aft(x, y, z));
+
+/** A flat shape as a solid that is only there at the front: what `cut` takes out of a head to make a window in it. */
+export const fore = (f: Field): Solid => (x, y, z) => (z < 0 ? 40 : f(x, y));
+// ── What the flat ones were drawn with, for those made after them ────────────
+
+/** Half the width of a flat shape (stage.ts `sym`) at every height: blown up, it keeps the silhouette it was drawn with. */
+export function halves(s: Shape): (y: number) => number {
+  const n = s.length / 2;
+  const P: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const [h, j] = [(i + n - 1) % n, (i + 1) % n];
+    const [x, y] = [s[2 * i], s[2 * i + 1]];
+    const [ax, ay, bx, by] = [(s[2 * h] + x) / 2, (s[2 * h + 1] + y) / 2, (x + s[2 * j]) / 2, (y + s[2 * j + 1]) / 2];
+    for (let k = 0; k < 12; k++) {
+      const t = k / 12;
+      const u = 1 - t;
+      P.push([u * u * ax + 2 * u * t * x + t * t * bx, u * u * ay + 2 * u * t * y + t * t * by]);
+    }
+  }
+  return (y) => {
+    let far = 0;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const [ax, ay] = P[j];
+      const [bx, by] = P[i];
+      if (ay > y !== by > y) far = Math.max(far, ax + ((bx - ax) * (y - ay)) / (by - ay));
+    }
+    return far;
+  };
+}
+
+/**
+ * The middle line of what the flat ones draw with `Stage.taper`, a tentacle or a tail, and half its width there: it
+ * leaves x, y heading `angle` (0 is right, a quarter turn down) and bends by `bend(u)` a unit along its length.
+ */
+export function spine(x: number, y: number, length: number, angle: number, wide: number, tip: number, bend: (u: number) => number, n = 16): [x: number, y: number, r: number][] {
+  const out: [number, number, number][] = [];
+  let a = angle;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    out.push([x, y, (wide + (tip - wide) * u ** 0.8) / 2]);
+    a += bend(u) / n;
+    x += (Math.cos(a) * length) / n;
+    y += (Math.sin(a) * length) / n;
+  }
+  return out;
+}
+
+/**
+ * Round spots of clay on a solid, wherever on it they are: each its middle, on the surface, and its radius. Every one
+ * is the cap of a ball that lies in the solid, `high` for its radius in its middle and thin at its edge, as a drop that
+ * was pressed on.
+ */
+export function studs(of: Solid, at: readonly (readonly [x: number, y: number, z: number, r: number])[], high = 0.25): Solid {
+  const balls = at.map(([x, y, z, r]) => {
+    const n = facing(of, x, y, z, 1.2);
+    const h = Math.max(0.5, high * r);
+    const R = (r * r + h * h) / (2 * h);
+    return [x - n[0] * (R - h), y - n[1] * (R - h), z - n[2] * (R - h), R] as const;
+  });
+  const far = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
+  return (x, y, z) => {
+    let d = Infinity;
+    for (let i = 0; i < at.length; i++) {
+      // No more of each ball than lies about its spot: the rest of it is deep in the solid, and nobody asks for it.
+      const round = far(x - at[i][0], y - at[i][1], z - at[i][2]) - at[i][3] - 1.5;
+      d = Math.min(d, round > 1 ? round : Math.max(round, far(x - balls[i][0], y - balls[i][1], z - balls[i][2]) - balls[i][3]));
+    }
+    return d;
   };
 }

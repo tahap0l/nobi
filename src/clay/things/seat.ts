@@ -127,51 +127,59 @@ export interface Ring {
   /** Its size for its own, and how deep it is for its width: a head is seldom as deep as it is wide. */
   size: number;
   deep: number;
-  /** How far it leans with the head, to the front (rad). */
-  lean: number;
+  /** How far it is tipped to the front and to the side to lie as the head does there (rad). */
+  tip: number;
+  roll: number;
 }
 
 /**
- * Where a ring of half the width `half` comes to lie that is put on a head about `x` to the side, tipped to the front
- * by `tip` and to the side by `tilt`: as far down as the head is as wide as the ring, and no further than `above`
- * (what must stay free: the eyes). A head that is too narrow or too low for it gets it smaller, no smaller than `least`.
+ * Where a ring of half the width `half` comes to lie that is put on a head about `x` to the side. It lies as the head
+ * does under it, and as far to the front as has its front edge `sag` lower than its middle: it is worn on a forehead,
+ * not on a table. Its front edge stays above `above` (what must stay free: the eyes). A head that is too narrow or too
+ * low for it gets it smaller, no smaller than `least`.
  */
-export function ringOn(head: Solid, half: number, { x = 0, tip = 0, tilt = 0, above = Infinity, size: wish = 1, least = 0.5 }: { x?: number; tip?: number; tilt?: number; above?: number; size?: number; least?: number } = {}): Ring {
+export function ringOn(head: Solid, half: number, { x = 0, above = Infinity, size: wish = 1, least = 0.5, sag = 6 }: { x?: number; above?: number; size?: number; least?: number; sag?: number } = {}): Ring {
   const crown = crownOf(head);
-  const [ct, st, cr, sr] = [cos(tip), sin(tip), cos(tilt), sin(tilt)];
-  const lies = (k: number, deep: number, cz: number): number => {
-    // Round the ring: where the head's surface is under each of its places, with what the ring's own tilt takes from that.
-    let [sum, n] = [0, 0];
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const [lx, lz] = [half * k * cos(a), half * k * deep * sin(a)];
-      // Tipped about its own middle: what is in front goes down, and what is on the side it tilts to.
-      const [ox, oy, oz] = [lx * cr, lx * sr + lz * st, lz * ct];
-      const y = under(head, x + ox, cz + oz);
-      if (Number.isNaN(y)) return Number.NaN;
-      sum += y - oy;
-      n++;
+  /** The plane the head makes under a ring about cx, cz: its height there, and how it falls to the front and to the side. Null: the ring leaves the head. */
+  const lies = (r: number, deep: number, cz: number): { y: number; fore: number; side: number } | null => {
+    let [sum, fore, side, zz, xx] = [0, 0, 0, 0, 0];
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const a = ((i + 0.5) / n) * Math.PI * 2;
+      const [lx, lz] = [r * cos(a), r * deep * sin(a)];
+      const y = under(head, x + lx, cz + lz);
+      if (Number.isNaN(y)) return null;
+      sum += y;
+      fore += y * lz;
+      side += y * lx;
+      zz += lz * lz;
+      xx += lx * lx;
     }
-    return sum / n;
+    return { y: sum / n, fore: fore / zz, side: side / xx };
   };
-  let [k, y, deep, cz] = [wish, Number.NaN, 1, crown.fore];
-  for (; ; k *= 0.9) {
-    // How deep the head is for its width where the ring comes to lie is known only once it lies there.
-    [deep, cz] = [1, crown.fore];
-    y = lies(k, deep, cz);
-    for (let again = 0; again < 2 && !Number.isNaN(y); again++) {
-      const [w, d] = [crown.half(y + 1), crown.deep(y + 1)];
-      deep = w > 1 ? clamp(d / w, 0.8, 1.1) : 1;
-      cz = crown.middle(y + 1);
-      y = lies(k, deep, cz);
+  for (let k = wish; ; k *= 0.9) {
+    const r = half * k;
+    let best: { y: number; fore: number; side: number; cz: number; deep: number } | null = null;
+    // Further and further to the front, until it hangs as far over the forehead as it may.
+    for (let out = 0; out <= 0.46 * r; out += 0.06 * r) {
+      let [deep, cz] = [1, crown.fore + out];
+      let fit = lies(r, deep, cz);
+      if (fit) {
+        // How deep the head is for its width where the ring comes to lie is known only once it lies there.
+        const [w, d] = [crown.half(fit.y + 1), crown.deep(fit.y + 1)];
+        deep = w > 1 ? clamp(d / w, 0.8, 1.1) : 1;
+        fit = lies(r, deep, cz) ?? fit;
+      }
+      if (!fit) break;
+      const front = fit.y + fit.fore * r * deep;
+      if (front > above || fit.fore * r * deep > sag) break;
+      best = { ...fit, cz, deep };
     }
-    if ((!Number.isNaN(y) && y <= above) || k * 0.9 < least) break;
+    if (best || k * 0.9 < least) {
+      const fit = best ?? { y: min(above, crown.top + 4), fore: 0, side: 0, cz: crown.fore, deep: 1 };
+      return { at: [x, fit.y, fit.cz], size: k, deep: fit.deep, tip: clamp(atan2(fit.fore, 1), -0.2, 0.42), roll: clamp(atan2(fit.side, 1), -0.35, 0.35) };
+    }
   }
-  if (Number.isNaN(y)) y = min(above, crown.top + 4);
-  y = min(y, above);
-  // It leans as the top of the head does over where the ring lies.
-  const lean = clamp(0.6 * atan2(crown.fore - cz, max(2, y - crown.top)), -0.3, 0.3);
-  return { at: [x, y, cz], size: k, deep, lean };
 }
 
 /** A place on the outside of a head, and which way the head looks there. */
@@ -213,8 +221,8 @@ export function looking(p: V3, out: V3, roll = 0, by = 1): M4 {
   return chain(m, turned([0, 0, roll]), size(by, by, by));
 }
 
-/** The matrix of a ring's seat: what is made with its lower edge at 0 and up as −y sits there. */
-export const seated = (r: Ring, tip = 0, tilt = 0): M4 => chain(at(r.at[0], r.at[1], r.at[2]), turned([tip + r.lean, 0, tilt]), size(r.size, r.size, r.size * r.deep));
+/** The matrix of a ring's seat: what is made with its lower edge at 0 and up as −y sits there, tilted by `tilt` more. */
+export const seated = (r: Ring, tilt = 0): M4 => chain(at(r.at[0], r.at[1], r.at[2]), turned([r.tip, 0, r.roll + tilt]), size(r.size, r.size, r.size * r.deep));
 
 /** How far to the front a head reaches at x, y, and how far before that an eye of that figure stands: for what is worn before the eyes. */
 export function eyeFront(f: Figure): number {
