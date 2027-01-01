@@ -1020,6 +1020,25 @@ code.path,
 .agent-row .agent-mark { margin: 0; }
 .agent-where { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--muted); font-size: var(--t-small); }
 .folds > .agent-row { min-height: 44px; border: 0; }
+/* What starts later, and again (planned.ts). */
+.planned-card > .card-head:last-child { margin-bottom: 0; }
+.planned-row { gap: var(--s-3); }
+.planned-row .row-text { flex: 1; min-width: 0; }
+.planned-title, .planned-text, .planned-last > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planned-stands { flex: none; max-width: 34%; overflow: hidden; color: var(--muted); font-size: var(--t-small); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.planned-row[data-is="asks"] .planned-stands { color: var(--amber-ink); }
+.planned-row[data-is="works"] .planned-stands { color: var(--blue-ink); }
+.planned-row[data-is="rests"] .planned-title { color: var(--muted); }
+.planned-row .btn-row { flex-wrap: nowrap; gap: 2px; }
+.planned-last { display: flex; align-items: center; gap: 7px; min-width: 0; margin-top: 3px; }
+.planned-last b { flex: none; color: var(--text-2); font-weight: var(--w-medium); }
+/* The wax of the mascot's letter (baykus/envelope.ts). */
+.planned-seal { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #7c5230; }
+.planned-seal[data-seal="verified"] { background: #1f9a5f; }
+.planned-seal[data-seal="partly"] { background: none; box-shadow: inset 0 0 0 2px #1f9a5f; }
+.planned-seal[data-seal="untested"], .planned-seal[data-seal=""] { background: #8490a8; }
+.planned-seal[data-seal="asks"] { background: #e28a06; }
+.planned-seal[data-seal="failed"] { background: #d9463d; }
 .folds > .agent-row + .fold { padding-top: 0; border: 0; }
 /* Those that aren't connected, one line each; two beside each other where nothing else stands in them. */
 /* Who can do what: one line an agent, one column a question. */
@@ -1510,6 +1529,48 @@ code.path,
 .mind-card .row-ctl .input { width: 280px; }
 .mind-card .row-ctl .btn { height: 40px; }
 .mind-card .row > .row-ctl > .input { width: 320px; }
+
+/* ── Voice ────────────────────────────────────────────────────────────────── */
+
+/* The head: the mascot in its light, the wave of a talk, one large button. */
+.voice-head { display: grid; grid-template-columns: 168px minmax(0, 1fr) auto; align-items: center; gap: 4px 18px; min-height: 176px; padding: 4px 30px 4px 10px; overflow: hidden; }
+.voice-light {
+  position: absolute;
+  top: -58px;
+  left: -76px;
+  width: 340px;
+  height: 300px;
+  background: radial-gradient(closest-side, rgba(var(--accent-rgb), calc(var(--beam) * 0.4)), rgba(var(--accent-rgb), calc(var(--beam) * 0.12)) 58%, transparent);
+  pointer-events: none;
+}
+/* While it is talked with, the light is the one it listens in. */
+.voice-head.on .voice-light { background: radial-gradient(closest-side, rgba(var(--hear-rgb), calc(var(--beam) * 0.42)), rgba(var(--hear-rgb), calc(var(--beam) * 0.12)) 58%, transparent); }
+.voice-mascot { position: relative; height: 168px; }
+.voice-mid { position: relative; display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.voice-wave { height: 56px; }
+.voice-wave .live-wave { display: block; width: 100%; height: 100%; }
+/* At rest the wave is a row of dots, as a silent stroke is one. */
+.voice-rest { height: 100%; background: radial-gradient(circle, rgba(var(--ink), 0.2) 1.5px, transparent 2px) 0 50% / 6px 6px repeat-x; -webkit-mask-image: linear-gradient(to right, transparent, #000 38%); mask-image: linear-gradient(to right, transparent, #000 38%); }
+.voice-state { color: var(--text-2); font-size: var(--t-lead); }
+.voice-head.on .voice-state { color: var(--hear-ink); font-weight: var(--w-bold); }
+.voice-does { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-3); }
+.voice-do { height: 56px; gap: 10px; padding: 0 30px 0 24px; border-radius: var(--r-full); font-size: var(--t-lead); }
+.voice-art { display: inline-flex; }
+.voice-key { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 10px; border: 0; border-radius: var(--r-full); background: transparent; color: var(--muted); font-size: var(--t-small); font-weight: var(--w-medium); transition: background-color var(--d-fast), color var(--d-fast); }
+.voice-key:hover { background: var(--raised); color: var(--text); }
+
+/* How loud the microphone hears while it is tried. */
+.level { flex: none; width: 92px; height: 8px; overflow: hidden; border-radius: var(--r-full); background: var(--raised); opacity: 0; transition: opacity var(--d-state); }
+.level.on { opacity: 1; }
+.level span { display: block; width: 0; height: 100%; border-radius: inherit; background: rgb(var(--hear-rgb)); transition: width var(--d-fast) linear; }
+.select.device { display: inline-flex; align-items: center; width: 230px; max-width: 100%; text-align: left; cursor: pointer; }
+.device-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.device-wrong .notice { margin: 0 0 12px; }
+
+/* Which news is said: its name, and under it the checks, as many in a row as there is room for. */
+.row.news-row { flex-direction: column; align-items: stretch; gap: 10px; }
+.news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s-2); }
+.packages { padding: 6px 10px; border-radius: var(--r-small); background: var(--sunk); user-select: all; }
 
 /* ── Prompt Studio, and answers from the phone ────────────────────────────── */
 

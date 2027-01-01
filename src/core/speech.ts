@@ -8,9 +8,9 @@
 // it, never what a command says.
 
 import { Bridge } from "./bridge";
-import { toneOf } from "./character";
+import { toneOf, type Tone } from "./character";
 import type { MascotTheme } from "./mascot-theme";
-import type { Settings } from "./settings-model";
+import { SPEAK_NEWS, SPEAK_RATE, type Settings, type SpeakNews } from "./settings-model";
 
 export interface SpeechVoice {
   /** What the engine calls it, and what the setting keeps. */
@@ -92,8 +92,22 @@ export async function speechVoices(lang: string): Promise<SpeechVoice[]> {
   return voicesFor(here.length ? here : ((await Bridge.speechVoices(lang)) ?? []), lang);
 }
 
-/** What decides whether and how the mascot speaks. */
-type SpeechSettings = Pick<Settings, "speak" | "speakVoice" | "soundEnabled" | "soundVolume" | "mascotTheme">;
+/** What decides whether and how the mascot speaks. What an older caller doesn't name is as it was before there was a choice. */
+type SpeechSettings = Pick<Settings, "speak" | "speakVoice" | "soundEnabled" | "soundVolume" | "mascotTheme"> &
+  Partial<Pick<Settings, "speakNews" | "speakRate" | "speakVolume" | "speakTone">>;
+
+/** The news that was said before one could choose: the first four of the list. */
+const ALWAYS: readonly string[] = SPEAK_NEWS.slice(0, 4);
+
+/**
+ * How high and how fast a sentence is read: as the mascot is or as the voice is (`plain`), at the user's own
+ * pace on top of that. An engine takes a tenth to ten times a voice's pace, and sounds like nothing at the ends.
+ */
+export function toneFor(theme: MascotTheme, plain: boolean, pace: number): Tone {
+  const { pitch, rate } = plain ? { pitch: 1, rate: 1 } : toneOf(theme);
+  const own = Number.isFinite(pace) ? Math.min(SPEAK_RATE.max, Math.max(SPEAK_RATE.min, pace)) : 1;
+  return { pitch, rate: Math.min(3, Math.max(0.3, rate * own)) };
+}
 
 /** What had to wait for so long isn't said any more. */
 const STALE_MS = 20_000;
@@ -102,11 +116,16 @@ class Speaker {
   private enabled = false;
   /** Do-not-disturb, quiet hours or a full-screen app: say nothing. */
   private quiet = false;
-  private volume = 0.35;
+  /** How loud it reads, 0 to 1. */
+  private volume = 0.65;
   /** The voice the user picked; "" lets the computer choose. */
   private voice = "";
   private theme: MascotTheme = "owl";
   private lang = "en";
+  /** The news it says. */
+  private news: readonly string[] = ALWAYS;
+  private pace = 1;
+  private plain = false;
 
   private timer: number | null = null;
   /** What waits to be said, or is being said, is a request: other news doesn't cut it off. */
@@ -117,10 +136,14 @@ class Speaker {
   /** The settings it speaks by, and the language of the island's lines. */
   apply(s: SpeechSettings, lang: string) {
     this.enabled = s.speak && s.soundEnabled;
-    this.volume = s.soundVolume;
+    // A voice is heard over what else plays at half the loudness of a cue's tones: so loud it was while it had no loudness of its own.
+    this.volume = s.speakVolume ?? Math.min(1, 0.3 + s.soundVolume);
     this.voice = s.speakVoice;
     this.theme = s.mascotTheme;
     this.lang = lang;
+    this.news = s.speakNews ?? ALWAYS;
+    this.pace = s.speakRate ?? 1;
+    this.plain = s.speakTone === "plain";
     // The engine lists its voices a moment after it is first asked: ask ahead of the first sentence.
     if (this.enabled) engine()?.getVoices();
     else this.hush();
@@ -145,9 +168,15 @@ class Speaker {
     if (late && Date.now() - late.at < STALE_MS) this.say(late.line, late.wait, late.urgent);
   }
 
-  /** Says a line of the island after `wait` seconds: once the mascot's call is over. */
-  say(line: string, wait = 0, urgent = false) {
+  /** Whether news of that kind is said at all, as things stand. */
+  says(kind: SpeakNews): boolean {
+    return this.enabled && !this.quiet && this.volume > 0 && this.news.includes(kind);
+  }
+
+  /** Says a line of the island after `wait` seconds: once the mascot's call is over. `kind`: what news it is, which the user may not want said. */
+  say(line: string, wait = 0, urgent = false, kind?: SpeakNews) {
     if (!this.enabled || this.quiet || this.volume <= 0) return;
+    if (kind && !this.news.includes(kind)) return;
     if (this.held) {
       if (urgent || !this.kept?.urgent) this.kept = { line, wait, urgent, at: Date.now() };
       return;
@@ -183,9 +212,8 @@ class Speaker {
 
   private read(text: string) {
     const synth = engine();
-    const tone = toneOf(this.theme);
-    // A voice is heard over what else plays at half the loudness of a cue's tones.
-    const volume = Math.min(1, 0.3 + this.volume);
+    const tone = toneFor(this.theme, this.plain, this.pace);
+    const { volume } = this;
     const voices = localVoices();
     if (synth && voices.length) {
       const voice = pickVoice(voices, this.lang, this.voice);

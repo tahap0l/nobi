@@ -1,0 +1,94 @@
+/* From a finished turn to a tidy desk (finish.ts): four stations on a line, and the open one's part under it. */
+.detail-finish { margin: 0 0 12px; padding: 8px 12px; border-radius: var(--r-card); background: var(--sunk); }
+.fin-head { display: flex; align-items: center; gap: var(--s-2); min-height: 32px; }
+.fin-head > .btn { flex: none; }
+.fin-track { display: flex; align-items: center; flex: 1; gap: 6px; min-width: 0; }
+.fin-line { flex: 1; min-width: 8px; height: 1px; background: var(--line-2); }
+.fin-line.is-done { background: rgba(var(--low-rgb), 0.5); }
+
+/* What is done has its mark, what is next is the button, and the rest waits. */
+.fin-step {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px 0 6px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--t-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--d-fast), color var(--d-fast);
+}
+.fin-step:not(:disabled):hover,
+.fin-step[aria-expanded="true"] { background: var(--raised); color: var(--text); }
+.fin-step:disabled { color: var(--muted); cursor: default; }
+.fin-step:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.fin-step.is-next { padding: 0 12px 0 9px; background: var(--key); color: var(--on-key); font-weight: var(--w-bold); }
+.fin-step.is-next:hover,
+.fin-step.is-next[aria-expanded="true"] { background: var(--key-hover); color: var(--on-key); }
+.fin-step.is-failed { color: var(--red-ink); font-weight: var(--w-bold); }
+.fin-step.is-runs { color: var(--blue-ink); }
+.fin-mark { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(var(--ink), 0.28); color: var(--muted); }
+.is-next > .fin-mark { width: 8px; height: 8px; background: currentColor; box-shadow: none; color: inherit; }
+.is-open > .fin-mark { box-shadow: inset 0 0 0 1.5px currentColor; color: inherit; }
+.is-done > .fin-mark,
+.is-passed > .fin-mark { background: rgba(var(--low-rgb), 0.18); box-shadow: none; color: var(--green-ink); }
+.is-failed > .fin-mark { background: rgba(var(--critical-rgb), 0.16); box-shadow: none; color: var(--red-ink); }
+.is-runs > .fin-mark,
+.is-running > .fin-mark { background: radial-gradient(circle, currentColor 0 3px, transparent 3.5px); box-shadow: inset 0 0 0 1.5px currentColor; color: var(--blue-ink); }
+#island[data-mode="expanded"] :is(.is-runs, .is-running) > .fin-mark { animation: res-waits 1.6s ease-in-out infinite; }
+
+.detail-finish > .res-output { margin: 6px 0 2px; }
+.fin-panel { display: flex; flex-direction: column; gap: var(--s-2); margin: 8px 0 4px; }
+.fin-panel[hidden],
+.fin-panel [hidden] { display: none; }
+.fin-on,
+.fin-way,
+.fin-there,
+.fin-foot,
+.fin-write { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.fin-on { flex: 0 1 auto; color: var(--muted); }
+.fin-on > svg { flex: none; }
+.fin-at,
+.fin-to,
+.fin-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-at { color: var(--text); }
+.fin-to { flex: 1; color: var(--muted); font-size: var(--t-small); }
+.fin-to::before { content: "\2192"; margin-right: var(--s-2); }
+.fin-branch.res-line { flex: 0 1 260px; height: 28px; }
+.fin-branch:disabled { opacity: 0.45; }
+.fin-panel > .res-line { flex: none; }
+.fin-title.res-line { font: inherit; font-size: var(--t-body); font-weight: var(--w-medium); }
+.fin-text.res-line { height: auto; min-height: 52px; padding: 7px 10px; font: inherit; font-size: var(--t-body); line-height: 19px; resize: none; }
+.fin-write { margin-top: -2px; }
+.fin-write > .btn { margin-left: -6px; }
+.fin-tick { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 26px; color: var(--text-2); font-size: var(--t-small); cursor: pointer; }
+.fin-files { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 28px; }
+.fin-files > .changes { align-self: stretch; max-height: none; margin: 0 -8px 0 0; overflow: visible; }
+.fin-files .change-line { align-items: center; gap: var(--s-1); }
+.fin-files .change-row { padding: 0 8px; }
+.fin-files > .fin-tick { padding-left: 0; }
+.change-new.is-secret { background: rgba(var(--critical-rgb), 0.14); color: var(--red-ink); }
+.change-new.is-quiet { background: rgba(var(--ink), 0.08); color: var(--muted); }
+.fin-says { min-width: 0; overflow: hidden; margin: 0; color: var(--muted); font-size: var(--t-small); text-overflow: ellipsis; white-space: nowrap; }
+.fin-foot { flex-wrap: wrap; min-height: 32px; }
+.fin-foot > .btn { flex: none; }
+.fin-commits { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0; list-style: none; color: var(--text-2); font-size: var(--t-body); }
+.fin-commits li { overflow: hidden; line-height: 21px; text-overflow: ellipsis; white-space: nowrap; }
+.fin-commits li::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 9px 2px 4px; border-radius: 50%; background: rgba(var(--ink), 0.32); }
+.fin-checks { gap: 0; }
+.fin-check { display: flex; align-items: center; gap: var(--s-2); min-height: 28px; }
+.fin-check .change-open { margin-right: -6px; }
+.fin-check.is-skipped .fin-name { color: var(--muted); }
+
+/* git or a server is asked for it. */
+.fin-files.is-loading:empty { align-self: stretch; border-radius: var(--r-small); background: rgba(var(--ink), 0.06); }
+#island[data-mode="expanded"] :is(.fin-files.is-loading:empty, .fin-to.is-loading, .btn.is-busy) { animation: res-waits 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  #island[data-mode="expanded"] :is(.fin-files.is-loading:empty, .fin-to.is-loading, .btn.is-busy, .is-runs > .fin-mark, .is-running > .fin-mark) { animation: none; }
+}

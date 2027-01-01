@@ -7,13 +7,16 @@ import { canTalk } from "../../talk/live-line";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { cache } from "../data";
+import { hearsDictation } from "../dictate-card";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { onSaveState, onSaved, same, settings, update } from "../store";
 import { button, card, fold, kbd } from "../ui";
 
-const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "launch", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot"];
+const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "launch", "assistant", "look", "talk", "dictate", "deny", "allow", "stop", "dnd", "mascot"];
+/** What a shortcut is for isn't there on every system: no talk, nobody to dictate to. */
+const isThere = (action: keyof Hotkeys): boolean => (action === "talk" ? canTalk() : action === "dictate" ? hearsDictation() : true);
 
 // ── Hotkey status after saves ─────────────────────────────────────────────────
 
@@ -346,7 +349,7 @@ function hotkeyControl(action: keyof Hotkeys): HTMLElement {
 }
 
 function hotkeysCard(): HTMLElement {
-  const rows = HOTKEYS.filter((action) => action !== "talk" || canTalk()).map((action) =>
+  const rows = HOTKEYS.filter(isThere).map((action) =>
     h("div", { class: "hk-row" }, h("div", { class: "row-text" }, h("div", { class: "row-label", text: hotkeyLabel(action) })), hotkeyControl(action)));
   // On Wayland no program hears keys pressed in another's window: the desktop has to pass them on.
   const desc = getPlatform() === "linux" ? t("hk.wayland") : null;

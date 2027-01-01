@@ -7,21 +7,24 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
 ## İçindekiler
 
 - [Ada](#ada): [Ada nerede durur](#ada-nerede-durur), [Ada bir oturum için ne
-  gösterir](#ada-bir-oturum-için-ne-gösterir), [Bir turdan ne çıktı](#bir-turdan-ne-çıktı)
+  gösterir](#ada-bir-oturum-için-ne-gösterir), [Bir turdan ne çıktı](#bir-turdan-ne-çıktı), [İşi
+  bitirme](#işi-bitirme)
 - [Ajanların istekleri](#ajanların-istekleri): [Onay kartı](#onay-kartı), [Sorular, planlar ve toplu
   onay](#sorular-planlar-ve-toplu-onay), [Risk seviyeleri](#risk-seviyeleri), [Kurallar, proje güveni ve
   tavan](#kurallar-proje-güveni-ve-tavan), [Nobi'nin önerdiği kurallar](#nobinin-önerdiği-kurallar),
   [Telefondan onay](#telefondan-onay), [Geçmiş](#geçmiş)
 - [Ajanlar çalışırken](#ajanlar-çalışırken): [Claude Code otomatik
   moddayken](#claude-code-otomatik-moddayken), [Ajanın sildiğini geri alma](#ajanın-sildiğini-geri-alma),
+  [Geçmiş bir oturumu bulma](#geçmiş-bir-oturumu-bulma),
   [Ajana yazma ve durdurma](#ajana-yazma-ve-durdurma), [Ajanın okuduğu bir metin ona emir
   veriyorsa](#ajanın-okuduğu-bir-metin-ona-emir-veriyorsa), [Bir proje kendiliğinden program
   çalıştırıyorsa](#bir-proje-kendiliğinden-program-çalıştırıyorsa), [Paketler ve MCP
   sunucuları](#paketler-ve-mcp-sunucuları), [Ajan başlatma ve yapay zekâya
-  sorma](#ajan-başlatma-ve-yapay-zekâya-sorma), [Kendi betiklerinden bildirim ve
+  sorma](#ajan-başlatma-ve-yapay-zekâya-sorma), [Sonra ya da düzenli olarak başlayan
+  ajan](#sonra-ya-da-düzenli-olarak-başlayan-ajan), [Kendi betiklerinden bildirim ve
   soru](#kendi-betiklerinden-bildirim-ve-soru)
 - [Maskot](#maskot): [Masaüstündeki maskot](#masaüstündeki-maskot), [Maskota sorma](#maskota-sorma), [Maskotla
-  konuşma](#maskotla-konuşma)
+  konuşma](#maskotla-konuşma), [Sözle haber](#sözle-haber), [Yazmak yerine konuşmak](#yazmak-yerine-konuşmak)
 - [Günün ve bilgisayarın](#günün-ve-bilgisayarın): [Oturumların altındaki
   kartlar](#oturumların-altındaki-kartlar), [Bilgisayarını ne yavaşlatıyor](#bilgisayarını-ne-yavaşlatıyor),
   [Öteki takvimlerin](#öteki-takvimlerin), [Ajan çalışırken bilgisayarı uyanık
@@ -146,6 +149,12 @@ oradadır. Bir de:
   ne sorulmadan çalıştı ve ne kadar sürdü. Bunlar yalnızca sayılardır, hiçbir zaman bir dosya adı ya da komut
   değil. Cevap gibi bellekte tutulur, Nobi kapanınca gider. Hatayla biten bir tur nedenini söyler; **Yeniden
   dene** ajana yeniden denemesini yazar.
+- **Yaptığı resimler** hemen altında küçük baskılar olarak durur: grafikler, logolar, üstünde çalıştığı sayfanın
+  ekran görüntüleri; yerine yenisini koyduğu bir resmin yarısı önceki, yarısı sonraki hâlidir. Tıklayınca büyür:
+  önceyle sonra arasında bir kaydırma çubuğu, yanında klasörünü açan düğme vardır. Listede biten satırın sonunda
+  sonuncusu durur. Nobi, proje bir git deposuysa turun orada bıraktıklarını, bir de ajanın kendi çağrısının adını
+  verdiklerini bilir; bir tarayıcı aracının geçici klasöre kaydettiği ekran görüntüsü gibi. Bozuk olanın ya da 20 MB'ı
+  veya 50 milyon pikseli aşanın yerinde bir işaret vardır.
 - **Önce buna bak** bakmaya değeni söyler: yok olan ya da kapatılan testler, susturulan denetimler, yeni
   paketler, değişen bir iş akışı, dosyaya yazılmış bir anahtar, yüz satırdan fazla kısalmış bir dosya, yarım
   bırakılmış iş. Nobi bunu gördüğü farklardan çıkarır; bir git deposunda son turun değiştirdiği her şeyden, bir
@@ -199,6 +208,37 @@ Bittiğini söyleyen bir ajan yalnızca bunu söylemiştir. Cevabının altında
 
 Bunun için git gerekir. Bir turun başındaki hâl, oturum ya da Nobi kapanana kadar (Nobi çökerse yeniden açılana kadar)
 diskinde durur; bu yüzden **Ayarlar → Geçmiş → Silinen dosyalar** hiçbir şey saklamıyorsa bu da kapalıdır.
+
+### İşi bitirme
+
+Bir git deposunda bitirilecek bir şey varsa, bunun altında işin nereye geldiği durur: **Commit · PR · Denetimler ·
+Temizle**. Biten işaretlidir, sıradaki düğmedir, her biri olduğu yerde açılır. Sen basmadan hiçbiri olmaz.
+
+- **Commit.** Bu oturumun değiştirdiği dosyalar işaretlidir; ötekiler bir basış arkasında durur ve işaretsizdir. `.env`
+  gibi anahtar tutan bir dosya adıyla gösterilir ama işaretlenmez. Değişikliğini görmek için dosyaya bas. Herkesin
+  çalıştığı daldaysan işin adını taşıyan yeni bir dal önerilir; orada kalmak için `main`'e bas. Mesajda, sen
+  değiştirene kadar, ne istediğin ve ajanın ilk sözleri yazar. **Yazdır**, mesajı sorularına cevap veren yapay zekâya
+  yazdırır: dosyaların adlarına ve satır sayılarına bakarak; değişikliklerin kendisine ancak sen işaretlersen bakar.
+- **Commit'lenen, orada gördüğündür.** Sen okurken yazılan bir satır değişiklik olarak kalır, kendi hazırladıkların
+  (staged) hazır durur. Adın, imzan ve hook'ların her zamanki gibi git'in işidir.
+- **Hook'lar.** Bir depo git'e program çalıştırtabilir, bir ajan da bunları yazabilir. Nobi onlara oturumun ilk turu
+  başlarken bakar, sen basınca bir daha bakar. Oldukları gibi durdukça `git commit` yazmışsın gibi çalışırlar ve kartta
+  adları yazar. Biri değiştirilmiş ya da kaldırılmış olabilirse ya da buyruğunu aldığı bir dosya değiştiyse hiçbir şey
+  çalışmaz: **Terminalde yap** komutu kopyalar ve terminalini öne getirir, **Ajana yaptır** onu senin göndereceğin bir
+  mesaj olarak kutuya koyar. Nobi bir hook'u söylemeden atlamaz. Adresi değişmiş bir gönderme de aynı biçimde durur.
+- **PR.** İki basış. **Gönder** yalnızca bu dalı, kendi adıyla yollar; hiçbir zaman zorlamaz ve herkesin çalıştığı dala
+  göndermez. **PR aç**, orada yazan başlık ve açıklamayla bir PR açar; işareti kaldırmazsan taslak olarak. Nereye
+  gideceği üstünde yazar. Nobi bunu senin [`gh`](https://cli.github.com)'ne, onun oturumuyla yaptırır. `gh` yoksa ya da
+  depo GitLab, Bitbucket, Gitea veya Codeberg'deyse, dal oraya vardıktan sonra PR'ı kendin açacağın sayfa tarayıcıda
+  gelir.
+- **Denetimler.** Sayfa açık oldukça durumları orada durur. Sürerlerken Nobi `gh`'ye arada bir baktırır, gitgide
+  seyrelerek ve en çok bir gün; nasıl bittiklerini ada bir kez söyler. Geçmeyen biri sayfasını açar, **Ajana gönder**
+  adını ve bağlantısını, senin göndermen için, kutuya koyar.
+- **Temizle.** PR birleşince, GitHub ya da git öyle diyorsa: ajanın worktree'si her zamanki gibi, commit'lenmemiş bir şey
+  varsa sorarak kalkar, dalı da onunla gider. Projenin kendi klasöründe `main`'e dönersin ve birleşen dal silinir;
+  yalnızca commit'lenmemiş bir şey yokken ve orada bir ajan çalışmıyorken.
+
+Nobi kendisi hiçbir şeyi birleştirmez.
 
 ## Ajanların istekleri
 
@@ -698,6 +738,28 @@ değişiklik olarak döner, commit'e hazır (staged) olarak değil.
 - **İyi bir nedenle silinmiş bir sır mı?** O da Nobi'nin klasöründe, yalnız senin hesabının açabildiği yerde
   durur. Listede yanındaki **Kalıcı olarak sil** onu, **Boşalt…** hepsini kaldırır.
 
+### Geçmiş bir oturumu bulma
+
+“Giriş testini nerede çözmüştük?” Ajanların her oturumu bilgisayarında saklar, Nobi de senin için içlerine bakar.
+**Ayarlar → Geçmiş → Geçmiş oturumlar**'ı aç; sonra maskota sor ya da kelimeleri oraya yaz:
+
+- **Karşına** en çok beş oturum çıkar, en iyisi başta: ne istemiştin, hangi projede, hangi gün. Açık duran, kelimelerin
+  işaretli olarak o yerden iki satırı ve değişen dosyaları gösterir. Ötekine basınca o açılır; bir daha basınca o yerin
+  devamını gösterir.
+- **Yeniden aç** ajanı o oturumla terminalinde başlatır; oturum hâlâ açıksa penceresini öne getirir. Claude Code ve
+  Codex'te, oturumun klasörü yerinde durdukça, bu buradan olur; Gemini CLI ve Qwen Code için **Komutu kopyala**, o
+  klasörde yazacağın satırı verir.
+- **Bununla sor,** balonda, gördüğün yeri yanıtlayana soracağın bir sonraki sorunun yanına koyar. Sen basmadıkça kimse
+  bundan haberdar olmaz.
+- **Kelimelerini** büyük ya da küçük harfle, Türkçe harfler ve ekler olmadan da yazabilirsin; üç kelimeden ikisi yeter.
+  En çok senin satırların sayılır, sonra ajanınkiler, en az da araçların yazdıkları; birbirine benzeyen ikisinden yenisi
+  önce gelir.
+- **Kimin oturumlarına** bakıldığını anahtarın yanındaki işaretler gösterir: Claude Code, Codex, Gemini CLI ve Qwen Code'un
+  bu bilgisayarda duranları. Claude Code ve Gemini CLI, başka türlü ayarlamadıkça kendilerininkini 30 gün sonra siler;
+  orada gitmiş olan burada da bulunmaz.
+
+Bilgisayarından hiçbir şey çıkmaz, bir dizin de tutulmaz: dosyalar sen beklerken okunur, bir gigabayt bir iki saniyede.
+
 ### Ajana yazma ve durdurma
 
 <p align="center">
@@ -708,8 +770,9 @@ Adada bir oturumun satırına tıkla: ajanın son söylediğinin altında bir me
 **Durdur** var.
 
 - **Çalışırken** ajan mesajını, içinde olduğu adımın sonucuyla ya da turu biterken alır ve işine onunla devam
-  eder. O zamana kadar mesaj kutunun altında bekler, tek tıkla geri alırsın. Aynı anda iki mesaj bekleyebilir,
-  her biri en çok 4.000 karakterdir.
+  eder. Okun yanındaki saat bir mesajı turun sonuna bırakır: *sonra testleri çalıştır*. Mesaj okunana kadar
+  kutunun altında bekler, tek tıkla geri alırsın. Aynı anda iki mesaj bekleyebilir, her biri en çok 4.000
+  karakterdir.
 - **Turu bittiyse** Claude Code mesajını, hangi terminalde çalışırsa çalışsın, oraya sen yazmışsın gibi hemen
   alır; üstünde *Prompt from the nobi plugin* yazar. Terminaldeki taslağına dokunulmaz. Bunun için Claude Code
   2.1.287 ya da yenisi ve güncel bir bağlantı gerekir: eksik olanı kutunun altındaki satır söyler.
@@ -717,6 +780,14 @@ Adada bir oturumun satırına tıkla: ajanın son söylediğinin altında bir me
     kendi kutusunda durur, Enter gönderir.
   - tmux'ta ve uzaktan kumandası açık kitty'de Nobi boş kutuya kendisi yazar, Claude Code eski olsa da.
   - Codex mesajı, sürümünde varsa, hangi terminalde olursa olsun kendi komutuyla (`codex queue`) alır.
+- **Resim ya da dosya da gider:** kutudaki **+**'da **Ekran görüntüsü** ve **Dosya…** var; yapıştırabilir ya da
+  sayfanın üstüne bırakabilirsin. Ekranın önce büyük açılır, Nobi'nin kendi pencereleri olmadan: göstermek istediğin
+  yeri çerçevele ya da üstüne tıkla, yalnızca orası gider. Kalemle üstüne çizersin, **Geri al** son yaptığını alır.
+  Kutuda küçük durur; tıklayınca yeniden açılır ve yanına bir şey yazman gerekmez.
+  - [Nobi'nin başlatabildiği](#ajan-başlatma-ve-yapay-zekâya-sorma) on beş ajanın hepsi alır; ötekilerde **+** yoktur.
+  - Claude Code'un kendi kutusuna yazıldığında resmin kendisi gider. Başka her yolda dosyayı ajan açar; açabilsin diye
+    Nobi bir kopyasını projeye, git'in görmediği `.nobi/files` klasörüne koyar. Git deposu olmayan bir klasörde
+    senden izin istemesi gerekebilir.
 - **Bunların hiçbiri olmuyorsa** mesaj panoya konur, oturumun penceresi öne gelir, sen yapıştırırsın: bekleyen
   öteki ajanlarda ve Claude Code'da `/` ile başlayan bir mesajda böyledir, çünkü bir eklenti komut başlatamaz.
 - **Durdur**, ajanın içinde olduğu adımı bitirmesine izin verir, turunu orada kapatır; ajan sonra bir sonraki
@@ -874,10 +945,40 @@ açılır; mesajın panoya da kopyalanır. Hangisinin mesajı hemen aldığını
 [gizlilik politikası](../PRIVACY.md#ada-asistanı) söyler.
 
 - **Burada sor**'u adada, **Ayarlar → Yapay zekâ**'da kimi seçtiysen o yanıtlar.
-- **Hazır promptlar**'da yirmiye yakın doldur-gönder kalıbı vardır, 🎙 sisteminin diktesini başlatır (Windows
-  ve macOS).
+- **Hazır promptlar**'da yirmiye yakın doldur-gönder kalıbı vardır, 🎙 söylediklerini kutuya yazar (Windows
+  ve macOS; [yazmak yerine konuşmak](#yazmak-yerine-konuşmak)).
 - `/duraklat`, `/sessiz`, `/odak 25`, `/müzik`, `/sonraki`, `/önceki` ve `/ayarlar` Nobi'yi yönetir; ↑ ve ↓
   önceki mesajları geri getirir. Kutuyu Esc ya da ✕ kapatır.
+
+### Sonra ya da düzenli olarak başlayan ajan
+
+**Sonra.** **Başlat**'ın yanındaki saatle ajan bir saatte (`gece 3`, `yarın 9:30`, `2 saat sonra`), limit yenilenince
+(Claude Code ve Codex'te, Nobi bunun ne zaman olacağını biliyorsa) ya da başka bir oturum bitince başlar. Maskota yazman da
+yeter: `codex: giriş testini düzelt, gece 3'te`, `… limitim yenilenince`, `… shop-web bitince`. Bekleyen iş, oturumların
+altında sessiz bir satır olarak durur, bir de **Ayarlar → Ajanlar → Zamanlanmış**'ta. Basınca açılır: değiştirir, hemen
+başlatır ya da silersin.
+
+- **Saati gelince** terminalin, Enter'a o anda basmışsın gibi ajanla açılır, bir bildirim de haber verir. Nobi önce
+  yazmaya ara vermeni, görüşmenin ya da ekranı kaplayan filmin bitmesini bekler.
+- **O sırada bilgisayar uykuda mıydı, Nobi kapalı mıydı?** İkisi de bir saat içinde dönerse yine başlar. Daha sonra
+  dönerse sana sorar.
+- **Ajan, klasör ya da terminal artık yok mu?** Satır neyin eksik olduğunu söyler ve yerinde kalır.
+- **Beklediği oturum yarıda mı kaldı, sen mi durdurdun?** O zaman başlamaz, satır sana sorar.
+- **Bilgisayar uyumasın** bilgisayarı onun için, en erken bir gün önceden başlayarak ve ajan çalıştığı sürece uyanık
+  tutar.
+
+**Düzenli olarak.** *Her gün*, *hafta içi*, *haftada bir* ya da nasıl söylersen:
+`hafta içi her gün 9'da: gecenin CI'sine bak, neyin kırıldığını söyle`. Bunların her birinin bir adı vardır;
+**Zamanlanmış**'ta son çalışmanın nasıl gittiği tek cümleyle ve maskotun [mektubundaki](#masaüstündeki-maskot) mühürle
+durur. Orada duraklatır ya da arada bir kez başlatırsın. Her çalışma ayrı bir oturumdur, öyle seçtiysen yeni bir
+worktree'de. Hâlâ çalışıyorsa ikincisi başlatılmaz, üst üste üç kez başarısız olursa duraklatılır; yalnızca bakıp
+testleri kırık bulan ise işini yapmış sayılır. Başlangıç için dört hazır iş durur, her biri yalnızca senin
+değiştireceğin bir metindir: *Gecenin CI'si*, *Bağımlılıklar*, *Haftanın özeti* ve *Yeni issue'lar*.
+
+**Giden, senin yazdığındır,** kelimesi kelimesine: Nobi içine sonradan hiçbir şey koymaz, ne bir dosyadan, ne bir siteden, ne
+de bir ajanın cevabından. Anahtara benzeyen bir şey kaydederken maskelenir. Ajan izinlerini her zamanki gibi sorar. Gece
+sorduğu adada bekler, sabah maskot kimin sorduğunu söyler. Ortaya çıkan da seni bekler: Nobi hiçbirini commit'lemez,
+push'lamaz, birleştirmez, göndermez. On iş bir kez başlamak için bekleyebilir, on iş de düzenli olarak tekrarlanabilir.
 
 ### Kendi betiklerinden bildirim ve soru
 
@@ -1114,6 +1215,7 @@ Maskot kendi anladığını, on yedi dilin hepsinde, hemen yapar ve bunun için 
 | `spotify'ı aç`, `example.com` | Programı ya da sayfayı açar |
 | bir YouTube, Vimeo ya da Twitch videosunun bağlantısı | *Burada izle* onu [Nobi'nin bir penceresinde](#oturumların-altındaki-kartlar) oynatır; istersen tarayıcında açılır |
 | `codex: giriş testini düzelt, shop-web'de`, `claude'a giriş testini düzelttir` | [O ajanı işe koşmaya gider](#ajan-başlatma-ve-yapay-zekâya-sorma). Satırın altında ajan, proje ve kendi worktree'si olup olmayacağı durur: söylediğin gibi, söylemediğin son seferki gibi; birine basınca değişir, Enter başlatır |
+| `giriş testini nerede çözmüştük?`, `hangi oturumda ödeme sayfasını değiştirmiştik?`, `geçmiş oturumlarda redis ara` | Bu açıksa, ajanlarınla [geçmiş oturumlarının](#geçmiş-bir-oturumu-bulma) içine bakar |
 | `sessiz ol`, `10 dakika rahatsız etme`, `kim bekliyor`, `saklan`, `dans et`, `ayarları aç` | Tam olarak bunu; ne kadar süreceğini söylemezsen sessizlik bir saat sürer. Buraya yazarak bir istek cevaplanmaz, bir ajan durdurulmaz. |
 | `%18 340`, `10 mil kaç km` | Sonucu, sen yazarken gösterir |
 | `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |
@@ -1171,6 +1273,10 @@ yalnızca orası sorulur. En sık sorulanlar tek basış uzakta, istersen kendi 
 Gözlüğünü takıp eğilir. Bırakınca balonu ekranın o yerini çerçevelenmiş olarak gösterir; bırakmayıp yoluna
 devam edersen yalnızca taşımış olursun. Boş masaüstünün ve adanın üstünde bakmaz, Wayland oturumunda da;
 Mac'te de ekranı görmesine bir kez izin verene kadar. *Tıklayınca balonu açılsın* kapalıysa bu da kapalıdır.
+
+**Ya da bir ajan görsün:** adada o oturum varken soruların altında *shop-web ajanına gönder* durur. Gördüğünü o
+oturumun sayfasındaki kutuya koyar; bir satır yazdıysan onunla birlikte hemen gönderir. Birden çok ajan varsa adları
+altında durur, seçersin. Maskota verdiğin bir resim de aynı yoldan gider.
 
 Sen sormadan hiçbir şey gönderilmez. Bir fotoğrafı göndermeden önce baktığın gibi önce resme bak: arkada açık
 duran bir sohbet de içindedir, bir yeri çerçevelersen yalnızca orası gider. Maskot hiçbir yere tıklamaz;
@@ -1238,10 +1344,21 @@ kazandı?”, balonda sana kim yanıt veriyorsa ona sorulur.
 Sistem ilk seferinde Nobi'nin mikrofonu kullanıp kullanamayacağını sorar. Mikrofon konuşma bitene kadar
 açıktır, balon da ada da bunu hep söyler; balondaki mikrofon düğmesi onu kapatır ve yeniden açar.
 
-**Ayarlar → Konuşma**'daki *Sohbet* kartı konuşmanın hangi hesaptan gittiğini söyler. Sessizliğin ne kadar
-sürebileceğini, anahtarla konuşuyorsan maskotun sesini de orada seçersin; ChatGPT hesabıyla ses, ChatGPT'de
-seçtiğindir. İndirilen program da oradan silinir. Konuşmayı başlatıp bitiren kısayol **Ayarlar →
-Kısayollar**'dadır, sen atayana kadar kapalıdır.
+Konuşmayı **Ayarlar → Konuşma** da başlatır ve bitirir, sürerken de gösterir. Oradaki *Sohbet* kartı
+konuşmanın hangi hesaptan gittiğini söyler. Sessizliğin ne kadar sürebileceğini, anahtarla konuşuyorsan
+maskotun sesini de orada seçersin; ChatGPT hesabıyla ses, ChatGPT'de seçtiğindir. İndirilen program da
+oradan silinir. Konuşmayı başlatıp bitiren kısayol **Ayarlar → Kısayollar**'dadır, sen atayana kadar
+kapalıdır.
+
+Konuşmanın neyle yapılacağı da aynı karttadır:
+
+- **Mikrofon** ve, Windows'ta, **Hoparlör:** sistemin seçtiği ya da senin seçtiğin. **Dene**, mikrofonun seni
+  ne kadar duyduğunu altı saniye gösterir, hoparlörde de iki nota çalar. Listeye ilk bakışında da aynısı olur:
+  aygıtların adı yalnızca bir mikrofon açıkken okunabilir. Takılı olmayan bir aygıtın yerine, geri gelene
+  kadar, sistemin seçtiği kullanılır.
+- **Dili:** Nobi'nin dili ya da yalnız konuşma için başka bir dil.
+- **Araya girince sussun:** kapalıyken maskot önce cümlesini bitirir, o zamana kadar da bir şey duymaz.
+- **Söylenenler yazılsın:** kapalıyken balonda dalga ve yapılanlar görünür, sözler görünmez.
 
 - **Kapatmak için** aynı düğmeye ya da Esc'ye bas veya vedalaş. Bir dakika ses çıkmazsa, ekran kilitlenirse,
   bilgisayar uyursa ve bir saat dolunca maskot kendisi kapatır.
@@ -1250,6 +1367,47 @@ Kısayollar**'dadır, sen atayana kadar kapalıdır.
 - **Olmuyor mu?** Balon nedenini söyler. Yardım edebilmemiz için bize Nobi'nin kayıt dosyasındaki (**Ayarlar →
   Hakkında**) `live:` ile başlayan son satırlar yeter; içlerinde konuştuklarından tek söz yoktur.
 - **Balonda dalga yok mu?** Linux'ta Nobi'nin kullandığı web görünümü böyle bir görüşme yapamıyor.
+
+### Sözle haber
+
+Nobi haberlerini ses çıkarmanın yanında sözle de söyleyebilir: “shop-web seni bekliyor”, “Süre doldu!”.
+**Ayarlar → Konuşma**'daki *Sözle haber* kartından açılır; **Ayarlar → Bildirimler**'de *Nasıl haber versin*
+satırındaki **Sözle** de oraya götürür.
+
+- **Hangi haberler:** baştan istek, soru, biten ve hata veren oturum. Sayaç ve hatırlatmaların, başlamak
+  üzere olan toplantıların ve günaydının da söylenmesini istiyorsan onları işaretle.
+- **Sesi, hızı ve ses yüksekliği** kendine aittir; yüksekliği öteki seslerinkinden ayrıdır. *Maskot gibi*
+  seçiliyken her maskot kendi tonunda ve hızında konuşur, *Düz* sesi sisteminde olduğu gibi bırakır.
+  **Dinle**, işaretlediğin türlerden bir cümle söyler; her basışta başka birini.
+- **Dilini konuşan ses yok mu?** Sesler bilgisayarının kendi sesleridir, bunun için internete hiçbir şey
+  gitmez. **Ses ekle**, Windows'ta ya da macOS'ta ses eklenen sayfayı açar; Linux'ta ses getiren iki paketin
+  adı, kopyalanmak üzere, orada yazar.
+
+Her ses gibi [Sessizlik](#sessizlik)'e uyar; sesler kapalıyken de hiçbir şey söylemez.
+
+### Yazmak yerine konuşmak
+
+Windows'ta ve macOS'ta Nobi'nin yazı kutularında bir mikrofon vardır: maskotun satırında, bir oturumun
+sayfasında ajana yazdığın mesajda, ajan başlatan ya da yapay zekâya soran kutuda ve gününe yazdığın notta.
+Ona bas ve konuş; söylediklerin kutuda, imlecin durduğu yere yazılır. Kendiliğinden hiç gönderilmez: okursun,
+yazdığın her şeyde olduğu gibi Enter'a basarsın.
+
+Kimin dinleyeceğini **Ayarlar → Konuşma**'daki *Sesle yazma* kartında sen seçersin:
+
+- **Windows** ya da **macOS:** sisteminin kendi diktesi; Nobi onu yalnızca başlatır. Windows'ta sesle yazma,
+  Mac'te Dikte'dir (Sistem Ayarları → Klavye'den açılmış olmalı). Sözleri kendisi yazar, Nobi ondan hiçbir
+  şey duymaz.
+- **OpenAI,** **Ayarlar → Yapay zekâ**'da kaydettiğin anahtarla; anahtar yoksa bu seçenek seni oraya götürür.
+  Maskotun balonu, çubuğunda *Dinliyorum* yazdığı sürece kaydeder. Söyleyeceğini bitirince bir daha bas,
+  vazgeçtiysen Esc'ye; 90 saniye dolunca kendisi bitirir. Kaydı OpenAI yazıya döker, ücreti anahtarına
+  yazılır.
+
+Kısayolu **Ayarlar → Kısayollar**'dadır, sen atayana kadar kapalıdır. İçinde olduğun kutuya, Nobi'nin
+kutularından birinde değilsen maskotun satırına yazar. OpenAI ile konuşurken basılı tut, bitince bırak; kısa
+bir basış başlatır, bir sonraki bitirir.
+
+Böyle söylenen hiçbir şey komut olmaz; ne kayıt ne de sözler saklanır ([gizlilik
+politikası](../PRIVACY.md#yazmak-yerine-konuşmak)).
 
 ## Günün ve bilgisayarın
 
@@ -1386,6 +1544,8 @@ kapalı adada küçük bir fincan görünür.
 
 - Maskotun [iyi geceler](#onunla-sohbet)inin altındaki **Uyanık kal** bir seferliktir: o an çalışanların işi bitene dek, pilde
   de; sonra uyuyabilir.
+- **Bilgisayar uyumasın**, [sonra başlayacak bir ajanın](#sonra-ya-da-düzenli-olarak-başlayan-ajan) saatinin yanında
+  durur ve yalnız onun içindir. Fincan onu da bırakır.
 - Senden cevap bekleyen bir soru onu on dakika, sessizce çalışan bir komut iki saat, ajanın arkada çalışır
   bıraktığı bir komut yarım saat uyanık tutar. Kapatılmış bir ajan sayılmaz.
 - Pildeyken bilgisayar yine de uyuyabilir, **Ajan çalışırken** de orada yanmaz. Basarsan kablo takılana kadar
@@ -1441,6 +1601,7 @@ Her pencerede çalışırlar, **Ayarlar → Kısayollar** onları değiştirir. 
 | Maskota sor | `Ctrl+Alt+Space` |
 | Ekranıma bak: maskota ekranını sor | Atanmamış |
 | Maskotla konuş, bitince kapat | Atanmamış (Windows, macOS) |
+| Sesle yaz: yazmak yerine konuş | Atanmamış (Windows, macOS) |
 | Maskotu gizle/çağır | Atanmamış |
 | Ajanları durdur | Atanmamış |
 | Rahatsız etmeyi aç/kapat | Atanmamış |

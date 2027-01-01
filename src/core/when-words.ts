@@ -63,7 +63,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   es: {
     at: "a las|a la|sobre las|@", oclock: "en punto|h", from: "en|dentro de|después de", one: "una|un", half: "media", every: "cada|todos los|todas las",
     daily: "a diario|diariamente|todos los días|cada día|una vez al día|una vez por día", weekly: "semanalmente|cada semana|todas las semanas|una vez a la semana|una vez por semana", monthly: "mensualmente|cada mes|todos los meses|una vez al mes|una vez por mes", yearly: "anualmente|cada año|todos los años|una vez al año|una vez por año", workdays: "entre semana|días laborables|de lunes a viernes|lunes a viernes",
-    morning: "por la mañana|de la mañana|temprano", noon: "al mediodía|a mediodía|mediodía", afternoon: "por la tarde|de la tarde|tarde", evening: "al anochecer", night: "por la noche|de la noche|noche",
+    morning: "por la mañana|de la mañana|de la madrugada|de madrugada|madrugada|temprano", noon: "al mediodía|a mediodía|mediodía", afternoon: "por la tarde|de la tarde|tarde", evening: "al anochecer", night: "por la noche|de la noche|noche",
     tonight: "esta noche", loose: "el|la|para|hasta|antes de|antes del|de|del|de las|desde las|próximo|próxima|este|esta|día",
     and: "y|e|&", until: "a las|a la|hasta las|al|a",
   },
@@ -91,14 +91,14 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   ja: {
     at: "@", oclock: "時", from: "後に|後|以内に", one: "一", half: "半", every: "毎週|毎",
     daily: "毎日|一日一回|1日1回|日に1回|日に一度|日に1度", weekly: "毎週|週に一回|週に1回|週一回|週1回|毎週一回|毎週1回|週に一度|週に1度", monthly: "毎月|月に一回|月に1回|月一回|月1回|月に一度|月に1度", yearly: "毎年|年に一回|年に1回|年一回|年1回|年に一度|年に1度", workdays: "平日毎日|平日|月曜日から金曜日|月曜から金曜|月〜金|月~金",
-    morning: "午前|朝", noon: "正午|昼", afternoon: "午後", evening: "夕方", night: "夜",
+    morning: "午前|早朝の|早朝|明け方の|明け方|朝の|朝", noon: "正午|昼", afternoon: "午後", evening: "夕方", night: "深夜の|深夜|夜中の|夜中|夜の|夜",
     tonight: "今夜|今晩", loose: "から|までに|まで|ごろに|ごろ|頃に|頃|に|の|は|次の|今週の",
     and: "と|・|、", until: "から",
   },
   ko: {
     at: "@", oclock: "시", from: "후에|후|뒤에|뒤", one: "한", half: "반", every: "매주|매",
     daily: "매일|하루에 한 번|하루에 한번|하루 한 번|하루 한번", weekly: "매주|일주일에 한 번|일주일에 한번|주에 한 번|주에 한번|주 1회|매주 한 번", monthly: "매월|매달|한 달에 한 번|한 달에 한번|한달에 한 번|한달에 한번|월 1회", yearly: "매년|일 년에 한 번|일 년에 한번|연 1회", workdays: "평일마다|평일|월요일부터 금요일까지|월~금",
-    morning: "오전|아침", noon: "정오|점심", afternoon: "오후", evening: "저녁", night: "밤",
+    morning: "오전|새벽|아침", noon: "정오|점심", afternoon: "오후", evening: "저녁", night: "밤",
     tonight: "오늘 밤|오늘 저녁", loose: "에|까지|이번 주|이번주|다음|이번",
     and: "와|과|하고|랑", until: "부터|에서",
   },
@@ -119,7 +119,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   "pt-BR": {
     at: "às|as|à|lá pelas|@", oclock: "horas|hora|h", from: "em|daqui a|dentro de|após", one: "uma|um", half: "meia", every: "todo|toda|todos os|todas as|a cada|cada",
     daily: "diariamente|todo dia|todos os dias|uma vez por dia|uma vez ao dia", weekly: "toda semana|semanalmente|uma vez por semana", monthly: "todo mês|mensalmente|uma vez por mês|uma vez ao mês", yearly: "todo ano|anualmente|uma vez por ano|uma vez ao ano", workdays: "em dias úteis|dias úteis|de segunda a sexta|segunda a sexta|seg a sex|seg-sex",
-    morning: "de manhã|da manhã|pela manhã|cedo", noon: "ao meio-dia|meio-dia", afternoon: "à tarde|da tarde|de tarde", evening: "no fim da tarde", night: "à noite|da noite|de noite",
+    morning: "de manhã|da manhã|pela manhã|da madrugada|de madrugada|madrugada|cedo", noon: "ao meio-dia|meio-dia", afternoon: "à tarde|da tarde|de tarde", evening: "no fim da tarde", night: "à noite|da noite|de noite",
     tonight: "hoje à noite|esta noite", loose: "na|no|em|para|de|das|por volta das|por volta de|até|próxima|próximo|esta|este|nesta|neste|dia",
     and: "e|&", until: "até as|até|às|as|ao|a",
   },
@@ -147,14 +147,14 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   "zh-Hans": {
     at: "@", oclock: "点钟|点", from: "之后|以后|后", one: "一个|一", half: "半个|半", every: "每个|每",
     daily: "每天|每日|每天一次|一天一次", weekly: "每周|每星期|每周一次|一周一次", monthly: "每个月|每月|每月一次|每个月一次|一个月一次", yearly: "每年|每年一次|一年一次", workdays: "每个工作日|工作日|周一到周五|周一至周五",
-    morning: "早上|上午|早晨", noon: "中午", afternoon: "下午", evening: "傍晚|晚上", night: "夜里|半夜",
+    morning: "凌晨|早上|上午|早晨", noon: "中午", afternoon: "下午", evening: "傍晚|晚上", night: "夜里|半夜",
     tonight: "今晚|今天晚上", loose: "在|从|于|的|下个|这个|左右|之前|前",
     and: "和|跟|、", until: "到|至",
   },
   "zh-Hant": {
     at: "@", oclock: "點鐘|點", from: "之後|以後|後", one: "一個|一", half: "半個|半", every: "每個|每",
     daily: "每天|每日|每天一次|一天一次", weekly: "每週|每星期|每週一次|一週一次", monthly: "每個月|每月|每月一次|每個月一次|一個月一次", yearly: "每年|每年一次|一年一次", workdays: "每個工作日|工作日|平日|週一到週五|週一至週五",
-    morning: "早上|上午|早晨", noon: "中午", afternoon: "下午", evening: "傍晚|晚上", night: "夜裡|半夜",
+    morning: "凌晨|早上|上午|早晨", noon: "中午", afternoon: "下午", evening: "傍晚|晚上", night: "夜裡|半夜",
     tonight: "今晚|今天晚上", loose: "在|從|於|的|下個|這個|左右|之前|前",
     and: "和|跟|、", until: "到|至",
   },

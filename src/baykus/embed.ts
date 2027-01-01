@@ -27,6 +27,8 @@ export interface EmbeddedMascot {
   act(name: string): void;
   /** It says something of that kind for so many seconds. */
   say(kind: Saying, seconds: number): void;
+  /** A talk out loud: how loud the other one is, and how loud its own voice, 0 to 1; null: none is on. Its ears and its mouth go with them. */
+  talks(loud: readonly [other: number, own: number] | null): void;
   destroy(): void;
 }
 
@@ -191,6 +193,10 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     },
     say(kind, seconds) {
       engine.say(kind, seconds);
+      refresh();
+    },
+    talks(loud) {
+      [engine.loud, engine.voice] = loud ?? [0, null];
       refresh();
     },
     destroy() {

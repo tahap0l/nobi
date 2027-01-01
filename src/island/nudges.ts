@@ -18,6 +18,7 @@ import { happens } from "./muse";
 import { colorOf } from "../ui/cards/day-event";
 import { weatherSentence } from "../ui/cards/weather-parts";
 import { inLetter, joinsLetter } from "./letters";
+import { plansOfTheNight, plansThatAsk } from "./planned";
 import { hasOutcome, outcomeOf } from "./phone-line";
 
 /** So many lines are read in passing. */
@@ -43,10 +44,10 @@ function weather(): string {
   return now ? weatherSentence(now, true) : "";
 }
 
-/** `but`: what is said of it in other words already. */
-function day(now: Date, but = ""): Facts | null {
+/** `but`: what is said of it in other words already. `night`: what there is to say before it. */
+function day(now: Date, but = "", night: FactRow[] = []): Facts | null {
   const flat = (text: string) => text.toLocaleLowerCase();
-  const said = facts(ahead(now).filter((row) => flat(row.text) !== flat(but)), { weather: weather() });
+  const said = facts([...night, ...ahead(now).filter((row) => flat(row.text) !== flat(but))], { weather: weather() });
   return said.rows.length || said.weather ? said : null;
 }
 
@@ -54,14 +55,15 @@ function day(now: Date, but = ""): Facts | null {
 const endedSince = (since: number): Session[] =>
   State.sessions.filter((s) => s.fresh && s.stateSince >= since && (s.state === "finished" || s.state === "error" || asksYou(s)));
 
-/** The same in words: what failed comes first, then what asks something. What the mascot has in a letter it tells there. */
+/** The same in words: what couldn't begin comes first, then what failed, then what asks something. What the mascot has in a letter it tells there. */
 function ended(since: number): Facts | null {
   const first = (s: Session) => (s.state === "error" ? 0 : asksYou(s) ? 1 : 2);
   const news = endedSince(since).filter((s) => !inLetter(s))
     .sort((a, b) => first(a) - first(b) || b.stateSince - a.stateSince);
   // What came of it, where that was looked at; a turn that broke off is no result.
   const how = (s: Session) => (asksYou(s) && t("state.asks")) || (s.state === "finished" && hasOutcome(s) && outcomeOf(s)) || t(`state.${s.state}`);
-  return news.length ? facts(news.map((s) => ({ time: "", text: s.name, is: how(s), bar: `--cal: ${s.accent}` }))) : null;
+  const rows = [...plansThatAsk(), ...news.map((s) => ({ time: "", text: s.name, is: how(s), bar: `--cal: ${s.accent}` }))];
+  return rows.length ? facts(rows) : null;
 }
 
 /**
@@ -112,9 +114,9 @@ export function factsFor(reason: Nudge, since: number, now = new Date(), about?:
   // Whoever waits is told of even now: who focuses, or has sent Nobi to sleep, wants to hear of nothing else.
   if (State.paused || (Focus.hushes && reason !== "waits")) return null;
   switch (reason) {
-    case "birthday": return (State.settings.saysMorning === "on" && day(now)) || facts([]);
+    case "birthday": return (State.settings.saysMorning === "on" && day(now, "", plansOfTheNight(since, now))) || facts([]);
     // An empty day, but not an empty night.
-    case "morning": return day(now) ?? ended(since);
+    case "morning": return day(now, "", plansOfTheNight(since, now)) ?? ended(since);
     case "back": return ended(since);
     case "waits": return whoWaits(now.getTime());
     case "luck": case "went": return theirs(reason, about, now);

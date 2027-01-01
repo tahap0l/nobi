@@ -193,6 +193,11 @@ fn agreed(s: &Settings, here: &Here, who: Who) -> bool {
     }
 }
 
+/// The same for whoever else would send it something: what is dictated (`dictate.rs`) goes to nobody without that yes.
+pub fn agreed_to(s: &Settings, who: Who) -> bool {
+    agreed(s, &Here::now(), who)
+}
+
 fn told(s: &Settings, who: Who) -> bool {
     s.mind_told.iter().any(|told| told == who.name())
 }

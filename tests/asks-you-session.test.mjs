@@ -157,7 +157,7 @@ test("its row has the question and the box to answer it in", async () => {
   assert.equal(s1().draft, "yes, please", "the same words stand on its page");
   fire(form, "submit");
   await new Promise((done) => setImmediate(done));
-  assert.deepEqual(asked.filter(([name]) => name === "tell"), [["tell", "s1", "yes, please"]]);
+  assert.deepEqual(asked.filter(([name]) => name === "tell"), [["tell", "s1", "yes, please", [], false]]);
   assert.deepEqual([box.value, s1().draft], ["", ""]);
   s1().fresh = false;
   list.sync();
