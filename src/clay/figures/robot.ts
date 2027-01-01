@@ -5,8 +5,9 @@ import { sym, type Stage } from "../../baykus/stage";
 import { fading, mixed, plain, rgb, soft, type Paint, type Rgb } from "../cast";
 import type { Figure, Part, Pose } from "../figure";
 import { field, sheet, type Field } from "../relief";
-import { ball, block, cut, join, limb, meet, ring, rope, swell, type Solid, type V3 } from "../solids";
+import { ball, block, cut, join, limb, meet, ring, rope, swell, type V3 } from "../solids";
 import type { Stuff } from "../studio";
+import { drum, either, slab } from "./common";
 
 const C = flat.colors;
 const ENAMEL: Stuff = { skin: 0, size: 1, depth: 0, gloss: 0.44 };
@@ -31,13 +32,6 @@ const GLASS = field(sym([0, -31.2], [15.4, -31.5], [24.6, -30], [27.8, -23.6], [
 /** The frame the glass sits in: the plate, less the glass. */
 const FRAME: Field = (x, y) => Math.max(PLATE(x, y), -GLASS(x, y) - 0.5);
 
-/** One thing at the front and another at the back, each looked at only where it is. */
-const either = (fore: Solid, aft: Solid): Solid => (x, y, z) => (z > 0 ? fore(x, y, z) : aft(x, y, z));
-/** A box with round corners, flat: for a plate, and for what is cut out of one. */
-const slab = (cx: number, cy: number, hx: number, hy: number, round: number): Field => (x, y) => {
-  const [qx, qy] = [Math.abs(x - cx) - hx + round, Math.abs(y - cy) - hy + round];
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - round;
-};
 // At the back of its head a plate with three slots: what is in there gets warm.
 const SLOTS = [-24.4, -17, -9.6].map((y) => slab(0, y, 11.5, 1.55, 1.5));
 const VENTS: Field = (x, y) => Math.max(slab(0, -17, 19, 13, 5)(x, y), -Math.min(SLOTS[0](x, y), SLOTS[1](x, y), SLOTS[2](x, y)));
@@ -78,15 +72,6 @@ const headPaint: Paint = (() => {
     return k > 0 ? mixed(mixed(c, worn, Math.min(1, 2.4 * k)), copper, soft(k, 0.45, 0.8)) : c;
   };
 })();
-
-/** A drum that lies on its side (its axis is x), with a rim to take hold of. */
-function drum(cx: number, cy: number, half: number, r: number, round = 1.6, teeth = 0): Solid {
-  return (x, y, z) => {
-    const grip = teeth ? 0.45 * Math.cos(teeth * Math.atan2(y - cy, z)) : 0;
-    const [a, b] = [Math.hypot(y - cy, z) - r - grip + round, Math.abs(x - cx) - half + round];
-    return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - round;
-  };
-}
 
 // Dials for ears: they turn when it pricks them up.
 const DIAL: V3 = [42, -13, 0];

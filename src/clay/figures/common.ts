@@ -3,6 +3,7 @@
 import type { Palette } from "../../baykus/cast";
 import { fading, mixed, rgb, soft, within, type Paint, type Rgb } from "../cast";
 import type { EyeKind, MouthKind, Part, Pose } from "../figure";
+import type { Field } from "../relief";
 import { ball, cut, join, limb, rope, type Solid, type V3 } from "../solids";
 import type { Stuff } from "../studio";
 
@@ -73,3 +74,26 @@ export function ear(C: Palette, { at, tip, wide, deep = 0.62, inner = C.inner, o
 /** What its two hands do together, 0 to 1. */
 export const hands = (p: Pose): number => Math.min(1, Math.max(0, (p.arms[0].fore + p.arms[1].fore) / 2));
 export const both2 = (a: Rgb, b: Rgb): Rgb => mixed(a, b, 0.5);
+
+// ── Solids and shapes more than one thing is made of ─────────────────────────
+
+/** A drum that lies on its side (its axis is x): `half` is half its thickness; with `teeth` it has a rim to take hold of. */
+export function drum(cx: number, cy: number, half: number, r: number, round = 1.6, teeth = 0): Solid {
+  return (x, y, z) => {
+    const grip = teeth ? 0.45 * Math.cos(teeth * Math.atan2(y - cy, z)) : 0;
+    const [a, b] = [Math.hypot(y - cy, z) - r - grip + round, Math.abs(x - cx) - half + round];
+    return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - round;
+  };
+}
+
+/** A flat box with round corners, for `sheet`: a plate, and what is cut out of one. */
+export const slab = (cx: number, cy: number, hx: number, hy: number, round: number): Field => (x, y) => {
+  const [qx, qy] = [Math.abs(x - cx) - hx + round, Math.abs(y - cy) - hy + round];
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - round;
+};
+
+/** One thing at the front and another at the back, each looked at only where it is: cheaper than `join` for what lies so far apart. */
+export const either = (fore: Solid, aft: Solid): Solid => (x, y, z) => (z > 0 ? fore(x, y, z) : aft(x, y, z));
+
+/** A flat shape as a solid that is only there at the front: what `cut` takes out of a head to make a window in it. */
+export const fore = (f: Field): Solid => (x, y, z) => (z < 0 ? 40 : f(x, y));
