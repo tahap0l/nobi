@@ -152,22 +152,22 @@ const sand: Trick = {
 /** It holds a finger up to the wind, finds it, and lets it turn it slowly once round itself. */
 const wind: Trick = {
   name: "wind",
-  dur: 4.6,
+  dur: 4,
   small: true,
   look(to, sec) {
-    to("wingR", 0.95 * hump(sec, 0.15, 0.6, 1.5, 2));
-    to("gazeX", 0.7 * hump(sec, 0.3, 0.6, 1.2, 1.5));
-    to("gazeY", 0.5 * hump(sec, 0.3, 0.6, 1.2, 1.5));
-    to("open", 1 - 0.75 * hump(sec, 1.7, 2.1, 3.5, 3.9));
-    to("happy", 0.7 * hump(sec, 1.9, 2.3, 4.2, 4.6));
+    to("wingR", 0.95 * hump(sec, 0.1, 0.5, 1.3, 1.7));
+    to("gazeX", 0.7 * hump(sec, 0.2, 0.5, 1, 1.3));
+    to("gazeY", 0.5 * hump(sec, 0.2, 0.5, 1, 1.3));
+    to("open", 1 - 0.75 * hump(sec, 1.5, 1.8, 3, 3.3));
+    to("happy", 0.7 * hump(sec, 1.7, 2, 3.7, 4));
   },
   move(m, sec) {
-    const round = seg(sec, 1.5, 4);
+    const round = seg(sec, 1.3, 3.5);
     m.turn = Math.PI * 2 * round * round * (3 - 2 * round);
     m.x = 2.2 * Math.sin(round * Math.PI);
-    m.roll = 0.06 * hump(sec, 1.4, 1.9, 3.4, 4);
+    m.roll = 0.06 * hump(sec, 1.2, 1.6, 3, 3.5);
   },
-  beats: [[1.25, (k) => k.blink()], [4.2, (k) => k.blink()]],
+  beats: [[1.1, (k) => k.blink()], [3.7, (k) => k.blink()]],
 };
 
 // ── The simit ───────────────────────────────────────────────────────────────
