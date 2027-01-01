@@ -673,6 +673,7 @@ const M = {
   "agents.health.entriesOkOne": ["Hook kayıtlarının hepsi yerinde ({n} olay).", "Every hook entry is in place ({n} event)."],
   "agents.health.entriesOkOther": ["Hook kayıtlarının hepsi yerinde ({n} olay).", "Every hook entry is in place ({n} events)."],
   "agents.here": ["Bu bilgisayarda", "On this computer"],
+  "planned.title": ["Zamanlanmış", "Scheduled"],
   "agents.other.title": ["Başka bir araç", "Any other tool"],
   "agents.other.name": ["Adadaki adı", "Name on the island"],
   "agents.other.command": ["Ya da olaylarında çalıştıracağı komut:", "Or the command to run on its events:"],

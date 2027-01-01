@@ -1,20 +1,21 @@
 // What is planned, without a computer to start it on: a stand-in for the list Rust keeps (src-tauri/src/planned.rs).
 // `&planned`: a few stand there; `&planned=asks`: some of them have something to ask; `&planned=one`: one alone.
-// `&limit`: a plan whose limit is over in a while.
 
 import { dayKey } from "./core/agenda";
-import { Bridge } from "./core/bridge";
-import { Plans, type Asked, type Planned } from "./core/planned";
+import type { Bridge } from "./core/bridge";
+import type { Asked, Planned } from "./core/planned";
 import { projectOf } from "./core/planned-said";
 import { at, firstOf } from "./core/starts";
-import { State } from "./core/state";
 import { ofRust as L } from "./i18n/of-rust";
 
 const HOUR = 3_600_000;
 const AGENTS: Record<string, string> = { claude: "Claude Code", codex: "Codex", gemini: "Gemini", opencode: "OpenCode" };
 
-/** `folders`: of the made-up projects. */
-export function pretendPlanned(params: URLSearchParams, folders: { web: string; ml: string; app: string }): void {
+/** What the page asks of Rust: the island's through the Bridge, the settings window's through its own api. */
+type Asks = Pick<typeof Bridge, "planned" | "plannedPut" | "plannedDrop" | "plannedPause" | "plannedStart">;
+
+/** `folders`: of the made-up projects. `changed`: who shows the list hears of it. */
+export function pretendPlanned(params: URLSearchParams, folders: { web: string; ml: string; app: string }, changed: (all: Planned[]) => void): Asks {
   const now = new Date();
   const wish = (agent: string, folder: string, prompt: string, tree = true) => ({ agent, folder, prompt, tree, along: { settings: false, changes: false } });
   const make = (id: number, asked: Asked, more: Partial<Planned> = {}): Planned => ({
@@ -41,26 +42,23 @@ export function pretendPlanned(params: URLSearchParams, folders: { web: string; 
   ] : [login, docs, ci, log];
   const is = (next: Planned[]) => {
     list = next;
-    Plans.heard(list);
-    State.notify();
+    changed(list);
     return list;
   };
-  Bridge.plannedPut = async (asked) => {
-    if (!asked.wish.prompt.trim()) throw new Error("planned_empty");
-    const id = asked.id ?? Math.max(0, ...list.map((one) => one.id)) + 1;
-    return { id, all: is([...list.filter((one) => one.id !== id), make(id, asked)]), masked: false };
+  return {
+    planned: async () => list,
+    plannedPut: async (asked) => {
+      if (!asked.wish.prompt.trim()) throw new Error("planned_empty");
+      const id = asked.id ?? Math.max(0, ...list.map((one) => one.id)) + 1;
+      return { id, all: is([...list.filter((one) => one.id !== id), make(id, asked)]), masked: false };
+    },
+    plannedDrop: async (id) => is(list.filter((one) => one.id !== id)),
+    plannedPause: async (id, on) => is(list.map((one) => (one.id === id ? { ...one, paused: on, asks: null, next: on ? null : firstOf(one.when, new Date()) } : one))),
+    plannedStart: async (id) => {
+      const one = list.find((it) => it.id === id);
+      if (one?.asks?.is === "stuck") throw new Error(one.asks.says);
+      is(list.map((it) => (it.id === id ? { ...it, begins: true, asks: null, next: null } : it)));
+      window.setTimeout(() => is(list.flatMap((it) => (it.id !== id ? [it] : it.when.on === "again" ? [{ ...it, begins: false, run: { at: Date.now(), session: "a", folder: projectOf(it), tree: null } }] : []))), 900);
+    },
   };
-  Bridge.plannedDrop = async (id) => is(list.filter((one) => one.id !== id));
-  Bridge.plannedPause = async (id, on) => is(list.map((one) => (one.id === id ? { ...one, paused: on, asks: null, next: on ? null : firstOf(one.when, new Date()) } : one)));
-  Bridge.plannedStart = async (id) => {
-    const one = list.find((it) => it.id === id);
-    if (one?.asks?.is === "stuck") throw new Error(one.asks.says);
-    is(list.map((it) => (it.id === id ? { ...it, begins: true, asks: null, next: null } : it)));
-    window.setTimeout(() => is(list.flatMap((it) => (it.id !== id ? [it] : it.when.on === "again" ? [{ ...it, begins: false, run: { at: Date.now(), session: "a", folder: projectOf(it), tree: null } }] : []))), 900);
-  };
-  is(list);
-  if (params.has("limit")) {
-    const window = { used: 96, resetsAt: now.getTime() + 2.4 * HOUR, at: now.getTime() };
-    State.plans = { claude: { fiveHour: window, sevenDay: null, at: window.at }, codex: { fiveHour: { ...window, used: 40 }, sevenDay: null, at: window.at } };
-  }
 }

@@ -2,7 +2,7 @@
 // "Friday 25 December", "1 h 30 min". The browser knows them; nothing here is translated.
 
 import { dateFormat, getLang, numberFormat } from "../i18n/core";
-import { dayKey, parseDay } from "./agenda";
+import { dayKey, parseDay } from "./day-key";
 
 /** The first letter as a sentence begins with it. */
 export function capital(text: string): string {

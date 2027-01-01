@@ -290,6 +290,10 @@ type BridgeUsed = Pick<
   | "agentHooksStatus"
   | "outOfReach"
   | "undoRestore"
+  | "planned"
+  | "plannedStart"
+  | "plannedPause"
+  | "plannedDrop"
 >;
 
 export type Api = BridgeUsed &

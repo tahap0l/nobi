@@ -2,7 +2,7 @@
 // plans it with a press of their own, and at its time it starts as that press would have done. Rust keeps the list and
 // looks at the clock (src-tauri/src/planned.rs); this has a copy of it for the pages.
 
-import { IS_TAURI, onEvent } from "./bridge";
+import { follow } from "./bridge";
 import type { LaunchWish } from "./launcher";
 import type { Seal } from "./letter";
 import type { Rule } from "./repeat";
@@ -81,8 +81,7 @@ export const Plans = {
   load(ask: () => Promise<Planned[] | null>) {
     if (loaded) return;
     loaded = true;
-    if (!IS_TAURI) return;
-    void onEvent<Planned[]>("planned-changed", Plans.heard).then(ask).then(Plans.heard);
+    void follow<Planned[]>("planned-changed", ask, Plans.heard);
   },
   all: (): readonly Planned[] => all,
   /** So it is from now on; null: nobody could say. */

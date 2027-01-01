@@ -3,7 +3,7 @@
 // one, and where a time is asked for a bare number is an hour. planned-said.ts says it again.
 
 import type { Lang } from "../i18n/core";
-import { addDays, dayKey, parseDay } from "./agenda";
+import { addDays, dayKey, parseDay } from "./day-key";
 import type { Starts } from "./planned";
 import { nextAfter, ruleOf, type Rule } from "./repeat";
 import { readWhen, type Repeat } from "./when";

@@ -4,11 +4,10 @@
 import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { p } from "../i18n/planned";
-import { dayKey } from "./agenda";
+import { dayKey } from "./day-key";
 import { ruleName } from "./agenda-said";
 import type { Seal } from "./letter";
 import { NOT_PLANNED, type Planned, type Starts } from "./planned";
-import { lastPathComponent } from "./state";
 import { momentName, withTime } from "./when-said";
 
 const clock = (ms: number): string => {
@@ -44,8 +43,8 @@ export function typedAs(when: Starts, now = new Date()): string {
 export const titleOf = ({ name, wish, files }: Pick<Planned, "name" | "wish" | "files">): string =>
   name || wish.prompt.split("\n").map((line) => line.trim()).find(Boolean) || files[0] || "";
 
-/** The project it starts in. */
-export const projectOf = ({ wish }: Pick<Planned, "wish">): string => lastPathComponent(wish.folder);
+/** The project it starts in, by its folder's name. */
+export const projectOf = ({ wish }: Pick<Planned, "wish">): string => wish.folder.split(/[\\/]/).filter(Boolean).pop() ?? "";
 
 /** How a run has ended, in a word or two; "" where nobody saw it. */
 export function sealSaid(seal: Seal | ""): string {

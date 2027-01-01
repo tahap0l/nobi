@@ -51,6 +51,8 @@
 
 import { aims } from "../baykus/aim-link";
 import { born, dayName, dayNumber, type Became } from "../core/muse-self";
+import { Plans } from "../core/planned";
+import { pretendPlanned } from "../demo-planned";
 import type { MuseBook } from "../core/bridge";
 import type {
   AuditFilter,
@@ -2264,8 +2266,11 @@ export async function createMockApi(): Promise<Api> {
     aims().begin({ aim: "company", minutes: 30, act: "nod" }, "thought");
   } else localStorage.removeItem("nobi.became");
 
+  const src = "C:\\Users\\dev\\src";
   const api: Api = {
     mock: true,
+    // ?planned=1|asks|one: what starts later, and again (demo-planned.ts).
+    ...pretendPlanned(q, { web: `${src}\\shop-web`, ml: `${src}\\ml-pipeline`, app: `${src}\\nobi` }, Plans.heard),
     plannedShow: async () => null,
     undoList: async () => {
       await delay(30);

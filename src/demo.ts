@@ -15,6 +15,7 @@ import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/ton
 import { First } from "./core/first";
 import { Lows } from "./core/low";
 import { NEWS_OF, newsFor } from "./core/news";
+import { Plans } from "./core/planned";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
 import { pretendLaunch, sideBySide } from "./demo-launch";
@@ -916,7 +917,16 @@ export async function runDemo(island: Island, name: string) {
   pretendControls(params);
   pretendMachine(params);
   pretendLaunch(params, P.web);
-  pretendPlanned(params, P);
+  Object.assign(Bridge, pretendPlanned(params, P, (all) => {
+    Plans.heard(all);
+    State.notify();
+  }));
+  void Bridge.planned().then(Plans.heard);
+  // `&limit`: the limits of two plans are over in a while.
+  if (params.has("limit")) {
+    const spent = { used: 96, resetsAt: Date.now() + 2.4 * 3_600_000, at: Date.now() };
+    State.plans = { claude: { fiveHour: spent, sevenDay: null, at: spent.at }, codex: { fiveHour: { ...spent, used: 40 }, sevenDay: null, at: spent.at } };
+  }
   const lacks = params.get("low");
   if (lacks === "battery") window.setTimeout(() => Lows.heard({ battery: 12, disk: null, news: lacks }), 600);
   if (lacks === "disk") window.setTimeout(() => Lows.heard({ battery: null, disk: 3.1e9, news: lacks }), 600);
