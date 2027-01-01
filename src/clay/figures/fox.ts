@@ -66,7 +66,7 @@ export const fox: Figure = {
   eye: eyeOf(C, { x: 14.8, y: -14.6, r: 9, tall: 1.03, tilt: 0.16, sunk: 0.3, ahead: 0.5 }, C.headBottom),
   mouth: mouthOf(C, { y: 3.9, wide: 4.4, tall: 5 }),
   cheeks: { x: 23, y: -1, r: 6.5, color: rgb(C.blush) },
-  collar: { y: 15.5, r: 22, deep: 0.9 },
+  collar: { y: 12.5 },
   shoulder: [21, 9, 6],
   foot: [11, 0, 11],
   headBall: [0, -12, 0, 29],
