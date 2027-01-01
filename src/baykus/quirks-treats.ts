@@ -173,7 +173,7 @@ const wind: Trick = {
 // ── The simit ───────────────────────────────────────────────────────────────
 
 /** Where the sesame it shakes off goes: which way, how fast, how large. The first is the one it catches. */
-const SHAKEN = [[0.5, 30, 1], [-1.1, 34, 0.9], [-0.5, 40, 1], [1.2, 36, 0.8], [-1.5, 28, 1], [1.6, 30, 0.9], [0.1, 44, 0.8]] as const;
+export const SHAKEN = [[0.5, 30, 1], [-1.1, 34, 0.9], [-0.5, 40, 1], [1.2, 36, 0.8], [-1.5, 28, 1], [1.6, 30, 0.9], [0.1, 44, 0.8]] as const;
 
 /** It shakes itself like a wet dog; some of its sesame flies off, and it catches one of them. */
 const sesame: Trick = {

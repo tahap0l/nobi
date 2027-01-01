@@ -8,6 +8,7 @@
 import type { Stage } from "../../baykus/stage";
 import { bump } from "../../baykus/fidgets";
 import { penAt } from "../../baykus/quirks-others";
+import { SHAKEN } from "../../baykus/quirks-treats";
 import {
   BUMPS, fishAt, fly, FROM, glint, gnat, GULP, HIGH, HOIST, HOOK_Y, hump, LICK, LOOP, mothAt, OFF, PLOP, puffs, REACH, RING_RX, RING_RY, RING_Y, SETTLED,
   shine, swingAt, TO, yarnAt,
@@ -451,6 +452,33 @@ const BROUGHT: Record<string, Brings> = {
       const fall = min(1, (sec - 0.92) / 1.5);
       const dim = max(0, (sec - 2.7) / 1);
       air.thing(feather, 30 + 7 * sin(fall * 6.4), 12 + 35 * fall, 30, 1, [0.5 * sin(fall * 5), 0, 0.5 + 1.1 * sin(fall * 5) * (1 - fall) + 1.2 * fall], w * (1 - dim));
+    },
+  },
+  sesame: {
+    show({ air, s }, sec, w) {
+      const age = sec - 0.45;
+      if (age <= 0) return;
+      SHAKEN.forEach(([aim, fast, size], i) => {
+        // They fly up and out and fall; the first is caught in its right hand, and stays there until it is eaten.
+        const caught = i === 0 && age > 1.45;
+        const u = caught ? 1.45 : age;
+        if (!caught && u > 1.5) return;
+        const x = s.aside + sin(aim) * fast * u * (i === 0 ? 0.87 : 1);
+        const y = (i === 0 ? -10 : -6) - cos(aim) * fast * u * 1.5 + 0.5 * 62 * u * u;
+        if (y > 50) return;
+        const a = w * (caught ? 1 - seg(sec, 2.2, 2.5) : 1 - seg(u, 1.1, 1.5));
+        // A seed is longer than it is wide, and tumbles as it flies.
+        air.put("dot", x, caught ? y - 4 * seg(sec, 2, 2.3) : y, 3.4 * size, a, "#F6E4B2", 0, aim + 5 * u, { w: 3.4 * size, h: 2 * size, calm: true });
+      });
+    },
+  },
+  hum: {
+    show({ air, s }, sec, w) {
+      for (const [at, side] of [[0.7, 1], [1.4, -1], [2.1, 1]] as const) {
+        const u = (sec - at) / 1.3;
+        if (u <= 0 || u >= 1) continue;
+        air.put("note", side * (30 + 12 * Math.sqrt(u)) + s.aside + 2.4 * sin(sec * 6 + at), -16 - 38 * u - s.lift, 12, w * min(1, 5 * u) * (1 - u * u), side > 0 ? "#FFE36A" : "#FFC8A0");
+      }
     },
   },
 };

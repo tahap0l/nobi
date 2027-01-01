@@ -3,7 +3,9 @@
 
 import { CRUST, RING, TWISTS, chance, doughOf, faceOf, simit as flat, spinOf, steamOf } from "../../baykus/treats";
 import { mixed, plain, rgb, soft, type Paint } from "../cast";
-import type { Figure, Move, Part, Pose } from "../figure";
+import { signColors } from "../../baykus/ground";
+import type { Stage } from "../../baykus/stage";
+import type { Figure, Flat, Move, Part, Pose } from "../figure";
 import { ball, cut, join, ring, rope, swell, type Solid, type V3 } from "../solids";
 import type { Stuff } from "../studio";
 import { eyeOf } from "./common";
@@ -94,20 +96,42 @@ const paper: Part = {
   moves: upright,
 };
 
-/** Fresh from the oven in the morning: three threads of steam, which go up and are gone. */
-const steam: Part = {
-  on: "head",
-  form: {
-    solid: join(0.6, ...[-11, 0, 11].map((x, i) => rope(Array.from({ length: 7 }, (_, k) => [x + 2.2 * Math.sin(k * 1.05 + i), -24.5 - 2.4 * k, 0.5 * Math.cos(k + i), 1.15 - 0.05 * k] as const), 1.2))),
-    from: [-16, -42, -3], to: [16, -22, 3], fine: 1, paint: plain("#FFFFFF"),
-  },
-  stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 1 },
-  shows: ({ g }) => 0.42 * steamOf(g) * Math.sin(((g.t * 0.32) % 1) * Math.PI),
-  moves: (p) => (steamOf(p.g) < 0.02 ? null : { ...upright(p), at: [0, 3 - 12 * ((p.g.t * 0.32) % 1), 0] }),
-};
+/**
+ * Fresh from the oven in the morning: three wisps of steam, drawn flat over the picture as the tea glass has them
+ * (threads of clay read as grey squiggles). They rise from its upper rim, sway, and are gone before they are high.
+ */
+function steam(s: Stage, { aside, lift, headDy, upright }: Flat): void {
+  const much = steamOf(s) * soft(upright, 0.6, 0.95);
+  if (much <= 0.02 || s.d1 <= 0.01) return;
+  const { ctx } = s;
+  const color = signColors().huff;
+  ctx.save();
+  ctx.translate(aside, headDy - lift);
+  for (let i = 0; i < 3; i++) {
+    const u = (s.t * 0.1 + i / 3 + 0.05 * Math.sin(s.t * 0.4 + i)) % 1;
+    const a = much * Math.sin(Math.PI * u) * (0.75 - 0.2 * i);
+    if (a < 0.02) continue;
+    const x = (i - 1) * 11 + 3.4 * Math.sin(u * 3.6 + i * 2.1);
+    const y = Y - R - T - 5 - 20 * u;
+    const curl = 4.8 * Math.sin(u * 4 + i);
+    const path = (c: CanvasRenderingContext2D) => {
+      c.moveTo(x, y + 7);
+      c.quadraticCurveTo(x + curl, y + 3, x - 0.4 * curl, y - 1);
+      c.quadraticCurveTo(x - curl, y - 4.4, x + 0.3 * curl, y - 8);
+    };
+    // A soft breath, and a brighter thread in it.
+    ctx.globalAlpha = 0.34 * a * s.d1;
+    s.strokes(color, 8.4 - 2.4 * u, path);
+    ctx.globalAlpha = 0.8 * a * s.d1;
+    s.strokes(color, 3 - 1.3 * u, path);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
 
 export const simit: Figure = {
-  parts: [body, arm, paper, steam],
+  over: steam,
+  parts: [body, arm, paper],
   head: swell(tube, 0.9),
   eye: eyeOf(C, { x: flat.eye.x, y: flat.eye.y, r: 7.7, sunk: 0.12, ahead: 0.85 }, "#E6A655"),
   mouth: { y: Y + R, wide: 6.4, tall: 5.6, two: 0, curl: 2.1, thick: 1, line: rgb(C.line), inside: rgb(C.mouth), tongue: rgb(C.tongue) },

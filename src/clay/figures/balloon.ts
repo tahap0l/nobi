@@ -3,7 +3,8 @@
 
 import { ENVELOPE, GORES, SILK, THROAT, balloon as flat, bowOf, burnOf, dawnOf, goreOf, sandOf } from "../../baykus/treats";
 import { mixed, rgb, soft, type Paint } from "../cast";
-import type { Figure, Part } from "../figure";
+import type { Stage } from "../../baykus/stage";
+import type { Figure, Flat, Part } from "../figure";
 import { ball, block, cut, join, limb, rope, turned, type Solid, type V3 } from "../solids";
 import type { Stuff } from "../studio";
 import { eyeOf } from "./common";
@@ -101,7 +102,8 @@ const flame: Part = {
   form: { solid: ball([0, 31.4, 0], 2.5, 4.4, 2.5), from: [-4, 26, -4], to: [4, 37, 4], fine: 0.9, paint: (_x, y) => mixed(rgb("#FFFBE6"), rgb(SILK.flame), soft(y, 33, 29)) },
   stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 1 },
   shows: ({ g }) => Math.min(1, burnOf(g) * 6),
-  moves: ({ g }) => { const b = burnOf(g); return { size: [0.7 + 0.5 * b, 0.45 + 1.1 * b, 0.7 + 0.5 * b], about: [0, 35, 0] }; },
+  // A pull on the burner is seen: the flame goes up into the throat, three times as long and twice as wide.
+  moves: ({ g }) => { const b = burnOf(g); return { size: [0.8 + 1.3 * b, 0.5 + 2.3 * b, 0.8 + 1.3 * b], about: [0, 35, 0] }; },
 };
 
 /** A rope with a sandbag for a hand: it hangs from 0, 0, 0, and swings. */
@@ -120,10 +122,32 @@ const arm: Part = {
   moves: ({ g }, side) => (side > 0 && sandOf(g) > 0.01 ? { size: 1 - 0.28 * sandOf(g), about: [0.8, 13, 1.2] } : {}),
 };
 
+/** The burner's light, drawn flat over the picture: a flame between four ropes is small, and what is seen of a pull on it is its glare. */
+function glare(s: Stage, { aside, lift, headDy }: Flat): void {
+  const b = burnOf(s) * (1 - s.asleep);
+  if (b < 0.16 || s.d1 <= 0.01) return;
+  const { ctx } = s;
+  const [x, y, r] = [aside, 31 + headDy - lift, 7 + 13 * Math.min(1, b)];
+  const light = ctx.createRadialGradient(x, y, 0.5, x, y, r);
+  light.addColorStop(0, "rgba(255, 246, 214, 0.95)");
+  light.addColorStop(0.35, "rgba(255, 190, 90, 0.55)");
+  light.addColorStop(1, "rgba(255, 150, 60, 0)");
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, (b - 0.16) * 2.4) * s.d1;
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = light;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 0.8 * r, r, 0, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.restore();
+}
+
 export const balloon: Figure = {
+  over: glare,
   parts: [body, gondola, flame, arm],
   head: envelope,
-  eye: eyeOf(C, { x: flat.eye.x, y: flat.eye.y, r: 8.2, sunk: 0.04, ahead: 0.12 }, SILK.cream),
+  // It lies on the silk: flat, or at three quarters the far one would stand off it as a disc.
+  eye: { ...eyeOf(C, { x: flat.eye.x, y: flat.eye.y, r: 8.2, sunk: 0.04, ahead: 0.12 }, SILK.cream), flat: 0.4 },
   mouth: { y: 8.6, wide: 5, tall: 5.6, two: 0, curl: 1.9, thick: 0.7, line: rgb(C.line), inside: rgb(C.mouth), tongue: rgb(C.tongue) },
   cheeks: { x: 21.6, y: 4.4, r: 6, color: rgb(C.blush) },
   collar: { y: 28.6, r: 12, thick: 2.2 },
