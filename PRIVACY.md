@@ -135,7 +135,7 @@ in, which programs a project has an agent or an editor run by itself (`.claude/s
 
 What an agent said last in a session is shown on its page and, in short, in the notification that it
 finished; Nobi keeps it in memory until it closes and writes it nowhere. When you start an agent from the
-island, the first message you typed goes to that agent only and is neither kept nor logged, but for the few
+island or send the mascot for one, the first message you typed goes to that agent only and is neither kept nor logged, but for the few
 words its worktree is called after (on a Mac it passes through a private file that removes itself). The agent
 takes it as it is started: on macOS and Linux other accounts of the computer can read it in the list of running
 programs while that session runs. Files you give it are named to it where they lie; for an agent that reads only
@@ -649,7 +649,7 @@ projenin ajana ya da düzenleyiciye kendiliğinden hangi programları çalışt�
 (`.claude/settings.json`, `.vscode/tasks.json` ve benzerleri).
 
 Ajanın bir oturumda son söylediği, o oturumun sayfasında ve kısaca "bitti" bildiriminde gösterilir; Nobi
-onu kapanana kadar bellekte tutar, hiçbir yere yazmaz. Adadan bir ajan başlattığında yazdığın ilk mesaj
+onu kapanana kadar bellekte tutar, hiçbir yere yazmaz. Adadan bir ajan başlattığında ya da maskotu gönderdiğinde yazdığın ilk mesaj
 yalnızca o ajana gider; worktree'sine ad olan birkaç sözcük dışında saklanmaz ve kayda geçmez (Mac'te kendini
 silen, yalnızca sana açık bir dosyadan geçer). Ajan onu başlatılırken alır: macOS'ta ve Linux'ta, o oturum
 sürdükçe bilgisayarın öteki hesapları onu çalışan programların listesinde okuyabilir. Verdiğin dosyalar ona

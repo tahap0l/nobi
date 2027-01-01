@@ -825,6 +825,12 @@ mesaj hiçbir zaman bir komut ya da ajanın programının bir seçeneği olarak 
   `.claude/worktrees/` içinde. İkisini de git yalnızca senin bilgisayarında atlar (`.git/info/exclude`);
   `.gitignore` dosyana dokunulmaz.
 
+**Ya da maskotu gönder.** Balonuna `codex: giriş testini düzelt, shop-web'de` ya da `claude'a giriş testini düzelttir` yaz;
+on yedi dilden hangisini istersen. Kimin, hangi projede ve worktree'de mi çalışacağı satırın altında durur, basınca değişir;
+Enter onu tıpkı kutudaki gibi terminalinde başlatır. Maskot notu alıp koşar, sonuç da iş ne kadar kısa sürmüş olursa olsun
+[mektupla](#masaüstündeki-maskot) gelir. Yalnızca bilgisayarında olan ve Nobi'ye bağlı ajanlar gönderilebilir; sen basmadan
+hiçbir şey başlamaz.
+
 **Ajanın işi bitince,** içinde bir şey çıkmamış bir worktree kendiliğinden kalkar. Ötekileri **Worktree'yi kaldır**
 ile geri verirsin: oturumun sayfasında ya da başlatırken; duranlar orada dalın yanındadır. Nobi yalnızca hiçbir
 commit'te olmayan dosyalar gidecekse sorar, git'in yok saydıklarında da (`.env.local`, bir veritabanı); onları
@@ -1071,6 +1077,7 @@ Maskot kendi anladığını, on yedi dilin hepsinde, hemen yapar ve bunun için 
 | `bilgisayarım neden yavaş`, `ne kadar yer kaldı`, `pil ne kadar`, `wifi adım ne` | Bilgisayarına bakar ve söyler; en çok yoran programların yanında **Göster** ve **Kapat** durur |
 | `spotify'ı aç`, `example.com` | Programı ya da sayfayı açar |
 | bir YouTube, Vimeo ya da Twitch videosunun bağlantısı | *Burada izle* onu [Nobi'nin bir penceresinde](#oturumların-altındaki-kartlar) oynatır; istersen tarayıcında açılır |
+| `codex: giriş testini düzelt, shop-web'de`, `claude'a giriş testini düzelttir` | [O ajanı işe koşmaya gider](#ajan-başlatma-ve-yapay-zekâya-sorma). Satırın altında ajan, proje ve kendi worktree'si olup olmayacağı durur: söylediğin gibi, söylemediğin son seferki gibi; birine basınca değişir, Enter başlatır |
 | `sessiz ol`, `10 dakika rahatsız etme`, `kim bekliyor`, `saklan`, `dans et`, `ayarları aç` | Tam olarak bunu; ne kadar süreceğini söylemezsen sessizlik bir saat sürer. Buraya yazarak bir istek cevaplanmaz, bir ajan durdurulmaz. |
 | `%18 340`, `10 mil kaç km` | Sonucu, sen yazarken gösterir |
 | `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |

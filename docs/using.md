@@ -823,6 +823,12 @@ database), names them, and keeps them so that you can **Restore** the worktree w
 build makes again, like `node_modules`, it doesn't ask. A branch with commits of its own always stays. Nobi removes
 no worktree but those it made.
 
+**Or send the mascot.** Write `codex: fix the login test, in shop-web` or `ask claude to fix the login test in shop-web` into
+its bubble, in any of the seventeen languages. Who does it, in which project and whether in a worktree stands under the line,
+and a press changes it; Enter starts it in your terminal, just as the box does. The mascot takes the note and runs off, and
+what comes of it is [a letter](#the-mascot-on-your-desktop), however short the run was. Only agents that are on your computer
+and connected to Nobi can be sent for, and nothing starts before you press.
+
 The agent runs in your own shell, so your aliases and `PATH` apply. On Windows Nobi starts its program in a console
 window of its own; on a Mac it takes Terminal; on Linux `$TERMINAL` if you set one, else the first of
 x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot and xterm.
@@ -1068,6 +1074,7 @@ What the mascot understands by itself, in all seventeen languages, it does at on
 | `why is my computer slow`, `how much space is left`, `how much battery is left`, `wifi name` | Looks at your computer and says it, with the programs that take most and their **Show** and **Quit** |
 | `open spotify`, `example.com` | Opens the program, the page |
 | the link of a YouTube, Vimeo or Twitch video | *Watch it here* plays it [in a window of Nobi's](#the-cards-under-the-sessions), or it opens in your browser |
+| `codex: fix the login test, in shop-web`, `ask claude to fix the login test in shop-web` | [Sends it off](#starting-an-agent-and-asking-an-ai) to put that agent to work. Under the line stand the agent, the project and a worktree of its own or not, as you said it and else as the last time; press one to change it, and Enter starts it |
 | `be quiet`, `don't disturb me for 10 minutes`, `who's waiting`, `go away`, `dance`, `open the settings` | Just that; quiet is for an hour where you don't say how long. A request can't be answered and an agent can't be stopped by typing here. |
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { sendOffOf } = await import("../src/core/send-off.ts");
+const { NO_SENDS, isFrom, readSends, sendOffOf } = await import("../src/core/send-off.ts");
 const { SEND_WORDS } = await import("../src/core/send-off-words.ts");
 const { LANGS } = await import("../src/i18n/core.ts");
 
@@ -80,6 +80,27 @@ test("the message is what was typed: its lines, its signs and a project that is 
   assert.deepEqual(of("codex: compare the cart of shop-web with the new design"), ["codex", "compare the cart of shop-web with the new design", "shop-web", true]);
   assert.deepEqual(of("codex: update the docs and the changelog"), ["codex", "update the docs and the changelog", null, true], "a word like any other is no project");
   assert.deepEqual(of("codex: fix the login test in docs"), ["codex", "fix the login test", "docs", true]);
+});
+
+test("a session is the one that was started by its agent, its folder and its time", () => {
+  const NOW = 1_800_000_000_000;
+  const sent = { agent: "claude", name: "Claude Code", home: "/w/shop", folder: "/w/shop", tree: "login-test" };
+  const is = (to, s) => isFrom({ ...sent, ...to }, NOW, { agent: "", cwd: "/w/shop/.claude/worktrees/login-test", startedAt: NOW + 2_000, ...s });
+  assert.equal(is({}, {}), true, "Claude Code made the worktree itself");
+  assert.equal(is({ tree: null, folder: "C:\\w\\shop" }, { cwd: "C:\\w\\shop\\" }), true);
+  assert.equal(is({}, { agent: "Codex" }), false);
+  assert.equal(is({}, { cwd: "/w/shop/.claude/worktrees/other" }), false);
+  assert.equal(is({}, { startedAt: NOW - 60_000 }), false, "it was there before");
+  assert.equal(is({}, { startedAt: NOW + 3_600_000 }), false, "it is somebody's an hour later");
+});
+
+test("the bubble takes what the island says only in the shape it has", () => {
+  const good = { agents: [{ id: "codex", name: "Codex" }], last: "codex", places: [{ folder: "/w/shop", name: "shop" }], habits: [["/w/shop", { here: true, along: [] }]] };
+  assert.deepEqual(readSends(JSON.stringify({ works: [], sends: good })), good);
+  assert.deepEqual(readSends("nonsense"), NO_SENDS);
+  assert.deepEqual(readSends("{}"), NO_SENDS);
+  const bad = { agents: [{ id: 1 }, null], last: 4, places: [{ folder: "relative", name: "x" }, { folder: "/w/a\nb", name: "y" }], habits: "no" };
+  assert.deepEqual(readSends(JSON.stringify({ sends: bad })), NO_SENDS);
 });
 
 test("every form has an agent and a task in it, and is a pattern that can be read", () => {

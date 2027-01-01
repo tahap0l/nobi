@@ -17,7 +17,7 @@ const { MASCOT_THEMES } = await import("../src/core/mascot-theme.ts");
 const { State } = await import("../src/core/state.ts");
 const { setLang } = await import("../src/i18n/core.ts");
 const { injectHook } = await import("../src/island/hooks.ts");
-const { joinsLetter, letterRead, tellLetter } = await import("../src/island/letters.ts");
+const { joinsLetter, letterRead, sentOff, tellLetter } = await import("../src/island/letters.ts");
 const { factsFor } = await import("../src/island/nudges.ts");
 const { sayingOf } = await import("../src/talk/says.ts");
 
@@ -120,6 +120,26 @@ test("whoever comes back hears it once: what else ended meanwhile is in the lett
   assert.equal(joinsLetter([State.session("blog")]), true);
   assert.deepEqual(has.splice(0).pop().sessions.sort(), ["blog", "shop"]);
   assert.equal(factsFor("back", 0), null);
+});
+
+test("whoever the mascot was sent off for comes back with a letter, however long that took, and once", () => {
+  State.settings.buddy = true;
+  const sent = { agent: "codex", name: "Codex", home: "/w/shop", folder: "/w/shop/.nobi/worktrees/login-test", tree: "login-test" };
+  const codex = { agent_name: "Codex", cwd: sent.folder };
+  sentOff(sent);
+  // Another one in the same project, and another agent in the same folder, are none of it.
+  assert.equal(ran("other", 1, "Done.", { agent_name: "Codex", cwd: "/w/shop" }), undefined);
+  assert.equal(ran("claude", 1, "Done.", { cwd: sent.folder }), undefined);
+  send("s1", "SessionStart", codex);
+  send("s1", "UserPromptSubmit", { prompt: "fix the login test", ...codex });
+  send("s1", "Stop", { nobi_answer: { text: "Shall I also update the tests?", cut: false }, ...codex });
+  assert.equal(now()?.seal, "asks", "with a question it isn't back yet");
+  for (const text of ["Fixed the login test.", "And the docs."]) {
+    send("s1", "UserPromptSubmit", { prompt: "yes", ...codex });
+    now();
+    send("s1", "Stop", { nobi_answer: { text, cut: false }, ...codex });
+    assert.equal(now()?.rows[0].says, text === "And the docs." ? undefined : text, "it has come back, and what follows is the user's own");
+  }
 });
 
 test("one sentence of what the agent said, whatever it is written in", () => {
