@@ -269,17 +269,24 @@ function flower(dye: 0 | 1): Bit {
 
 // ── The bow ─────────────────────────────────────────────────────────────────
 
-const loop = both(((): Solid => { const s = limb([1.6, 0, 0], [11.4, -0.5, 0], 2.1, 7.9); return (x, y, z) => s(x, y, z / 0.52) * 0.7; })());
-const knot = ball([0, 0, 1.3], 3.5, 4.1, 3.3);
+/** A loop: narrow at the knot and broad at its end, with a fold along its middle where the ribbon is pulled in. */
+const fold = both(limb([3, 0, 4.4], [12.5, -0.4, 5.6], 0.9, 2.5));
+const loop = both(((): Solid => {
+  const s = limb([1.4, 0, 0], [11.8, -0.8, 0], 1.9, 9.2);
+  const crease = limb([3, 0, 4.4], [12.5, -0.4, 5.6], 0.9, 2.5);
+  return cut(1.4, (x, y, z) => s(x, y, z / 0.5) * 0.7, crease);
+})());
+const knot = ball([0, 0, 1.8], 3.9, 4.6, 3.7);
+/** Its two ends: they hang from the knot, wider as they go, and each ends in a notch. */
 const tails = both(((): Solid => {
-  const s = limb([1, 1.6, 0], [6.8, 11.4, 0], 2, 3.4);
-  const notch = ball([8.2, 14, 0], 2.7);
-  return cut(0.3, (x, y, z) => s(x, y, (z + 0.9) / 0.62) * 0.75, notch);
+  const s = limb([0.8, 2, 0], [8.6, 15.5, 0], 2, 4.2);
+  const notch = ball([10.2, 19.4, 0], 3.5);
+  return cut(0.3, (x, y, z) => s(x, y, (z + 0.6) / 0.55) * 0.75, notch);
 })());
 
 const BOW: { loops: Form; tails: Form } = {
-  loops: { solid: join(0.6, loop, knot), from: [-22.5, -11.5, -7.5], to: [22.5, 11.5, 8.5], fine: 1.45, paint: () => [1, 1, 1] },
-  tails: { solid: tails, from: [-13.5, -2.5, -6.5], to: [13.5, 17.5, 5.5], fine: 1.2, paint: () => [1, 1, 1], gives: (_x, y) => clamp((y - 1) / 11, 0, 1) },
+  loops: { solid: join(0.5, loop, knot), from: [-24.5, -13, -8], to: [24.5, 13, 9], fine: 1.5, paint: () => [1, 1, 1] },
+  tails: { solid: tails, from: [-16, -2.5, -6.5], to: [16, 22, 6], fine: 1.3, paint: () => [1, 1, 1], gives: (_x, y) => clamp((y - 1) / 14, 0, 1) },
 };
 const SATIN: Stuff = { ...GLAZE, gloss: 0.5 };
 const bows = new Map<string, { loops: Bit; tails: Bit }>();
@@ -287,10 +294,12 @@ function bow(C: Silk): { loops: Bit; tails: Bit } {
   let it = bows.get(C.loop);
   if (!it) {
     const [silk, end, tie] = [rgb(C.loop), rgb(C.end), rgb(C.knot)];
-    const loops: Paint = (x, y, z) => (knot(x, y, z) < 0.3 ? tie : mixed(silk, end, 0.55 * soft(abs(x), 8, 3.4)));
+    const dark = rgb(C.shade);
+    // Darker in its fold and towards the knot: the inside of a loop.
+    const loops: Paint = (x, y, z) => (knot(x, y, z) < 0.3 ? tie : mixed(mixed(silk, end, 0.5 * soft(abs(x), 8, 3.4)), dark, 0.6 * soft(fold(x, y, z), 1.6, 0.2)));
     bows.set(C.loop, (it = {
       loops: { form: dyed(BOW.loops, loops), stuff: SATIN },
-      tails: { form: dyed(BOW.tails, () => end), stuff: SATIN, root: [0, 1, 0], loose: [2.8, 0.2] },
+      tails: { form: dyed(BOW.tails, (_x, y) => mixed(end, silk, 0.35 * soft(y, 6, 16))), stuff: SATIN, root: [0, 1, 0], loose: [2.2, 0.16] },
     }));
   }
   return it;
@@ -391,7 +400,7 @@ function placeOf(f: Figure, who: Character | null, piece: Outfit): Place {
     // The drawn one's own wish to have it higher or lower than its head alone would say.
     const usual = who && (who.wears?.[piece]?.y ?? who.wears?.hat?.y) !== undefined ? seatOf({ ...who, wears: { [piece]: { x: flat.x, size: flat.size } } }, piece).y : flat.y;
     const ring = ringOn(f.head, half, { x: flat.x, above: eyesFree(f) - 1, size: flat.size, sag: SAG[piece] });
-    where = own.at ?? [ring.at[0], ring.at[1] + (flat.y - usual) + 0.4, ring.at[2]];
+    where = own.at ?? [ring.at[0] + (own.by?.[0] ?? 0), ring.at[1] + (flat.y - usual) + 0.4 + (own.by?.[1] ?? 0), ring.at[2] + (own.by?.[2] ?? 0)];
     sizeOf = own.size ?? ring.size;
     const turn: V3 = own.turn ?? [ring.tip, 0, ring.roll + flat.tilt];
     tilt = turn[2];
@@ -405,7 +414,7 @@ function placeOf(f: Figure, who: Character | null, piece: Outfit): Place {
     const spot = spotOn(f, x, z);
     const p: V3 = spot?.at ?? [x, crown.top, z];
     const out: V3 = spot ? [spot.out[0] * 0.6 + 0.12 * Math.sign(x), spot.out[1] * 0.45 - 0.1, spot.out[2] * 0.6 + 0.62] : [0, 0, 1];
-    where = own.at ?? [p[0] + 1.2 * out[0], p[1] + 1.2 * out[1], p[2] + 1.2 * out[2]];
+    where = own.at ?? [p[0] + 1.2 * out[0] + (own.by?.[0] ?? 0), p[1] + 1.2 * out[1] + (own.by?.[1] ?? 0), p[2] + 1.2 * out[2] + (own.by?.[2] ?? 0)];
     sizeOf = own.size ?? flat.size;
     seat = own.turn ? chain(at(where[0], where[1], where[2]), turned(own.turn), size(sizeOf, sizeOf, sizeOf)) : looking(where, out, flat.tilt * Math.sign(x || 1), sizeOf);
   }
