@@ -631,5 +631,6 @@
   "{name} asks something.": "{name} 有問題要問。",
   "{name} has failed.": "{name} 出錯了。",
   "{name} is done.": "{name} 完成了。",
-  "{name} has ended.": "{name} 結束了。"
+  "{name} has ended.": "{name} 結束了。",
+  "Takes Nobi's place": "取代 Nobi"
 }

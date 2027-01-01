@@ -351,13 +351,14 @@ fn shown(machine: &Machine, changes: &[(Agent, Change)], relay: Option<&str>) ->
         .zip(&names)
         .map(|((_, change), name)| format!("@@ {name} @@\n{}\n", change.diff.trim_end()))
         .collect();
+    let backups: Vec<String> = changes.iter().filter_map(|(_, change)| change.backup_text()).collect();
     if let Some(relay) = relay {
         diff.push_str(&format!("@@ {relay} @@\n- nobi-hook\n"));
         names.push(relay.to_string());
     }
     HookPreview {
         diff,
-        backup: changes.iter().find_map(|(_, change)| change.backup_text()),
+        backup: (!backups.is_empty()).then(|| backups.join(", ")),
         settings_path: names.join(", "),
         fingerprint,
         sum: Sum::default(),
@@ -564,6 +565,8 @@ mod tests {
         }
         assert!(all.diff.ends_with("- nobi-hook\n"));
         assert_eq!(all.settings_path, [claude, codex, &relay].join(", "));
+        let kept = all.backup.unwrap();
+        assert!(kept.split(", ").zip([claude, codex]).all(|(copy, file)| copy.starts_with(file)), "{kept}");
         // With nobody connected there is the relay still, and a yes to one is none to the other.
         let alone = shown(&machine, &[], Some(&relay));
         assert!(alone.diff == format!("@@ {relay} @@\n- nobi-hook\n") && alone.fingerprint != all.fingerprint);

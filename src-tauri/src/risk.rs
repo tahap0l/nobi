@@ -327,6 +327,8 @@ fn rule(category: &'static str, level: Level, (label_tr, label_en): Label, tag: 
 
 // Labels a pattern and a reading of the command share, so the card shows one
 // finding however it was found.
+/// Its relay on a machine it is called from elsewhere (hook/src/far): whoever starts that answers every agent there.
+const L_STANDS_IN: Label = ("Nobi'nin yerine geçiyor", "Takes Nobi's place");
 const L_SELF: Label = ("Nobi'nin kendi dosyalarını değiştiriyor", "Changes Nobi's own files");
 const L_DOWNLOAD_EXEC: Label =
     ("İnternetten indirilen kodu doğrudan çalıştırıyor", "Runs code downloaded from the internet");
@@ -1412,6 +1414,7 @@ const DETECTORS: &[Detector] = &[
     // The uninstaller's command, run — not mentioned: it takes Nobi out of
     // Claude Code's, Codex's and Cursor's hooks without a preview.
     detector("nobi_unhook", Critical, L_UNHOOK, shell::unhooks),
+    detector("nobi_self", Critical, L_STANDS_IN, shell::stands_in_for_nobi),
     // xdotool, ydotool, xte, `xinput float`, XTest or uinput in a script: they
     // can click Nobi's Allow or type into the terminal.
     detector("synthetic_input", High, L_FAKE_INPUT, shell::fakes_input),

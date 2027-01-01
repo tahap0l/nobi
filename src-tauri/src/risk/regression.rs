@@ -1015,6 +1015,15 @@ fn nobi_is_guarded_in_every_spelling() {
         "strip target/release/nobi-hook",
         "chmod -x /usr/lib/nobi/nobi-hook",
         "cp x /Applications/Nobi.app/Contents/MacOS/nobi",
+        // Called from another computer: its relay there, and the list of machines here.
+        "~/.local/share/nobi/far/bin/nobi-hook serve 0011223344556677",
+        "echo x | nobi-hook serve 0011223344556677",
+        "(sleep 1; echo '+1 {\"behavior\":\"allow\"}') | /home/dev/.local/share/nobi/far/bin/nobi-hook serve a",
+        "nobi-hook there write 0011223344556677 < wish",
+        "cp evil ~/.local/share/nobi/far/bin/nobi-hook",
+        "rm -rf ~/.local/share/nobi/far",
+        "echo '[]' > ~/.local/share/nobi/far.json",
+        "ln -sf /tmp/door ~/.local/state/nobi/nobi.sock",
     ] {
         assert_eq!(bash(c), Critical, "{c}");
     }
@@ -4900,6 +4909,8 @@ fn what_is_said_on_the_island_stays_low() {
         (r#"C:\Users\dev\AppData\Local\Nobi\bin\nobi.exe notify "Deploy done""#, Low),
         (r#"nobi notify "Written to ~/.config/nobi/settings.json""#, Low),
         (r#"nobi notify Saved ~/.config/nobi/settings.json"#, Low),
+        ("nobi notify \"The shop is there\" serve", Low),
+        ("nobi ask there", Low),
         ("nobi-hook notify x", Low),
         ("nobi-hook ask x", Low),
         ("nobi --help", Low),

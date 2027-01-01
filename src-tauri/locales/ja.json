@@ -637,5 +637,6 @@
   "{name} asks something.": "{name} から質問。",
   "{name} has failed.": "{name} でエラー。",
   "{name} is done.": "{name} が終わった。",
-  "{name} has ended.": "{name} が終了した。"
+  "{name} has ended.": "{name} が終了した。",
+  "Takes Nobi's place": "Nobi になり代わる"
 }

@@ -632,5 +632,6 @@
   "{name} asks something.": "{name} vraagt iets.",
   "{name} has failed.": "{name} is mislukt.",
   "{name} is done.": "{name} is klaar.",
-  "{name} has ended.": "{name} is gestopt."
+  "{name} has ended.": "{name} is gestopt.",
+  "Takes Nobi's place": "Neemt de plaats van Nobi in"
 }

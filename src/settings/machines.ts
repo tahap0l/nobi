@@ -133,7 +133,7 @@ async function at(m: Machine, work: () => Promise<unknown>): Promise<boolean> {
 }
 
 /** On its own machine, as scp writes it. */
-const placed = (m: Machine, path: string) => `${m.row.name}:${path}`;
+const placed = (m: Machine, paths: string) => paths.split(", ").map((path) => `${m.row.name}:${path}`).join(", ");
 
 async function review(m: Machine, agent: FarAgent | null, install: boolean): Promise<void> {
   let shown: FarPreview | null = null;
@@ -146,7 +146,7 @@ async function review(m: Machine, agent: FarAgent | null, install: boolean): Pro
     noChange: t(install ? "agents.noChange" : "agents.noChangeRemove"),
     preview: {
       ...preview,
-      settingsPath: preview.settingsPath.split(", ").map((path) => placed(m, path)).join(", "),
+      settingsPath: placed(m, preview.settingsPath),
       backup: preview.backup && placed(m, preview.backup),
     },
     along: preview.relay && { path: placed(m, preview.relay.path), size: fmtBytes(preview.relay.bytes) },
