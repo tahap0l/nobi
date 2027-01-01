@@ -66,7 +66,7 @@ const ears: Part = {
     gives: (_x, y) => Math.min(1, Math.max(0, (y + 34) / 28)),
   },
   stuff: PLUSH,
-  bend: ({ g }, side) => [0.5 * g.lag, 0, -0.62 * g.up + 0.14 * g.down - 0.5 * g.lag - g.quiver - 0.9 * g.twitch(side)],
+  bend: ({ g }, side) => [0.5 * g.lag, 0, -0.36 * g.up + 0.14 * g.down - 0.5 * g.lag - g.quiver - 0.9 * g.twitch(side)],
 };
 
 // ── Body ─────────────────────────────────────────────────────────────────────
@@ -94,7 +94,7 @@ const CURL = ((): (readonly [number, number, number, number])[] => {
 const tail: Part = {
   on: "body", root: [24, 35, -21],
   form: {
-    solid: rope(CURL, 3), from: [8, -14, -42], to: [52, 46, -10], fine: 2.2,
+    solid: rope(CURL, 6), from: [8, -14, -42], to: [52, 46, -10], fine: 2.2,
     paint: fading(-6, 38, C.headBottom, C.wing), gives: (x, y, z) => soft(Math.hypot(x - 24, y - 35, z + 21), 4, 40),
   },
   stuff: FUR, loose: [2.4, 0.18],
