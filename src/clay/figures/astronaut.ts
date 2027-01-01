@@ -37,18 +37,18 @@ const shellPaint: Paint = (() => {
   const night = fading(-36, 10, "#0E1434", "#33458C");
   return (x, y, z, nx, ny, nz) => {
     // In the window it is dark, down the wall as well: that is under the ring.
-    return z < 0 || OPEN(x, y) > 0.8 || dome(x, y, z) > -1.4 ? white(x, y, z, nx, ny, nz) : night(x, y, z, nx, ny, nz);
+    return z < 0 || OPEN(x, y) > 0.4 || dome(x, y, z) > -1.4 ? white(x, y, z, nx, ny, nz) : night(x, y, z, nx, ny, nz);
   };
 })();
 
 // The ring the glass sits in: a tube along the window's edge, as the helmet is round there, and a little over the edge.
 // The lights inside the helmet are in it: it takes the colour of what goes on.
-const EDGE = sym([0, -39.2], [14.75, -38.6], [27, -32.3], [33.4, -20.55], [33.2, -5.3], [26.5, 5.3], [13.55, 10.6], [0, 11.2]);
+const EDGE = sym([0, -39.8], [14.9, -39.2], [27.5, -32.7], [34, -20.7], [33.8, -5.2], [27, 5.8], [13.7, 11.1], [0, 11.8]);
 const seam = hoop(curveOf(EDGE, 5).map(([x, y]): V3 => [x, y, 34.4 * Math.sqrt(Math.max(0, 1 - (x / 42.4) ** 2 - ((y + 16) / 34.4) ** 2))]), 0);
 /** Wider than it is high: it lies on the helmet, and throws hardly a shadow on it. */
 const gasket: Solid = (x, y, z) => {
   const [far, high] = [seam(x, y, z), dome(x, y, z)];
-  return Math.hypot(Math.sqrt(Math.max(far * far - high * high, 0)), 1.4 * high) - 2.7;
+  return Math.hypot(Math.sqrt(Math.max(far * far - high * high, 0)), 1.55 * high) - 3.2;
 };
 const CALM = "#DCE6FF";
 const rim: Part = {
@@ -103,7 +103,7 @@ const pane: Part = {
   on: "head",
   // One skin of glass: a plug that fills the window and reaches under its ring, of which only what lies in the open is kept.
   form: {
-    solid: meet(1.2, dome, fore((x, y) => OPEN(x, y) - 1.6)), under: join(0, rim.form.solid, shell),
+    solid: meet(1.2, dome, fore((x, y) => OPEN(x, y) - 1.2)), under: join(0, rim.form.solid, shell),
     from: [-39, -45, 5], to: [39, 17, 38], fine: 2.4, paint: plain("#E4EEFF"),
   },
   stuff: GLASS,
@@ -243,7 +243,7 @@ const NIGHT: Rgb = rgb("#1D2759");
 
 export const astronaut: Figure = {
   parts: [
-    { on: "head", form: { solid: shell, under: trim.form.solid, from: [-46, -54, -38], to: [46, 22, 38], fine: 3.2, paint: shellPaint }, stuff: SHELL },
+    { on: "head", form: { solid: shell, under: trim.form.solid, from: [-46, -54, -38], to: [46, 22, 38], fine: 2.9, paint: shellPaint }, stuff: SHELL },
     rim, trim, freckles, shade, pane,
     { on: "body", form: { solid: body, under: join(0, box, badge), from: [-33, 11.5, -27], to: [33, 51, 29], fine: 2.6, paint: fading(12, 48, C.bodyBottom, C.bodyTop) }, stuff: CLOTH },
     chest, heart, lock, pack, arm, boot,
