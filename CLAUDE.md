@@ -117,6 +117,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **A day of theirs that somebody mentions** (`src/core/occasion.ts`, `days` in the same word files; `src/talk/ahead.ts` keeps it, `occasion.rs`
   has the times, `nudge.rs` the moment): luck on that morning, one question after it, then it is forgotten. Rather one missed than one too many; a line with
   a word of `never` in it (illness, death, a court, a breakup) is let be as a whole, and no such day goes out with a question to anybody.
+- **Good night closes the shop** (`src/core/night.ts`, `src/talk/night.ts`, `bedtime.ts`): three lines at most, one press each, in the evening only, and never for
+  somebody who is having a bad time (`chat.ts` decides that). Awake until they are done is `Wish::Done` in `awake.rs`, for once.
 - **Tell me when** (`src-tauri/src/until.rs`, `untils.json`; `src/core/until.ts` has the words, `src/island/untils.ts` tells it what an agent does): a port,
   the battery, a download, a session, a program. Nothing is looked at while nothing is waited for, every watch is over after a day, and it is said once.
   What can't be seen honestly (a download on macOS) isn't promised.

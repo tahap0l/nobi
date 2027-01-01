@@ -1003,6 +1003,9 @@ warm, the Van cat a little proud.
 - It asks back, and takes up what you say to that. `heads or tails`, `rock paper scissors`, `roll a die` and `guess the
   number` are games. It doesn't say the same thing twice in a row.
 - How it is shows: late at night most of them are sleepy (not the owl), thrown it is shaken, stroked it is fond of you.
+- `good night` in the evening closes the shop: what you left undone goes to tomorrow, the computer stays awake until the agent
+  that still works is done, and the first thing of tomorrow reminds you an hour before; one press each, and another takes it
+  back. With nothing left it is just a good night.
 - If you are sad it says that it is there, and leaves out jokes and advice. Somebody who writes that they don't want to
   live gets one plain text, and a button to look for a helpline.
 - With somebody connected, your question goes to them as ever, and they answer as the mascot you chose would. What only
@@ -1331,6 +1334,8 @@ end, or **while an agent works**. That last one stays chosen until you take it b
 whenever an agent is at work, and may sleep a minute after the last one has finished. The screen may go dark
 meanwhile. A small cup on the folded island says that the computer is kept awake.
 
+- **Stay awake**, under the mascot's [good night](#chatting-with-it), is for once: until those at work are done, on the battery
+  too, and then it may sleep.
 - A question that waits for you keeps it awake for ten minutes, a command that runs without a word for two
   hours, one an agent left running in the back for half an hour. An agent that was closed doesn't count.
 - On its battery the computer may sleep all the same, and **While an agent works** isn't lit there. Press it,

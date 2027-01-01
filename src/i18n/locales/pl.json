@@ -3207,5 +3207,12 @@
   "{name} is done": "{name}: gotowe",
   "{name} asks something": "{name} o coś pyta",
   "{name} has failed": "{name}: błąd",
-  "{name} has ended": "{name}: zakończono"
+  "{name} has ended": "{name}: zakończono",
+  "Left undone": "Niedokończone",
+  "To tomorrow": "Na jutro",
+  "To today": "Na dziś",
+  "Still at work": "Jeszcze pracuje",
+  "Stay awake": "Nie usypiaj",
+  "Keep the computer awake until it's done": "Nie usypiaj komputera, aż skończy",
+  "Remind me at {time}": "Przypomnij o {time}"
 }

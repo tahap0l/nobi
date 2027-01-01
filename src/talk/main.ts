@@ -49,6 +49,7 @@ import { actButton, button, calendarsForMind, copy, dayForMind, dayView, fulfil,
 import { dropOf, type Drop } from "./drop";
 import { company, forgetChat, hearFacts, hush, isLow, learn, gestures, lineOf, names, pause, persona, pretendFacts, says as saysTo, saysOfDay, stops, takes, wonder } from "./chat";
 import { hearMind, isItsOwn, listens, minded, minds, musing, pretendBook, said as itSaid, spokenOf } from "./muse";
+import { nightList } from "./night";
 import { notMeant } from "./misread";
 import { endInSight } from "./end";
 import { givenPlace, type Enclosed } from "./given";
@@ -721,6 +722,7 @@ async function chats(asked: string, el = turn(asked)): Promise<void> {
   else if (day) keeps(day, el);
   if (reply.does === "trick") void Bridge.buddyDo("trick");
   if (reply.does === "day") el.append(dayView(null));
+  if (reply.does === "night") void nightList().then((list) => { if (list) drawn(() => said.el.after(list)); });
   if (reply.does === "less") void Bridge.chatLevel(lessThan(State.settings.talkLevel));
   if (reply.does === "chatty") void Bridge.chatLevel("chatty");
   if (reply.crisis && mind?.agreed) {
@@ -1219,9 +1221,9 @@ function demo(asks: URLSearchParams): void {
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   // `&chat=<line>|<line>`: said to the mascot, one after the other; `&works=`, `&done=` (`!name` failed) what goes on.
   const lines = asks.get("chat")?.split("|") ?? [];
-  if (["works", "done", "long"].some((name) => asks.has(name))) {
+  if (["works", "done", "long", "waits"].some((name) => asks.has(name))) {
     const names = (of: string) => asks.get(of)?.split(",").filter(Boolean) ?? [];
-    pretendFacts({ works: names("works"), done: names("done").map((name) => ({ name: name.replace("!", ""), failed: name.startsWith("!") })), longMs: Number(asks.get("long") ?? 0) * 60_000 });
+    pretendFacts({ works: names("works"), done: names("done").map((name) => ({ name: name.replace("!", ""), failed: name.startsWith("!") })), longMs: Number(asks.get("long") ?? 0) * 60_000, waits: asks.get("waits") ? { name: asks.get("waits")!, ms: 300_000 } : null });
   }
   if (asks.has("muse")) {
     // `&muse=1`: out of its own mind (muse-demo.ts), one line after the other.

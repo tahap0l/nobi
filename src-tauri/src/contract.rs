@@ -921,7 +921,11 @@ fn the_lists_both_sides_keep_are_the_same() {
     // What a day of the user's may be, and how many of their words are kept of it.
     let occasion = read("src/core/occasion.ts");
     assert_eq!(strings(&ts_value(&occasion, "KINDS", &none)), crate::occasion::KINDS, "occasion.ts KINDS");
-    assert_eq!(number(&ts_value(&occasion, "LONGEST", &none)) as usize, crate::occasion::LONGEST, "occasion.ts LONGEST");
+    assert_eq!(
+        number(&ts_value(&occasion, "LONGEST", &none)) as usize,
+        crate::occasion::LONGEST,
+        "occasion.ts LONGEST"
+    );
     let longest = ts_value(&read("src/core/called.ts"), "LONGEST_NAME", &none);
     assert_eq!(number(&longest) as usize, settings::LONGEST_NAME, "called.ts LONGEST_NAME");
     // The mascots.

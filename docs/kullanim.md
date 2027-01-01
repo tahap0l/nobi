@@ -1007,6 +1007,9 @@ Van kedisi biraz nazlı.
 - Geri sorar ve verdiğin cevaba döner. `yazı tura`, `taş kâğıt makas`, `zar at` ve `sayı tut` oyundur. Aynı lafı art arda
   etmez.
 - Hâli belli olur: gece geç saatte çoğunun uykusu vardır (baykuşun yoktur), fırlatılınca sarsılır, okşanınca sana ısınır.
+- Akşam `iyi geceler` deyince dükkânı kapatır: yapamadıkların yarına geçer, hâlâ çalışan ajanın işi bitene dek bilgisayar
+  uyanık kalır, yarının ilk işi bir saat önceden hatırlatılır. Her biri tek basış, bir daha basarsan geri alınır. Kalan bir şey
+  yoksa yalnızca iyi geceler der.
 - Üzgünsen yanında olduğunu söyler; şaka yapmaz, akıl vermez. Yaşamak istemediğini yazana tek ve yalın bir metin çıkar,
   altında yardım hattı arayan bir düğmeyle.
 - Biri bağlıysa sorun her zamanki gibi ona gider ve o, seçtiğin maskot gibi cevap verir. Sohbet olduğu belli olmayan satır
@@ -1330,6 +1333,8 @@ Sistem kartındaki fincan bilgisayarın uyumasını engeller: yarım saat, bir s
 sonuncusu bitirdikten bir dakika sonra uyuyabilir. Bu sırada ekran kararabilir. Bilgisayar uyanık tutuluyorsa
 kapalı adada küçük bir fincan görünür.
 
+- Maskotun [iyi geceler](#onunla-sohbet)inin altındaki **Uyanık kal** bir seferliktir: o an çalışanların işi bitene dek, pilde
+  de; sonra uyuyabilir.
 - Senden cevap bekleyen bir soru onu on dakika, sessizce çalışan bir komut iki saat, ajanın arkada çalışır
   bıraktığı bir komut yarım saat uyanık tutar. Kapatılmış bir ajan sayılmaz.
 - Pildeyken bilgisayar yine de uyuyabilir, **Ajan çalışırken** de orada yanmaz. Basarsan kablo takılana kadar

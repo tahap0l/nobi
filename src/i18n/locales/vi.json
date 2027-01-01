@@ -2693,5 +2693,12 @@
   "{name} is done": "{name} xong rồi",
   "{name} asks something": "{name} đang hỏi",
   "{name} has failed": "{name} bị lỗi",
-  "{name} has ended": "{name} đã kết thúc"
+  "{name} has ended": "{name} đã kết thúc",
+  "Left undone": "Chưa làm xong",
+  "To tomorrow": "Sang mai",
+  "To today": "Sang hôm nay",
+  "Still at work": "Vẫn đang làm",
+  "Stay awake": "Đừng ngủ",
+  "Keep the computer awake until it's done": "Giữ máy thức đến khi xong",
+  "Remind me at {time}": "Nhắc mình lúc {time}"
 }

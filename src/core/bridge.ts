@@ -758,8 +758,8 @@ export type ControlDeed =
   | { do: "dark"; on: boolean }
   | { do: "lock" }
   | { do: "shot" }
-  /** `for`: so many minutes; `agents`: while one works, now and from now on; `off`: none of it. */
-  | { do: "awake"; wish: "off" | "agents" | "always" | { for: number } };
+  /** `for`: so many minutes; `agents`: while one works, now and from now on; `done`: until those who do now are done, this once; `off`: none of it. */
+  | { do: "awake"; wish: "off" | "agents" | "always" | "done" | { for: number } };
 
 /**
  * agenda.json was read but not whole (agenda.rs `Notice`): how many entries

@@ -24,7 +24,7 @@
   "Asks in its terminal": "Bertanya di terminal",
   "Asks in Cursor": "Bertanya di Cursor",
   "Asks in the Claude app": "Bertanya di aplikasi Claude",
-  "Waiting for you": "Menunggu kamu",
+  "Waiting for you": "Menunggumu",
   "Done": "Selesai",
   "Done · {n} still running": "Selesai · {n} masih berjalan",
   "Error": "Error",
@@ -2614,5 +2614,12 @@
   "{name} is done": "{name} selesai",
   "{name} asks something": "{name} bertanya sesuatu",
   "{name} has failed": "{name} gagal",
-  "{name} has ended": "{name} sudah berakhir"
+  "{name} has ended": "{name} sudah berakhir",
+  "Left undone": "Belum selesai",
+  "To tomorrow": "Ke besok",
+  "To today": "Ke hari ini",
+  "Still at work": "Masih bekerja",
+  "Stay awake": "Tetap menyala",
+  "Keep the computer awake until it's done": "Biarkan komputer menyala sampai selesai",
+  "Remind me at {time}": "Ingatkan pukul {time}"
 }

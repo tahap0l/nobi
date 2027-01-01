@@ -135,7 +135,10 @@ mod tests {
         let wished = Occasion { wished: true, ..exam };
         assert_eq!(stage(&wished, 0, 7, 10), Stage::Waits, "once");
         // Nobody said when.
-        assert_eq!((stage(&on("exam", None), 0, 13, 59), stage(&on("exam", None), 0, 14, 0)), (Stage::Luck, Stage::Waits));
+        assert_eq!(
+            (stage(&on("exam", None), 0, 13, 59), stage(&on("exam", None), 0, 14, 0)),
+            (Stage::Luck, Stage::Waits)
+        );
         assert_eq!(stage(&on("birthday", None), 0, 19, 0), Stage::Luck, "a birthday lasts all day");
     }
 
@@ -153,7 +156,10 @@ mod tests {
         // The day after it is the last, but for somebody who is away.
         assert_eq!((at(&interview, 1, 21, 0), at(&interview, 2, 0, 0)), (Stage::Went, Stage::Past));
         let trip = on("trip", Some("06:10"));
-        assert_eq!((at(&trip, 0, 20, 0), at(&trip, 1, 9, 30), at(&trip, 7, 12, 0)), (Stage::Waits, Stage::Went, Stage::Went));
+        assert_eq!(
+            (at(&trip, 0, 20, 0), at(&trip, 1, 9, 30), at(&trip, 7, 12, 0)),
+            (Stage::Waits, Stage::Went, Stage::Went)
+        );
         assert_eq!(at(&trip, 8, 0, 0), Stage::Past);
         assert_eq!((at(&on("move", None), 0, 21, 0), at(&on("move", None), 2, 10, 0)), (Stage::Waits, Stage::Went));
     }

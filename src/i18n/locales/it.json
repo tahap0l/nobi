@@ -24,7 +24,7 @@
   "Asks in its terminal": "Chiede nel terminale",
   "Asks in Cursor": "Chiede in Cursor",
   "Asks in the Claude app": "Chiede nell'app Claude",
-  "Waiting for you": "Ti aspetta",
+  "Waiting for you": "Ti sta aspettando",
   "Done": "Fatto",
   "Done · {n} still running": {
     "one": "Fatto · {n} ancora in esecuzione",
@@ -2785,5 +2785,12 @@
   "{name} is done": "{name} ha finito",
   "{name} asks something": "{name} chiede qualcosa",
   "{name} has failed": "{name} è fallito",
-  "{name} has ended": "{name} si è chiuso"
+  "{name} has ended": "{name} si è chiuso",
+  "Left undone": "Rimasto da fare",
+  "To tomorrow": "A domani",
+  "To today": "A oggi",
+  "Still at work": "Sta ancora lavorando",
+  "Stay awake": "Resta sveglio",
+  "Keep the computer awake until it's done": "Tieni sveglio il computer finché non ha finito",
+  "Remind me at {time}": "Ricordamelo alle {time}"
 }

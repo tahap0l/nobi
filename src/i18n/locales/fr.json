@@ -24,7 +24,7 @@
   "Asks in its terminal": "Demande dans le terminal",
   "Asks in Cursor": "Demande dans Cursor",
   "Asks in the Claude app": "Demande dans l'app Claude",
-  "Waiting for you": "Vous attend",
+  "Waiting for you": "T'attend",
   "Done": {
     "@k.note.done": "C'est fait",
     "other": "Terminé"
@@ -2777,5 +2777,12 @@
   "{name} is done": "{name} a fini",
   "{name} asks something": "{name} demande quelque chose",
   "{name} has failed": "{name} a échoué",
-  "{name} has ended": "{name} s'est terminé"
+  "{name} has ended": "{name} s'est terminé",
+  "Left undone": "Pas fait",
+  "To tomorrow": "À demain",
+  "To today": "À aujourd'hui",
+  "Still at work": "Travaille encore",
+  "Stay awake": "Rester éveillé",
+  "Keep the computer awake until it's done": "Garder l'ordinateur éveillé jusqu'à la fin",
+  "Remind me at {time}": "Me le rappeler à {time}"
 }

@@ -24,7 +24,7 @@
   "Asks in its terminal": "Vraagt het in de terminal",
   "Asks in Cursor": "Vraagt het in Cursor",
   "Asks in the Claude app": "Vraagt het in de Claude-app",
-  "Waiting for you": "Wacht op jou",
+  "Waiting for you": "Wacht op je",
   "Done": {
     "@k.note.done": "Gedaan",
     "other": "Klaar"
@@ -2728,5 +2728,12 @@
   "{name} is done": "{name} is klaar",
   "{name} asks something": "{name} vraagt iets",
   "{name} has failed": "{name} is mislukt",
-  "{name} has ended": "{name} is gestopt"
+  "{name} has ended": "{name} is gestopt",
+  "Left undone": "Blijven liggen",
+  "To tomorrow": "Naar morgen",
+  "To today": "Naar vandaag",
+  "Still at work": "Nog bezig",
+  "Stay awake": "Wakker blijven",
+  "Keep the computer awake until it's done": "Computer wakker houden tot het klaar is",
+  "Remind me at {time}": "Herinner me om {time}"
 }

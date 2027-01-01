@@ -78,6 +78,8 @@ export function wonder(): void {
 export const hearFacts = () => onEvent<string>("chat-facts", (raw) => { island = readFacts(raw); });
 /** The sessions that are at work, by their names, as the island said when the bubble opened. */
 export const worksNow = (): readonly string[] => island.works;
+/** All of that, for what is not small talk (night.ts). */
+export const workNow = (): IslandFacts => island;
 /** For a look at it without the app. */
 export const pretendFacts = (facts: Partial<IslandFacts>) => { island = { ...NO_FACTS, ...facts }; };
 

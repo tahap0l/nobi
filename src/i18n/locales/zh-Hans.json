@@ -2732,5 +2732,12 @@
   "{name} is done": "{name} 完成了",
   "{name} asks something": "{name} 有问题要问",
   "{name} has failed": "{name} 出错了",
-  "{name} has ended": "{name} 结束了"
+  "{name} has ended": "{name} 结束了",
+  "Left undone": "没做完的",
+  "To tomorrow": "挪到明天",
+  "To today": "挪到今天",
+  "Still at work": "还在干活",
+  "Stay awake": "保持唤醒",
+  "Keep the computer awake until it's done": "完成前让电脑保持唤醒",
+  "Remind me at {time}": "{time}提醒我"
 }

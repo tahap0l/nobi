@@ -9,6 +9,7 @@
 import type { Mood } from "../baykus/temper";
 import type { Lang } from "../i18n/core";
 import { asksSomething, isWork } from "./asked";
+import { isBedtime } from "./bedtime";
 import { asCalled } from "./called";
 import { familyOf } from "./character";
 import { factsWorth, varsOf, type ChatFacts } from "./chat-facts";
@@ -278,7 +279,7 @@ export interface Reply {
   felt: Felt | null;
   offers: Offer[];
   /** What it does, too. */
-  does?: "trick" | "day" | "less" | "chatty";
+  does?: "trick" | "day" | "less" | "chatty" | "night";
   /** Something of the user's own is in it: it goes nowhere with the next question. */
   own: boolean;
   /** Nothing of it is to be said any other way: the one text for somebody in danger. */
@@ -610,7 +611,10 @@ export class Chat {
       case "talkative": return this.reply([what], a, { ...base, offers: [{ do: "chatty" }], expects: { of: "chatty" } });
       case "yes": return this.reply(["wellyes"], a, base);
       case "no": return this.reply(["wellno"], a, base);
-      case "night": case "bye": this.asked = 0; return this.reply([what], a, base);
+      case "night": case "bye":
+        this.asked = 0;
+        // The day is over, and what it leaves comes along; but not to somebody who is having a bad time.
+        return this.reply([what], a, { ...base, does: what === "night" && !isLow && isBedtime(a.at) ? "night" : undefined });
       default: return this.reply([what], a, { ...base, goesOn: GOES_ON.has(what) });
     }
   }

@@ -24,7 +24,7 @@
   "Asks in its terminal": "Питає в терміналі",
   "Asks in Cursor": "Питає в Cursor",
   "Asks in the Claude app": "Питає в застосунку Claude",
-  "Waiting for you": "Чекає на вас",
+  "Waiting for you": "Чекає на тебе",
   "Done": "Готово",
   "Done · {n} still running": {
     "one": "Готово · {n} ще працює",
@@ -3189,5 +3189,12 @@
   "{name} is done": "{name}: готово",
   "{name} asks something": "{name} про щось питає",
   "{name} has failed": "{name}: помилка",
-  "{name} has ended": "{name}: завершено"
+  "{name} has ended": "{name}: завершено",
+  "Left undone": "Не зроблено",
+  "To tomorrow": "На завтра",
+  "To today": "На сьогодні",
+  "Still at work": "Ще працює",
+  "Stay awake": "Не засинати",
+  "Keep the computer awake until it's done": "Не давати комп'ютеру заснути, доки не закінчить",
+  "Remind me at {time}": "Нагадати о {time}"
 }

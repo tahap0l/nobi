@@ -139,8 +139,10 @@ impl World for Here {
     }
 
     fn run(&self, its: &[String]) -> bool {
-        let pids: Vec<Pid> = its.iter().filter_map(|one| one.split_once(':')?.0.parse().ok()).map(Pid::from_u32).collect();
-        let mut system = System::new();
+        let pids: Vec<Pid> =
+            its.iter().filter_map(|one| one.split_once(':')?.0.parse().ok()).map(Pid::from_u32).collect();
+        // Where nobody can look, nothing is said to have ended.
+        let Ok(mut system) = System::new() else { return true };
         system.refresh_processes_specifics(ProcessesToUpdate::Some(&pids), true, ProcessRefreshKind::nothing());
         // The number of one that has ended may be somebody else's by now.
         system.processes().values().any(|p| its.contains(&format!("{}:{}", p.pid(), p.start_time())))
@@ -178,7 +180,8 @@ fn came(one: &Until, world: &impl World) -> Option<(&'static str, String)> {
                 return None;
             }
             // Named as it was to be, or another way, but written just now: it is there. Else somebody has stopped it.
-            let there = one.its.iter().filter_map(|its| whole(its)).find(|its| files.iter().any(|(name, _)| name == its));
+            let there =
+                one.its.iter().filter_map(|its| whole(its)).find(|its| files.iter().any(|(name, _)| name == its));
             let new = || files.iter().find(|(name, is_new)| *is_new && whole(name).is_none());
             match there.map(str::to_string).or_else(|| new().map(|(name, _)| name.clone())) {
                 Some(name) => Some(("", name)),
@@ -201,7 +204,12 @@ fn pace(what: &What) -> Option<Duration> {
 }
 
 /// What is asked, as it is waited for; or why not: "until_already", it is so, and "until_none", there is no such thing.
-fn begin(what: What, now: u64, world: &impl World, running: impl Fn(&str) -> Vec<String>) -> Result<Until, &'static str> {
+fn begin(
+    what: What,
+    now: u64,
+    world: &impl World,
+    running: impl Fn(&str) -> Vec<String>,
+) -> Result<Until, &'static str> {
     let mut one = Until { id: 0, what, until: now + A_DAY, since: now, rises: false, its: Vec::new() };
     match &mut one.what {
         What::Port { port: 0, .. } => return Err("until_none"),
@@ -216,7 +224,8 @@ fn begin(what: What, now: u64, world: &impl World, running: impl Fn(&str) -> Vec
             one.rises = stands < *level;
         }
         What::Download => {
-            one.its = world.downloads().into_iter().map(|(name, _)| name).filter(|name| whole(name).is_some()).collect();
+            one.its =
+                world.downloads().into_iter().map(|(name, _)| name).filter(|name| whole(name).is_some()).collect();
             one.its.truncate(MOST);
             if one.its.is_empty() {
                 return Err("until_none");
@@ -249,12 +258,13 @@ fn is_called(process: &str, name: &str) -> bool {
     let process = process.strip_suffix(".exe").unwrap_or(&process);
     let name = name.to_lowercase();
     let words = |text: &str| text.split(|c: char| !c.is_alphanumeric()).map(str::to_string).collect::<HashSet<_>>();
-    name.chars().count() > 1 && (process == name || (name.chars().count() > 3 && words(&name).is_subset(&words(process))))
+    name.chars().count() > 1
+        && (process == name || (name.chars().count() > 3 && words(&name).is_subset(&words(process))))
 }
 
 /// The processes of that program: "pid:began".
 fn running(name: &str) -> Vec<String> {
-    let mut system = System::new();
+    let Ok(mut system) = System::new() else { return Vec::new() };
     system.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing());
     let me = std::process::id();
     let its = system.processes().values().filter(|p| {
@@ -332,17 +342,21 @@ pub fn spawn(app: AppHandle) {
         let world = here(&app);
         let over: Vec<(u32, Came)> = ones
             .iter()
-            .filter_map(|one| came(one, &world).map(|(how, name)| (one.id, Came { what: one.what.clone(), how: how.into(), name })))
+            .filter_map(|one| {
+                came(one, &world).map(|(how, name)| (one.id, Came { what: one.what.clone(), how: how.into(), name }))
+            })
             .collect();
         let now = now_ms();
         if !over.is_empty() || ones.iter().any(|one| one.until < now) {
             let mut guard = all();
             let all = guard.get_or_insert_default();
             // One that was taken back meanwhile is nobody's any more.
-            let still: Vec<Came> = over.into_iter().filter(|(id, _)| all.iter().any(|one| one.id == *id)).map(|(id, came)| {
+            let mut still = Vec::new();
+            for (id, came) in over {
+                let before = all.len();
                 all.retain(|one| one.id != id);
-                came
-            }).collect();
+                still.extend((all.len() < before).then_some(came));
+            }
             all.retain(|one| one.until >= now);
             told(&app, all);
             drop(guard);
@@ -390,10 +404,16 @@ fn say(app: &AppHandle) {
 fn words(one: &Came, pick: impl Fn(&'static str, &'static str) -> &'static str) -> String {
     let named = |line: &str, name: &str| line.replace("{name}", name);
     match (&one.what, one.how.as_str()) {
-        (What::Port { port, opens: true }, _) => pick("Port {name} is open.", "{name} portu açıldı.").replace("{name}", &port.to_string()),
-        (What::Port { port, .. }, _) => pick("Port {name} is free.", "{name} portu boş.").replace("{name}", &port.to_string()),
+        (What::Port { port, opens: true }, _) => {
+            pick("Port {name} is open.", "{name} portu açıldı.").replace("{name}", &port.to_string())
+        }
+        (What::Port { port, .. }, _) => {
+            pick("Port {name} is free.", "{name} portu boş.").replace("{name}", &port.to_string())
+        }
         (What::Battery { level }, _) if *level >= FULL => pick("The battery is full.", "Pil doldu.").into(),
-        (What::Battery { level }, _) => pick("The battery is at {name}%.", "Pil %{name}.").replace("{name}", &level.to_string()),
+        (What::Battery { level }, _) => {
+            pick("The battery is at {name}%.", "Pil %{name}.").replace("{name}", &level.to_string())
+        }
         (What::Download, "stopped") => pick("The download has stopped.", "İndirme durdu.").into(),
         (What::Download, _) => named(pick("{name} is downloaded.", "{name} indi."), &one.name),
         (What::Agent { .. }, "asks") => named(pick("{name} asks something.", "{name} bir şey soruyor."), &one.name),
@@ -471,7 +491,11 @@ mod tests {
         let one = set(What::Download, &loads).unwrap();
         assert_eq!(came(&one, &loads), None);
         assert_eq!(came(&one, &files(&[("film.mkv", true)])), Some(("", "film.mkv".into())));
-        assert_eq!(came(&one, &files(&[("old.zip", false)])), Some(("stopped", String::new())), "somebody has cancelled it");
+        assert_eq!(
+            came(&one, &files(&[("old.zip", false)])),
+            Some(("stopped", String::new())),
+            "somebody has cancelled it"
+        );
         // Chrome gives some of them their name at the end only.
         let one = set(What::Download, &files(&[("Unconfirmed 12.crdownload", true)])).unwrap();
         assert_eq!(came(&one, &files(&[("old.zip", false), ("tea.pdf", true)])), Some(("", "tea.pdf".into())));
@@ -503,7 +527,8 @@ mod tests {
         #[cfg(unix)]
         {
             let mut child = std::process::Command::new("sleep").arg("600").spawn().unwrap();
-            let its = vec![running("sleep").into_iter().find(|one| one.starts_with(&format!("{}:", child.id()))).unwrap()];
+            let its =
+                vec![running("sleep").into_iter().find(|one| one.starts_with(&format!("{}:", child.id()))).unwrap()];
             let world = Here { downloads: None };
             assert!(world.run(&its));
             child.kill().unwrap();
@@ -539,7 +564,8 @@ mod tests {
 
     #[test]
     fn the_notification_says_what_has_come() {
-        let say = |what: What, how: &str, name: &str| words(&Came { what, how: how.into(), name: name.into() }, |en, _| en);
+        let say =
+            |what: What, how: &str, name: &str| words(&Came { what, how: how.into(), name: name.into() }, |en, _| en);
         assert_eq!(say(OPENS, "", ""), "Port 3000 is open.");
         assert_eq!(say(FREE, "", ""), "Port 3000 is free.");
         assert_eq!(say(What::Battery { level: 99 }, "", ""), "The battery is full.");

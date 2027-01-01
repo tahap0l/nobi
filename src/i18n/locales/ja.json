@@ -2732,5 +2732,12 @@
   "{name} is done": "{name} が終わった",
   "{name} asks something": "{name} から質問",
   "{name} has failed": "{name} でエラー",
-  "{name} has ended": "{name} が終了した"
+  "{name} has ended": "{name} が終了した",
+  "Left undone": "やり残し",
+  "To tomorrow": "明日へ",
+  "To today": "今日へ",
+  "Still at work": "まだ作業中",
+  "Stay awake": "スリープしない",
+  "Keep the computer awake until it's done": "終わるまでパソコンをスリープさせない",
+  "Remind me at {time}": "{time}に知らせる"
 }

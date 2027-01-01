@@ -24,7 +24,7 @@
   "Asks in its terminal": "터미널에서 묻는 중",
   "Asks in Cursor": "Cursor에서 묻는 중",
   "Asks in the Claude app": "Claude 앱에서 묻는 중",
-  "Waiting for you": "답을 기다림",
+  "Waiting for you": "기다리는 중",
   "Done": "완료",
   "Done · {n} still running": {
     "other": "완료 · {n}개 실행 중"
@@ -2721,5 +2721,12 @@
   "{name} is done": "{name} 끝남",
   "{name} asks something": "{name}의 질문",
   "{name} has failed": "{name} 오류",
-  "{name} has ended": "{name} 종료됨"
+  "{name} has ended": "{name} 종료됨",
+  "Left undone": "못 한 일",
+  "To tomorrow": "내일로",
+  "To today": "오늘로",
+  "Still at work": "아직 일하는 중",
+  "Stay awake": "깨어 있기",
+  "Keep the computer awake until it's done": "끝날 때까지 컴퓨터를 깨워 두기",
+  "Remind me at {time}": "{time}에 알려 줘"
 }

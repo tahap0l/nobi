@@ -195,14 +195,7 @@ fn tell(me: &mut Me, what: &str, value: &str, word: Option<&str>) {
 /// A day of theirs, mentioned to the mascot: `said`, in their own words. `wished`: it has wished them luck already, as
 /// it is today. Spoken of again it is the same one.
 #[tauri::command(async)]
-pub fn me_ahead(
-    app: AppHandle,
-    kind: String,
-    said: String,
-    date: String,
-    time: Option<String>,
-    wished: bool,
-) -> Me {
+pub fn me_ahead(app: AppHandle, kind: String, said: String, date: String, time: Option<String>, wished: bool) -> Me {
     let today = today(&sys::local_time());
     let one = Occasion { id: 0, kind, said, date, time, wished };
     change(|all| mention(&mut all.me.ahead, one, today));
@@ -292,7 +285,8 @@ mod tests {
         let today = day_number("2027-01-01");
         let mut ahead = Vec::new();
         let mut says = |kind: &str, date: &str, time: Option<&str>| {
-            let one = Occasion { kind: kind.into(), date: date.into(), time: time.map(Into::into), ..Occasion::default() };
+            let one =
+                Occasion { kind: kind.into(), date: date.into(), time: time.map(Into::into), ..Occasion::default() };
             mention(&mut ahead, one, today);
             ahead.iter().map(|one| (one.id, one.date[8..].to_string(), one.time.clone())).collect::<Vec<_>>()
         };

@@ -2748,5 +2748,12 @@
   "{name} is done": "{name} ist fertig",
   "{name} asks something": "{name} fragt etwas",
   "{name} has failed": "{name} ist fehlgeschlagen",
-  "{name} has ended": "{name} ist beendet"
+  "{name} has ended": "{name} ist beendet",
+  "Left undone": "Liegen geblieben",
+  "To tomorrow": "Auf morgen",
+  "To today": "Auf heute",
+  "Still at work": "Arbeitet noch",
+  "Stay awake": "Wach bleiben",
+  "Keep the computer awake until it's done": "Computer wach halten, bis es fertig ist",
+  "Remind me at {time}": "Um {time} erinnern"
 }

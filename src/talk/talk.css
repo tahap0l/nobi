@@ -317,6 +317,17 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .until > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .until > button { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--muted); }
 .until > button:hover { background: var(--raised-hover); color: var(--text); }
+/* What the day leaves, under a good night (night.ts): what it is, what it is called, and the one thing to do about it. */
+.night { display: flex; flex-direction: column; gap: 6px; }
+.night-line { display: flex; align-items: center; gap: var(--s-3); padding: 8px 8px 8px 12px; border-radius: var(--r-card); background: var(--raised); }
+.night-line > div { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.night-line .note { line-height: 1.3; }
+.night-what { overflow: hidden; color: var(--strong); font-size: var(--t-small); font-weight: var(--w-medium); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.night-do { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px 0 9px; border-radius: var(--r-full); background: var(--raised-hover); color: var(--strong); font-size: var(--t-small); font-weight: var(--w-medium); font-variant-numeric: tabular-nums; transition: background var(--d-fast) var(--ease-out); }
+.night-do:hover { background: var(--line); }
+.night-do[aria-pressed="true"] { background: none; color: var(--accent); }
+.night-do:disabled { cursor: default; }
+.night-no { color: var(--muted); font-size: var(--t-small); }
 .act {
   padding: 7px 14px 8px;
   border-radius: var(--r-card);

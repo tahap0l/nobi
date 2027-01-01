@@ -24,7 +24,7 @@
   "Asks in its terminal": "Pregunta en la terminal",
   "Asks in Cursor": "Pregunta en Cursor",
   "Asks in the Claude app": "Pregunta en la app de Claude",
-  "Waiting for you": "Te espera",
+  "Waiting for you": "Te está esperando",
   "Done": {
     "@k.note.done": "Hecho",
     "other": "Listo"
@@ -2771,5 +2771,12 @@
   "{name} is done": "{name} ha terminado",
   "{name} asks something": "{name} pregunta algo",
   "{name} has failed": "{name} ha fallado",
-  "{name} has ended": "{name} se ha cerrado"
+  "{name} has ended": "{name} se ha cerrado",
+  "Left undone": "Sin hacer",
+  "To tomorrow": "A mañana",
+  "To today": "A hoy",
+  "Still at work": "Sigue trabajando",
+  "Stay awake": "Seguir despierto",
+  "Keep the computer awake until it's done": "Mantener el ordenador despierto hasta que termine",
+  "Remind me at {time}": "Recordármelo a las {time}"
 }

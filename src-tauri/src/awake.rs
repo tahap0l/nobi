@@ -5,6 +5,9 @@
 //! as it was chosen (`awake_agents`): whenever an agent works, until the user ends it. On a battery
 //! it takes another press, good until there is a cable again: nobody wants to find it empty.
 //!
+//! Who goes to bed while an agent is at work may ask for this once: awake until it is done, on a
+//! battery as well, and then it may sleep.
+//!
 //! Whether an agent works is told from the events of its hooks and, for Claude Code, by its own word
 //! (`pulse.rs`). Silence has an end there: an agent that was killed tells nobody, and a question
 //! nobody answers must not keep a computer awake all night.
@@ -36,6 +39,8 @@ pub enum Wish {
     For(f64),
     /// While an agent works, now and from now on.
     Agents,
+    /// Until those who work now are done, this once.
+    Done,
     /// Until they say otherwise.
     Always,
 }
@@ -181,6 +186,8 @@ enum Asked {
     /// ms since 1970
     Until(u64),
     Always,
+    /// For as long as somebody is at work without a longer rest.
+    Done,
 }
 
 /// Decides, with the clock and all it has to know handed in.
@@ -212,9 +219,13 @@ impl Watch {
         if matches!(self.asked, Some(Asked::Until(end)) if now >= end) {
             self.asked = None;
         }
+        if self.asked == Some(Asked::Done) && !self.at_work {
+            self.asked = None;
+        }
         match self.asked {
             Some(Asked::Until(end)) => Some(Awake { until: Some(end), agents: false }),
             Some(Asked::Always) => Some(Awake { until: None, agents: false }),
+            Some(Asked::Done) => Some(Awake { until: None, agents: true }),
             None => {
                 let holds = self.at_work && self.for_agents(chosen, battery);
                 holds.then_some(Awake { until: None, agents: true })
@@ -337,6 +348,7 @@ pub fn ask(app: &AppHandle, wish: Wish) -> bool {
             }
             Wish::For(_) => return false,
             Wish::Always => Some(Asked::Always),
+            Wish::Done => Some(Asked::Done),
         };
         // With a cable the next look takes it back.
         all.watch.battery_too |= wish == Wish::Agents;
@@ -354,7 +366,7 @@ pub fn ask(app: &AppHandle, wish: Wish) -> bool {
         Wish::Off => held.is_none(),
         // Nobody may be at work just now.
         Wish::Agents => can(),
-        Wish::For(_) | Wish::Always => held.is_some(),
+        Wish::For(_) | Wish::Always | Wish::Done => held.is_some(),
     }
 }
 
@@ -373,7 +385,7 @@ fn settle(app: &AppHandle) -> Option<Awake> {
         let mut all = all();
         all.chosen = s.awake_agents;
         // Nobody wants to know who works: then nothing has to be looked at either.
-        let works = all.chosen && all.works();
+        let works = (all.chosen || all.watch.asked == Some(Asked::Done)) && all.works();
         all.watch.step(unix_ms(), works, s.awake_agents, battery)
     };
     let screen = held.map(|held| !held.agents);
@@ -459,6 +471,22 @@ mod tests {
         let mut watch = asked(Asked::Always);
         assert_eq!(watch.step(0, false, false, false), BY_HAND);
         assert_eq!(watch.step(9_999 * MIN, false, false, true), BY_HAND);
+    }
+
+    #[test]
+    fn until_it_is_done_is_for_this_once_and_on_a_battery_too() {
+        let mut watch = asked(Asked::Done);
+        assert_eq!(watch.step(0, true, false, true), FOR_AGENTS);
+        assert_eq!(watch.next_look(0), Some(LOOK));
+        assert_eq!(watch.step(5 * MIN, false, false, true), FOR_AGENTS, "between two turns");
+        assert_eq!(watch.step(5 * MIN + 30_000, true, false, true), FOR_AGENTS);
+        assert_eq!(watch.step(90 * MIN, false, false, true), FOR_AGENTS);
+        assert_eq!(watch.step(90 * MIN + REST, false, false, true), None, "it is done");
+        assert_eq!(watch.next_look(91 * MIN), None);
+        assert_eq!(watch.step(92 * MIN, true, false, true), None, "the next one is another matter");
+        let mut nobody = asked(Asked::Done);
+        assert_eq!(nobody.step(0, false, false, false), None, "nothing to wait for");
+        assert_eq!(nobody.step(MIN, true, false, false), None);
     }
 
     #[test]
