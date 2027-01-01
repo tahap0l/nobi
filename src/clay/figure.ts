@@ -66,6 +66,8 @@ export interface EyeKind {
   /** How far it sits in the head, against its radius; how much it looks the way the head's surface does (0) or straight ahead (1). */
   sunk?: number; ahead?: number;
   tall?: number; tilt?: number; slit?: number;
+  /** How far it stands out and goes back, against a ball's 1: less for an eye that lies on glass, where its side would show. */
+  flat?: number;
   iris: Rgb; right?: Rgb; rim: Rgb; pupil: Rgb; lid: Rgb; face: Rgb; line: Rgb;
   /** One eye in the middle instead of two. */
   single?: boolean;
@@ -423,7 +425,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
       e.rides ? moved(side < 0 ? times(head, other) : head, e.rides(p, side)) : side < 0 ? times(head, other) : head,
       side < 0 ? other : one(),
       at(m.eyeAt[0] * side, m.eyeAt[1], m.eyeAt[2]), turned([m.eyeTurn[0], m.eyeTurn[1] * side, 0]), turned([0, 0, -side * (e.tilt ?? 0)]),
-      size(e.r * p.eyes.size, e.r * p.eyes.size * (e.tall ?? 1), e.r * p.eyes.size),
+      size(e.r * p.eyes.size, e.r * p.eyes.size * (e.tall ?? 1), e.r * p.eyes.size * (e.flat ?? 1)),
     );
     const pupil = 0.56 * p.eyes.wide * (1 - p.eyes.spiral) * (1 - g.love);
     const reach = Math.max(0, 1 - pupil - 0.06);
