@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.9.0] - 2027-01-01
+
 The mascots are three-dimensional now, all of them, and there are six new ones. They move more, by their own weight, and do
 more for you: they bring you the result of a long run, knock on the window that waits, carry your day, and remember the Friday you
 mentioned.
@@ -936,7 +938,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.8.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.9.0...HEAD
+[4.9.0]: https://github.com/tahap0l/nobi/compare/v4.8.0...v4.9.0
 [4.8.0]: https://github.com/tahap0l/nobi/compare/v4.7.0...v4.8.0
 [4.7.0]: https://github.com/tahap0l/nobi/compare/v4.6.8...v4.7.0
 [4.6.8]: https://github.com/tahap0l/nobi/compare/v4.6.7...v4.6.8
