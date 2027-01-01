@@ -189,6 +189,8 @@ const settingsCommands = {
   misreadForget: () => invoke<void>("misread_forget"),
   projectNotesCount: () => invokeOrNull<number>("project_notes_count"),
   projectNotesForget: () => invoke<void>("project_notes_forget"),
+  /** The agents that have sessions on this computer (past.rs). */
+  pastAgents: () => invokeOrNull<string[]>("past_agents"),
   undoList: () => invokeOrNull<DeletedFiles[]>("undo_list"),
   /** Lets one delete go for good, or, with null, all of them. */
   undoForget: (id: string | null) => invokeOrThrow<void>("undo_forget", { id }),
@@ -288,6 +290,10 @@ type BridgeUsed = Pick<
   | "agentHooksStatus"
   | "outOfReach"
   | "undoRestore"
+  | "pastSearch"
+  | "pastMore"
+  | "pastOpen"
+  | "pastStop"
 >;
 
 export type Api = BridgeUsed &

@@ -10,6 +10,7 @@ import type { Hotkeys, MINDS, Settings, TalkLevel, UserRule } from "./settings-m
 import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
 import type { Kept } from "./muse";
+import type { PastFound, PastPiece, PastWord } from "./past";
 import type { Kind } from "./occasion";
 import type { Row } from "./muse-self";
 import { asRecap } from "./recap";
@@ -1321,6 +1322,15 @@ export const Bridge = {
 
   /** The user says what they had wanted instead of what the mascot did with a line (misread.rs). It stays on this computer. */
   misreadAdd: (line: string, language: string, got: string, wanted: string) => callOrThrow<void>("misread_add", { line, language, got, wanted }),
+  // ── The user's own past sessions, on this computer (src-tauri/src/past.rs, src/core/past.ts) ──
+  /** Looks for them, and tells of those there are so far ("past-found", with `run`). Rejects with a sentence to show. */
+  pastSearch: (words: PastWord[], run: number) => callOrThrow<PastFound[]>("past_search", { words, run }),
+  /** More of the place in one of them. */
+  pastMore: (id: number) => call<PastPiece[]>("past_more", { id }),
+  /** Takes one up again in the user's terminal, at their press. Rejects with a sentence to show. */
+  pastOpen: (id: number) => callOrThrow<void>("past_open", { id }),
+  /** None of them is shown any more: Rust forgets them. */
+  pastStop: () => call<void>("past_stop"),
   /** Puts back what a command deleted; rejects with `undo_gone` when it is no longer kept. */
   /** `beside`: a file whose name another one has by now goes next to it. */
   undoRestore: (id: string, beside = false) => callOrThrow<TakenBack>("undo_restore", { id, beside }),

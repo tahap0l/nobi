@@ -40,6 +40,8 @@ const MAX_FOR_CMD: usize = 4_000;
 const DIR: &str = "NOBI_DIR";
 const PROMPT: &str = "NOBI_PROMPT";
 const TREE: &str = "NOBI_TREE";
+/// The number of a session of before. It comes out of the agent's own files.
+const SESSION: &str = "NOBI_SESSION";
 const PICTURES: [&str; files::MOST] = [
     "NOBI_PICTURE_1",
     "NOBI_PICTURE_2",
@@ -684,6 +686,44 @@ async fn begin(app: &AppHandle, wish: Wish, with_files: bool) -> Result<(Began, 
     }
 }
 
+/// Whether a session of before of this agent's can be taken up again from here.
+pub fn takes_up(agent: &str) -> bool {
+    who::by_id(agent).is_some_and(|agent| agent.again.is_some() && agent.starts_here())
+}
+
+/// What takes it up, in the folder it was at work in: the agent finds it there, and asks nothing.
+fn again(agent: &str, folder: &str, number: &str) -> Result<Line, Failure> {
+    let agent = who::by_id(agent).filter(|agent| agent.starts_here()).ok_or(Failure::NoAgent)?;
+    let word = agent.again.filter(|_| crate::past::is_a_number(number)).ok_or(Failure::NoAgent)?;
+    if !valid_folder(folder) {
+        return Err(Failure::Folder);
+    }
+    let home = Some(worktrees::at_home(folder)).filter(|home| valid_folder(home));
+    Ok(Line {
+        agent,
+        folder: folder.into(),
+        window: home.unwrap_or_else(|| folder.into()),
+        message: String::new(),
+        first: vec![Word::Own(word), Word::Given(SESSION, number.into())],
+        last: Vec::new(),
+    })
+}
+
+/// Opens the user's terminal with a session of before, on their press (`past.rs`). Rejects with a sentence to show.
+pub fn take_up(agent: &str, folder: &str, number: &str) -> Result<(), String> {
+    let name = crate::pipe::folder_name(folder);
+    match again(agent, folder, number).and_then(|line| start(&line)) {
+        Ok(terminal) => {
+            crate::log::line(format!("launch: a session of {agent} in {name} taken up with {terminal}"));
+            Ok(())
+        }
+        Err(failure) => {
+            crate::log::line(format!("launch: no session of {agent} in {name}: {}", failure.log_text()));
+            Err(failure.message())
+        }
+    }
+}
+
 /// "Other folder…" on the island: the system's folder picker, opened where
 /// `start` is. Only a folder a session may start in comes back.
 #[tauri::command]
@@ -856,6 +896,39 @@ mod tests {
             assert!(!f.message().is_empty());
             assert!(!f.log_text().contains("secret"), "{}", f.log_text());
         }
+    }
+
+    const NUMBER: &str = "4f1c1f0e-8d3b-4c52-9f0a-2b7f6a1d9e10";
+
+    #[test]
+    fn a_session_of_before_is_taken_up_by_its_number_and_by_nothing_else() {
+        let dir = temp_dir("again");
+        let folder = dir.to_string_lossy().into_owned();
+        let words = |agent| again(agent, &folder, NUMBER).map(|line| arguments(&line, true).unwrap());
+        assert_eq!(words("claude"), Ok(strings(&["--resume", NUMBER])));
+        assert_eq!(words("codex"), Ok(strings(&["resume", NUMBER])));
+        // With these nobody has tried it: what takes one up is only copied.
+        for agent in ["gemini", "qwen", "opencode", "nobody"] {
+            assert!(!takes_up(agent) && words(agent) == Err(Failure::NoAgent), "{agent}");
+        }
+        for no_number in [
+            "",
+            "last",
+            "--dangerously-skip-permissions",
+            "-4f1c1f0e-8d3b",
+            "$(touch pwned)",
+            "4f1c1f0e 8d3b",
+            "4f1c1f0e\n8d3b",
+        ] {
+            assert_eq!(again("claude", &folder, no_number).err(), Some(Failure::NoAgent), "{no_number}");
+        }
+        assert_eq!(again("claude", "relative", NUMBER).err(), Some(Failure::Folder));
+        // The terminal itself doesn't stand in a work tree that may go.
+        let tree = dir.join(".nobi/worktrees/fix-cart");
+        std::fs::create_dir_all(&tree).unwrap();
+        let line = again("codex", &tree.to_string_lossy(), NUMBER).unwrap();
+        assert_eq!((line.folder.as_str(), line.window.as_str()), (&*tree.to_string_lossy(), folder.as_str()));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -1155,6 +1228,17 @@ mod tests {
                 let pictures = PICTURES.iter().map(|name| Word::Given(name, format!("/tmp/{name} `touch pwned`.png")));
                 line.last = pictures.flat_map(|picture| [Word::Own("-i"), picture]).collect();
                 bench.expect(bench.run(shell, &line), &line);
+            }
+        }
+
+        #[test]
+        fn a_session_of_before_is_taken_up_in_its_folder_in_every_shell() {
+            let bench = Bench::new("again");
+            for shell in shells() {
+                for agent in who::AGENTS.iter().filter(|agent| agent.again.is_some()) {
+                    let line = again(agent.id, &bench.project.to_string_lossy(), NUMBER).unwrap();
+                    bench.expect(bench.run(shell, &line), &line);
+                }
             }
         }
 

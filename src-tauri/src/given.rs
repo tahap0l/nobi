@@ -11,7 +11,7 @@
 mod copied;
 mod papers;
 mod plain;
-mod words;
+pub mod words;
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
