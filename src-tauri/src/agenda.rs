@@ -46,7 +46,8 @@ mod reminders;
 mod repeat;
 
 use moments::Answer;
-use repeat::{day_number, Repeat};
+pub(crate) use repeat::day_number;
+use repeat::Repeat;
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -108,7 +109,7 @@ fn path() -> PathBuf {
 /// A day on the calendar as "YYYY-MM-DD": 2026-02-30 is no day, and an item
 /// dated so could never be shown, ticked or deleted, and would remind at the
 /// next midnight (its key sorts between the 28th and March 1st).
-fn is_date(s: &str) -> bool {
+pub(crate) fn is_date(s: &str) -> bool {
     let b = s.as_bytes();
     if !(b.len() == 10
         && b[4] == b'-'
@@ -131,7 +132,7 @@ fn is_date(s: &str) -> bool {
     (1..=days).contains(&day)
 }
 
-fn is_time(s: &str) -> bool {
+pub(crate) fn is_time(s: &str) -> bool {
     let b = s.as_bytes();
     b.len() == 5
         && b[2] == b':'

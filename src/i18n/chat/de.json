@@ -409,6 +409,66 @@
       "Du packst das. Und wenn nicht, bin ich auch hier.",
       "Viel Erfolg. Erzähl nachher, wie es war, wenn du magst."
     ],
+    "day.told": [
+      "Gehört. An dem Morgen melde ich mich kurz.",
+      "Gut. Wenn es so weit ist, wünsche ich dir Glück.",
+      "Alles klar. An dem Tag denke ich an dich.",
+      "Schön zu wissen. Ich schaue dann kurz vorbei.",
+      "Dann habe ich auch etwas, worauf ich mich freue."
+    ],
+    "day.luck": [
+      "Heute ist es so weit. Alles Gute.",
+      "Viel Glück für heute.",
+      "Ich drücke die Daumen. Alle, die ich habe.",
+      "Heute also. Möge es gut laufen.",
+      "Toi, toi, toi. Heute ganz besonders."
+    ],
+    "day.trip": [
+      "Gute Reise. Ich hüte den Schreibtisch.",
+      "Genieß es. Hier läuft nichts weg.",
+      "Komm gut hin und gut zurück."
+    ],
+    "day.birthday": [
+      "Heute hat jemand Geburtstag. Ein kurzer Gruß genügt.",
+      "Ein Geburtstag heute. Zwei Minuten, und jemand freut sich.",
+      "Geburtstag ist heute. Gratulieren geht nicht erst morgen."
+    ],
+    "day.party": [
+      "Heute wird gefeiert. Viel Spaß.",
+      "Hab einen schönen Tag. Heb mir ein Stück Kuchen auf.",
+      "Heute redet keiner von Arbeit. Lass es dir gut gehen."
+    ],
+    "day.move": [
+      "Umzugstag. Mögen die Kisten leicht sein.",
+      "Ein neues Zuhause. Alles Gute darin.",
+      "Viel Kraft beim Schleppen. Den Wasserkocher in Reichweite behalten."
+    ],
+    "day.went": [
+      "Wie ist es gelaufen?",
+      "Und, wie war es?",
+      "Na, wie lief es?"
+    ],
+    "went.good": [
+      "Ach, das freut mich sehr.",
+      "Na also. Darauf habe ich gehofft.",
+      "Wunderbar. Jetzt darfst du die Füße hochlegen.",
+      "Das ist die beste Nachricht heute."
+    ],
+    "went.okay": [
+      "Geschafft ist geschafft.",
+      "Na ja, es ist vorbei. Das zählt auch.",
+      "Mittel reicht. Weiter geht's."
+    ],
+    "went.bad": [
+      "Das tut mir leid. Für heute reicht es; sei nicht zu streng mit dir.",
+      "Schade. Hier bin ich.",
+      "Es ist, wie es ist. Ich bleibe bei dir."
+    ],
+    "day.off": [
+      "Gut, dann ist der Tag wieder frei.",
+      "Verstanden. Schon gestrichen.",
+      "In Ordnung, ich lasse es gut sein."
+    ],
     "joke": [
       "Mein Beruf ist es, anderen beim Arbeiten zuzusehen. Man sagt mir, das heißt Management.",
       "Klopf, klopf. … Nein, das war's schon. Ich klopfe, du antwortest. Das ist der ganze Job.",
@@ -1187,6 +1247,18 @@
     "head": [
       "Im Dienst. Wie üblich.",
       "Schaut. Schweigt."
+    ],
+    "day.told": [
+      "Gehört. An dem Tag sage ich zwei Worte. Vielleicht drei."
+    ],
+    "day.luck": [
+      "Viel Glück. Ich glaube nicht daran, aber nimm es."
+    ],
+    "day.went": [
+      "Es ist also vorbei. Wie war es?"
+    ],
+    "went.good": [
+      "Gut. Meine Miene bleibt gleich, aber ich freue mich."
     ]
   },
   "warm": {
@@ -1313,6 +1385,18 @@
     "head": [
       "Gleich neben dir.",
       "Ich leiste dir Gesellschaft."
+    ],
+    "day.told": [
+      "Ist recht. An dem Morgen bin ich bei dir."
+    ],
+    "day.luck": [
+      "Ich bin heute bei dir, Schritt für Schritt."
+    ],
+    "day.went": [
+      "Komm, setz dich. Wie ist es gelaufen?"
+    ],
+    "went.good": [
+      "Da wird mir ganz warm. Wie schön."
     ]
   },
   "vain": {
@@ -1430,6 +1514,18 @@
     "head": [
       "Passt auf. Glänzend.",
       "Hier, unübersehbar."
+    ],
+    "day.told": [
+      "An dem Morgen komme ich vorbei, und zwar in Bestform."
+    ],
+    "day.luck": [
+      "Nimm etwas von meinem Glück. Ich habe genug."
+    ],
+    "day.went": [
+      "Erzähl alles. Wie lief es?"
+    ],
+    "went.good": [
+      "Natürlich. Das Glück kam ja von mir."
     ]
   },
   "plain": {
@@ -1544,6 +1640,18 @@
     "head": [
       "Auf Position.",
       "Blick nach vorn."
+    ],
+    "day.told": [
+      "Verstanden. Glück wird am Tag selbst gewünscht."
+    ],
+    "day.luck": [
+      "Heute ist Einsatz. Viel Erfolg."
+    ],
+    "day.went": [
+      "Bitte um Bericht: Wie lief es?"
+    ],
+    "went.good": [
+      "Ergebnis gut. Saubere Arbeit."
     ]
   },
   "shy": {
@@ -1660,6 +1768,18 @@
     "head": [
       "Hier… ganz leise.",
       "Kleine Wache."
+    ],
+    "day.told": [
+      "Oh… gut. Ich wünsche dir dann leise Glück."
+    ],
+    "day.luck": [
+      "Ähm… viel Glück. Ich meine es wirklich."
+    ],
+    "day.went": [
+      "Ähm… wie war es denn?"
+    ],
+    "went.good": [
+      "Oh… das freut mich so."
     ]
   },
   "bright": {
@@ -1773,6 +1893,18 @@
     "head": [
       "Augen offen.",
       "Hier, und neugierig."
+    ],
+    "day.told": [
+      "Ui, spannend. Glück wünsche ich dir als Allererstes."
+    ],
+    "day.luck": [
+      "Heute, heute, heute. Ganz viel Glück."
+    ],
+    "day.went": [
+      "Ich bin so neugierig. Wie war es?"
+    ],
+    "went.good": [
+      "Juhu. Ich hüpfe gerade."
     ]
   },
   "owl": {

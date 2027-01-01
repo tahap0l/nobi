@@ -1,5 +1,6 @@
-//! What the mascot knows about the user, because they said so: what to call them, when their birthday is, and
-//! which program a word of theirs means ("my mail"). Nothing is found out, and nothing of it goes anywhere: it
+//! What the mascot knows about the user, because they said so: what to call them, when their birthday is,
+//! which program a word of theirs means ("my mail"), and what is ahead of them ("I have an exam on Friday"),
+//! until it is over. Nothing is found out, and nothing of it goes anywhere: it
 //! is kept in `me.json` next to the settings, for this user alone, is no part of an export and goes along with
 //! no question. Settings shows every word of it, each with a way to forget it.
 //!
@@ -13,7 +14,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::{AppHandle, Emitter};
 
+use crate::agenda::day_number;
 use crate::nudge::Memory;
+use crate::occasion::{Occasion, Stage};
 use crate::sys::{self, LocalTime};
 use crate::{log, settings};
 
@@ -25,6 +28,9 @@ pub struct Me {
     pub birthday: String,
     /// What they call it, and the name of the program.
     pub words: BTreeMap<String, String>,
+    /// What is ahead of them (`occasion.rs`), the next one first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub ahead: Vec<Occasion>,
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
@@ -42,6 +48,7 @@ struct Book {
 
 const LONGEST: usize = 60;
 const MOST_WORDS: usize = 40;
+const MOST_AHEAD: usize = 20;
 
 static BOOK: Mutex<Option<Book>> = Mutex::new(None);
 
@@ -65,7 +72,21 @@ fn load(path: &Path) -> Kept {
         .filter(|(word, program)| !word.is_empty() && !program.is_empty())
         .take(MOST_WORDS)
         .collect();
+    let today = today(&sys::local_time());
+    me.ahead = std::mem::take(&mut me.ahead).into_iter().filter_map(|one| one.sanitized(today)).collect();
+    in_order(&mut me.ahead);
     Kept { me, said }
+}
+
+/// Days since 1970, by the clock on the wall.
+fn today(now: &LocalTime) -> i64 {
+    day_number(&format!("{:04}-{:02}-{:02}", now.year, now.month, now.day))
+}
+
+/// The next one first, and no more of them than somebody has.
+fn in_order(ahead: &mut Vec<Occasion>) {
+    ahead.sort_by(|a, b| (&a.date, &a.time).cmp(&(&b.date, &b.time)));
+    ahead.truncate(MOST_AHEAD);
 }
 
 fn bytes_of(kept: &Kept) -> Vec<u8> {
@@ -171,6 +192,64 @@ fn tell(me: &mut Me, what: &str, value: &str, word: Option<&str>) {
     }
 }
 
+/// A day of theirs, mentioned to the mascot: `said`, in their own words. `wished`: it has wished them luck already, as
+/// it is today. Spoken of again it is the same one.
+#[tauri::command(async)]
+pub fn me_ahead(
+    app: AppHandle,
+    kind: String,
+    said: String,
+    date: String,
+    time: Option<String>,
+    wished: bool,
+) -> Me {
+    let today = today(&sys::local_time());
+    let one = Occasion { id: 0, kind, said, date, time, wished };
+    change(|all| mention(&mut all.me.ahead, one, today));
+    told(&app)
+}
+
+fn mention(ahead: &mut Vec<Occasion>, one: Occasion, today: i64) {
+    let Some(one) = one.sanitized(today).filter(|one| day_number(&one.date) >= today) else { return };
+    let id = ahead.iter().map(|one| one.id).max().unwrap_or_default() + 1;
+    ahead.retain(|old| (&old.kind, &old.date) != (&one.kind, &one.date));
+    ahead.push(Occasion { id, ..one });
+    in_order(ahead);
+}
+
+/// That one is none of its business after all.
+#[tauri::command(async)]
+pub fn me_ahead_forget(app: AppHandle, id: u32) -> Me {
+    change(|all| all.me.ahead.retain(|one| one.id != id));
+    told(&app)
+}
+
+/// Which of what is ahead there is something to say of just now, and what. Those that nobody asks about any more go.
+pub fn look_ahead(app: &AppHandle, now: &LocalTime) -> Option<(Stage, u32)> {
+    let (day, minute) = (today(now), i64::from(now.hour * 60 + now.minute));
+    let stage = |one: &Occasion| one.stage(day, minute);
+    let (next, is_past) = book(|book| {
+        let ahead = &book.now.me.ahead;
+        let first = |it: Stage| ahead.iter().find(|one| stage(one) == it).map(|one| (it, one.id));
+        // Luck can't wait, and how yesterday was can.
+        (first(Stage::Luck).or_else(|| first(Stage::Went)), ahead.iter().any(|one| stage(one) == Stage::Past))
+    });
+    if is_past {
+        change(|all| all.me.ahead.retain(|one| stage(one) != Stage::Past));
+        told(app);
+    }
+    next
+}
+
+/// It has been spoken of: luck is wished once, and whoever was asked how it went is asked no more.
+pub fn spoken_of(app: &AppHandle, id: u32, stage: Stage) {
+    change(|all| match stage {
+        Stage::Luck => all.me.ahead.iter_mut().filter(|one| one.id == id).for_each(|one| one.wished = true),
+        _ => all.me.ahead.retain(|one| one.id != id),
+    });
+    told(app);
+}
+
 /// All of it, and when it has seen them last.
 #[tauri::command(async)]
 pub fn me_forget(app: AppHandle) -> Me {
@@ -209,6 +288,28 @@ mod tests {
     }
 
     #[test]
+    fn what_is_ahead_stands_in_its_order_and_once() {
+        let today = day_number("2027-01-01");
+        let mut ahead = Vec::new();
+        let mut says = |kind: &str, date: &str, time: Option<&str>| {
+            let one = Occasion { kind: kind.into(), date: date.into(), time: time.map(Into::into), ..Occasion::default() };
+            mention(&mut ahead, one, today);
+            ahead.iter().map(|one| (one.id, one.date[8..].to_string(), one.time.clone())).collect::<Vec<_>>()
+        };
+        says("exam", "2027-01-15", None);
+        assert_eq!(says("trip", "2027-01-08", None), [(2, "08".into(), None), (1, "15".into(), None)]);
+        // "It begins at ten": the same exam.
+        let now = says("exam", "2027-01-15", Some("10:00"));
+        assert_eq!(now, [(2, "08".into(), None), (3, "15".into(), Some("10:00".into()))]);
+        assert_eq!(says("exam", "2026-12-31", None).len(), 2, "what is over is not ahead");
+        for day in 1..=28 {
+            says("match", &format!("2027-02-{day:02}"), None);
+        }
+        assert_eq!(ahead.len(), MOST_AHEAD);
+        assert_eq!(ahead[0].kind, "trip", "the next ones stay");
+    }
+
+    #[test]
     fn a_birthday_is_one_day_a_year() {
         assert!(is_today("12-24", &on(2026, 12, 24)));
         assert!(!is_today("12-24", &on(2026, 12, 25)) && !is_today("", &on(2026, 12, 25)));
@@ -228,6 +329,9 @@ mod tests {
         .unwrap();
         let kept = load(&file);
         assert_eq!((kept.me.name.as_str(), kept.me.birthday.as_str(), kept.me.words.len()), ("Ada", "", 1));
+        let ahead = r#"{"ahead":[{"id":1,"kind":"exam","date":"2027-02-31"},{"id":2,"kind":"exam","date":"2020-01-15"},{"kind":"wedding"}]}"#;
+        std::fs::write(&file, ahead).unwrap();
+        assert_eq!(load(&file).me.ahead.iter().map(|one| one.id).collect::<Vec<_>>(), [2]);
         std::fs::write(&file, r#"{"name":"Ada","said":{"seen":"yesterday"}}"#).unwrap();
         assert_eq!(load(&file).me.name, "Ada", "what another version remembers costs nobody their name");
         std::fs::write(&file, "no json").unwrap();

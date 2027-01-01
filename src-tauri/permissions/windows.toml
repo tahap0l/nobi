@@ -297,6 +297,7 @@ commands.allow = [
   # What the mascot knows about the user.
   "me_read",
   "me_tell",
+  "me_ahead_forget",
   "me_forget",
   # What it remembers and has written, each with a way to forget it.
   "muse_read",
@@ -419,9 +420,11 @@ commands.allow = [
   "look_away",
   "point_at",
   "point_away",
-  # What the user tells it of themselves, and what became of a word of its own.
+  # What the user tells it of themselves and of a day ahead of them, and what became of a word of its own.
   "me_read",
   "me_tell",
+  "me_ahead",
+  "me_ahead_forget",
   "nudge_heard",
   # What it remembers of the user goes along with small talk, and something of that may be kept.
   "muse_read",

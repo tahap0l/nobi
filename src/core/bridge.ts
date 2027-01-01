@@ -10,6 +10,7 @@ import type { Hotkeys, MINDS, Settings, TalkLevel, UserRule } from "./settings-m
 import { prefersReducedMotion } from "./motion";
 import type { IslandPlace } from "./place";
 import type { Kept } from "./muse";
+import type { Kind } from "./occasion";
 import type { Row } from "./muse-self";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
@@ -515,6 +516,19 @@ export interface ModelChoice {
   first: string;
 }
 
+/** A day of theirs that they mentioned (occasion.rs `Occasion`): "I have an exam on Friday". */
+export interface Occasion {
+  id: number;
+  kind: Kind;
+  /** Their own words for it. */
+  said: string;
+  /** "YYYY-MM-DD", and "HH:MM" where they said when. */
+  date: string;
+  time: string | null;
+  /** They were wished luck. */
+  wished: boolean;
+}
+
 /** What the mascot knows about the user, because they told it (me.rs `Me`). */
 export interface Known {
   name: string;
@@ -522,10 +536,12 @@ export interface Known {
   birthday: string;
   /** What they call it, and the program that is. */
   words: Record<string, string>;
+  /** What is ahead of them, the next one first; left out where nothing is. */
+  ahead?: Occasion[];
 }
 
 /** What the mascot says by itself, and why (nudge.rs `Reason`). */
-export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain" | "hello";
+export type Nudge = "birthday" | "luck" | "morning" | "back" | "waits" | "rain" | "hello" | "went";
 
 /** A page that an answer rests on (mind/heard.rs `Source`). */
 export interface Source {
@@ -926,6 +942,9 @@ export const Bridge = {
   meRead: () => call<Known>("me_read"),
   /** What to call them, their birthday ("05-29"), or which program a `word` of theirs is; "" forgets it. */
   meTell: (what: "name" | "birthday" | "word", value: string, word?: string) => call<Known>("me_tell", { what, value, word: word ?? null }),
+  /** A day of theirs that they mentioned, in their own words. `wished`: they were wished luck already. */
+  meAhead: ({ kind, said, date, time }: Omit<Occasion, "id" | "wished">, wished: boolean) => call<Known>("me_ahead", { kind, said, date, time, wished }),
+  meAheadForget: (id: number) => call<Known>("me_ahead_forget", { id }),
   meForget: () => call<Known>("me_forget"),
   /** The island has found the words for what Rust has a moment for ("nudge"): `about` goes to the bubble. */
   nudgeSay: (reason: Nudge, about: string) => call<void>("nudge_say", { reason, about }),

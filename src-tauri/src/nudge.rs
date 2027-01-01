@@ -3,6 +3,7 @@
 //! quiet hours, in a call or in front of a film. What finds no such moment within ten minutes is no news any more
 //! and dropped, unless an agent still waits. What is left to run out unread twice rests for a week, and "Not
 //! this again" is one press. Every reason has a switch in Settings, and the morning asks first whether it may.
+//! A day the user has told it about (`occasion.rs`) has a word before it and one after it whatever else was said.
 //!
 //! The sums stand above, the asking around below. Whether there is anything to say, and in which words, is up to
 //! the island's page, which has the sessions, the notes and the weather at hand (`src/island/nudges.ts`); the
@@ -17,6 +18,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
+use crate::occasion::Stage;
 use crate::settings::Settings;
 use crate::{focus, hands, hold, island, log, me, presence, quiet, stroll, sys, talk};
 
@@ -25,6 +27,8 @@ use crate::{focus, hands, hold, island, log, me, presence, quiet, stroll, sys, t
 pub enum Reason {
     /// Once a year, for who has said when; it comes with the day like a morning.
     Birthday,
+    /// Today is a day they told it about: before the morning, which it has in it.
+    Luck,
     /// The day, at the first sight of the user.
     Morning,
     /// What happened while they were away.
@@ -35,6 +39,8 @@ pub enum Reason {
     Rain,
     /// A morning with nothing to tell but a hello.
     Hello,
+    /// A day they told it about is over: how did it go?
+    Went,
 }
 
 impl Reason {
@@ -42,12 +48,28 @@ impl Reason {
     fn word(self) -> &'static str {
         match self {
             Reason::Birthday => "birthday",
+            Reason::Luck => "luck",
             Reason::Morning => "morning",
             Reason::Back => "back",
             Reason::Waits => "waits",
             Reason::Rain => "rain",
             Reason::Hello => "hello",
+            Reason::Went => "went",
         }
+    }
+
+    /// What there is to say of a day of theirs, as the reason for it.
+    fn of(stage: Stage) -> Reason {
+        if stage == Stage::Luck {
+            Reason::Luck
+        } else {
+            Reason::Went
+        }
+    }
+
+    /// It is about a day of theirs: said once, and for as long as it is so (`tick`).
+    fn is_theirs(self) -> bool {
+        matches!(self, Reason::Luck | Reason::Went)
     }
 }
 
@@ -179,6 +201,9 @@ impl Memory {
         let (is_over, is_early) = match reason {
             // Worth waiting for as long as it is one, and no part of the count.
             Reason::Birthday => (self.morning != now.day, false),
+            // They told it so themselves, and it may begin in a moment. How it went can wait for its turn.
+            Reason::Luck => (false, false),
+            Reason::Went => (false, is_just_said),
             // That is news until somebody answers (`tick`).
             Reason::Waits => (rests || full, is_just_said),
             _ => (rests || full || is_just_said || now.at - since > PATIENCE, false),
@@ -210,6 +235,10 @@ impl Memory {
 
     /// What became of it: read (pointed at, or a button pressed), or left to run out.
     fn heard(&mut self, reason: Reason, read: bool, at: i64) {
+        // That one doesn't come again, and the next one is about something else.
+        if reason.is_theirs() {
+            return;
+        }
         let times = self.unread.get(&reason).map_or(0, |(times, _)| *times) + 1;
         if read {
             self.unread.remove(&reason);
@@ -232,6 +261,7 @@ fn is_wanted(s: &Settings, reason: Reason, asked: u8) -> bool {
             Reason::Waits => s.says_waits,
             Reason::Rain => s.says_rain && !s.island_weather_city.is_empty(),
             Reason::Hello => matches!(s.talk_level.as_str(), "normal" | "chatty"),
+            Reason::Luck | Reason::Went => s.says_days,
         }
 }
 
@@ -286,6 +316,7 @@ pub fn tick(app: &AppHandle) {
         return;
     }
     let is_party = me::has_birthday(&sys::local_time());
+    let theirs = me::look_ahead(app, &sys::local_time()).map(|(stage, _)| Reason::of(stage));
     let waits = waits().is_some();
     let is_new = !TOLD.swap(waits, Ordering::SeqCst) && waits;
     let idle = hands::idle();
@@ -294,6 +325,7 @@ pub fn tick(app: &AppHandle) {
         if !waits {
             memory.waiting.remove(&Reason::Waits);
         }
+        memory.waiting.retain(|reason, _| !reason.is_theirs() || theirs == Some(*reason));
         // Where the system doesn't say who touches what, nobody can tell that somebody is back.
         let is_back = idle.and_then(|_| memory.look(&now, is_party));
         let goes_out =
@@ -305,7 +337,7 @@ pub fn tick(app: &AppHandle) {
             Reason::Morning if !is_wanted(&s, reason, memory.asked) => Reason::Back,
             _ => reason,
         });
-        for reason in [is_back, goes_out, is_new.then_some(Reason::Waits)].into_iter().flatten() {
+        for reason in [is_back, goes_out, is_new.then_some(Reason::Waits), theirs].into_iter().flatten() {
             if is_wanted(&s, reason, memory.asked) {
                 memory.waiting.entry(reason).or_insert(now.at);
             }
@@ -380,12 +412,24 @@ fn look_for_a_moment(app: &AppHandle) {
         });
         let reason = speaks.next()?;
         drop(speaks);
-        Some(Asked { reason, since: memory.away * 1000 })
+        // One good morning is enough: who hears the day every morning hears it with that (`src/island/nudges.ts`).
+        if reason == Reason::Luck && s.says_morning == "on" && memory.waiting.remove(&Reason::Morning).is_some() {
+            log::line("the good morning comes with a word about a day of theirs");
+        }
+        Some(Asked { reason, since: memory.away * 1000, about: None })
     });
-    if let Some(asked) = next {
-        let _ = app.emit_to(island::WINDOW_LABEL, "nudge", asked);
+    let Some(mut asked) = next else { return };
+    if asked.reason.is_theirs() {
+        let it = me::look_ahead(app, &sys::local_time()).filter(|(stage, _)| Reason::of(*stage) == asked.reason);
+        let Some((_, id)) = it else { return };
+        asked.about = Some(id);
+        *THEIRS.lock().unwrap_or_else(PoisonError::into_inner) = it;
     }
+    let _ = app.emit_to(island::WINDOW_LABEL, "nudge", asked);
 }
+
+/// The day of theirs that the page was asked for the words of.
+static THEIRS: Mutex<Option<(Stage, u32)>> = Mutex::new(None);
 
 /// What the island's page is asked for the words of.
 #[derive(Serialize, Clone)]
@@ -393,6 +437,9 @@ struct Asked {
     reason: Reason,
     /// When the user went away, in milliseconds since 1970.
     since: i64,
+    /// Which day of theirs it is about (`Occasion::id`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    about: Option<u32>,
 }
 
 /// The island has found something to say: `about`, for the bubble.
@@ -408,6 +455,11 @@ pub fn nudge_say(app: AppHandle, reason: Reason, about: String) {
         && !(is_wanted(&s, reason, 0) && me::remembers_for_now(|memory| !memory.rests(reason, presence::unix())))
     {
         return;
+    }
+    if reason.is_theirs() {
+        let theirs = THEIRS.lock().unwrap_or_else(PoisonError::into_inner).take();
+        let Some((stage, id)) = theirs.filter(|(stage, _)| Reason::of(*stage) == reason) else { return };
+        me::spoken_of(&app, id, stage);
     }
     let asks = reason == Reason::Morning && s.says_morning == "ask";
     me::remembers(|memory| memory.spoke(presence::unix(), reason, asks));
@@ -437,6 +489,7 @@ pub fn nudge_set(app: AppHandle, reason: Reason, on: bool) {
         Reason::Waits => s.says_waits = on,
         Reason::Rain => s.says_rain = on,
         Reason::Hello => s.talk_level = "little".into(),
+        Reason::Luck | Reason::Went => s.says_days = on,
         Reason::Birthday => {}
     });
 }
@@ -592,6 +645,30 @@ mod tests {
             "it has only just said something"
         );
         assert_eq!(memory.may_speak(&at(11, 13, 46, 5), Reason::Waits), Verdict::Speak);
+    }
+
+    #[test]
+    fn a_day_they_told_it_about_has_its_word_whatever_else_was_said() {
+        let mut memory = evening_before();
+        memory.look(&at(11, 9, 0, 0), false);
+        (memory.said, memory.last, memory.day) = (A_DAY, at(11, 8, 50, 0).at, at(11, 8, 50, 0).day);
+        assert_eq!(memory.may_speak(&at(11, 9, 0, 5), Reason::Back), Verdict::Drop, "enough for today");
+        assert_eq!(memory.may_speak(&at(11, 9, 0, 5), Reason::Luck), Verdict::Speak, "the exam is at ten");
+        assert_eq!(memory.may_speak(&at(11, 9, 0, 1), Reason::Luck), Verdict::Wait, "not into their typing");
+        assert_eq!(memory.may_speak(&Now { busy: true, ..at(11, 9, 1, 5) }, Reason::Luck), Verdict::Wait);
+        memory.spoke(at(11, 9, 2, 5).at, Reason::Luck, false);
+        assert_eq!(memory.may_speak(&at(11, 9, 40, 5), Reason::Went), Verdict::Wait, "it has only just said something");
+        assert_eq!(memory.may_speak(&at(11, 18, 0, 5), Reason::Went), Verdict::Speak);
+        // Left to run out twice, the next one comes all the same: it is another day, and another thing.
+        for day in [11, 12] {
+            memory.heard(Reason::Luck, false, at(day, 9, 3, 0).at);
+        }
+        assert_eq!(memory.may_speak(&at(13, 9, 0, 5), Reason::Luck), Verdict::Speak);
+        // In the order in which they speak: luck before the good morning, which comes with it.
+        assert!(Reason::Birthday < Reason::Luck && Reason::Luck < Reason::Morning);
+        let s = Settings { says_days: false, ..Settings::default() };
+        assert!(!is_wanted(&s, Reason::Luck, 0) && !is_wanted(&s, Reason::Went, 0));
+        assert!(is_wanted(&Settings::default(), Reason::Went, 0));
     }
 
     #[test]

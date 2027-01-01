@@ -78,10 +78,31 @@
     "angry": "sinirlendim|sinirliyim|sinir|kızgınım|kızdım|bıktım|usandım|deliriyorum|delirdim|çıldıracağım|nefret",
     "glad": "mutluyum|sevindim|sevinçliyim|başardım|başardık|kazandım|kazandık|mezun|terfi|heyecanlıyım|kutluyoruz|çözdüm|bitirdim|hallettim"
   },
-  "good": "iyi|iyiyim|çok iyiyim|iyidir|iyi ya|iyi valla|iyi be|iyilik|iyilik sağlık|süper|süperim|harika|harikayım|bomba gibiyim|bomba|mükemmel|keyfim yerinde|mutluyum|gayet iyi|gayet iyiyim|ben de iyiyim|bende iyiyim|iyi sağ ol|iyiyim sağ ol|iyiyim teşekkürler|iyi gidiyor|güzel|güzel geçti|iyi geçti|fıstık gibi|şükür|çok şükür|iyiyim uğraşıyorum",
-  "okay": "fena değil|fena değilim|idare eder|idare ediyorum|eh|eh işte|şöyle böyle|öyle böyle|normal|aynı|her zamanki gibi|orta|uğraşıyorum|uğraşıyoruz|yuvarlanıp gidiyoruz|sürünüyoruz|ne olsun|ne iyi ne kötü|bilmem|bilmiyorum|iş güç|koşturuyoruz|koşturmaca",
-  "bad": "kötü|kötüyüm|iyi değil|iyi değilim|pek iyi değil|pek iyi değilim|berbat|rezalet|yorgun|yorgunum|çok yorgunum|bitkin|bitik|uykusuz|sıkkın|sıkıldım|hasta|hastayım|stresli|gergin|üzgün|üzgünüm|kötü geçti|sorma|hiç sorma",
+  "good": "iyi|iyiyim|çok iyiyim|iyidir|iyi ya|iyi valla|iyi be|iyilik|iyilik sağlık|süper|süperim|harika|harikayım|bomba gibiyim|bomba|mükemmel|keyfim yerinde|mutluyum|gayet iyi|gayet iyiyim|ben de iyiyim|bende iyiyim|iyi sağ ol|iyiyim sağ ol|iyiyim teşekkürler|iyi gidiyor|güzel|güzel geçti|iyi geçti|fıstık gibi|şükür|çok şükür|iyiyim uğraşıyorum|harika geçti|süper geçti|çok iyi geçti|çok güzel geçti|iyiydi|güzeldi|çok güzeldi|harikaydı|kolaydı",
+  "okay": "fena değil|fena değilim|idare eder|idare ediyorum|eh|eh işte|şöyle böyle|öyle böyle|normal|aynı|her zamanki gibi|orta|uğraşıyorum|uğraşıyoruz|yuvarlanıp gidiyoruz|sürünüyoruz|ne olsun|ne iyi ne kötü|bilmem|bilmiyorum|iş güç|koşturuyoruz|koşturmaca|fena geçmedi|fena değildi|idare ederdi|ortalama geçti",
+  "bad": "kötü|kötüyüm|iyi değil|iyi değilim|pek iyi değil|pek iyi değilim|berbat|rezalet|yorgun|yorgunum|çok yorgunum|bitkin|bitik|uykusuz|sıkkın|sıkıldım|hasta|hastayım|stresli|gergin|üzgün|üzgünüm|kötü geçti|sorma|hiç sorma|iyi geçmedi|pek iyi geçmedi|hiç iyi geçmedi|güzel geçmedi|berbat geçti|çok kötü geçti|berbattı|kötüydü|çok kötüydü|zordu",
   "crisis": "intihar et~|intihar edeceğim|intihar etmek|intihar etmeyi|intiharı düşün~|kendimi öldür~|kendimi asmak|kendimi asacağım|kendime zarar|kendimi kes~|ölmek istiyorum|ölmek isterdim|ölsem|ölsem de kurtulsam|keşke ölsem|yaşamak istemiyorum|yaşamak istemiyom|hayatıma son|canıma kıy~|canıma kıymak|yaşamanın anlamı yok|yaşamamın anlamı yok|bensiz daha iyi olur~|ben olmasam daha iyi|bileklerimi kes~|kendimi yok etmek|uyuyup uyanmamak|bir daha uyanmamak|bir daha uyanmak istemiyorum|artık yaşamak",
   "crisisAlone": "intihar|ölüm|ölmek",
-  "figure": "gülmekten|açlıktan|sıcaktan|soğuktan|yorgunluktan|sıkıntıdan|meraktan|uykusuzluktan|utançtan|karakter~|oyunda|oyundaki|filmde|kitapta|romanda|dizide"
+  "figure": "gülmekten|açlıktan|sıcaktan|soğuktan|yorgunluktan|sıkıntıdan|meraktan|uykusuzluktan|utançtan|karakter~|oyunda|oyundaki|filmde|kitapta|romanda|dizide",
+  "days": {
+    "exam": "sınav~|vizem|vizelerim|vizeler|finalim|finallerim|finaller|quiz|quizim|quiz var|bütünlemem|bütünlemeler|yks|kpss|ales|lgs|dgs|tyt|ayt|yds|ielts|toefl",
+    "interview": "iş görüşme~|mülakat~",
+    "talk": "sunum~|tez savunma~|savunmam|jürim|jüriye|konuşma yapacağım|konuşma yapıyorum|konuşmam var|resitalim|seçmelerim|seçmelere",
+    "match": "maç|maçım|maçımız|maçı|maçın|maça|maçına|maçımıza|maçta|maçlar|maçları|derbi|derbiye|turnuva~|yarışım|yarışımız|yarış var|yarışı|yarışa|yarışma~|maraton~|şampiyona~|müsabaka~",
+    "trip": "yolculuk~|yolculuğ~|seyahat~|tatile|tatilim|tatilimiz|uçağım|uçağımız|uçuşum|uçuşumuz|uçuyorum|uçuyoruz|uçacağım|uçacağız|yola çıkıyorum|yola çıkıyoruz|yola çıkacağım|yola çıkacağız|yola çıkıcam|yola çıkıcaz|geziye|gezim|gezimiz|kampa|memlekete|yurt dışına|yurtdışına|balayı~",
+    "move": "taşınıyorum|taşınıyoruz|taşınacağım|taşınacağız|taşınıcam|taşınıcaz|taşınma günü|ev taşıyorum|ev taşıyoruz|ev taşıyacağım|ev taşıyacağız|yeni eve",
+    "birthday": "doğum gün~|yaş gün~|doğumgün~",
+    "party": "düğün~|düğün|evleniyorum|evleniyoruz|nişan|nişanım|nişanı|nişanımız|nişana|nişanına|kına gece~|kınam|kınası|nikah~|mezuniyet~|mezun oluyorum|mezun oluyoruz|yıl dönümü~|yıldönümü~|parti var|partim|partimiz|partisi|partiye|partisine|kutlama~|kutluyoruz|kutlayacağız|balo|baloya|balomuz|bekarlığa veda~",
+    "meeting": "önemli toplantı~|önemli bir toplantı~|büyük toplantı~|büyük bir toplantı~|kritik toplantı~|kritik bir toplantı~|önemli görüşme~|önemli bir görüşme~|önemli bir gün~|önemli gün~|büyük gün~|büyük bir gün~|yönetim kurulu~|yatırımcı toplantı~|yatırımcı görüşme~|yatırımcılarla~",
+    "appointment": "randevu~",
+    "own": "doğum günüm|doğum günümüz|doğum günümde|doğum günüme|doğum günümü|yaş günüm|yaş günümde|yaş günümü",
+    "never": "doktor~|hekim~|hastane~|muayene~|ameliyat~|operasyon~|tahlil~|tetkik~|mr|emar|röntgen~|ultrason~|tomografi~|diş|dişim|dişimi|dişime|dişçi~|tedavi~|kemoterapi~|radyoterapi~|diyaliz~|terapi~|terapist~|psikolog~|psikoloğ~|psikiyatr~|klinik~|kliniğ~|poliklinik~|polikliniğ~|aşı|aşım|aşısı|aşıya|kontrolüm|kontrole|kontrol randevu~|biyopsi~|endoskopi~|anjiyo~|jinekolo~|kürtaj~|hamile~|gebelik~|doğuma|doğum yap~|sezaryen~|veteriner~|cenaze~|mezar~|taziye~|mevlit~|mevlid~|defin~|defned~|vefat~|ölüm~|öldü~|ölen~|ölmüş~|rahmetli~|kırkı|mahkeme~|duruşma~|dava|davam|davamız|davası|davaya|icra~|avukat~|savcı~|karakol~|ifade vermeye|hapis~|hapse|cezaevi~|boşan~|ayrıldı~|ayrılık~|nafaka~|velayet~|işten çıkar~|işten at~|kovul~|hasta|hastayım|hastası|hastam|hastalık~|hastalığ~|kanser~|yoğun bakım~|polis|polise|kaza|kazası|kan tahlil~|kan ver~",
+    "other": "çalış~|hazırla~|hazırlan~|hazırlık~|prova~|bilet~|sonuç~|sonucu~|sonuc~|açıklan~|al|alacağım|alayım|alıcam|almam lazım|almalıyım|ara|arayacağım|bul|yaz|yazacağım|yazmam|oku|okuyacağım|yap|yapmalıyım|yapmam lazım|öğren~|sor|ayarla~|rezerv~|hatırlat~|planla~|düzenle~|organize~|hediye~|pasta|pastası|pastasını|kart|davetiye~|kod|kodu|kodla~|sürüm~|deploy~|yükle~|test et~|gönder~|soruları~|kağıtları~|başvur~|kayıt~|kaydol~|son gün|iptal et|ertele|kaçta|saat kaçta|nerde|ne zaman|izle",
+    "off": "iptal~|kaldırıldı|olmayacak|yapılmayacak|vazgeçtim|vazgeçtik|gitmiyorum|gitmeyeceğim|gitmiyoruz|gitmeyeceğiz",
+    "moved": "ertelen~|erteledi~|alındı|kaydırıldı|çekildi|değişti",
+    "over": "geçti|bitti|çıktım|kazandım|kazandık|kaybettim|kaybettik|yendik|yenildik|kaldım|aldılar|almadılar|atlattım|atlattık|döndüm|döndük|vardı|güzeldi|iyiydi|kötüydü|zordu|kolaydı|harikaydı|berbattı|süperdi|eğlenceliydi",
+    "none": "yok|yokmuş|değil",
+    "joins": "ve|ama|fakat|çünkü|ancak|lakin|o yüzden|bu yüzden|diye|dua et|bana şans|şans dile|bana dua",
+    "is": ""
+  }
 }

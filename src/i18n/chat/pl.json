@@ -456,6 +456,66 @@
       "Dasz radę, a ja popatrzę z dumą.",
       "Kciuki już trzymam. Trochę utrudnia to resztę zajęć."
     ],
+    "day.told": [
+      "Słyszę. Tego ranka powiem ci dobre słowo.",
+      "Dobrze. Kiedy przyjdzie ten dzień, będę życzyć szczęścia.",
+      "Jasne. Tego dnia o tobie pomyślę.",
+      "Dobrze wiedzieć. Zajrzę wtedy na chwilę.",
+      "No to i ja mam na co czekać."
+    ],
+    "day.luck": [
+      "To dzisiaj. Niech pójdzie dobrze.",
+      "Powodzenia dzisiaj.",
+      "Trzymam kciuki. Wszystkie, jakie mam.",
+      "Nadszedł ten dzień. Śmiało.",
+      "Niech dziś wszystko się uda."
+    ],
+    "day.trip": [
+      "Szczęśliwej drogi. Biurka ja przypilnuję.",
+      "Baw się dobrze. Tu nic nie ucieknie.",
+      "Dobrej drogi tam i z powrotem."
+    ],
+    "day.birthday": [
+      "Ktoś ma dziś urodziny. Wystarczy parę słów.",
+      "Dziś są czyjeś urodziny. Dwie minuty i ktoś się uśmiechnie.",
+      "Urodziny są dzisiaj. Nie odkładaj życzeń na jutro."
+    ],
+    "day.party": [
+      "Dziś się świętuje. Miłej zabawy.",
+      "Pięknego dnia. Zostaw mi kawałek tortu.",
+      "Dziś nikt nie mówi o pracy. Ciesz się dniem."
+    ],
+    "day.move": [
+      "Dzień przeprowadzki. Oby kartony były lekkie.",
+      "Nowy dom. Niech się dobrze mieszka.",
+      "Siły do kartonów. Czajnik trzymaj pod ręką."
+    ],
+    "day.went": [
+      "Jak poszło?",
+      "No i jak było?",
+      "Opowiadaj, jak poszło?"
+    ],
+    "went.good": [
+      "Och, bardzo się cieszę.",
+      "No proszę. To miło usłyszeć.",
+      "Świetnie. Teraz czas na odpoczynek.",
+      "Najlepsza wiadomość dnia."
+    ],
+    "went.okay": [
+      "Zrobione, i to się liczy.",
+      "No cóż, już po wszystkim. To też coś.",
+      "Tak sobie też może być."
+    ],
+    "went.bad": [
+      "Przykro mi. Na dziś wystarczy; nie miej do siebie żalu.",
+      "Szkoda. Jestem tutaj.",
+      "Stało się. Zostaję z tobą."
+    ],
+    "day.off": [
+      "Dobrze, ten dzień jest znowu wolny.",
+      "Rozumiem. Skreślone.",
+      "W porządku, daję temu spokój."
+    ],
     "joke": [
       "Moja praca to patrzeć, jak inni pracują. Podobno nazywa się to zarządzanie.",
       "Pilnowany agent nigdy nie kończy. Pilnuję i tak.",
@@ -1321,6 +1381,18 @@
       "Na warcie. Jak zwykle.",
       "Patrzę. Po cichu.",
       "Czuwam. Bez emocji."
+    ],
+    "day.told": [
+      "Słyszę. Tego dnia powiem dwa słowa. Może trzy."
+    ],
+    "day.luck": [
+      "Powodzenia. Nie wierzę w szczęście, ale proszę."
+    ],
+    "day.went": [
+      "Czyli po wszystkim. Jak było?"
+    ],
+    "went.good": [
+      "Dobrze. Nie widać, ale się cieszę."
     ]
   },
   "warm": {
@@ -1466,6 +1538,18 @@
       "Jestem i pilnuję.",
       "Tuż obok ciebie.",
       "Dotrzymuję towarzystwa."
+    ],
+    "day.told": [
+      "Pewnie. Tego ranka jestem z tobą."
+    ],
+    "day.luck": [
+      "Jestem dziś z tobą, krok po kroku."
+    ],
+    "day.went": [
+      "Chodź, siadaj. Jak poszło?"
+    ],
+    "went.good": [
+      "Aż mi cieplej na sercu."
     ]
   },
   "vain": {
@@ -1600,6 +1684,18 @@
       "Pilnuję. Wspaniale.",
       "Na warcie, i to jak.",
       "Tutaj, oczywiście."
+    ],
+    "day.told": [
+      "Tego ranka się zjawię, i to w pełnym blasku."
+    ],
+    "day.luck": [
+      "Weź trochę mojego szczęścia. Mam zapas."
+    ],
+    "day.went": [
+      "Chcę wiedzieć wszystko. Jak poszło?"
+    ],
+    "went.good": [
+      "Oczywiście. To szczęście było ode mnie."
     ]
   },
   "plain": {
@@ -1732,6 +1828,18 @@
       "Na stanowisku.",
       "Utrzymuję pozycję.",
       "Wzrok przed siebie."
+    ],
+    "day.told": [
+      "Przyjęte. Życzenia w dniu akcji."
+    ],
+    "day.luck": [
+      "Dzień akcji. Powodzenia."
+    ],
+    "day.went": [
+      "Proszę o raport: jak poszło?"
+    ],
+    "went.good": [
+      "Wynik dobry. Czysta robota."
     ]
   },
   "shy": {
@@ -1882,6 +1990,18 @@
       "Jestem… po cichu.",
       "Patrzę, delikatnie.",
       "Mała, cicha warta."
+    ],
+    "day.told": [
+      "Och… dobrze. Tego dnia życzę ci szczęścia po cichutku."
+    ],
+    "day.luck": [
+      "Eee… powodzenia. Tak z całego serca."
+    ],
+    "day.went": [
+      "Eee… jak poszło?"
+    ],
+    "went.good": [
+      "Och… tak się cieszę, naprawdę."
     ]
   },
   "bright": {
@@ -2024,6 +2144,18 @@
       "Wypatruję.",
       "Mam oko na wszystko.",
       "Tutaj, i to z ciekawością."
+    ],
+    "day.told": [
+      "Ojej, ale emocje. Moje życzenia będą pierwsze."
+    ],
+    "day.luck": [
+      "Dzisiaj, dzisiaj, dzisiaj. Furę szczęścia."
+    ],
+    "day.went": [
+      "Zżera mnie ciekawość. Jak poszło?"
+    ],
+    "went.good": [
+      "Hura. Aż podskakuję."
     ]
   },
   "owl": {

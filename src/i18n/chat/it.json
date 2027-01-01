@@ -386,6 +386,66 @@
       "Tutto quello che posso incrociare è incrociato.",
       "Vai. Il tifo lo faccio in silenzio, ma lo faccio."
     ],
+    "day.told": [
+      "Sentito. Quella mattina avrò una parola per te.",
+      "Va bene. Quando arriva il giorno, ti auguro buona fortuna.",
+      "Ricevuto. Quel giorno penserò a te.",
+      "Buono a sapersi. Quel giorno passo a salutarti.",
+      "Così anch'io ho qualcosa da aspettare."
+    ],
+    "day.luck": [
+      "È oggi. Che vada bene.",
+      "In bocca al lupo per oggi.",
+      "Incrocio tutto quello che posso.",
+      "Il giorno è arrivato. Forza.",
+      "Che oggi fili tutto liscio."
+    ],
+    "day.trip": [
+      "Buon viaggio. La scrivania la tengo d'occhio io.",
+      "Goditela. Qui non si muove niente.",
+      "Buona andata, e buon ritorno."
+    ],
+    "day.birthday": [
+      "Oggi qualcuno compie gli anni. Bastano due righe.",
+      "C'è un compleanno oggi. Due minuti, e qualcuno sorride.",
+      "Il compleanno è oggi. Non rimandare gli auguri."
+    ],
+    "day.party": [
+      "Oggi si festeggia. Divertiti.",
+      "Buona giornata di festa. Tienimi una fetta di torta.",
+      "Oggi non si parla di lavoro. Goditi la festa."
+    ],
+    "day.move": [
+      "Giorno di trasloco. Che gli scatoloni siano leggeri.",
+      "Casa nuova. Che porti bene.",
+      "Forza con gli scatoloni. Tieni la moka a portata di mano."
+    ],
+    "day.went": [
+      "Com'è andata?",
+      "Allora, com'era?",
+      "Racconta, com'è andata?"
+    ],
+    "went.good": [
+      "Ah, che bello. Mi fa proprio piacere.",
+      "Ecco. È quello che speravo di sentire.",
+      "Ottimo. Adesso un po' di riposo.",
+      "È la notizia migliore di oggi."
+    ],
+    "went.okay": [
+      "È fatta, e conta anche questo.",
+      "Be', è passata. Va bene così.",
+      "Così così va bene lo stesso."
+    ],
+    "went.bad": [
+      "Mi dispiace. Per oggi basta; non darti troppe colpe.",
+      "Peccato. Io sono qui.",
+      "È andata così. Resto con te."
+    ],
+    "day.off": [
+      "Bene, allora quel giorno è libero.",
+      "Capito. Cancellato.",
+      "D'accordo, lascio perdere."
+    ],
     "joke": [
       "Il mio mestiere è guardare gli altri che lavorano. Mi dicono che si chiama dirigere.",
       "Avevo una battuta sulla pazienza. Te la dico dopo.",
@@ -1173,6 +1233,18 @@
     "head": [
       "Di guardia. Il solito.",
       "Osservo. In silenzio."
+    ],
+    "day.told": [
+      "Sentito. Quel giorno dirò due parole. Forse tre."
+    ],
+    "day.luck": [
+      "Buona fortuna. Non ci credo, ma prendila."
+    ],
+    "day.went": [
+      "Dunque è finita. Com'era?"
+    ],
+    "went.good": [
+      "Bene. Non si vede, ma mi fa piacere."
     ]
   },
   "warm": {
@@ -1328,6 +1400,18 @@
     "head": [
       "Qui, a badare a tutto.",
       "Proprio accanto a te."
+    ],
+    "day.told": [
+      "Ma certo. Quella mattina sono con te."
+    ],
+    "day.luck": [
+      "Oggi sono con te, passo dopo passo."
+    ],
+    "day.went": [
+      "Vieni, siediti. Com'è andata?"
+    ],
+    "went.good": [
+      "Mi scaldi il cuore."
     ]
   },
   "vain": {
@@ -1477,6 +1561,18 @@
     "head": [
       "In osservazione. Con classe.",
       "Di guardia, e si nota."
+    ],
+    "day.told": [
+      "Quella mattina passo, e passo in gran forma."
+    ],
+    "day.luck": [
+      "Prendi un po' della mia fortuna. Ne ho da vendere."
+    ],
+    "day.went": [
+      "Voglio sapere tutto. Com'è andata?"
+    ],
+    "went.good": [
+      "Ovvio. La fortuna l'ho augurata io."
     ]
   },
   "plain": {
@@ -1623,6 +1719,18 @@
     "head": [
       "In posizione.",
       "Sguardo avanti."
+    ],
+    "day.told": [
+      "Ricevuto. L'augurio arriva il giorno stesso."
+    ],
+    "day.luck": [
+      "È il giorno giusto. Buona riuscita."
+    ],
+    "day.went": [
+      "A rapporto: com'è andata?"
+    ],
+    "went.good": [
+      "Esito buono. Lavoro pulito."
     ]
   },
   "shy": {
@@ -1781,6 +1889,18 @@
     "head": [
       "Qui… senza rumore.",
       "Guardo, piano piano."
+    ],
+    "day.told": [
+      "Oh… va bene. Quel giorno ti auguro fortuna, piano piano."
+    ],
+    "day.luck": [
+      "Ehm… buona fortuna. Con tutto il cuore."
+    ],
+    "day.went": [
+      "Ehm… com'è andata?"
+    ],
+    "went.good": [
+      "Oh… che bello, davvero."
     ]
   },
   "bright": {
@@ -1936,6 +2056,18 @@
     "head": [
       "Guardo tutto.",
       "Qui, con gli occhi aperti."
+    ],
+    "day.told": [
+      "Uh, che emozione. Il primo augurio sarà il mio."
+    ],
+    "day.luck": [
+      "Oggi, oggi, oggi. Fortuna a palate."
+    ],
+    "day.went": [
+      "Che curiosità. Com'è andata?"
+    ],
+    "went.good": [
+      "Evviva. Sto saltellando."
     ]
   },
   "owl": {

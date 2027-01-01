@@ -409,6 +409,66 @@
       "Je kunt dit. En zo niet, dan ben ik er ook.",
       "Veel succes. Vertel straks hoe het ging, als je wilt."
     ],
+    "day.told": [
+      "Gehoord. Die ochtend heb ik iets voor je te zeggen.",
+      "Goed. Als het zover is, wens ik je succes.",
+      "Duidelijk. Die dag denk ik aan je.",
+      "Goed om te weten. Ik kom die dag even langs.",
+      "Dan heb ik ook iets om naar uit te kijken."
+    ],
+    "day.luck": [
+      "Vandaag is het zover. Dat het goed mag gaan.",
+      "Succes vandaag.",
+      "Ik duim met alles wat ik heb.",
+      "De dag is er. Zet hem op.",
+      "Dat alles mag lukken vandaag."
+    ],
+    "day.trip": [
+      "Goede reis. Ik let op het bureau.",
+      "Geniet ervan. Hier loopt niets weg.",
+      "Goede heenreis, en goed weer thuis."
+    ],
+    "day.birthday": [
+      "Er is vandaag iemand jarig. Een berichtje is genoeg.",
+      "Een verjaardag vandaag. Twee minuten, en iemand lacht.",
+      "De verjaardag is vandaag. Feliciteren kan niet tot morgen wachten."
+    ],
+    "day.party": [
+      "Vandaag is het feest. Veel plezier.",
+      "Maak er een mooie dag van. Bewaar een stuk taart voor me.",
+      "Vandaag praat niemand over werk. Geniet."
+    ],
+    "day.move": [
+      "Verhuisdag. Mogen de dozen licht zijn.",
+      "Een nieuw huis. Dat het er fijn wonen is.",
+      "Sterkte met de dozen. Houd de waterkoker bij de hand."
+    ],
+    "day.went": [
+      "Hoe ging het?",
+      "En, hoe was het?",
+      "Vertel, hoe is het gegaan?"
+    ],
+    "went.good": [
+      "Ah, daar word ik blij van.",
+      "Kijk. Dat hoopte ik te horen.",
+      "Heerlijk. Nu even met de voeten omhoog.",
+      "Het beste nieuws van vandaag."
+    ],
+    "went.okay": [
+      "Het is gebeurd, en dat telt.",
+      "Nou ja, het is voorbij. Ook goed.",
+      "Gemiddeld mag ook."
+    ],
+    "went.bad": [
+      "Wat jammer. Laat het voor vandaag; wees niet te streng voor jezelf.",
+      "Balen. Ik ben hier.",
+      "Het is gegaan zoals het ging. Ik blijf bij je."
+    ],
+    "day.off": [
+      "Goed, dan is die dag weer vrij.",
+      "Begrepen. Doorgestreept.",
+      "Prima, ik laat het los."
+    ],
     "joke": [
       "Mijn werk is kijken hoe anderen werken. Dat heet management, hoor ik.",
       "Klop klop. … Nee, dat was het. Ik klop, jij antwoordt. Dat is de hele baan.",
@@ -1187,6 +1247,18 @@
     "head": [
       "Op wacht. Als gewoonlijk.",
       "Kijkt. Zwijgt."
+    ],
+    "day.told": [
+      "Gehoord. Die dag zeg ik twee woorden. Misschien drie."
+    ],
+    "day.luck": [
+      "Succes. Ik geloof er niet in, maar neem het mee."
+    ],
+    "day.went": [
+      "Het is dus voorbij. Hoe was het?"
+    ],
+    "went.good": [
+      "Mooi. Je ziet het niet, maar ik ben er blij mee."
     ]
   },
   "warm": {
@@ -1313,6 +1385,18 @@
     "head": [
       "Vlak naast je.",
       "Ik hou je gezelschap."
+    ],
+    "day.told": [
+      "Natuurlijk. Die ochtend ben ik bij je."
+    ],
+    "day.luck": [
+      "Ik ben vandaag bij je, stap voor stap."
+    ],
+    "day.went": [
+      "Kom zitten. Hoe ging het?"
+    ],
+    "went.good": [
+      "Daar krijg ik het warm van."
     ]
   },
   "vain": {
@@ -1430,6 +1514,18 @@
     "head": [
       "Let op. Stralend.",
       "Hier, onmiskenbaar."
+    ],
+    "day.told": [
+      "Die ochtend kom ik langs, en in topvorm."
+    ],
+    "day.luck": [
+      "Neem wat van mijn geluk. Ik heb genoeg."
+    ],
+    "day.went": [
+      "Ik wil alles weten. Hoe ging het?"
+    ],
+    "went.good": [
+      "Natuurlijk. Het geluk kwam van mij."
     ]
   },
   "plain": {
@@ -1544,6 +1640,18 @@
     "head": [
       "Op positie.",
       "Blik vooruit."
+    ],
+    "day.told": [
+      "Ontvangen. Succes volgt op de dag zelf."
+    ],
+    "day.luck": [
+      "Vandaag telt het. Succes."
+    ],
+    "day.went": [
+      "Rapport graag: hoe ging het?"
+    ],
+    "went.good": [
+      "Resultaat goed. Keurig werk."
     ]
   },
   "shy": {
@@ -1660,6 +1768,18 @@
     "head": [
       "Hier… heel zachtjes.",
       "Kleine wacht."
+    ],
+    "day.told": [
+      "O… goed. Die dag wens ik je zachtjes succes."
+    ],
+    "day.luck": [
+      "Eh… succes. Ik meen het echt."
+    ],
+    "day.went": [
+      "Eh… hoe was het?"
+    ],
+    "went.good": [
+      "O… wat fijn, echt."
     ]
   },
   "bright": {
@@ -1773,6 +1893,18 @@
     "head": [
       "Ogen open.",
       "Hier, en nieuwsgierig."
+    ],
+    "day.told": [
+      "Oeh, spannend. Mijn succeswens komt als allereerste."
+    ],
+    "day.luck": [
+      "Vandaag, vandaag, vandaag. Heel veel geluk."
+    ],
+    "day.went": [
+      "Ik ben zo benieuwd. Hoe ging het?"
+    ],
+    "went.good": [
+      "Joepie. Ik sta te springen."
     ]
   },
   "owl": {

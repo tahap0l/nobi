@@ -177,12 +177,13 @@ export interface Settings {
   buddyEdge: "" | "left" | "right";
   /**
    * What the mascot says by itself (nudge.rs): the day, every morning ("ask": it asks whether it should), what
-   * happened while nobody was there, who waits, and the rain when they go out.
+   * happened while nobody was there, who waits, the rain when they go out, and luck on a day they told it about.
    */
   saysMorning: "ask" | "on" | "off";
   saysBack: boolean;
   saysWaits: boolean;
   saysRain: boolean;
+  saysDays: boolean;
   /** How much the mascot says of its own accord (chat.rs `LEVELS`). It answers whatever stands here. */
   talkLevel: TalkLevel;
   /** It has a mind of its own (src/core/muse.ts): how often it thinks, whether it remembers, whether it keeps a diary. */
@@ -392,6 +393,7 @@ export const DEFAULT_SETTINGS: Settings = {
   saysBack: true,
   saysWaits: true,
   saysRain: true,
+  saysDays: true,
   talkLevel: "normal",
   muse: false,
   museOften: "normal",

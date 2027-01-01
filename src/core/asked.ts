@@ -74,6 +74,14 @@ export function asksSomething(line: string, lang: Lang): boolean {
   return /[?？]\s*$/.test(line) || rules(lang).question.test(said) || rules(lang).question.test(fold(said, lang));
 }
 
+/** What a question says before the first word that asks: "yarın görüşmem var | ne giysem"; all of it where only its sign asks. */
+export function beforeAsking(line: string, lang: Lang): string {
+  const said = own(line, lang);
+  const at = rules(lang).question.exec(said)?.index ?? line.length;
+  // A letter that has become two in small ones would move the place.
+  return said.length === line.length ? line.slice(0, at).trimEnd() : "";
+}
+
 /** Something that has been, or a feeling, and no wish: "the meeting was at 3 yesterday", "every day I love you more". */
 export function isTold(line: string, lang: Lang): boolean {
   const said = fold(line.trim(), lang);

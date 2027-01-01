@@ -14,6 +14,7 @@ import { factsWorth, varsOf, type ChatFacts } from "./chat-facts";
 import { candidates, filled, type Lines, type PoolName, type Word } from "./chat-lines";
 import { FEELS, INTENTS, wordsIn, type ChatWords, type Intent } from "./chat-words";
 import type { MascotTheme } from "./mascot-theme";
+import type { Kind } from "./occasion";
 import { dense, fold } from "./when";
 
 // ── What was said ────────────────────────────────────────────────────────────
@@ -236,6 +237,24 @@ export function howIs(raw: string, lang: Lang): { how: How; asks: boolean } | nu
   return null;
 }
 
+/** How something went, in a line that may say more than that: "the exam was awful, really". Null: it doesn't say. */
+export function howWent(raw: string, lang: Lang): How | null {
+  const whole = howIs(raw, lang);
+  if (whole) return whole.how;
+  if (isForTheHead(raw, lang)) return null;
+  let best: { how: How; length: number } | null = null;
+  for (const tongue of lang === "en" ? (["en"] as const) : ([lang, "en"] as const)) {
+    const read = readOf(tongue);
+    if (!read) continue;
+    const said = wordsOf(raw.replace(SIGNS, " "), tongue);
+    // The longest says it: "didn't go well" has a "well" in it.
+    for (const { what, words } of read.how) if (words.length > (best?.length ?? 0) && around(said, words)) best = { how: what, length: words.length };
+  }
+  if (best) return best.how;
+  const felt = hear(raw, lang)?.what;
+  return felt === "glad" ? "good" : felt === "sad" || felt === "angry" ? "bad" : felt === "tired" ? "okay" : null;
+}
+
 // ── What is said to it ───────────────────────────────────────────────────────
 
 /** How the body goes along: a word of `Saying` in src/baykus/saying.ts, and of `Feeling` in temper.ts. */
@@ -308,7 +327,7 @@ const SIDES = ["heads", "tails"] as const;
 const THROWS = ["rock", "paper", "scissors"] as const;
 
 type Expects =
-  | { of: "how" | "day" | "what" | "game" | "coin" | "rps" | "trick" | "chatty" | "yes" | "more" }
+  | { of: "how" | "day" | "what" | "game" | "coin" | "rps" | "trick" | "chatty" | "yes" | "more" | "went" }
   /** Its trick or a game, whichever it has spoken of. */
   | { of: "pastime"; game: boolean }
   | { of: "number"; is: number };
@@ -326,6 +345,10 @@ export function mark(line: string): number {
   for (let i = 0; i < line.length; i++) n = Math.imul(n ^ line.charCodeAt(i), 16777619);
   return n >>> 0;
 }
+
+/** What it says on the day itself: nobody needs luck for somebody else's birthday. */
+const ON_THE_DAY: Partial<Record<Kind, PoolName>> = { trip: "day.trip", birthday: "day.birthday", party: "day.party", move: "day.move" };
+export const luckFor = (kind: Kind): PoolName => ON_THE_DAY[kind] ?? "day.luck";
 
 /** One talk, from the bubble's opening until it is forgotten. */
 export class Chat {
@@ -371,6 +394,7 @@ export class Chat {
       case "coin": case "rps": case "game": case "trick": case "chatty": case "pastime": case "yes": return false;
       case "more": return !isForTheHead(line, lang);
       case "how": case "day": return !!howIs(line, lang);
+      case "went": return !!howWent(line, lang);
       // Whatever they are at: it is wished well. Somebody who can think has more to say to it.
       case "what": return !asks && !isForTheHead(line, lang);
     }
@@ -427,6 +451,29 @@ export class Chat {
     return this.reply(["listen"], a, { offers: a.asks ? [] : [{ do: "note" }, { do: "search" }, { do: "who" }] });
   }
 
+  /** They have mentioned a day of theirs: on that day it will have a word for them, and it has it at once if that is today. */
+  mention(kind: Kind, isToday: boolean, a: Around): Reply {
+    this.last = null;
+    return this.reply([isToday ? luckFor(kind) : "day.told"], a, { gesture: isToday ? "cheer" : "yes", felt: "kind", offers: isToday ? [] : [{ do: "note" }] });
+  }
+
+  /** And that it is off. */
+  calledOff(a: Around): Reply {
+    this.last = null;
+    return this.reply(["day.off"], a, { gesture: "yes" });
+  }
+
+  /** It has asked how a day of theirs went: what is said next may be the answer. */
+  wonders(): void {
+    this.expects = { of: "went" };
+  }
+
+  went(how: How, a: Around): Reply {
+    this.last = null;
+    if (how === "bad") [this.low, this.was] = [a.at.getTime() + LOW_MS, "sad"];
+    return this.reply([`went.${how}`], a, how === "bad" ? { gesture: "soft", keep: false, expects: { of: "more" } } : { gesture: how === "good" ? "cheer" : "shrug" });
+  }
+
   private crisis(now: number, a: Around): Reply {
     [this.low, this.was, this.expects, this.last] = [now + LOW_MS, "sad", { of: "more" }, null];
     return { parts: [...a.lines.crisis], gesture: "soft", felt: null, offers: [{ do: "helpline" }], own: false, crisis: true };
@@ -449,6 +496,10 @@ export class Chat {
       }
       case "what":
         return heard?.sure || isForTheHead(raw, a.lang) ? null : this.reply(["work"], a, { gesture: "yes" });
+      case "went": {
+        const how = howWent(raw, a.lang);
+        return how && this.went(how, a);
+      }
       case "more":
         if (word && !LOW.has(word as Intent) && !["yes", "no", "ok", "thanks"].includes(word)) return null;
         if (word === "thanks") return this.reply(["thanks"], a, { felt: "thanks", gesture: "soft" });

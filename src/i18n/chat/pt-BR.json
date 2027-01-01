@@ -386,6 +386,66 @@
       "Tudo o que eu tenho pra cruzar está cruzado.",
       "Vai que é sua."
     ],
+    "day.told": [
+      "Ouvi. Naquela manhã eu te digo uma palavrinha.",
+      "Certo. Quando chegar o dia, eu te desejo sorte.",
+      "Entendi. Nesse dia vou pensar em você.",
+      "Bom saber. Nesse dia eu passo aqui.",
+      "Pronto, agora eu também tenho o que esperar."
+    ],
+    "day.luck": [
+      "É hoje. Que corra bem.",
+      "Boa sorte hoje.",
+      "Estou cruzando tudo o que dá para cruzar.",
+      "Chegou o dia. Força.",
+      "Que dê tudo certo hoje."
+    ],
+    "day.trip": [
+      "Boa viagem. Eu cuido da mesa.",
+      "Aproveite. Aqui nada sai do lugar.",
+      "Boa ida, e boa volta."
+    ],
+    "day.birthday": [
+      "Hoje é aniversário de alguém. Uma mensagem já basta.",
+      "Tem aniversário hoje. Dois minutos, e alguém sorri.",
+      "O aniversário é hoje. Não deixe para amanhã."
+    ],
+    "day.party": [
+      "Hoje é dia de festa. Divirta-se.",
+      "Que seja um dia lindo. Guarda um pedaço de bolo para mim.",
+      "Hoje ninguém fala de trabalho. Aproveite a festa."
+    ],
+    "day.move": [
+      "Dia de mudança. Que as caixas sejam leves.",
+      "Casa nova. Que traga coisas boas.",
+      "Força com as caixas. Deixe a cafeteira por perto."
+    ],
+    "day.went": [
+      "Como foi?",
+      "E aí, como é que foi?",
+      "Me conta, como foi?"
+    ],
+    "went.good": [
+      "Ah, que alegria ouvir isso.",
+      "Isso. Era o que eu queria ouvir.",
+      "Que bom. Agora pode descansar.",
+      "A melhor notícia de hoje."
+    ],
+    "went.okay": [
+      "Está feito, e isso conta.",
+      "Bom, passou. Já é alguma coisa.",
+      "Mais ou menos também serve."
+    ],
+    "went.bad": [
+      "Sinto muito. Por hoje chega; não se cobre tanto.",
+      "Que pena. Estou aqui.",
+      "Não deu, e tudo bem. Fico com você."
+    ],
+    "day.off": [
+      "Certo, esse dia ficou livre.",
+      "Entendi. Riscado.",
+      "Tudo bem, deixo para lá."
+    ],
     "joke": [
       "Meu trabalho é olhar os outros trabalhando. Me disseram que isso se chama gestão.",
       "Eu tinha uma piada sobre paciência. Depois eu conto.",
@@ -1173,6 +1233,18 @@
     "head": [
       "De plantão. O de sempre.",
       "De vigia. Sem barulho."
+    ],
+    "day.told": [
+      "Ouvi. Nesse dia digo duas palavras. Talvez três."
+    ],
+    "day.luck": [
+      "Boa sorte. Não acredito nela, mas leve."
+    ],
+    "day.went": [
+      "Então acabou. Como foi?"
+    ],
+    "went.good": [
+      "Bom. Não dá para ver, mas gostei."
     ]
   },
   "warm": {
@@ -1328,6 +1400,18 @@
     "head": [
       "Aqui, cuidando de tudo.",
       "Bem do seu lado."
+    ],
+    "day.told": [
+      "Claro. Naquela manhã estou com você."
+    ],
+    "day.luck": [
+      "Hoje estou com você, passo a passo."
+    ],
+    "day.went": [
+      "Vem, senta aqui. Como foi?"
+    ],
+    "went.good": [
+      "Você aqueceu meu dia."
     ]
   },
   "vain": {
@@ -1477,6 +1561,18 @@
     "head": [
       "Vigiando. Com classe.",
       "De plantão, e dá pra notar."
+    ],
+    "day.told": [
+      "Naquela manhã eu apareço, e em grande estilo."
+    ],
+    "day.luck": [
+      "Leve um pouco da minha sorte. Tenho de sobra."
+    ],
+    "day.went": [
+      "Quero saber tudo. Como foi?"
+    ],
+    "went.good": [
+      "Claro que sim. Quem desejou sorte fui eu."
     ]
   },
   "plain": {
@@ -1623,6 +1719,18 @@
     "head": [
       "Em posição.",
       "Olhando adiante."
+    ],
+    "day.told": [
+      "Recebido. A sorte será desejada no próprio dia."
+    ],
+    "day.luck": [
+      "Dia de ação. Sucesso."
+    ],
+    "day.went": [
+      "Relatório, por favor: como foi?"
+    ],
+    "went.good": [
+      "Resultado bom. Trabalho limpo."
     ]
   },
   "shy": {
@@ -1781,6 +1889,18 @@
     "head": [
       "Aqui… sem barulho.",
       "Olhando, de mansinho."
+    ],
+    "day.told": [
+      "Ah… tá bom. Nesse dia eu te desejo sorte, baixinho."
+    ],
+    "day.luck": [
+      "Hum… boa sorte. De coração."
+    ],
+    "day.went": [
+      "Hum… como foi?"
+    ],
+    "went.good": [
+      "Ah… fiquei tão feliz."
     ]
   },
   "bright": {
@@ -1936,6 +2056,18 @@
     "head": [
       "Olhando tudo.",
       "Aqui, com curiosidade."
+    ],
+    "day.told": [
+      "Uau, que emoção. A primeira sorte vai ser a minha."
+    ],
+    "day.luck": [
+      "É hoje, é hoje, é hoje. Sorte de montão."
+    ],
+    "day.went": [
+      "Que curiosidade. Como foi?"
+    ],
+    "went.good": [
+      "Oba. Estou pulando aqui."
     ]
   },
   "owl": {

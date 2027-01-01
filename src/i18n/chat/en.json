@@ -475,6 +475,66 @@
       "Good luck. Everything I can cross is crossed.",
       "Break a leg. Not literally; I'd have to watch."
     ],
+    "day.told": [
+      "Heard. I'll have a word for you that morning.",
+      "Right. When the day comes, I'll wish you luck.",
+      "Good to know. I'll look in on the day.",
+      "Got it. That morning you'll hear from me.",
+      "Then I've something to look forward to as well."
+    ],
+    "day.luck": [
+      "Today's the day. May it go well.",
+      "Here it is, then. Good luck.",
+      "Good luck today. I'm thinking of you.",
+      "All the best for today.",
+      "Everything crossed for today."
+    ],
+    "day.trip": [
+      "Safe travels. I'll mind the desk.",
+      "Have a lovely time. The desk isn't going anywhere.",
+      "Off you go, then. Enjoy every bit."
+    ],
+    "day.birthday": [
+      "Somebody has a birthday today. One line from you would do it.",
+      "There's a birthday today. Two minutes, and somebody smiles.",
+      "Birthday today. Say it before the evening gets away."
+    ],
+    "day.party": [
+      "A day for celebrating, this. Enjoy it.",
+      "Have a wonderful time. Save me a slice.",
+      "Nobody talks shop today. Have fun."
+    ],
+    "day.move": [
+      "Moving day. May the boxes be light.",
+      "A new front door. I hope it's a happy one.",
+      "Good luck with the boxes. Keep the kettle within reach."
+    ],
+    "day.went": [
+      "How did it go?",
+      "So, how was it?",
+      "Well, how did it turn out?"
+    ],
+    "went.good": [
+      "Oh, I'm glad. Really glad.",
+      "There it is. That's what I wanted to hear.",
+      "Lovely. That calls for tea.",
+      "Good. Now you may put your feet up."
+    ],
+    "went.okay": [
+      "It's done, and that counts.",
+      "Fair enough. Done is done.",
+      "So-so will do. It's behind you now."
+    ],
+    "went.bad": [
+      "I'm sorry. Leave it for today, and go easy on yourself.",
+      "That's rotten. I'm right here.",
+      "Sorry it went that way. I'm staying put."
+    ],
+    "day.off": [
+      "All right, that day's free again.",
+      "Understood. I'll let it go.",
+      "Right. Crossed out."
+    ],
     "joke": [
       "My job is to watch other people work. I'm told that's called management.",
       "A watched agent never finishes. I watch anyway.",
@@ -1466,6 +1526,19 @@
       "On watch. As usual.",
       "Watching. Quietly.",
       "At my post, as ever."
+    ],
+    "day.told": [
+      "Heard. I'll say two words that day. Possibly three."
+    ],
+    "day.luck": [
+      "Good luck. I don't believe in it, but have some.",
+      "Today, then. May it be pleasantly uneventful."
+    ],
+    "day.went": [
+      "It's over, I gather. How was it?"
+    ],
+    "went.good": [
+      "Good. My expression hasn't changed, but I'm pleased."
     ]
   },
   "warm": {
@@ -1671,6 +1744,19 @@
       "Here, keeping watch.",
       "Right beside you.",
       "Keeping you company."
+    ],
+    "day.told": [
+      "Of course. I'll be with you that morning."
+    ],
+    "day.luck": [
+      "I'm with you today, every step.",
+      "Go with a light heart. I'm thinking of you."
+    ],
+    "day.went": [
+      "Come and sit. How did it go?"
+    ],
+    "went.good": [
+      "Oh, that's made my day."
     ]
   },
   "vain": {
@@ -1878,6 +1964,19 @@
       "Watching. Splendidly.",
       "On watch, and looking it.",
       "Here, obviously."
+    ],
+    "day.told": [
+      "I'll be there that morning, looking splendid for it."
+    ],
+    "day.luck": [
+      "Take some of my luck. I've plenty.",
+      "The spotlight's yours today. I'm lending it."
+    ],
+    "day.went": [
+      "Tell me everything. How did it go?"
+    ],
+    "went.good": [
+      "Naturally. I did wish you luck."
     ]
   },
   "plain": {
@@ -2094,6 +2193,19 @@
       "On station.",
       "Holding position.",
       "Looking ahead."
+    ],
+    "day.told": [
+      "Copied. Luck will be wished on the day."
+    ],
+    "day.luck": [
+      "Day of action. Good luck.",
+      "This is the day. Wishing you a clean run."
+    ],
+    "day.went": [
+      "Report, please. How did it go?"
+    ],
+    "went.good": [
+      "Result: good. Neatly done."
     ]
   },
   "shy": {
@@ -2312,6 +2424,19 @@
       "Here… quietly.",
       "Watching, softly.",
       "Keeping small watch."
+    ],
+    "day.told": [
+      "Oh… all right. I'll wish you luck that day, quietly."
+    ],
+    "day.luck": [
+      "Um… good luck. I mean it a lot.",
+      "It's today… I'm crossing everything I have."
+    ],
+    "day.went": [
+      "Um… how did it go?"
+    ],
+    "went.good": [
+      "Oh… I'm so glad. Really."
     ]
   },
   "bright": {
@@ -2536,6 +2661,19 @@
       "Looking out.",
       "Keeping a bright eye out.",
       "Here, and curious."
+    ],
+    "day.told": [
+      "Ooh, exciting. I'll be first to wish you luck."
+    ],
+    "day.luck": [
+      "Today, today, today. Off you go.",
+      "Luck, luck, and a bit more luck."
+    ],
+    "day.went": [
+      "I've been so curious. How did it go?"
+    ],
+    "went.good": [
+      "Hooray. I'm hopping on the spot."
     ]
   },
   "owl": {

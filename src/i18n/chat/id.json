@@ -467,6 +467,66 @@
       "Sudah kudoakan, dalam bahasa gambar.",
       "Kalau goyah, lihat ke sini. Aku lagi manggut-manggut."
     ],
+    "day.told": [
+      "Kudengar. Pagi itu aku punya sepatah kata untukmu.",
+      "Baik. Kalau harinya tiba, aku doakan kamu beruntung.",
+      "Oke. Hari itu aku memikirkanmu.",
+      "Senang tahu itu. Nanti aku mampir di harinya.",
+      "Nah, sekarang aku juga punya yang ditunggu."
+    ],
+    "day.luck": [
+      "Hari ini harinya. Semoga lancar.",
+      "Semoga beruntung hari ini.",
+      "Kusilangkan semua yang bisa kusilangkan.",
+      "Harinya tiba. Semangat.",
+      "Semoga semuanya mulus hari ini."
+    ],
+    "day.trip": [
+      "Selamat jalan. Meja biar aku yang jaga.",
+      "Nikmati ya. Di sini tidak ada yang lari.",
+      "Selamat pergi, dan selamat pulang."
+    ],
+    "day.birthday": [
+      "Hari ini ada yang ulang tahun. Sebaris ucapan sudah cukup.",
+      "Ada ulang tahun hari ini. Dua menit, dan ada yang tersenyum.",
+      "Ulang tahunnya hari ini. Jangan ditunda sampai besok."
+    ],
+    "day.party": [
+      "Hari ini waktunya merayakan. Selamat bersenang-senang.",
+      "Semoga harinya indah. Sisakan sepotong kue buatku.",
+      "Hari ini tidak ada yang bahas kerjaan. Nikmati pestanya."
+    ],
+    "day.move": [
+      "Hari pindahan. Semoga kardusnya ringan.",
+      "Rumah baru. Semoga betah.",
+      "Semangat angkat kardusnya. Taruh teko di dekatmu."
+    ],
+    "day.went": [
+      "Bagaimana hasilnya?",
+      "Jadi, gimana?",
+      "Ceritakan dong, lancar?"
+    ],
+    "went.good": [
+      "Wah, aku ikut senang.",
+      "Nah, itu yang ingin kudengar.",
+      "Mantap. Sekarang istirahat dulu.",
+      "Kabar terbaik hari ini."
+    ],
+    "went.okay": [
+      "Sudah selesai, itu sudah berarti.",
+      "Yah, sudah lewat. Tidak apa-apa.",
+      "Lumayan juga boleh."
+    ],
+    "went.bad": [
+      "Sayang sekali. Cukup untuk hari ini; jangan keras pada dirimu.",
+      "Yah. Aku di sini.",
+      "Sudah begitu jadinya. Aku temani."
+    ],
+    "day.off": [
+      "Baik, hari itu kosong lagi.",
+      "Mengerti. Sudah kucoret.",
+      "Oke, kulepas saja."
+    ],
     "joke": [
       "Kerjaku melihat yang lain bekerja. Katanya itu namanya manajemen.",
       "Agen yang ditunggui tidak selesai-selesai. Tetap saja kutunggui.",
@@ -1420,6 +1480,18 @@
       "Berjaga. Seperti biasa.",
       "Mengamati. Tanpa ribut.",
       "Di pos, seperti kemarin."
+    ],
+    "day.told": [
+      "Kudengar. Hari itu aku bilang dua kata. Mungkin tiga."
+    ],
+    "day.luck": [
+      "Semoga beruntung. Aku tak percaya keberuntungan, tapi ambil saja."
+    ],
+    "day.went": [
+      "Jadi sudah selesai. Bagaimana?"
+    ],
+    "went.good": [
+      "Bagus. Mukaku sama saja, tapi aku senang."
     ]
   },
   "warm": {
@@ -1597,6 +1669,18 @@
       "Di sini, menjaga.",
       "Persis di sebelahmu.",
       "Menemanimu."
+    ],
+    "day.told": [
+      "Tentu. Pagi itu aku bersamamu."
+    ],
+    "day.luck": [
+      "Hari ini aku bersamamu, selangkah demi selangkah."
+    ],
+    "day.went": [
+      "Sini, duduk dulu. Bagaimana jadinya?"
+    ],
+    "went.good": [
+      "Hatiku jadi hangat."
     ]
   },
   "vain": {
@@ -1773,6 +1857,18 @@
       "Berjaga. Dengan gaya.",
       "Bertugas, dan kelihatan.",
       "Di sini, tentu saja."
+    ],
+    "day.told": [
+      "Pagi itu aku datang, dan tampil memukau."
+    ],
+    "day.luck": [
+      "Ambil sedikit keberuntunganku. Punyaku banyak."
+    ],
+    "day.went": [
+      "Ceritakan semuanya. Bagaimana?"
+    ],
+    "went.good": [
+      "Tentu saja. Keberuntungannya dari aku."
     ]
   },
   "plain": {
@@ -1954,6 +2050,18 @@
       "Di posisi.",
       "Bertahan di tempat.",
       "Pandangan ke depan."
+    ],
+    "day.told": [
+      "Diterima. Ucapan semoga sukses menyusul di hari itu."
+    ],
+    "day.luck": [
+      "Hari pelaksanaan. Sukses."
+    ],
+    "day.went": [
+      "Mohon laporan: bagaimana hasilnya?"
+    ],
+    "went.good": [
+      "Hasil baik. Kerja rapi."
     ]
   },
   "shy": {
@@ -2134,6 +2242,18 @@
       "Di sini… diam-diam.",
       "Mengamati, pelan.",
       "Jaga kecil-kecilan."
+    ],
+    "day.told": [
+      "Oh… baik. Hari itu aku doakan pelan-pelan."
+    ],
+    "day.luck": [
+      "Em… semoga beruntung. Sungguh."
+    ],
+    "day.went": [
+      "Em… bagaimana jadinya?"
+    ],
+    "went.good": [
+      "Oh… aku senang sekali, sungguh."
     ]
   },
   "bright": {
@@ -2329,6 +2449,18 @@
       "Tengok kanan kiri.",
       "Mata terbuka lebar.",
       "Di sini, dan penasaran."
+    ],
+    "day.told": [
+      "Wah, seru. Ucapanku yang paling pertama nanti."
+    ],
+    "day.luck": [
+      "Hari ini, hari ini, hari ini. Keberuntungan segerobak."
+    ],
+    "day.went": [
+      "Aku penasaran sekali. Gimana jadinya?"
+    ],
+    "went.good": [
+      "Hore. Aku lompat-lompat."
     ]
   },
   "owl": {

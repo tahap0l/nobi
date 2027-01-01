@@ -82,6 +82,7 @@ mod motion;
 mod muse;
 mod noted;
 mod nudge;
+mod occasion;
 mod open;
 mod packages;
 mod perch;
@@ -2543,6 +2544,8 @@ pub fn run() {
             knitted::hat_done,
             me::me_read,
             me::me_tell,
+            me::me_ahead,
+            me::me_ahead_forget,
             me::me_forget,
             muse::muse_may,
             muse::muse_night,
@@ -3107,7 +3110,9 @@ mod tests {
             // "Continue with ChatGPT", to talk: where it is needed, and on its page.
             "live_sign_in" | "live_sign_in_stop" | "live_signing" => SETTINGS_AND_TALK,
             "live_standing" | "live_forget" | "live_begin" => SETTINGS,
-            "open_location" | "me_tell" => SETTINGS_AND_TALK,
+            "open_location" | "me_tell" | "me_ahead_forget" => SETTINGS_AND_TALK,
+            // A day of the user's is only heard of where they talk with it.
+            "me_ahead" => TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
             // Whoever names a shortcut has to know whether Nobi has it.
             "hotkeys_status" => &["island", "settings"],

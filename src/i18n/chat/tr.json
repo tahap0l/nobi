@@ -479,6 +479,66 @@
       "Bol şans. Ben seni tutuyorum.",
       "Şans yanında olsun; ben zaten yanındayım."
     ],
+    "day.told": [
+      "Duydum. O gün bir çift sözüm olur.",
+      "Tamam. Günü gelince şans dilemek benden.",
+      "Peki. O sabah bir uğrarım.",
+      "Anladım. Gün gelsin, yanındayım.",
+      "Güzel. O günü ben de bekliyorum."
+    ],
+    "day.luck": [
+      "Bugün o gün. İyi geçsin.",
+      "Gün geldi. Şans senden yana olsun.",
+      "Bugün için bol şans.",
+      "Hayırlısıyla geçsin. Aklım sende.",
+      "Hadi bakalım. Bugün rast gitsin."
+    ],
+    "day.trip": [
+      "İyi yolculuklar. Masayı ben beklerim.",
+      "Gidiş de dönüş de güzel olsun.",
+      "Tadını çıkar. Buralar bana emanet."
+    ],
+    "day.birthday": [
+      "Bugün birinin doğum günü. Kutlaması iki dakika.",
+      "Bugün kutlanacak biri var. Bir satır yeter.",
+      "Doğum günü bugün. Kutlamayı yarına bırakma."
+    ],
+    "day.party": [
+      "Bugün kutlama günü. Eğlenmene bak.",
+      "Güzel geçsin. Bana da bir dilim ayır.",
+      "Bugün iş konuşulmaz. Keyfine bak."
+    ],
+    "day.move": [
+      "Taşınma günü. Koliler hafif olsun.",
+      "Yeni ev hayırlı olsun.",
+      "Kolileri saymam ama kolay gelsin derim. Çaydanlık el altında dursun."
+    ],
+    "day.went": [
+      "Nasıl geçti?",
+      "Eee, nasıldı?",
+      "Anlat bakalım, nasıl geçti?"
+    ],
+    "went.good": [
+      "Oh, çok sevindim buna.",
+      "İşte bu. Duymak istediğim buydu.",
+      "Ne güzel. Üstüne bir çay gider.",
+      "Günün en iyi haberi."
+    ],
+    "went.okay": [
+      "Olsun. Geçti ya, o da bir şey.",
+      "Fena değilse tamamdır.",
+      "Eh, arada öylesi de olur."
+    ],
+    "went.bad": [
+      "Üzüldüm. Bugünlük bu kadar yeter; kendine yüklenme.",
+      "Canın sağ olsun. Yarına bakarız.",
+      "Olmadıysa olmadı. Yanındayım ben."
+    ],
+    "day.off": [
+      "Tamam, o gün boşa çıktı.",
+      "Anladım. Üstünü çizdim.",
+      "Peki, o konuyu kapattım."
+    ],
     "joke": [
       "“Küçük bir değişiklik” diye bir şey duydum. Kendisini hiç görmedim.",
       "Bugün hiç hata yapmadım. Gerçi başka bir şey de yapmadım.",
@@ -1337,6 +1397,19 @@
       "Döndün. Anlatacak bir şey çıkmadı.",
       "Hoş geldin. Rapor: boş.",
       "Geldin. Sen yokken sustum; yine susuyorum."
+    ],
+    "day.told": [
+      "Duydum. O gün iki kelime ederim. Belki üç."
+    ],
+    "day.luck": [
+      "Şans dilerim. İnanmam ama dilerim.",
+      "Bugünmüş. İyi geçsin; süslemeye gerek yok."
+    ],
+    "day.went": [
+      "Geçti gitti. Nasıldı?"
+    ],
+    "went.good": [
+      "İyi. Yüzüm değişmedi ama sevindim."
     ]
   },
   "warm": {
@@ -1500,6 +1573,19 @@
       "Hoş geldin. Yerin soğumadı.",
       "Dönmüşsün. Sen yokken ses çıkmadı.",
       "Geldin. İçerisi sakindi; ben bekledim."
+    ],
+    "day.told": [
+      "Hayırlısı olsun. O sabah yanında olurum."
+    ],
+    "day.luck": [
+      "Allah yardımcı olsun. Aklım orada.",
+      "Gönlün ferah olsun bugün."
+    ],
+    "day.went": [
+      "Gel otur. Nasıl geçti?"
+    ],
+    "went.good": [
+      "Maşallah. Yüzüm güldü."
     ]
   },
   "vain": {
@@ -1656,6 +1742,19 @@
       "Döndün. Bir şey kaçırmadın; ben hariç.",
       "Hoş geldin. Yokluğunda olay olmadı; ben yine iyiydim.",
       "Geldin. Sessizdi; sessizlik de bana yakıştı."
+    ],
+    "day.told": [
+      "O sabah uğrarım; hem de en güzel halimle."
+    ],
+    "day.luck": [
+      "Benim şansımdan biraz al; bende bol.",
+      "Bugün ışık sende dursun. Bir günlüğüne veriyorum."
+    ],
+    "day.went": [
+      "Ayrıntıları severim. Nasıl geçti?"
+    ],
+    "went.good": [
+      "Tabii ki iyi. Şansı ben diledim."
     ]
   },
   "plain": {
@@ -1811,6 +1910,19 @@
       "Döndün. Değişiklik yok.",
       "Hoş geldin. Olay kaydı boş.",
       "Geldin. Sen yokken hareket olmadı."
+    ],
+    "day.told": [
+      "Anlaşıldı. O gün şans dilenecek."
+    ],
+    "day.luck": [
+      "Bugünkü hedef belli. Başarılar.",
+      "Görev günü. Bol şans."
+    ],
+    "day.went": [
+      "Durum nedir, nasıl geçti?"
+    ],
+    "went.good": [
+      "Sonuç iyi. Temiz iş."
     ]
   },
   "shy": {
@@ -1966,6 +2078,19 @@
       "Aa, döndün… sen yokken bir şey olmadı.",
       "Hoş geldin… sessizdi.",
       "Geldin. Ben… buradaydım."
+    ],
+    "day.told": [
+      "Aa… tamam. O gün sessizce şans dilerim."
+    ],
+    "day.luck": [
+      "Şey… iyi geçsin. İçimden çok diliyorum.",
+      "Bugünmüş… elimden gelen her şeyi çapraz tutuyorum."
+    ],
+    "day.went": [
+      "Şey… nasıl geçti?"
+    ],
+    "went.good": [
+      "Oh… çok sevindim, gerçekten."
     ]
   },
   "bright": {
@@ -2121,6 +2246,19 @@
       "Geldin. Sen yokken bir şey olmadı; ben merakla bekledim.",
       "Hoş geldin. Yenilik yok; ben varım.",
       "Döndün. Anlatacak olay çıkmadı, kusura bakma."
+    ],
+    "day.told": [
+      "Oo, heyecanlı. O sabah şansı ilk ben dilerim."
+    ],
+    "day.luck": [
+      "Bugün, bugün, bugün. Şansın bol olsun.",
+      "Cebine bir avuç şans koydum say."
+    ],
+    "day.went": [
+      "Çok merak ettim. Nasıl geçti?"
+    ],
+    "went.good": [
+      "Yaşasın. Şu an zıplıyorum."
     ]
   },
   "owl": {

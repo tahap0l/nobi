@@ -304,11 +304,13 @@ pub struct Settings {
     /// The side of the screen it hides behind (`presence::EDGES`), or "". Kept by Rust.
     pub buddy_edge: String,
     /// What the mascot says by itself (`nudge.rs`): the day, every morning (`nudge::MORNING`: "ask", it asks whether
-    /// it should), what happened while nobody was there, who waits, and the rain when they go out.
+    /// it should), what happened while nobody was there, who waits, the rain when they go out, and luck on a day they
+    /// told it about (`occasion.rs`), which it only keeps while it may speak of it.
     pub says_morning: String,
     pub says_back: bool,
     pub says_waits: bool,
     pub says_rain: bool,
+    pub says_days: bool,
     /// How much the mascot says of its own accord (`chat::LEVELS`): "silent", "little", "normal" or "chatty". It
     /// answers whatever stands here.
     pub talk_level: String,
@@ -517,6 +519,7 @@ impl Default for Settings {
             says_back: true,
             says_waits: true,
             says_rain: true,
+            says_days: true,
             talk_level: "normal".into(),
             muse: false,
             muse_often: "normal".into(),
@@ -1094,9 +1097,12 @@ fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
         (settings.says_back, settings.says_waits, settings.says_rain) = (false, false, false);
     }
     // Who has switched off whatever it says by itself doesn't want it to begin with something else.
-    if !file.contains_key("talkLevel") && settings.says_morning == "off" && !settings.says_back && !settings.says_waits
-    {
+    let is_off = settings.says_morning == "off" && !settings.says_back && !settings.says_waits;
+    if !file.contains_key("talkLevel") && is_off {
         settings.talk_level = "little".into();
+    }
+    if !file.contains_key("saysDays") && is_off {
+        settings.says_days = false;
     }
     if file.contains_key("promptProvider") {
         one_who_answers(&mut settings, file);
@@ -2063,6 +2069,7 @@ mod tests {
         file["purpose"] = "".into();
         file["phoneDone"] = false.into();
         file["talkLevel"] = "normal".into();
+        file["saysDays"] = true.into();
         file["muse"] = false.into();
         file["museOften"] = "normal".into();
         file["museKeeps"] = true.into();
@@ -2761,6 +2768,16 @@ mod tests {
             std::fs::write(&file, text).unwrap();
             let s = load_from(&file).settings;
             assert_eq!((s.says_morning.as_str(), s.says_back, s.says_waits), ("ask", says, says), "{text}");
+            // Luck on a day is only wished to who has told it about that day.
+            assert!(s.says_days, "{text}");
+        }
+        for (text, says) in [
+            (r#"{"saysMorning":"off","saysBack":false,"saysWaits":false}"#, false),
+            (r#"{"saysMorning":"off","saysBack":false,"saysWaits":false,"saysDays":true}"#, true),
+            (r#"{"saysMorning":"off","saysBack":true,"saysWaits":false}"#, true),
+        ] {
+            std::fs::write(&file, text).unwrap();
+            assert_eq!(load_from(&file).settings.says_days, says, "{text}");
         }
         // Whether it moves is the system's to say as before, whatever had been chosen while nobody could choose that.
         for (text, motion) in [
