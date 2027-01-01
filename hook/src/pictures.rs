@@ -82,13 +82,13 @@ fn paths(line: &str, all: &mut Found) {
 
 /// Where the last path from the top of a drive begins: `/`, `C:\` or `~/`, behind a space or at the line's beginning.
 fn top(line: &str) -> Option<usize> {
-    let begins = |at: &usize| match line[*at..].as_bytes() {
+    let begins = |at: &usize| match &line.as_bytes()[*at..] {
         [b'/', ..] | [b'~', b'/', ..] => true,
         [drive, b':', b'\\' | b'/', ..] => drive.is_ascii_alphabetic(),
         _ => false,
     };
     let starts = line.char_indices().filter(|(at, _)| line[..*at].chars().next_back().is_none_or(char::is_whitespace));
-    starts.map(|(at, _)| at).filter(begins).next_back()
+    starts.map(|(at, _)| at).rfind(begins)
 }
 
 fn keep(path: &str, all: &mut Found) {
