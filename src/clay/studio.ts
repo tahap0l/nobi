@@ -7,7 +7,7 @@ import { STRIDE } from "./cast";
 import { facing, front, type Solid } from "./solids";
 
 /** How far away the eye is that looks, in units: far enough that nothing bulges, near enough that it is a thing in a room. */
-const AWAY = 360;
+export const AWAY = 360;
 
 export type M4 = Float32Array;
 
