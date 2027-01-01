@@ -4,7 +4,7 @@ import type { Palette } from "../../baykus/cast";
 import type { Shape } from "../../baykus/stage";
 import { fading, mixed, rgb, soft, within, type Paint, type Rgb } from "../cast";
 import type { EyeKind, MouthKind, Part, Pose } from "../figure";
-import { ball, cut, join, limb, rope, type Solid, type V3 } from "../solids";
+import { ball, cut, facing, join, limb, rope, type Solid, type V3 } from "../solids";
 import type { Stuff } from "../studio";
 
 /** Smooth, as clay that was rubbed with a wet thumb. */
@@ -119,15 +119,26 @@ export function spine(x: number, y: number, length: number, angle: number, wide:
   return out;
 }
 
-/** Round spots of clay `thick` high on a solid, wherever on it they are: each its middle, on the surface, and its radius. */
-export function studs(of: Solid, at: readonly (readonly [x: number, y: number, z: number, r: number])[], thick = 0.6, melt = 0.5): Solid {
+/**
+ * Round spots of clay on a solid, wherever on it they are: each its middle, on the surface, and its radius. Every one
+ * is the cap of a ball that lies in the solid, `high` for its radius in its middle and thin at its edge, as a drop that
+ * was pressed on.
+ */
+export function studs(of: Solid, at: readonly (readonly [x: number, y: number, z: number, r: number])[], high = 0.25): Solid {
+  const balls = at.map(([x, y, z, r]) => {
+    const n = facing(of, x, y, z, 1.2);
+    const h = Math.max(0.5, high * r);
+    const R = (r * r + h * h) / (2 * h);
+    return [x - n[0] * (R - h), y - n[1] * (R - h), z - n[2] * (R - h), R] as const;
+  });
+  const far = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
   return (x, y, z) => {
     let d = Infinity;
-    for (const [cx, cy, cz, r] of at) d = Math.min(d, Math.hypot(x - cx, y - cy, z - cz) - r);
-    // Far from all of them nothing of the solid is asked.
-    if (d > 4) return d;
-    const e = of(x, y, z) - thick;
-    const h = Math.max(melt - Math.abs(d - e), 0) / melt;
-    return Math.max(d, e) + (h * h * melt) / 4;
+    for (let i = 0; i < at.length; i++) {
+      // No more of each ball than lies about its spot: the rest of it is deep in the solid, and nobody asks for it.
+      const round = far(x - at[i][0], y - at[i][1], z - at[i][2]) - at[i][3] - 1.5;
+      d = Math.min(d, round > 1 ? round : Math.max(round, far(x - balls[i][0], y - balls[i][1], z - balls[i][2]) - balls[i][3]));
+    }
+    return d;
   };
 }

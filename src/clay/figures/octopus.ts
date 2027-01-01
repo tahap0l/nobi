@@ -28,7 +28,7 @@ const SPOTS: readonly (readonly [x: number, y: number, r: number, back?: 1])[] =
   [14, -30, 4.2, 1], [-17, -33, 3, 1], [-4, -21, 2.2, 1], [27, -17, 2.4, 1], [-28, -19, 3.4, 1], [3, -39, 2, 1], [-9, -8, 1.6, 1], [19, -4, 2, 1],
 ];
 const behind: Solid = (x, y, z) => bell(x, y, -z);
-const spots = studs(bell, SPOTS.map(([x, y, r, back]) => [x, y, back ? -front(behind, x, y) : front(bell, x, y), r + 0.5] as const), 0.75, 1.3);
+const spots = studs(bell, SPOTS.map(([x, y, r, back]) => [x, y, back ? -front(behind, x, y) : front(bell, x, y), r] as const));
 
 /** What the crown does: it rises with its mood as ears would, and breathes. Its face stays where it is. */
 const crown = ({ g }: Pose) => ({ size: [1, 1 + 0.09 * g.up - 0.08 * g.down + 0.06 * g.flick + 0.012 * g.breath, 1] as const, about: [0, 16, 0] as const });
@@ -110,7 +110,7 @@ function arm(on: "body" | "limb", it: Arm, beat: number, after: readonly [number
   for (const u of SUCKERS) {
     const i = Math.round(u * (P.length - 1));
     const [x, y, z, r] = P[i];
-    const s = 0.25 * r + 0.55;
+    const s = 0.26 * r + 0.6;
     for (const row of [-1, 1]) {
       const [c, w] = [cos(0.8) * (r - 0.5 * s), row * sin(0.8) * (r - 0.5 * s)];
       cups.push([x + N[i][0] * c + B[i][0] * w, y + N[i][1] * c + B[i][1] * w, z + N[i][2] * c + B[i][2] * w, s]);
@@ -130,14 +130,14 @@ function arm(on: "body" | "limb", it: Arm, beat: number, after: readonly [number
   const lo = [0, 1, 2].map((k) => min(...P.map((p) => p[k] - p[3])) - 4) as [number, number, number];
   const hi = [0, 1, 2].map((k) => max(...P.map((p) => p[k] + p[3])) + 4) as [number, number, number];
   const paint: Paint = (() => {
-    const base = on === "limb" ? fading(-3, 30, C.wing, C.wingTip) : fading(16, 50, C.bodyTop, C.bodyBottom);
+    const base = on === "limb" ? fading(-3, 38, C.wing, C.wingTip) : fading(14, 60, C.bodyTop, C.bodyBottom);
     const [teal, pale] = [rgb(C.feet), rgb(C.belly)];
     return (x, y, z, nx, ny, nz) => {
       const [, i] = along(P, x, y, z);
       // Paler on its inside, and each sucker a bead of sea-green.
       const inner = nx * N[i][0] + ny * N[i][1] + nz * N[i][2];
-      const c = mixed(base(x, y, z, nx, ny, nz), pale, 0.42 * soft(inner, 0.1, 0.9));
-      return mixed(c, teal, soft(-cup(x, y, z), -0.5, 0.1));
+      const c = mixed(base(x, y, z, nx, ny, nz), pale, 0.3 * soft(inner, 0.1, 0.9));
+      return mixed(c, teal, soft(-cup(x, y, z), -0.45, 0.15));
     };
   })();
   return {
@@ -179,7 +179,7 @@ const round = (phi: number, far: number, y: number): V3 => [far * sin(phi), y, f
 const armFore = arm("body", { at: round(0.5, 7, 22), phi: 0.5, long: 47, thick: 6.5, tip: 1.8, dive: 1.12, curl: 2.5, twist: 0.5, lies: true }, 3.7, [0, 0.5]);
 const armSide = arm("body", { at: round(1.32, 10, 20), phi: 1.32, long: 58, thick: 7, tip: 1.8, dive: 1.05, curl: 3, twist: -0.35, lies: true }, 0, [0.5, 0]);
 const armHind = arm("body", { at: round(2.55, 8, 22), phi: 2.55, long: 46, thick: 6.5, tip: 1.8, dive: 1.1, curl: 2.6, twist: -0.5, lies: true }, 5.2, [0.5, 0]);
-const armHand = arm("limb", { at: [0, 0, 0], phi: 1.45, long: 40, thick: 5.7, tip: 1.6, dive: 1.35, curl: 2.7, twist: 0.4, lies: false }, 1.3, [0, 0]);
+const armHand = arm("limb", { at: [0, 0, 0], phi: 1.45, long: 38, thick: 5.7, tip: 1.6, dive: 1.35, curl: 2.3, twist: 0.4, lies: false }, 1.3, [0, 0]);
 
 const headPaint = coat;
 const FACE_AT: V3 = [15, 6, 30];
