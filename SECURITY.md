@@ -640,6 +640,15 @@ there, and shows control characters and those that turn the writing round in a n
 offered for copying only, so that no program can take the original away through Nobi
 (`src-tauri/src/shelf.rs`).
 
+**Your past sessions are read when you ask, and by nobody else** (`src-tauri/src/past.rs`). Off until you switch it on, the
+search opens the agents' own transcripts only to read them, follows no link out of their folders, and keeps no index and no
+copy. Only the mascot's bubble and the settings window can ask for it; no agent, rule or event can, and no answer to a
+question has anything of it in it unless you lay a place of it beside one yourself, where it counts as somebody else's text. A
+transcript holds whatever an agent has read, so what is shown of it is cleaned of control characters and of those that turn
+the writing round, masked like the history before it is cut, and handed to the page as pieces of plain text. The page gets a
+number for a session and never its path. **Open again** takes the launcher's way: the one thing that reaches a command line is
+the session's number, checked for letters, digits and dashes, and on macOS and Linux it gets there in an environment variable.
+
 **A calendar's address is a secret, and what is in a calendar comes from strangers.** The address goes into
 the operating system's credential store and stands in no settings, no log and no export, and no window gets
 it back. It is read over HTTPS, follows at most five redirects, to HTTPS only and without telling them the

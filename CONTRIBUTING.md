@@ -359,6 +359,9 @@ src-tauri/src/
   found.rs             whether an agent is on this computer: its program, or its folder
   launch.rs            an agent started in the user's own terminal, with a first message
   launch/              who.rs (the table of agents) · files.rs (what goes along) · claude.rs (its word on worktrees)
+  past.rs · past/      "Where did we solve that?": the agents' own transcripts, looked through when the user asks: a small
+                       reader for each agent (claude.rs, codex.rs, gemini.rs, qwen.rs), files.rs finds and reads them,
+                       words.rs the words, search.rs which are best, place.rs what is shown, cleaned and masked
   worktrees.rs         a git worktree for each agent: made, and given back (worktrees/: git.rs runs git, name.rs)
   jump.rs · surroundings.rs  the tab or pane a session runs in
   pulse.rs · standing.rs  what Claude Code itself says of its sessions; those that were there before Nobi
@@ -417,6 +420,7 @@ src/
   ui/asked.ts · ui/said-rows.ts  what a script or an agent asks, on its card, and what they said, under the sessions
   ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens
   ui/who.ts            who can answer, side by side: one row for the settings window and the bubble
+  ui/found.ts          the past sessions that were found, for the same two
   tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on
   island/              state machine, hook event handling, geometry; standing.ts keeps which sessions there were
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
@@ -443,7 +447,8 @@ src/
                        done, what is taken off), aloud.ts (what of that may be had out loud), character.ts (how each
                        speaks), mind.ts (what goes along with a question, and what an answer may offer), letter.ts
                        (what came of a long run, sealed), send-off.ts (a line that sends the mascot for an agent: who,
-                       what and where), heads.ts (a mascot for each project)
+                       what and where), past.ts (what a line looks for in past sessions), heads.ts (a mascot for each
+                       project)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters

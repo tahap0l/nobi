@@ -14,6 +14,7 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
   [Telefondan onay](#telefondan-onay), [Geçmiş](#geçmiş)
 - [Ajanlar çalışırken](#ajanlar-çalışırken): [Claude Code otomatik
   moddayken](#claude-code-otomatik-moddayken), [Ajanın sildiğini geri alma](#ajanın-sildiğini-geri-alma),
+  [Geçmiş bir oturumu bulma](#geçmiş-bir-oturumu-bulma),
   [Ajana yazma ve durdurma](#ajana-yazma-ve-durdurma), [Ajanın okuduğu bir metin ona emir
   veriyorsa](#ajanın-okuduğu-bir-metin-ona-emir-veriyorsa), [Bir proje kendiliğinden program
   çalıştırıyorsa](#bir-proje-kendiliğinden-program-çalıştırıyorsa), [Paketler ve MCP
@@ -698,6 +699,27 @@ değişiklik olarak döner, commit'e hazır (staged) olarak değil.
 - **İyi bir nedenle silinmiş bir sır mı?** O da Nobi'nin klasöründe, yalnız senin hesabının açabildiği yerde
   durur. Listede yanındaki **Kalıcı olarak sil** onu, **Boşalt…** hepsini kaldırır.
 
+### Geçmiş bir oturumu bulma
+
+“Giriş testini nerede çözmüştük?” Ajanların her oturumu bilgisayarında saklar, Nobi de senin için içlerine bakar.
+**Ayarlar → Geçmiş → Geçmiş oturumlar**'ı aç; sonra maskota sor ya da kelimeleri oraya yaz:
+
+- **Karşına** en çok beş oturum çıkar, en iyisi başta: ne istemiştin, hangi projede, hangi gün. Açık duran, kelimelerin
+  işaretli olarak o yerden iki satırı ve değişen dosyaları gösterir. Ötekine basınca o açılır; bir daha basınca o yerin
+  devamını gösterir.
+- **Yeniden aç** ajanı o oturumla terminalinde başlatır. Claude Code ve Codex'te, oturumun klasörü yerinde durdukça, bu
+  buradan olur; Gemini CLI ve Qwen Code için **Komutu kopyala**, o klasörde yazacağın satırı verir.
+- **Bununla sor,** balonda, gördüğün yeri yanıtlayana soracağın bir sonraki sorunun yanına koyar. Sen basmadıkça kimse
+  bundan haberdar olmaz.
+- **Kelimelerini** büyük ya da küçük harfle, Türkçe harfler ve ekler olmadan da yazabilirsin; üç kelimeden ikisi yeter.
+  En çok senin satırların sayılır, sonra ajanınkiler, en az da araçların yazdıkları; birbirine benzeyen ikisinden yenisi
+  önce gelir.
+- **Kimin oturumlarına** bakıldığını anahtarın yanındaki işaretler gösterir: Claude Code, Codex, Gemini CLI ve Qwen Code'un
+  bu bilgisayarda duranları. Claude Code ve Gemini CLI, başka türlü ayarlamadıkça kendilerininkini 30 gün sonra siler;
+  orada gitmiş olan burada da bulunmaz.
+
+Bilgisayarından hiçbir şey çıkmaz, bir dizin de tutulmaz: dosyalar sen beklerken okunur, bir gigabayt bir iki saniyede.
+
 ### Ajana yazma ve durdurma
 
 <p align="center">
@@ -1110,6 +1132,7 @@ Maskot kendi anladığını, on yedi dilin hepsinde, hemen yapar ve bunun için 
 | `spotify'ı aç`, `example.com` | Programı ya da sayfayı açar |
 | bir YouTube, Vimeo ya da Twitch videosunun bağlantısı | *Burada izle* onu [Nobi'nin bir penceresinde](#oturumların-altındaki-kartlar) oynatır; istersen tarayıcında açılır |
 | `codex: giriş testini düzelt, shop-web'de`, `claude'a giriş testini düzelttir` | [O ajanı işe koşmaya gider](#ajan-başlatma-ve-yapay-zekâya-sorma). Satırın altında ajan, proje ve kendi worktree'si olup olmayacağı durur: söylediğin gibi, söylemediğin son seferki gibi; birine basınca değişir, Enter başlatır |
+| `giriş testini nerede çözmüştük?`, `hangi oturumda ödeme sayfasını değiştirmiştik?`, `geçmiş oturumlarda redis ara` | Bu açıksa, ajanlarınla [geçmiş oturumlarının](#geçmiş-bir-oturumu-bulma) içine bakar |
 | `sessiz ol`, `10 dakika rahatsız etme`, `kim bekliyor`, `saklan`, `dans et`, `ayarları aç` | Tam olarak bunu; ne kadar süreceğini söylemezsen sessizlik bir saat sürer. Buraya yazarak bir istek cevaplanmaz, bir ajan durdurulmaz. |
 | `%18 340`, `10 mil kaç km` | Sonucu, sen yazarken gösterir |
 | `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |
