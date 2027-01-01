@@ -114,6 +114,9 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   something. Who is sad gets no joke, no question and no advice, and is never handed to an AI by itself; `crisis` is one text for all characters, and a
   change to it or to the words it is told by is read by somebody who speaks the language. What is said there has `stays: "here"`: it leaves with no
   question. A new phrase must be no wish (`tests/chat-words.test.mjs`).
+- **A day of theirs that somebody mentions** (`src/core/occasion.ts`, `days` in the same word files; `src/talk/ahead.ts` keeps it, `occasion.rs`
+  has the times, `nudge.rs` the moment): luck on that morning, one question after it, then it is forgotten. Rather one missed than one too many; a line with
+  a word of `never` in it (illness, death, a court, a breakup) is let be as a whole, and no such day goes out with a question to anybody.
 - **Its own mind chooses and phrases; what happened is ours to know** (`muse.rs`, `src/core/muse.ts`, `muse-self.ts`, `src/island/muse.ts`; off until switched
   on). Instinct (touch, card, danger) never waits for it. What it is about (`src/baykus/aim.ts`) the rules choose for everybody, and a thought only begins
   another one of the six. A prompt holds sentences of ours and the user's own words out of `mind.json`, fenced: no name, project, title or song; a new
