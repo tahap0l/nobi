@@ -16,11 +16,18 @@ const { sin, cos, hypot, min, max } = Math;
 // ── The mantle ───────────────────────────────────────────────────────────────
 
 const MANTLE = sym([0, -49], [16, -47.4], [31, -38], [39.4, -20], [38.4, 0], [31, 14], [17, 21.6], [0, 23]);
-/**
- * As broad in front as it was drawn, and as full below its eyes as above them, so that they have a face to sit in that
- * stands upright; its crown hangs a little back, as a sack does.
- */
-const bell = blown(halves(MANTLE), -48.6, 22.6, (y) => 0.9 + 0.04 * soft(-y, 0, 40) + 0.14 * soft(y, -13, 11), 2.4, (y) => -3 * soft(-y, 2, 46));
+const half = halves(MANTLE);
+const [TOP, BOTTOM] = [-48.6, 22.6];
+/** Its crown hangs a little back, as a sack does. */
+const hangs = (y: number) => -3 * soft(-y, 2, 46);
+/** In front it is as broad as it was drawn, and as full below its eyes as above them: a face that stands upright for them to sit in. */
+const face = blown(half, TOP, BOTTOM, (y) => 0.9 + 0.04 * soft(-y, 0, 40) + 0.14 * soft(y, -13, 11), 2.4, hangs);
+/** Behind it is round as a ball is, from above and from the side. */
+const dome = blown(half, TOP, BOTTOM, (y) => min(1.6, (38 * Math.sqrt(max(0.03, 1 - ((y + 13) / 36.4) ** 2))) / max(half(y), 4)), 2, hangs);
+const bell: Solid = (x, y, z) => {
+  const k = soft(z, -7, 7);
+  return k >= 1 ? face(x, y, z) : k <= 0 ? dome(x, y, z) : dome(x, y, z) + (face(x, y, z) - dome(x, y, z)) * k;
+};
 
 /** The pale spots on its crown: the five it was drawn with, and those on the sides and the back of it that nobody saw. */
 const SPOTS: readonly (readonly [x: number, y: number, r: number, back?: 1])[] = [
@@ -31,12 +38,13 @@ const behind: Solid = (x, y, z) => bell(x, y, -z);
 const spots = studs(bell, SPOTS.map(([x, y, r, back]) => [x, y, back ? -front(behind, x, y) : front(bell, x, y), r] as const));
 
 /** What the crown does: it rises with its mood as ears would, and breathes. Its face stays where it is. */
-const crown = ({ g }: Pose) => ({ size: [1, 1 + 0.09 * g.up - 0.08 * g.down + 0.06 * g.flick + 0.012 * g.breath, 1] as const, about: [0, 16, 0] as const });
-/** And its top is soft: it comes after when the rest of it has gone somewhere. */
-const flop = ({ g }: Pose): V3 => [0, 0, 0.22 * g.wag + g.quiver];
-const soften = (_x: number, y: number) => soft(-y, 14, 50);
+const crown = ({ g }: Pose) => ({ size: [1, 1 + 0.09 * g.up - 0.08 * g.down + 0.06 * g.flick + 0.012 * g.breath - 0.05 * g.pet, 1] as const, about: [0, 16, 0] as const });
+/** And its top is soft: it wobbles when it is glad, and comes after when the rest of it has gone somewhere. */
+const flop = ({ g }: Pose): V3 => [0, 0, 0.44 * g.wag + 2 * g.quiver];
+/** Half as far as its weight would take it: it is a head, and has a face to keep. */
+const soften = (_x: number, y: number) => 0.5 * soft(-y, 16, 50);
 /** How its crown swings by its own weight: slowly, and soon at rest. Its spots go with it to a hair. */
-const JELLY = [2.2, 0.3] as const;
+const JELLY = [2.6, 0.35] as const;
 
 const coat: Paint = (() => {
   const base = fading(-49, 23, C.headTop, C.headBottom);
@@ -150,7 +158,7 @@ function arm(on: "body" | "limb", it: Arm, beat: number, after: readonly [number
       // Joy curls them up, a low mood lets them hang; what trails, trails.
       // Joy curls them up, a low mood lets them hang; one of them twitches now and then.
       // Held up, it opens out.
-      const curl = 0.1 * sway + 0.34 * g.happy + 0.18 * g.up - 0.42 * g.down - 0.8 * raise + 0.12 * g.puff + 0.4 * g.twitch(side) + g.quiver;
+      const curl = 0.1 * sway + 0.34 * g.happy + 0.2 * g.joy + 0.18 * g.up - 0.42 * g.down - 0.25 * g.asleep - 0.8 * raise + 0.12 * g.puff + 0.4 * g.twitch(side) + g.quiver;
       const aside = 0.16 * (g.still ? 0 : g.live * sin(g.t * 1.1 + 2 * beat + side));
       return [-curl * cf, aside, -curl * sf];
     },
@@ -197,6 +205,8 @@ export const octopus: Figure = {
   cheeks: { x: 22.6, y: 10.4, r: 6.4, color: rgb(C.blush) },
   collar: { y: 24.5, r: 20.5, deep: 0.95, thick: 2.2 },
   shoulder: [23, 15, 6],
+  // What it holds, it holds where its arm is lowest: beyond that is the curl of it.
+  hand: armHand.root,
   foot: [12, 0, 8],
   headBall: [0, -13, -2, 37],
   bodyBall: [0, 26, 0, 20],
