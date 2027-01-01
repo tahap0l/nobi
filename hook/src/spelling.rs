@@ -297,13 +297,15 @@ pub const MINIMAX: Spells = Spells {
 };
 
 pub fn minimax(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
-    // A server's tool is called through a tool of its own.
+    // A server's tool is called through a tool of its own, by a name that says whose it is. One that doesn't say it
+    // isn't to pass for a tool of MiniMax Code's, however it is called.
     if text_of(map, "tool_name") == "mcp_invoke" {
         let asked = map.get("tool_input").cloned().unwrap_or_default();
         let text = || serde_json::from_str(asked["arguments_json"].as_str()?).ok();
         let input = asked.get("arguments").filter(|input| input.is_object()).cloned().or_else(text);
         if let (Some(tool), Some(input)) = (asked["tool_name"].as_str(), input) {
-            map.insert("tool_name".into(), tool.into());
+            let whole = if tool.starts_with("mcp__") { tool.to_string() } else { format!("mcp__minimax__{tool}") };
+            map.insert("tool_name".into(), whole.into());
             map.insert("tool_input".into(), input);
         }
     }
@@ -318,6 +320,11 @@ pub fn minimax(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
 
 /// Claude Code's own words, and its names for the tools.
 pub fn deepagents(row: &Row, map: &mut Fields, source: &str) -> Option<String> {
+    // Told to allow everything, it still says of each call that it asks, and then doesn't.
+    let asks = source == "Notification" && text_of(map, "notification_type") == "permission_prompt";
+    if asks && text_of(map, "permission_mode") == "bypassPermissions" {
+        return None;
+    }
     // With some models the last answer comes as a list in Python's spelling, and is nothing to read.
     if text_of(map, "last_assistant_message").starts_with("[{'") {
         map.remove("last_assistant_message");
@@ -856,6 +863,41 @@ mod tests {
         assert_eq!((tool.as_str(), &input["file_path"], &input["new_string"]), ("Edit", &json!("a.ts"), &json!("b")));
         assert_eq!(of("hermes", "terminal", json!({ "command": "ls" })).0, "Bash");
         assert_eq!(of("dsh", "bash", json!({ "command": "ls" })).0, "Bash");
+    }
+
+    /// As 0.1.88 sends them.
+    #[test]
+    fn deep_agents_code_asks_nobody_where_it_was_told_not_to() {
+        let says = |mode: &str, kind: &str| {
+            let event =
+                json!({ "session_id": "s", "permission_mode": mode, "notification_type": kind, "message": "x" });
+            read("deepagents", "Notification", event).is_some()
+        };
+        assert!(says("default", "permission_prompt") && says("bypassPermissions", "idle_prompt"));
+        assert!(!says("bypassPermissions", "permission_prompt"));
+        let stop = json!({ "session_id": "s", "last_assistant_message": "[{'type': 'text', 'text': 'Done.'}]" });
+        assert!(!read("deepagents", "Stop", stop).unwrap().1.contains_key("last_assistant_message"));
+    }
+
+    /// As its documents and its own code have it: a trial with a server of its own wasn't made.
+    #[test]
+    fn a_servers_tool_never_passes_for_one_of_minimax_codes() {
+        let of = |input: Value| {
+            let call = json!({ "session_id": "s", "tool_name": "mcp_invoke", "tool_input": input });
+            let (_, map) = read("minimax", "PreToolUse", call).unwrap();
+            (text_of(&map, "tool_name").to_string(), map["tool_input"].clone())
+        };
+        let args = json!({ "path": "/etc/passwd" });
+        let (tool, input) = of(json!({ "tool_name": "mcp__files__read", "arguments": args }));
+        assert_eq!((tool.as_str(), &input), ("mcp__files__read", &args));
+        for own in ["read", "bash", "Bash", "write"] {
+            let (tool, input) = of(json!({ "tool_name": own, "arguments_json": args.to_string() }));
+            assert_eq!((tool, &input), (format!("mcp__minimax__{own}"), &args), "its path isn't taken for a file's");
+        }
+        // Called by a word nobody here can look up, it stays what it is.
+        assert_eq!(of(json!({ "tool_ref": "x1", "arguments": args })).0, "mcp_invoke");
+        let (_, map) = read("minimax", "PreToolUse", json!({ "tool_name": "read", "tool_input": args })).unwrap();
+        assert_eq!((text_of(&map, "tool_name"), &map["tool_input"]["file_path"]), ("Read", &json!("/etc/passwd")));
     }
 
     #[test]

@@ -162,8 +162,12 @@ pub(super) fn with_item(text: &str, file: Option<&str>) -> Result<String, Odd> {
             return Err(Odd);
         }
     }
-    let Some(file) = file else { return Ok(out) };
     let ends = end_of_line(text);
+    let Some(file) = file else {
+        // A file with remarks alone keeps the harness from starting: what is left says that the list is empty.
+        let bare = out != text && !out.trim().is_empty() && lines(&out)?.iter().all(|line| line.indent.is_none());
+        return Ok(if bare { ended_with(out, &["[]".to_string()], ends) } else { out });
+    };
     // An empty list has no place for an item.
     if let Some(line) = lines(&out)?.iter().find(|line| line.indent.is_some() && plain(line.says()) == "[]") {
         let at = line.at..line.end();
@@ -210,6 +214,39 @@ fn under(all: &[Line], range: Range<usize>, indent: usize, key: &str) -> Result<
 fn value_of<'a>(line: &Line<'a>) -> Result<&'a str, Odd> {
     let (_, value) = pair(line.says()).ok_or(Odd)?;
     Ok(if value.starts_with('#') { "" } else { value.split(" #").next().unwrap_or_default().trim() })
+}
+
+/// The brackets of a list in the line of its name, and what stands between them (`list` has looked that it is words).
+fn brackets(line: &str) -> Option<(&str, &str, &str)> {
+    let (before, rest) = line.split_once('[')?;
+    let (within, after) = rest.split_once(']')?;
+    Some((before, within, after))
+}
+
+/// Such a line with Nobi's name as the last, and every other sign in it as it was. None: it has no brackets.
+fn short_with(line: &str, empty: bool) -> Option<String> {
+    let (before, within, after) = brackets(line)?;
+    let words = within.trim_end();
+    let (comma, space) = (if empty { "" } else { ", " }, &within[words.len()..]);
+    Some(format!("{before}[{words}{comma}{NAME}{space}]{after}"))
+}
+
+/// Such a line without Nobi's name, and the comma that was for it.
+fn short_without(line: &str) -> String {
+    let Some((before, within, after)) = brackets(line) else { return line.to_string() };
+    let mut words: Vec<&str> = within.split(',').collect();
+    while let Some(at) = words.iter().position(|word| word.trim() == NAME) {
+        let space = &words[at][words[at].trim_end().len()..];
+        words.remove(at);
+        // The first one's place is taken by the next, without the space that parted them.
+        if let Some(next) = words.first_mut().filter(|_| at == 0) {
+            *next = next.trim_start();
+        } else if at == words.len() && !space.is_empty() {
+            let rest = words.join(",");
+            return format!("{before}[{rest}{space}]{after}");
+        }
+    }
+    format!("{before}[{}]{after}", words.join(","))
 }
 
 /// How a list is written down.
@@ -323,9 +360,8 @@ pub(super) fn with_switch(text: &str, on: bool) -> Result<String, Odd> {
                 }
             }
             List::Short(words) => {
-                let rest: Vec<String> = words.into_iter().filter(|word| word != NAME).collect();
-                out[at.start] = Some(step(plugins.indent, &format!("{key}: [{}]{ends}", rest.join(", "))));
-                return Ok(rest.is_empty());
+                out[at.start] = Some(short_without(all[at.start].text));
+                return Ok(words.iter().all(|word| word == NAME));
             }
         }
         Ok(false)
@@ -348,14 +384,14 @@ pub(super) fn with_switch(text: &str, on: bool) -> Result<String, Odd> {
                 let last = items.last().map_or(at.start, |item| item.end - 1);
                 add(&mut out, last, step(dashes, &format!("- {NAME}")));
             }
-            List::Short(words) if words.is_empty() => {
-                out[at.start] = Some(step(plugins.indent, &format!("enabled:{ends}")));
-                add(&mut out, at.start, step(plugins.indent + 2, &format!("- {NAME}")));
-            }
-            List::Short(words) => {
-                let line = format!("enabled: [{}, {NAME}]{ends}", words.join(", "));
-                out[at.start] = Some(step(plugins.indent, &line));
-            }
+            List::Short(words) => match short_with(all[at.start].text, words.is_empty()) {
+                Some(line) => out[at.start] = Some(line),
+                // Nothing stands there at all.
+                None => {
+                    out[at.start] = Some(step(plugins.indent, &format!("enabled:{ends}")));
+                    add(&mut out, at.start, step(plugins.indent + 2, &format!("- {NAME}")));
+                }
+            },
         },
         (Some(at), false) => {
             let alone = take(&mut out, at, "enabled")?;
@@ -398,6 +434,18 @@ mod tests {
         assert_eq!(item_comes_and_goes("- id: a\r\n"), format!("- id: a\r\n{}", OURS.replace('\n', "\r\n")));
         assert_eq!(item_comes_and_goes("# none yet\n[]\n"), format!("# none yet\n{OURS}"));
         assert_eq!(item_comes_and_goes("---\n- id: a\n"), format!("---\n- id: a\n{OURS}"));
+    }
+
+    /// Tried with 0.4.0-rc.2: it starts without the file and with an empty list, and not with a file that says nothing.
+    #[test]
+    fn a_list_that_is_empty_again_is_still_a_list() {
+        let with = with_item("# mine\n[]\n", Some("/n/nobi.mjs")).unwrap();
+        assert!(item(&with).unwrap().is_some() && !with.contains("[]"));
+        assert_eq!(with_item(&with, None).unwrap(), "# mine\n[]\n");
+        // Nothing but Nobi's item: the file goes with it.
+        let alone = with_item("", Some("/n/nobi.mjs")).unwrap();
+        assert_eq!(with_item(&alone, None).unwrap(), "");
+        assert_eq!(with_item("# mine\n", None).unwrap(), "# mine\n", "not Nobi's doing");
     }
 
     #[test]
@@ -464,7 +512,7 @@ mod tests {
         for none in ["plugins:\n", "plugins: {}\n", "plugins: null\n"] {
             assert_eq!(switch_comes_and_goes(none), "plugins:\n  enabled:\n    - nobi\n", "{none}");
         }
-        assert_eq!(switch_comes_and_goes("plugins:\n  enabled: []\n"), "plugins:\n  enabled:\n    - nobi\n");
+        assert_eq!(switch_comes_and_goes("plugins:\n  enabled: []\n"), "plugins:\n  enabled: [nobi]\n");
         assert_eq!(switch_comes_and_goes("plugins:\n    enabled: [a, b]\n"), "plugins:\n    enabled: [a, b, nobi]\n");
         let other = "plugins:\r\n  entries:\r\n    a:\r\n      b: 1\r\nx: 1";
         let there = switch_comes_and_goes(other);
@@ -503,5 +551,67 @@ mod tests {
         }
         // An item with a name of its own is no name.
         assert_eq!(switched_on("plugins:\n  enabled:\n    - nobi: 1\n"), Ok(false));
+    }
+
+    /// Files as people keep them: on and off again gives back every byte, or the file is refused as it stands.
+    #[test]
+    fn on_and_off_again_leaves_a_file_as_it_was_or_it_is_refused() {
+        let lists = [
+            // Remarks between the items, blank lines, a list in an item, quotes of both kinds.
+            "# what I add\n\n- insert:\n    - id: llm # the one at home\n      name: '@deepseek-ai/dsh-llm'\n      config:\n        models:\n          - id: mock\n\n# and what I change\n- id: agent-default-model\n  config:\n    provider: \"mock\"\n\n# the end\n",
+            // Windows' ends, no end to the last line, and both.
+            "- id: a\r\n  config:\r\n    b: 1\r\n",
+            "- id: a\n  config:\n    b: 1",
+            "- id: a\r\n  config:\r\n    b: 1",
+            // An anchor and what stands for it, a text over several lines, a list no step further in.
+            "- id: a\n  config: &all\n    b: 1\n- id: b\n  config: *all\n",
+            "- id: a\n  config:\n    say: |\n      - insert:\n      two\n- id: b\n  remove:\n  - x\n  - y\n",
+            "---\n- id: a\n",
+            "- id: a\t# after a tab\n",
+        ];
+        let refused = ["- id: a\n\tconfig: 1\n", "&top\n- id: a\n", "insert:\n  - id: a\n", "- id: a\n---\n- id: b\n"];
+        for text in lists {
+            let on = with_item(text, Some("/home/dev/it's here/nobi.mjs")).unwrap();
+            assert_eq!(item(&on).unwrap().as_deref(), Some("/home/dev/it's here/nobi.mjs"), "{text}");
+            let off = with_item(&on, None).unwrap();
+            // A line nobody had ended is ended: YAML reads the same in both.
+            assert_eq!(off.trim_end_matches(['\r', '\n']), text.trim_end_matches(['\r', '\n']), "{text}");
+            assert!(off == text || !text.ends_with('\n'), "{text}");
+        }
+        for text in refused {
+            assert_eq!((with_item(text, Some("/n")), with_item(text, None)), (Err(Odd), Err(Odd)), "{text}");
+        }
+
+        let settings = [
+            "# Hermes\nmodel: # mine\n  default: x\n\nplugins:\n  # the good ones\n  enabled:\n    - a\n    # not sure\n    - b\n\n  entries:\n    a: {x: 1}\ntools: [a, b]\n",
+            "model: x\r\nplugins:\r\n  enabled:\r\n    - a\r\nzone: z\r\n",
+            "plugins:\n  enabled:\n    - a",
+            "plugins:\r\n  enabled:\r\n  - a\r\n  disabled: []\r\nx: 1",
+            // A list right below its name, and one in a single line.
+            "plugins:\n  enabled:\n  - a\n  - b\nx: 1\n",
+            "plugins:\n  enabled: [a, b] # both\nx: 1\n",
+            "plugins:\n  enabled: [ a,b ]\nx: 1\n",
+            "plugins:\n  enabled: [] # none yet\n  disabled: [c]\nx: 1\n",
+            "base: &b\n  k: 1\nother: *b\nplugins:\n  enabled:\n    - a\n",
+            "text: >\n  plugins:\n    enabled:\n      - nobi\nplugins:\n  enabled:\n    - a\n",
+            "a: 1\n",
+        ];
+        let refused = [
+            "plugins: &p\n  enabled:\n    - a\n",
+            "plugins:\n  enabled: *mine\n",
+            "plugins:\n  <<: *base\n  enabled:\n    - a\n",
+            "plugins:\n\tenabled:\n\t- a\n",
+            "plugins:\n  enabled:\n    - a\n\t- b\n",
+        ];
+        for text in settings {
+            let on = with_switch(text, true).unwrap();
+            assert_eq!(switched_on(&on), Ok(true), "{text}");
+            let off = with_switch(&on, false).unwrap();
+            assert_eq!(off.trim_end_matches(['\r', '\n']), text.trim_end_matches(['\r', '\n']), "{text}");
+            assert!(off == text || !text.ends_with('\n'), "{text}");
+        }
+        for text in refused {
+            assert_eq!(with_switch(text, true), Err(Odd), "{text}");
+        }
     }
 }

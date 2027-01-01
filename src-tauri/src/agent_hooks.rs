@@ -524,6 +524,7 @@ fn merged_in(provider: Provider, existing: &Value, key: &str, install: bool) -> 
             hooks.shift_remove(&name);
         }
     }
+    let had_ours = !touched.is_empty();
     match original {
         Some(before) if hooks.is_empty() && !before.is_empty() => {
             root.shift_remove(key);
@@ -543,7 +544,9 @@ fn merged_in(provider: Provider, existing: &Value, key: &str, install: bool) -> 
             root.insert("enabled".into(), json!(true));
         }
         // Nothing is left for it to switch.
-        Provider::Minimax if root.keys().all(|key| key == "enabled") => root.clear(),
+        Provider::Minimax if had_ours && !root.contains_key(key) => {
+            root.shift_remove("enabled");
+        }
         _ => {}
     }
     Ok(Value::Object(root))

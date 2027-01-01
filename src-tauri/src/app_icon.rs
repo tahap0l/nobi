@@ -37,7 +37,7 @@ const MOST: usize = 40 * 1024;
 
 /// The AIs and agents that may be a program here, by the name the system lists it under. Whom each stands for is said
 /// in `PROGRAMS` (src/ui/app-mark.ts), which contract.rs holds to this.
-pub const APPS: [&str; 20] = [
+pub const APPS: [&str; 23] = [
     "Amp",
     "Antigravity",
     "ChatGPT",
@@ -53,10 +53,13 @@ pub const APPS: [&str; 20] = [
     "Grok",
     "Kimi",
     "Kiro",
+    "MiniMax Code",
     "Ollama",
     "OpenCode",
     "Qoder",
     "Qwen",
+    "Trae",
+    "Trae CN",
     "ZCode",
 ];
 
