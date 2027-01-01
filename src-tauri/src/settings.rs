@@ -162,6 +162,11 @@ pub const PURPOSES: [&str; 3] = ["minimal", "personal", "developer"];
 
 /// What the mascot wears (`src/core/outfit.ts` OUTFIT_PREFS): nothing, what the season asks for, or one piece.
 pub const OUTFITS: &[&str] = &["none", "season", "beanie", "party", "crown", "cap", "beret", "flower", "bow", "shades"];
+/// What came after those for its head (`HATS` there): `mascot_outfit` is one of both lists.
+pub const HATS: &[&str] =
+    &["fes", "kalpak", "yazma", "toque", "mortar", "wreath", "nightcap", "helmet", "rainhat", "specs"];
+/// What it wears on its body beside that (`GARMENT_PREFS` there): nothing, or one piece.
+pub const GARMENTS: &[&str] = &["none", "scarf", "bowtie", "cape", "backpack", "watch", "phones", "patik"];
 
 /// Most tools the user can add on the page Agents.
 pub const OTHER_AGENTS: usize = 12;
@@ -278,8 +283,10 @@ pub struct Settings {
     /// "auto" follows the system's language; one of `i18n::codes` forces it.
     pub language: String,
     pub mascot_theme: String,
-    /// What it wears (`OUTFITS`).
+    /// What it wears on its head (`OUTFITS`, `HATS`).
     pub mascot_outfit: String,
+    /// And on its body (`GARMENTS`).
+    pub mascot_garment: String,
     /// What the mascot is called (src/core/called.ts); "" is Nobi.
     pub mascot_name: String,
     /// What it knitted, which it wears for the day.
@@ -559,6 +566,7 @@ impl Default for Settings {
             language: "auto".into(),
             mascot_theme: "owl".into(),
             mascot_outfit: "season".into(),
+            mascot_garment: "none".into(),
             mascot_name: String::new(),
             knitted: Default::default(),
             tone: "system".into(),
@@ -850,8 +858,11 @@ impl Settings {
         if !MASCOT_THEMES.contains(&self.mascot_theme.as_str()) {
             self.mascot_theme = d.mascot_theme;
         }
-        if !OUTFITS.contains(&self.mascot_outfit.as_str()) {
+        if !OUTFITS.iter().chain(HATS).any(|piece| *piece == self.mascot_outfit) {
             self.mascot_outfit = d.mascot_outfit;
+        }
+        if !GARMENTS.contains(&self.mascot_garment.as_str()) {
+            self.mascot_garment = d.mascot_garment;
         }
         self.mascot_name = as_name(&self.mascot_name);
         if !PURPOSES.contains(&self.purpose.as_str()) {
@@ -2199,6 +2210,7 @@ mod tests {
         file["talkLevel"] = "normal".into();
         file["saysDays"] = true.into();
         file["mascotName"] = "".into();
+        file["mascotGarment"] = "none".into();
         file["muse"] = false.into();
         file["museOften"] = "normal".into();
         file["museKeeps"] = true.into();

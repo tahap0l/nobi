@@ -10,7 +10,7 @@ import { asName, LONGEST_NAME } from "../../core/called";
 import { Me } from "../../core/me";
 import { forgetDay, tellMe } from "../../core/me-tell";
 import { onReducedMotion, prefersReducedMotion } from "../../core/motion";
-import { wornNow } from "../../core/outfit";
+import { dressedNow } from "../../core/outfit";
 import { MASCOT_SHAPE, TALK_LEVELS, type Settings } from "../../core/settings-model";
 import { dateFormat, getLang, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
@@ -45,7 +45,7 @@ function liveStage(theme: MascotTheme): HTMLElement {
   }
   // An import or another window may have changed the theme since the last redraw.
   stage.mascot?.setTheme(theme);
-  stage.mascot?.setOutfit(wornNow(settings().mascotOutfit));
+  stage.mascot?.setOutfit(...dressedNow(settings()));
   return stage.host;
 }
 
@@ -116,7 +116,7 @@ function stageCard(s: Settings): HTMLElement {
     },
   });
   const clothes = outfitPicker(s.mascotTheme, {
-    onPreview: (outfit) => stage?.mascot?.setOutfit(outfit),
+    onPreview: (outfit, garment) => stage?.mascot?.setOutfit(outfit, garment),
     onChoose: () => stage?.mascot?.emote("happy"),
   });
   const title = t("genel.mascotStageTitle");

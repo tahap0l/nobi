@@ -911,6 +911,10 @@ code.path,
 .outfit-name { color: var(--text-2); font-size: var(--t-small); }
 .outfit-season { position: absolute; right: 1px; bottom: 10px; display: grid; padding: 3px; border-radius: var(--r-mark); background: var(--over); color: var(--text); }
 .mascot-row { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; }
+/* What it wears on its head, and beside that what it wears on its body: two rows of each, as wide together as the gallery. */
+.outfit-strips { display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 4fr); gap: 0 var(--s-3); align-items: start; }
+.outfit-strips .outfit-outfit { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.outfit-strips .outfit-garment { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-left: var(--s-3); border-left: 1px solid var(--line); }
 .mascot-choice {
   position: relative;
   display: grid;
@@ -1728,6 +1732,10 @@ body:has(> .wz-overlay.alone) > #settings-root { display: none; }
   .mascot-stage-light { left: 110px; }
   .mascot-stage-name { font-size: var(--t-number); }
   .mascot-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .outfit-strips { grid-template-columns: minmax(0, 1fr); gap: var(--s-2) 0; }
+  .outfit-strips .outfit-outfit,
+  .outfit-strips .outfit-garment { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .outfit-strips .outfit-garment { padding: var(--s-2) 0 0; border-left: 0; border-top: 1px solid var(--line); }
 }
 
 @media (max-width: 720px) {

@@ -182,7 +182,7 @@ and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
   for an answer), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and
   `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
   `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
-  `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
+  `&outfit=beanie` (or another piece) what it wears on its head and `&garment=scarf` on its body, `&media=art` fills the media card with a song (`1` without
   a cover, `film`, `two` players, `watch` a video in Nobi's own window, `refused` one that doesn't play there,
   `none`, `denied`), `&weather=61` (a WMO code; from 80 on it is summer) the weather card, with `&times` your
   times to go out, `&places` two other places, `&air` the air and `&old` numbers of this morning,

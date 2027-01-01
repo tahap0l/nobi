@@ -11,7 +11,7 @@
 // accents, so "guvenlik" finds "Güvenlik" and "SIFIRLA" finds "sıfırla".
 
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
-import { OUTFITS } from "../core/outfit";
+import { GARMENTS, HATS, OUTFITS } from "../core/outfit";
 import { ALL_EVENTS, SPEAK_NEWS } from "../core/settings-model";
 import { getPlatform, isWayland, type Platform } from "../i18n/core";
 import { mascotName } from "../ui/labels";
@@ -223,7 +223,8 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     names: () => [
       { label: t("called.title"), fk: "mascotName", words: "nickname; call; rename; lakap; ad; isim" },
       ...(Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ label: mascotName(theme) })),
-      ...OUTFITS.map((outfit) => ({ label: t(`outfit.${outfit}`) })),
+      ...[...OUTFITS, ...HATS].map((outfit) => ({ label: t(`outfit.${outfit}`), fk: `outfit-${outfit}` })),
+      ...GARMENTS.map((garment) => ({ label: t(`outfit.${garment}`), fk: `garment-${garment}` })),
     ],
   },
   {

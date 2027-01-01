@@ -7,7 +7,7 @@ import { mountMascot, type EmbeddedMascot } from "../baykus/embed";
 import { cone } from "../baykus/lantern";
 import type { Activity, OwlMood } from "../baykus/owl";
 import { prefersReducedMotion } from "../core/motion";
-import { wornNow } from "../core/outfit";
+import { dressedNow } from "../core/outfit";
 import { D, EASE_OUT } from "../core/tempo";
 import { h } from "../ui/dom";
 import type { TabId } from "./nav";
@@ -71,7 +71,7 @@ export function buildLamp(): Lamp {
       return; // No canvas (a very old webview): the page does without it.
     }
     mascot.setTheme(settings().mascotTheme);
-    mascot.setOutfit(wornNow(settings().mascotOutfit));
+    mascot.setOutfit(...dressedNow(settings()));
     light();
   };
 

@@ -150,6 +150,9 @@ export const stork: Figure = {
     // Its left eye is the right one's mirror image, and a turn to one side is the other way round in a mirror.
     rides: (p, side) => { const m = carried(p); return side < 0 ? { ...m, turn: [m.turn![0], -m.turn![1], 0] } : m; },
   },
+  // What it wears on its head or before its eyes goes where its neck takes that.
+  crown: carried,
+  face: carried,
   // A ring round the foot of its neck: it has been counted.
   collar: { y: -5, r: 6.6, z: 8, deep: 1, thick: 1.5 },
   shoulder: [19.5, 5, -2],
