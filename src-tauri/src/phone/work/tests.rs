@@ -169,8 +169,10 @@ fn ten_wrong_things_within_a_minute_shut_the_door() {
         s.did_nothing();
         // Until somebody switches it on again, at the computer.
         s.table.on.store(true, Ordering::SeqCst);
+        let before = s.table.changes.load(Ordering::SeqCst);
         s.phone.work_settles().await;
         assert!(s.phone.status().await.trouble.is_none());
+        assert_eq!(s.table.changes.load(Ordering::SeqCst), before + 1, "and its card hears that this is over");
         s.writes("/sessions").await;
         s.hears("shop-web").await;
     });
@@ -379,17 +381,28 @@ fn what_came_of_it_is_said_as_it_is() {
             (Went::Waits(4), "at its next step"),
             (Went::Stands, "Enter has to be pressed at the computer"),
             (Went::TooMany, "two messages are waiting"),
-            (Went::Nowhere, "nothing can be sent"),
+            (Went::Nowhere, "nothing can be sent to it just now"),
         ] {
             let s = Set::new(true).await;
             s.writes("/sessions").await;
             s.press("api").await;
+            assert!(s.last_said().ends_with("What you write now goes here."), "{}", s.last_said());
             *s.table.went.lock().unwrap() = Some(went.clone());
             s.writes("hello there").await;
             assert!(s.last_said().contains(says), "{went:?}: {}", s.last_said());
             let has = matches!(went, Went::Has | Went::Waits(_));
             assert_eq!(s.table.did.lock().unwrap().len(), usize::from(has), "only what went is in the history");
         }
+        // Where nothing would get to it that is said at once, and nothing at all of one that asks in its own window.
+        let s = Set::new(true).await;
+        s.table.shut_off.lock().unwrap().insert("s-api".into());
+        s.writes("/sessions").await;
+        s.press("api").await;
+        assert!(s.last_said().ends_with("✕ api: nothing can be sent to it just now"), "{}", s.last_said());
+        s.table.known.lock().unwrap().as_mut().unwrap().sessions[0].is = "elsewhere".into();
+        s.writes("/sessions").await;
+        s.press("shop-web").await;
+        assert!(s.last_said().ends_with("works"), "{}", s.last_said());
         // Nobody can be asked before a call of Cursor's: it is shown there, and told nothing.
         let s = Set::new(true).await;
         s.table.known.lock().unwrap().as_mut().unwrap().sessions[0].agent = "Cursor".into();
@@ -397,7 +410,7 @@ fn what_came_of_it_is_said_as_it_is() {
         s.press("shop-web").await;
         assert!(!s.last_said().contains("goes here"));
         s.writes("hello there").await;
-        assert!(s.told().is_empty() && s.last_said().contains("nothing can be sent"), "{}", s.last_said());
+        assert!(s.told().is_empty() && s.last_said().contains("sent to it from here"), "{}", s.last_said());
     });
 }
 
@@ -535,14 +548,26 @@ fn what_waits_for_a_session_that_is_stopped_never_goes() {
         s.table.holds.lock().unwrap().insert("s-shop".into());
         s.writes("yes, do it").await;
         assert_eq!(s.phone.work.holds(), 1);
-        s.phone.work_stops("s-api");
+        s.phone.work_stops("s-api", &[]);
         assert_eq!(s.phone.work.holds(), 1);
         // As `pipe::stop` does: first this, then its requests are denied, and that is when something might go.
-        s.phone.work_stops("s-shop");
+        s.phone.work_stops("s-shop", &[]);
         s.table.holds.lock().unwrap().clear();
         s.phone.work_goes_on("s-shop", true).await;
         s.hears("it was stopped, so this didn't go").await;
         assert!(s.told().is_empty());
+        // The same of what its agent has been told and hasn't read, and of that alone.
+        let heard = |s: &Set| s.telegram.said().iter().filter(|said| said.contains("it was stopped")).count();
+        for (id, unread, says) in [(7, [7], 2), (8, [7], 2)] {
+            *s.table.went.lock().unwrap() = Some(Went::Waits(id));
+            s.writes("and the tests").await;
+            s.phone.work_stops("s-shop", &unread);
+            s.until("it is said", |s| heard(s) >= says).await;
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            assert_eq!(heard(&s), says, "{id}");
+        }
+        s.phone.work_waits("s-shop");
+        assert!(s.table.untold.lock().unwrap().is_empty(), "nothing is left to take back");
     });
 }
 
@@ -627,6 +652,15 @@ fn start_holds_for_two_minutes_by_either_clock_and_no_longer() {
         s.telegram.presses(&start);
         s.settled().await;
         assert!(s.table.started.lock().unwrap().is_empty());
+        // Nor does a press on a button that isn't there begin them anew.
+        s.writes("/new fix the login test").await;
+        let start = s.telegram.key("Start");
+        s.phone.work.ages(START);
+        for key in [start.replace(":go", ":p99"), start.clone()] {
+            s.telegram.presses(&key);
+            s.settled().await;
+        }
+        assert!(start.ends_with(":go") && s.table.started.lock().unwrap().is_empty());
         // Cancel takes it away.
         s.writes("/new fix the login test").await;
         let start = s.telegram.key("Start");
@@ -776,8 +810,15 @@ fn a_turn_that_ended_with_a_question_goes_there_and_a_reply_is_its_answer() {
         s.telegram.replies(s.telegram.last(), "no, keep it");
         s.settled().await;
         assert_eq!(s.told(), [told("s-shop", "no, keep it")]);
+        // Where no answer would get to it nobody is asked for one.
+        assert!(s.telegram.said()[0].ends_with("Reply to this message to answer it."));
+        s.table.shut_off.lock().unwrap().insert("s-api".into());
+        for (session, agent) in [("s-api", "Claude Code"), ("s-shop", "Cursor")] {
+            assert!(s.phone.work_asks(session, "api", agent, "Shall I?").await);
+            assert!(s.last_said().ends_with("It is waiting at the computer."), "{}", s.last_said());
+        }
         // An agent that asks for ever isn't heard for ever.
-        let mut came = 1;
+        let mut came = 3;
         for _ in 0..40 {
             came += usize::from(s.phone.work_asks("s-shop", "shop-web", "Claude Code", "And now?").await);
         }

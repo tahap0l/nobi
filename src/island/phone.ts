@@ -5,12 +5,12 @@
 import { byNeed } from "../core/attention";
 import { IslandBridge, onEvent, type Stopping } from "../core/bridge";
 import { current, type PlanName, type WindowKey } from "../core/limits";
-import { changedIn, diffIn, howItIs, numbered, saysLast, type Changed, type Desk, type DeskSession } from "../core/phone";
+import { changedIn, diffIn, howItIs, numbered, saysLast, within, type Changed, type Desk, type DeskSession } from "../core/phone";
 import { Plans } from "../core/planned";
 import { projectOf as projectOfPlan, standsSaid } from "../core/planned-said";
 import { State, type FlashTone, type Session } from "../core/state";
 import { t } from "../i18n/island";
-import { sendsNow } from "../ui/launcher";
+import { refreshAgents, sendsNow } from "../ui/launcher";
 import { limitText, resetNote } from "../ui/limit-text";
 import { agentName, canStopNow } from "../ui/tell";
 import { stateLabel } from "../ui/views";
@@ -69,8 +69,15 @@ export function deskNow(now = Date.now()): Desk {
 
 type Asks = { ask: number } & ({ what: "desk" } | { what: "changes"; session: string } | { what: "diff"; session: string; file: string });
 
-export function answerTo(asks: Asks): Desk | Changed[] | string | null {
-  if (asks.what === "desk") return deskNow();
+/** Rust waits three seconds for an answer (bench.rs). */
+const LOOKS = 1_000;
+
+export async function answerTo(asks: Asks): Promise<Desk | Changed[] | string | null> {
+  if (asks.what === "desk") {
+    // The launcher looks for the agents as it opens, and there nobody opens it: one may have come since Nobi began.
+    await within(refreshAgents(), LOOKS);
+    return deskNow();
+  }
   const s = State.session(asks.session);
   if (!s) return null;
   return asks.what === "changes" ? changedIn(s) : diffIn(s, asks.file);
@@ -139,7 +146,7 @@ export function did(host: PhoneHost, news: Did): void {
 }
 
 export function hearPhone(host: PhoneHost): void {
-  void onEvent<Asks>("phone-asks", (asks) => void IslandBridge.phoneTells(asks.ask, answerTo(asks)));
+  void onEvent<Asks>("phone-asks", async (asks) => void IslandBridge.phoneTells(asks.ask, await answerTo(asks)));
   void onEvent<Did>("phone-did", (news) => did(host, news));
   void onEvent<Stopping>("phone-stops", (stopping) => void host.halts([stopping]));
 }

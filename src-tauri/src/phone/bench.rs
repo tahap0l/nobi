@@ -241,6 +241,12 @@ impl Bench for App {
         pipe::waits_for_a_hold(&self.0, session)
     }
 
+    fn reaches(&self, session: String) -> Later<'_, bool> {
+        // A terminal may take a moment to say so.
+        let looks = tauri::async_runtime::spawn_blocking(move || crate::is_within_reach(&session));
+        Box::pin(async move { looks.await.unwrap_or(false) })
+    }
+
     fn tell(&self, session: String, letter: Letter) -> Later<'_, Went> {
         Box::pin(async move { self.tells(&session, &letter).await })
     }

@@ -172,6 +172,11 @@ pub fn clean(text: &str) -> String {
     text.chars().filter(|c| !c.is_control() || *c == '\n').take(MAX_TEXT).collect::<String>().trim().to_string()
 }
 
+/// Whether a turn runs there whose hooks take a word.
+pub fn listens(session: &str) -> bool {
+    ears().get(session).is_some_and(|ear| ear.busy && ear.hears)
+}
+
 /// Leaves a message for the session, with the words for what goes `along`. Errors are codes the island turns into words.
 pub fn tell(session: &str, text: &str, along: &str) -> Result<Note, &'static str> {
     leave(session, text, along, |ear| &mut ear.notes)
@@ -362,10 +367,6 @@ mod tests {
 
     fn note(id: u64, text: &str) -> Note {
         Note { id, text: text.into(), along: String::new() }
-    }
-
-    fn listens(session: &str) -> bool {
-        ears().get(session).is_some_and(|ear| ear.busy && ear.hears)
     }
 
     fn texts(word: Word) -> Vec<String> {

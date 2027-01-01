@@ -370,6 +370,7 @@
   "That button no longer works.": "Nút đó không còn tác dụng.",
   "That can't go along: it is too large, or isn't a picture.": "Không gửi được: quá lớn hoặc không phải hình ảnh.",
   "✕ {name}: nothing can be sent to it from here": "✕ {name}: không thể gửi gì từ đây",
+  "✕ {name}: nothing can be sent to it just now": "✕ {name}: lúc này không thể gửi gì",
   "⏸ {name}: first its request has to be answered at the computer.": "⏸ {name}: trước hết cần trả lời yêu cầu của nó ở máy tính.",
   "✕ {name}: two messages are waiting already": "✕ {name}: đã có hai tin nhắn đang chờ",
   "✓ Answered": "✓ Đã trả lời",

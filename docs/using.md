@@ -672,6 +672,8 @@ HIGH or CRITICAL call for as long as it lives, whatever mode its agent is in and
   switches itself off. The island says so, and only the computer switches it on again.
 - **What you write stays words.** What begins with `/`, `!`, `&` or `#` isn't sent to an agent, and an `@` brings no
   file along. An agent starts only in a project the launcher offers, never in a folder you type.
+- **An agent that waits** gets your message where it [would from the island](#writing-to-an-agent-and-stopping-it): in
+  Claude Code and in Codex. Any other is written to while it works. The bot says so when nothing can be sent.
 - **Cursor, Amp, Antigravity, Kiro, Devin and Auggie** are shown, and nothing can be written to them from there: nobody
   can be asked before they act.
 - **What you do there** shows on the island for a moment, and stands in the session's timeline and in the

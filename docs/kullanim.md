@@ -682,6 +682,8 @@ ajanı hangi modda olursa olsun, freni nasıl ayarlamış olursan ol.
   kendini kapatır. Ada bunu söyler ve yeniden yalnızca bilgisayardan açılır.
 - **Yazdıkların söz olarak kalır.** `/`, `!`, `&` ya da `#` ile başlayan bir şey ajana gönderilmez, `@` de yanında
   dosya getirmez. Ajan yalnızca başlatıcının önerdiği bir projede başlar, yazdığın bir klasörde değil.
+- **Bekleyen bir ajana** mesajın, [adadan da gidebildiği](#ajana-yazma-ve-durdurma) yerde gider: Claude Code'da ve
+  Codex'te. Ötekilere çalışırken yazılır. Yazılamıyorsa bot bunu söyler.
 - **Cursor, Amp, Antigravity, Kiro, Devin ve Auggie** görünür, ama oradan onlara yazılamaz: bir şey yapmadan önce
   kimseye sorulamaz.
 - **Orada yaptıkların** bir an adada görünür; oturumun zaman çizelgesinde ve [geçmişte](#geçmiş) *Telefondan* diye

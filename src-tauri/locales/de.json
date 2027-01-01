@@ -373,6 +373,7 @@
   "That button no longer works.": "Dieser Knopf gilt nicht mehr.",
   "That can't go along: it is too large, or isn't a picture.": "Das kann nicht mit: Es ist zu groß oder kein Bild.",
   "✕ {name}: nothing can be sent to it from here": "✕ {name}: Von hier aus lässt sich nichts senden",
+  "✕ {name}: nothing can be sent to it just now": "✕ {name}: Gerade lässt sich nichts senden",
   "⏸ {name}: first its request has to be answered at the computer.": "⏸ {name}: Erst muss die Anfrage am Computer beantwortet werden.",
   "✕ {name}: two messages are waiting already": "✕ {name}: Es warten schon zwei Nachrichten",
   "✓ Answered": "✓ Beantwortet",

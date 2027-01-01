@@ -35,6 +35,8 @@ const DAYS_PHONED: u64 = 90;
 /// A task whose agent isn't heard from for so long isn't waited for any more: its question whether to trust the folder may
 /// have been answered with no.
 const WAITS: u64 = 30 * 60_000;
+/// An agent that was set going is heard from within this, as a rule.
+pub const SOON: u64 = 90_000;
 /// One that the phone has started is waited for all day: nobody is there to answer that question.
 const WAITS_ALL_DAY: u64 = 24 * 3_600_000;
 /// So many folders and files each way, of so many characters.
@@ -217,9 +219,13 @@ impl Book {
                 && (it.starts || task.at >= self.since)
                 && inside(it.cwd, &task.folder, home)
         };
-        // The nearest folder, and of two in the same one the first that was started.
+        // The nearest folder, and of two in the same one the first that was started; one that nobody has heard of for a while
+        // comes after what has just begun.
         let its = (0..self.tasks.len()).filter(|n| may(&self.tasks[*n]));
-        let near = |n: &usize| (self.tasks[*n].folder.len(), std::cmp::Reverse(*n));
+        let near = |n: &usize| {
+            let task = &self.tasks[*n];
+            (task.folder.len(), now.saturating_sub(task.at) < SOON, std::cmp::Reverse(*n))
+        };
         let Some(n) = its.max_by_key(near) else { return false };
         if self.tasks[n].is_bare() {
             self.tasks.remove(n);
@@ -274,6 +280,11 @@ impl Book {
         self.tasks.iter().rev().find(|task| task.session.as_deref() == Some(session))
     }
 
+    /// Whose the task that began `at` that moment is now.
+    fn whose(&self, at: u64) -> Option<String> {
+        self.tasks.iter().rev().find(|task| task.at == at).and_then(|task| task.session.clone())
+    }
+
     fn phoned(&mut self, session: &str, cwd: &str, now: u64) {
         if let Some(task) = self.tasks.iter_mut().rev().find(|task| task.session.as_deref() == Some(session)) {
             task.phone = true;
@@ -319,7 +330,7 @@ pub fn is_from_phone(session: &str) -> bool {
 
 /// The session of the task that began `at` that moment (`begins`), once it was heard from.
 pub fn session_of(at: u64) -> Option<String> {
-    book().tasks.iter().find(|task| task.at == at).and_then(|task| task.session.clone())
+    book().whose(at)
 }
 
 /// What the card says of such a call.
@@ -848,6 +859,26 @@ mod tests {
         book.tasks[0].phone = true;
         assert!(book.heard(&event(first), "/home/u", 2_000) && book.heard(&event(second), "/home/u", 3_000));
         assert!([first, second].iter().all(|session| book.of(session).is_some_and(|task| task.phone)));
+        assert_eq!(book.whose(1_000).as_deref(), Some(second), "what is written to it goes on to the new one");
+    }
+
+    /// One that was started and never heard from doesn't take the place of the next.
+    #[test]
+    fn what_has_just_begun_is_what_is_heard_from() {
+        let heard = |book: &mut Book, session: &str, now: u64| {
+            book.heard(&Heard { session, cwd: "/p", starts: true, agent: None }, "/home/u", now)
+        };
+        let (silent, next) = (1_000, 1_000 + SOON + 20_000);
+        let mut book = book_with(&[("/p", "silent.ts", silent), ("/p", "next.ts", next)], 0);
+        assert!(heard(&mut book, "a", next + 2_000));
+        assert_eq!((book.whose(next).as_deref(), book.whose(silent)), (Some("a"), None));
+        // Somebody has told that one to trust the folder after all.
+        assert!(heard(&mut book, "b", next + 60_000));
+        assert_eq!(book.whose(silent).as_deref(), Some("b"));
+        // Two at once are heard from in the order they were started.
+        let mut book = book_with(&[("/p", "one.ts", 1_000), ("/p", "two.ts", 2_000)], 0);
+        assert!(heard(&mut book, "a", 5_000) && heard(&mut book, "b", 5_100));
+        assert_eq!((book.whose(1_000).as_deref(), book.whose(2_000).as_deref()), (Some("a"), Some("b")));
     }
 
     #[test]

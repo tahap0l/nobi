@@ -373,6 +373,7 @@
   "That button no longer works.": "그 버튼은 더는 쓸 수 없습니다.",
   "That can't go along: it is too large, or isn't a picture.": "보낼 수 없습니다. 너무 크거나 이미지가 아닙니다.",
   "✕ {name}: nothing can be sent to it from here": "✕ {name}: 여기에서는 보낼 수 없습니다",
+  "✕ {name}: nothing can be sent to it just now": "✕ {name}: 지금은 보낼 수 없습니다",
   "⏸ {name}: first its request has to be answered at the computer.": "⏸ {name}: 먼저 컴퓨터에서 요청에 답해야 합니다.",
   "✕ {name}: two messages are waiting already": "✕ {name}: 이미 메시지 두 개가 기다리고 있습니다",
   "✓ Answered": "✓ 답함",

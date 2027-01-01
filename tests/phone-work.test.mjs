@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 await import("./fake-window.mjs");
 await import("./fake-dom.mjs");
 const { IslandBridge } = await import("../src/core/bridge.ts");
-const { howItIs, nameIn, numbered } = await import("../src/core/phone.ts");
+const { howItIs, nameIn, numbered, within } = await import("../src/core/phone.ts");
 const { Plans } = await import("../src/core/planned.ts");
 const { DEFAULT_SETTINGS } = await import("../src/core/settings-model.ts");
 const { State } = await import("../src/core/state.ts");
@@ -106,7 +106,29 @@ test("limits and plans are a line each, and a plan says when, who and where, not
   assert.deepEqual(deskNow(at).planned, ["15:00 · Codex · api"]);
 });
 
-test("what has changed is told by name and number, and its lines only when that one is asked for", () => {
+test("whom it can start is looked for when somebody there asks: the launcher is opened by nobody", async () => {
+  const before = IslandBridge.launchAgents;
+  const offered = async () => (await answerTo({ ask: 1, what: "desk" })).agents.map(({ name }) => name);
+  State.hooks = { claude: true };
+  try {
+    IslandBridge.launchAgents = async () => [];
+    assert.deepEqual(await offered(), []);
+    // It is installed while Nobi runs.
+    IslandBridge.launchAgents = async () => [{ id: "claude", name: "Claude Code" }];
+    assert.deepEqual(await offered(), ["Claude Code"]);
+    // Whoever looks and fails, or never comes back, holds nobody up.
+    IslandBridge.launchAgents = async () => { throw new Error("gone"); };
+    assert.deepEqual(await offered(), ["Claude Code"]);
+    const begun = performance.now();
+    await within(new Promise(() => {}), 30);
+    assert.ok(performance.now() - begun < 1_000);
+  } finally {
+    IslandBridge.launchAgents = before;
+    State.hooks = null;
+  }
+});
+
+test("what has changed is told by name and number, and its lines only when that one is asked for", async () => {
   const s = session("a", {}, HOME);
   s.changes = [
     { file: `${HOME}/src/cart.ts`, added: 3, removed: 1, diff: "+a\n-b", cut: false, created: false, t: 1 },
@@ -115,19 +137,19 @@ test("what has changed is told by name and number, and its lines only when that 
     { file: `${HOME}/logo.png`, added: 0, removed: 0, diff: "", cut: false, created: true, t: 1 },
   ];
   const ask = (what, file) => answerTo({ ask: 1, what, session: "a", file });
-  assert.deepEqual(ask("changes"), [
+  assert.deepEqual(await ask("changes"), [
     { file: "src/cart.ts", added: 3, removed: 1, diff: true },
     { file: "hosts", added: 1, removed: 0, diff: true },
     { file: "hosts", added: 2, removed: 0, diff: false },
     { file: "logo.png", added: 0, removed: 0, diff: false },
   ]);
-  assert.equal(ask("diff", "src/cart.ts"), "+a\n-b");
-  assert.equal(ask("diff", "hosts"), "+x");
-  for (const other of ["cart.ts", `${HOME}/src/cart.ts`, "../../etc/passwd", ""]) assert.equal(ask("diff", other), "", other);
+  assert.equal(await ask("diff", "src/cart.ts"), "+a\n-b");
+  assert.equal(await ask("diff", "hosts"), "+x");
+  for (const other of ["cart.ts", `${HOME}/src/cart.ts`, "../../etc/passwd", ""]) assert.equal(await ask("diff", other), "", other);
   // What git says of the turn comes before what its tools have told.
   s.result = { turned: { root: HOME, files: [{ file: "src/a.ts", added: 1, removed: 0, diff: "@@\n+z", created: false, gone: false }], more: 0 } };
-  assert.deepEqual(ask("changes"), [{ file: "src/a.ts", added: 1, removed: 0, diff: true }]);
-  assert.equal(answerTo({ ask: 1, what: "changes", session: "gone" }), null);
+  assert.deepEqual(await ask("changes"), [{ file: "src/a.ts", added: 1, removed: 0, diff: true }]);
+  assert.equal(await answerTo({ ask: 1, what: "changes", session: "gone" }), null);
 });
 
 test("a file goes by its way in its project, and one from outside by its name", () => {

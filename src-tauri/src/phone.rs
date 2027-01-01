@@ -1086,9 +1086,10 @@ pub fn a_hold_waits(app: &AppHandle, session: &str) {
     let _ = app.state::<Phone>().0.work_waits(session);
 }
 
-/// A session is being stopped, before anything that waits in it is denied for that.
-pub fn stops(app: &AppHandle, session: &str) {
-    app.state::<Phone>().0.work_stops(session);
+/// A session is being stopped, before anything that waits in it is denied for that. `unread`: the messages it won't get
+/// to any more.
+pub fn stops(app: &AppHandle, session: &str, unread: &[u64]) {
+    app.state::<Phone>().0.work_stops(session, unread);
 }
 
 /// Whether a plan asks for so little that it may be approved from there.

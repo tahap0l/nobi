@@ -373,6 +373,7 @@
   "That button no longer works.": "那个按钮已失效。",
   "That can't go along: it is too large, or isn't a picture.": "这个发不了：太大，或者不是图片。",
   "✕ {name}: nothing can be sent to it from here": "✕ {name}：从这里无法向它发送内容",
+  "✕ {name}: nothing can be sent to it just now": "✕ {name}：现在无法向它发送内容",
   "⏸ {name}: first its request has to be answered at the computer.": "⏸ {name}：需要先在电脑上答复它的请求。",
   "✕ {name}: two messages are waiting already": "✕ {name}：已经有两条消息在等待",
   "✓ Answered": "✓ 已答复",

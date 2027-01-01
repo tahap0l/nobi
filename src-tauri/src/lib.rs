@@ -1011,6 +1011,13 @@ pub(crate) async fn on_its_way(
     Ok((letter, told))
 }
 
+/// Whether a message would get to this session's agent just now, as far as that can be told without one: the ways of
+/// `on_its_way`. For whoever isn't here to see what came of it (`phone/work.rs`).
+pub(crate) fn is_within_reach(session: &str) -> bool {
+    let types = || tell::agent_of(session).as_deref() == Some("") && typing::can(session);
+    tell::listens(session) || post::hears(session) || codex::takes(session) || types()
+}
+
 /// What its user has written to a session on the island.
 #[tauri::command]
 async fn session_tell(

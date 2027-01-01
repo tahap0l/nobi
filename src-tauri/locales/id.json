@@ -366,6 +366,7 @@
   "That button no longer works.": "Tombol itu tidak berlaku lagi.",
   "That can't go along: it is too large, or isn't a picture.": "Itu tidak bisa dikirim: terlalu besar atau bukan gambar.",
   "✕ {name}: nothing can be sent to it from here": "✕ {name}: tidak bisa dikirimi apa pun dari sini",
+  "✕ {name}: nothing can be sent to it just now": "✕ {name}: saat ini tidak bisa dikirimi apa pun",
   "⏸ {name}: first its request has to be answered at the computer.": "⏸ {name}: permintaannya harus dijawab dulu di komputer.",
   "✕ {name}: two messages are waiting already": "✕ {name}: sudah ada dua pesan yang menunggu",
   "✓ Answered": "✓ Dijawab",

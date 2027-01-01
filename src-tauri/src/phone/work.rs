@@ -47,7 +47,7 @@ const FORMS: usize = 60;
 /// Messages held back for one session at once, as many as its hook takes.
 const HELD: usize = 2;
 /// One that was started is heard from within this, as a rule.
-const SILENT: Duration = if cfg!(test) { Duration::from_millis(300) } else { Duration::from_secs(90) };
+const SILENT: Duration = Duration::from_millis(if cfg!(test) { 300 } else { crate::bounds::SOON });
 /// The longest voice message that is written down, in seconds.
 const SPOKEN: u64 = 5 * 60;
 /// So many sessions, files and pictures stand in one message.
@@ -220,6 +220,8 @@ pub trait Bench: Send + Sync + 'static {
     fn can_be_held(&self, agent: &str) -> bool;
     /// A HIGH or CRITICAL request of the session waits at the computer.
     fn waits_for_a_hold(&self, session: &str) -> bool;
+    /// Whether something written to it would get to its agent just now, as far as anybody can tell beforehand.
+    fn reaches(&self, session: String) -> Later<'_, bool>;
     fn tell(&self, session: String, letter: Letter) -> Later<'_, Went>;
     /// Takes one back that its agent hasn't read yet; false when it has.
     fn untell(&self, session: &str, id: u64) -> bool;
@@ -552,7 +554,9 @@ impl Inner {
         let had = std::mem::replace(&mut self.work.kept().menu, wanted);
         if on {
             // Somebody has switched it on again, here.
-            self.kept().flood = false;
+            if std::mem::take(&mut self.kept().flood) {
+                self.desk.changed();
+            }
             self.clone().listen();
         } else {
             self.work.clear();
@@ -827,8 +831,11 @@ impl Inner {
         if !says.is_empty() {
             text.put("\n\n").mark("blockquote", &says);
         }
-        if self.work.bench.can_be_held(&one.agent) {
-            text.put("\n\n").put(pick("What you write now goes here.", "Şimdi yazdıkların buraya gider."));
+        // One that asks in its own window is written to by nobody.
+        if self.work.bench.can_be_held(&one.agent) && one.is != "elsewhere" {
+            let reaches = self.work.bench.reaches(session.into()).await;
+            let here = pick("What you write now goes here.", "Şimdi yazdıkların buraya gider.");
+            text.put("\n\n").put(&if reaches { here.to_string() } else { not_now(&name_of(one)) });
         }
         let mut keys: Vec<Key> = vec![(pick("What has changed", "Neler değişti").into(), "c".into())];
         if !one.pictures.is_empty() {
@@ -925,7 +932,7 @@ impl Inner {
                 name = name
             ),
             Went::TooMany => too_many(name),
-            Went::Nowhere => nowhere(name),
+            Went::Nowhere => not_now(name),
         };
         self.says_of(to, session, &says).await;
     }
@@ -980,14 +987,18 @@ impl Inner {
     }
 
     /// The session is being stopped, here or from there: what waits for it isn't told to it any more, or it would go on.
-    pub(super) fn work_stops(self: &Arc<Self>, session: &str) {
-        let held: Vec<Held> = {
+    /// `unread`: the numbers of what it was told and hasn't read.
+    pub(super) fn work_stops(self: &Arc<Self>, session: &str, unread: &[u64]) {
+        let name = {
             let mut kept = self.work.kept();
-            let (its, others) = kept.held.drain(..).partition(|one| one.session == session);
+            let (its, others): (Vec<_>, Vec<_>) = kept.held.drain(..).partition(|one| one.session == session);
             kept.held = others;
-            its
+            let (sent, others): (Vec<_>, Vec<_>) = kept.sent.drain(..).partition(|(whose, ..)| whose == session);
+            kept.sent = others.into();
+            let sent = sent.into_iter().filter(|(_, id, ..)| unread.contains(id)).map(|(_, _, name, _)| name);
+            its.into_iter().map(|one| one.name).chain(sent).next()
         };
-        let Some(Held { name, .. }) = held.first() else { return };
+        let Some(name) = name else { return };
         let text =
             say!("✕ {name}: it was stopped, so this didn't go.", "✕ {name}: durduruldu, bu gitmedi.", name = name);
         let (me, session) = (self.clone(), session.to_string());
@@ -1217,7 +1228,10 @@ impl Inner {
                         self.work.kept().keep(word.clone(), message, Is::New(new, habits));
                         self.changes_to(to, message, &text, keys, &word).await;
                     }
-                    Pressed::Nothing => self.work.kept().keep(word, message, Is::New(new, habits)),
+                    // As old as it was.
+                    Pressed::Nothing => {
+                        self.work.kept().forms.push_back(Form { word, message, at, is: Is::New(new, habits) });
+                    }
                 }
             }
             Is::Asks { request, session, mut form } => {
@@ -1423,7 +1437,12 @@ impl Inner {
             agent = a_line(agent, NAME)
         ));
         text.put("\n\n").mark("blockquote", &ends(asks, ASKS));
-        text.put("\n\n").put(pick("Reply to this message to answer it.", "Cevap vermek için bu mesajı yanıtla."));
+        let can = self.work.bench.can_be_held(agent) && self.work.bench.reaches(session.into()).await;
+        text.put("\n\n").put(if can {
+            pick("Reply to this message to answer it.", "Cevap vermek için bu mesajı yanıtla.")
+        } else {
+            pick("It is waiting at the computer.", "Cevabını bilgisayarda bekliyor.")
+        });
         let Some(message) = self.posts(&to, &text, None).await else { return false };
         self.work.kept().is_about(message, Whose::Session(session.into()));
         true
@@ -1571,6 +1590,10 @@ fn too_large() -> &'static str {
 
 fn nowhere(name: &str) -> String {
     say!("✕ {name}: nothing can be sent to it from here", "✕ {name}: buradan yazılamıyor", name = name)
+}
+
+fn not_now(name: &str) -> String {
+    say!("✕ {name}: nothing can be sent to it just now", "✕ {name}: şu an yazılamıyor", name = name)
 }
 
 fn first(name: &str) -> String {

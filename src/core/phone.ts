@@ -48,6 +48,10 @@ export interface Changed {
   diff: boolean;
 }
 
+/** Once `done` is, and after `most` milliseconds all the same: whoever asks from there waits for an answer. */
+export const within = (done: Promise<unknown>, most: number): Promise<unknown> =>
+  Promise.race([done.catch(() => null), new Promise((over) => setTimeout(over, most))]);
+
 /** `waits`: a request of its agent's waits here for an answer. */
 export function howItIs(s: Session, waits: boolean): Is {
   if (s.state === "elsewhere") return "elsewhere";

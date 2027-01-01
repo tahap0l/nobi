@@ -1560,7 +1560,8 @@ pub struct Stopping {
 pub fn stop(app: &AppHandle, session: &str) -> Option<Stopping> {
     let agent = tell::agent_of(session)?;
     let unread = tell::stop(session);
-    crate::phone::stops(app, session);
+    let unheard: Vec<u64> = unread.iter().flatten().map(|note| note.id).collect();
+    crate::phone::stops(app, session, &unheard);
     let waiting: Vec<String> = {
         let pending = app.state::<Pending>();
         let map = pending.0.lock().unwrap();

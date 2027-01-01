@@ -373,6 +373,7 @@
   "That button no longer works.": "そのボタンはもう使えません。",
   "That can't go along: it is too large, or isn't a picture.": "送れません。大きすぎるか、画像ではありません。",
   "✕ {name}: nothing can be sent to it from here": "✕ {name}: ここからは何も送れません",
+  "✕ {name}: nothing can be sent to it just now": "✕ {name}: 今は何も送れません",
   "⏸ {name}: first its request has to be answered at the computer.": "⏸ {name}: 先に、リクエストへコンピューターで答える必要があります。",
   "✕ {name}: two messages are waiting already": "✕ {name}: すでに 2 件のメッセージが待っています",
   "✓ Answered": "✓ 回答しました",

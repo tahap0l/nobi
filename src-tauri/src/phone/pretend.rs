@@ -249,6 +249,8 @@ pub struct Table {
     pub changed: Mutex<Vec<Changed>>,
     pub diff: Mutex<String>,
     pub went: Mutex<Option<Went>>,
+    /// Sessions that nobody gets a word to.
+    pub shut_off: Mutex<HashSet<String>>,
     /// Sessions with a HIGH request that waits.
     pub holds: Mutex<HashSet<String>>,
     /// One comes in just as the next message goes out.
@@ -267,6 +269,8 @@ pub struct Table {
     pub refuses: AtomicBool,
     pub did: Mutex<Vec<Did>>,
     pub shut: Mutex<Vec<Shut>>,
+    /// So often Settings was told that something is another way.
+    pub changes: AtomicU64,
     /// Requests from before there was any of this.
     pub answers: Mutex<Vec<(String, bool)>>,
 }
@@ -309,6 +313,9 @@ impl Bench for Hands {
     }
     fn waits_for_a_hold(&self, session: &str) -> bool {
         self.0.holds.lock().unwrap().contains(session)
+    }
+    fn reaches(&self, session: String) -> Later<'_, bool> {
+        now(!self.0.shut_off.lock().unwrap().contains(&session))
     }
     fn tell(&self, session: String, letter: Letter) -> Later<'_, Went> {
         Box::pin(async move {
@@ -374,7 +381,9 @@ impl Desk for Hands {
         Ok(())
     }
     fn switched(&self, _: bool) {}
-    fn changed(&self) {}
+    fn changed(&self) {
+        self.0.changes.fetch_add(1, Ordering::SeqCst);
+    }
 }
 
 pub struct Set {
