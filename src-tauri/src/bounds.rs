@@ -28,8 +28,10 @@ const FILE: &str = "bounds.json";
 /// So many tasks at once, and each for so long: somebody comes back to a session after a weekend.
 const MOST: usize = 40;
 const DAYS: u64 = 14;
-/// So many sessions the phone has spoken to. They never cost a task its bounds.
+/// So many sessions the phone has spoken to, and for so long: as good as no session lives longer. They never cost a task
+/// its bounds.
 const MOST_PHONED: usize = 200;
+const DAYS_PHONED: u64 = 90;
 /// A task whose agent isn't heard from for so long isn't waited for any more: its question whether to trust the folder may
 /// have been answered with no.
 const WAITS: u64 = 30 * 60_000;
@@ -153,9 +155,13 @@ pub struct Heard<'a> {
 
 impl Book {
     fn keep(&mut self) {
-        let since = now_ms().saturating_sub(DAYS * 24 * 3_600_000);
-        let waits = now_ms().saturating_sub(WAITS);
-        self.tasks.retain(|task| task.at >= if task.is_bare() { waits } else { since });
+        let now = now_ms();
+        let lasts = |task: &Task| match (task.is_bare(), task.phone) {
+            (true, _) => WAITS,
+            (_, true) => DAYS_PHONED * 24 * 3_600_000,
+            _ => DAYS * 24 * 3_600_000,
+        };
+        self.tasks.retain(|task| now.saturating_sub(task.at) <= lasts(task));
         let phoned = |task: &Task| task.phone && task.bounds == Bounds::default();
         for (of_these, most) in [(true, MOST_PHONED), (false, MOST)] {
             let count = self.tasks.iter().filter(|task| phoned(task) == of_these).count();
@@ -860,8 +866,17 @@ mod tests {
         let text = serde_json::to_string(&book.tasks).unwrap();
         let again: Vec<Task> = serde_json::from_str(&text).unwrap();
         assert!(again.iter().filter(|task| task.phone).count() == MOST_PHONED);
+        // Weeks later its session may still be open.
+        let weeks = |days: u64| now.saturating_sub(days * 24 * 3_600_000);
+        let mut book = book_with(&[("/old", "ci.yml", weeks(DAYS + 1))], 0);
+        book.phoned("open-for-weeks", "/p", weeks(DAYS_PHONED - 1));
+        book.phoned("long-gone", "/p", weeks(DAYS_PHONED + 1));
+        book.keep();
+        assert_eq!(book.tasks.len(), 1);
+        assert!(book.of("open-for-weeks").is_some_and(|task| task.phone));
         // One from before this was known.
-        let old: Task = serde_json::from_value(json!({ "at": 1, "folder": "/p", "session": "a", "bounds": {} })).unwrap();
+        let old: Task =
+            serde_json::from_value(json!({ "at": 1, "folder": "/p", "session": "a", "bounds": {} })).unwrap();
         assert!(!old.phone);
     }
 

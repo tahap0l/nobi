@@ -142,9 +142,20 @@ mod tests {
         for way in ["photos/file_12.jpg", "documents/file_3", "a-b_c.png"] {
             assert!(is_a_way(way), "{way}");
         }
-        for other in
-            ["", "/etc/passwd", "../x", "a/../b", "a//b", "a/", "a?b", "a#b", "a b", "a%2e%2e/b", "https://x.example/a", "a\\b"]
-        {
+        for other in [
+            "",
+            "/etc/passwd",
+            "../x",
+            "a/../b",
+            "a//b",
+            "a/",
+            "a?b",
+            "a#b",
+            "a b",
+            "a%2e%2e/b",
+            "https://x.example/a",
+            "a\\b",
+        ] {
             assert!(!is_a_way(other), "{other}");
         }
         assert!(!is_a_way(&"a".repeat(201)));

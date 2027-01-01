@@ -13,6 +13,8 @@ use crate::i18n::{pick, say};
 pub type Key = (String, String);
 pub type Keys = Vec<Vec<Key>>;
 
+/// A message holds so much, in UTF-16 units; Telegram takes 4096.
+const MESSAGE: usize = 4_000;
 /// So much of a question is shown, and of a choice; one that is longer is asked at the computer.
 const QUESTION: usize = 1_500;
 const CHOICE: usize = 240;
@@ -98,8 +100,16 @@ impl Asking {
         if names.len() < questions.len() {
             return None;
         }
-        let (who, project) = (who.to_string(), project.to_string());
-        Some(Self { who, project, questions, answers: Vec::new(), picks: BTreeSet::new() })
+        let (who, project, count) = (who.to_string(), project.to_string(), questions.len());
+        let mut form = Self { who, project, questions, answers: Vec::new(), picks: BTreeSet::new() };
+        // One that Telegram wouldn't take would be asked by nobody.
+        let fits = |answered| {
+            form.answers = vec![String::new(); answered];
+            units(&form.shows().0.text) <= MESSAGE
+        };
+        let fit = (0..count).all(fits);
+        form.answers.clear();
+        fit.then_some(form)
     }
 
     fn open(&self) -> Option<&Question> {
@@ -416,15 +426,20 @@ mod tests {
             Vec::new(),
             vec![one("Which?", &["a"; CHOICES + 1], false)],
             vec![one("Q", &["a"], false); QUESTIONS + 1],
+            // Each of them fits, and all together don't: not in the first one, nor in any later.
+            vec![one(&"y".repeat(QUESTION), &[&*"z".repeat(CHOICE); CHOICES], false)],
+            vec![one("Short?", &["A"], false), one(&"y".repeat(QUESTION), &[&*"z".repeat(CHOICE); CHOICES], false)],
         ] {
             assert!(asking(odd).is_none());
         }
+        assert!(asking(vec![one(&"y".repeat(QUESTION), &["A", "B"], false)]).is_some());
     }
 
     fn new() -> New {
         let place = |name: &str| Place { folder: format!("/w/{name}"), name: name.into() };
         let agent = |id: &str, name: &str| Starts { id: id.into(), name: name.into() };
-        let (places, agents) = (vec![place("shop-web"), place("api")], vec![agent("claude", "Claude Code"), agent("codex", "Codex")]);
+        let (places, agents) =
+            (vec![place("shop-web"), place("api")], vec![agent("claude", "Claude Code"), agent("codex", "Codex")]);
         New::of("fix the login test".into(), places, agents, "codex").unwrap()
     }
 

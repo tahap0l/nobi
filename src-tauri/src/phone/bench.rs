@@ -17,7 +17,7 @@ use super::work::{Bench, Changed, Did, Habit, Known, Later, Letter, Reply, Shut,
 use crate::audit::{self, Entry};
 use crate::i18n::pick;
 use crate::pipe::{self, Response};
-use crate::{agents, bounds, enclosed, island, launch, made, picture_head, planned, tell, worktrees, Shared};
+use crate::{agents, bounds, dictate, enclosed, island, launch, made, picture_head, planned, tell, worktrees, Shared};
 
 /// The island's page is asked, and this long is waited for it.
 const ANSWERS: Duration = Duration::from_secs(3);
@@ -291,6 +291,14 @@ impl Bench for App {
             Reply::Back(text) => Response::Revise(text),
         };
         pipe::respond_from_phone(&self.0, request, response)
+    }
+
+    fn hears(&self) -> bool {
+        dictate::hears_the_phone(&crate::current(&self.0))
+    }
+
+    fn heard(&self, sound: Vec<u8>, kind: String) -> Later<'_, Option<String>> {
+        Box::pin(async move { dictate::from_the_phone(&self.0, &sound, &kind).await.ok() })
     }
 
     fn did(&self, did: Did) {

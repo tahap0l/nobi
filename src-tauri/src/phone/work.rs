@@ -24,11 +24,11 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use tokio::sync::oneshot;
 
-use super::form::{in_rows, Asking, Key, Keys, New, Place, Pressed, Starts, Step};
+use super::form::{in_rows, leaves_as_written, Asking, Key, Keys, New, Place, Pressed, Starts, Step};
 use super::gate::{self, No};
 use super::parcel;
 use super::words::{self, a_line, ends, leaves, Command, Not};
-use super::{fresh_word, units, End, Inner, Paired, Press, Said, Stands, Text, Trouble};
+use super::{fresh_word, End, Inner, Paired, Press, Said, Stands, Text, Trouble};
 use crate::audit::now_ms;
 use crate::i18n::{count, pick, say};
 use crate::log;
@@ -46,16 +46,22 @@ const ABOUT: usize = 200;
 const FORMS: usize = 60;
 /// Messages held back for one session at once, as many as its hook takes.
 const HELD: usize = 2;
+/// One that was started is heard from within this, as a rule.
+const SILENT: Duration = if cfg!(test) { Duration::from_millis(300) } else { Duration::from_secs(90) };
+/// The longest voice message that is written down, in seconds.
+const SPOKEN: u64 = 5 * 60;
 /// So many sessions, files and pictures stand in one message.
 const ROWS: usize = 12;
 /// So much of what an agent has said, in UTF-16 units: the rest is at the computer.
 const SAID: usize = 1_200;
 /// A question at the end of a turn.
 const ASKS: usize = 1_500;
+/// What was spoken, as it was written down.
+const WRITTEN: usize = 3_500;
 /// The most of a plan that is read on a phone.
 const PLAN: usize = 3_000;
 /// The longest diff that goes, in bytes: a file that says more is read at the computer.
-const DIFF: usize = 200_000;
+const DIFF: usize = 100_000;
 /// So many messages come by themselves within `WITHIN`, and no more: an agent may end a turn every minute.
 const UNASKED: usize = 12;
 const WITHIN: Duration = Duration::from_secs(10 * 60);
@@ -170,11 +176,24 @@ pub enum Reply {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Did {
     /// `id`: it waits for its agent's next step.
-    Told { session: String, text: String, picture: bool, id: Option<u64> },
-    Stopped { session: String },
-    Started { wish: Wish, name: String },
+    Told {
+        session: String,
+        text: String,
+        picture: bool,
+        id: Option<u64>,
+    },
+    Stopped {
+        session: String,
+    },
+    Started {
+        wish: Wish,
+        name: String,
+    },
     /// An agent's question got this answer, or its plan: "" for a plain yes or no.
-    Answered { session: String, text: String },
+    Answered {
+        session: String,
+        text: String,
+    },
 }
 
 /// Who switched it off, if not its user here.
@@ -212,6 +231,10 @@ pub trait Bench: Send + Sync + 'static {
     fn session_of(&self, began: u64) -> Option<String>;
     fn respond(&self, request: &str, reply: Reply) -> Result<(), &'static str>;
     fn did(&self, did: Did);
+    /// Somebody writes down what is spoken there: whoever their user has chosen for that.
+    fn hears(&self) -> bool;
+    /// What was spoken, in words; "" where nothing could be made out of it, None where nobody would.
+    fn heard(&self, sound: Vec<u8>, kind: String) -> Later<'_, Option<String>>;
 }
 
 // ── What is kept ──────────────────────────────────────────────────────────────
@@ -260,14 +283,27 @@ enum Is {
     Files(String, Vec<String>),
     Pictures(String, Vec<Picture>),
     New(New, Vec<(String, Habit)>),
-    Asks { request: String, session: String, form: Asking },
-    Plan { request: String, session: String, may: bool },
+    Asks {
+        request: String,
+        session: String,
+        form: Asking,
+    },
+    Plan {
+        request: String,
+        session: String,
+        may: bool,
+    },
+    /// What was spoken, as somebody has written it down, and which message it answers: its user reads it before it goes.
+    Spoken {
+        text: String,
+        replied: Option<i64>,
+    },
 }
 
 impl Is {
     /// A press on it is the only one.
     fn is_once(&self) -> bool {
-        matches!(self, Self::Pick(_, Then::Tell(_)))
+        matches!(self, Self::Pick(_, Then::Tell(_)) | Self::Spoken { .. })
     }
 }
 
@@ -490,10 +526,9 @@ impl Inner {
         let me = self.clone();
         tauri::async_runtime::spawn(async move {
             let text = match why {
-                Shut::Asked => pick(
-                    "Off. It is switched on again at the computer.",
-                    "Kapandı. Yeniden bilgisayardan açılır.",
-                ),
+                Shut::Asked => {
+                    pick("Off. It is switched on again at the computer.", "Kapandı. Yeniden bilgisayardan açılır.")
+                }
                 Shut::Flood => pick(
                     "Too many wrong messages within a minute, so this is off. It is switched on again at the computer.",
                     "Bir dakikada çok fazla yanlış mesaj geldi, o yüzden kapandı. Yeniden bilgisayardan açılır.",
@@ -551,17 +586,15 @@ impl Inner {
     // ── A message ────────────────────────────────────────────────────────────
 
     async fn read(self: &Arc<Self>, to: &Arc<Paired>, said: Said) {
-        if said.voice.is_some() || said.audio.is_some() || said.video_note.is_some() {
-            let text =
-                pick("I can't write down voice messages. Type it instead.", "Sesli mesajı yazıya dökemiyorum. Yazarak gönder.");
-            return self.says(to, text).await;
+        let replied = said.reply_to_message.as_ref().map(|message| message.message_id);
+        if let Some(voice) = &said.voice {
+            return self.spoken(to, voice, replied).await;
         }
         let picture = parcel::picture_of(&said.photo, said.document.as_ref());
         let written = if said.text.is_empty() { said.caption.as_str() } else { said.text.as_str() };
         if picture.is_none() && written.trim().is_empty() || said.document.is_some() && picture.is_none() {
             return self.says(to, pick("Only text and pictures go along.", "Yalnızca yazı ve resim gidebilir.")).await;
         }
-        let replied = said.reply_to_message.as_ref().map(|message| message.message_id);
         if picture.is_none() {
             if let Some((command, rest)) = words::read(written.trim()) {
                 return match command {
@@ -572,10 +605,21 @@ impl Inner {
                     }
                 };
             }
-            if let Some(message) = replied {
-                if self.answers(to, message, written).await {
-                    return;
-                }
+        }
+        self.written(to, written, picture, replied).await;
+    }
+
+    /// Words for an agent: as an answer to what was asked there, else to the session they are meant for.
+    async fn written(
+        self: &Arc<Self>,
+        to: &Arc<Paired>,
+        written: &str,
+        picture: Option<(String, u64)>,
+        replied: Option<i64>,
+    ) {
+        if let Some(message) = replied.filter(|_| picture.is_none()) {
+            if self.answers(to, message, written).await {
+                return;
             }
         }
         let text = match words::for_an_agent(written) {
@@ -597,6 +641,46 @@ impl Inner {
             Some(session) => self.tell(to, &session, letter).await,
             None => self.pick(to, Then::Tell(letter)).await,
         }
+    }
+
+    /// A voice message: whoever writes it down may have heard something else, so it stands there to be read first.
+    async fn spoken(self: &Arc<Self>, to: &Arc<Paired>, voice: &Value, replied: Option<i64>) {
+        if !self.work.bench.hears() {
+            let text = pick(
+                "I can't write down voice messages. Type it instead.",
+                "Sesli mesajı yazıya dökemiyorum. Yazarak gönder.",
+            );
+            return self.says(to, text).await;
+        }
+        let most = crate::dictate::MOST_SOUND;
+        let (lasts, large) = (voice["duration"].as_u64(), voice["file_size"].as_u64());
+        if lasts.is_none_or(|seconds| seconds > SPOKEN) || large.is_some_and(|bytes| bytes > most as u64) {
+            return self.says(to, pick("That voice message is too long.", "Bu sesli mesaj çok uzun.")).await;
+        }
+        let sound = self.line.fetch(&to.token, voice["file_id"].as_str().unwrap_or_default(), most).await;
+        let heard = match sound {
+            Ok(sound) => self.work.bench.heard(sound, "audio/ogg".into()).await,
+            Err(_) => None,
+        };
+        let text = match heard {
+            None => {
+                let text =
+                    pick("OpenAI didn't write it down. Type it instead.", "OpenAI yazıya dökemedi. Yazarak gönder.");
+                return self.says(to, text).await;
+            }
+            Some(text) if text.trim().is_empty() => {
+                let text = pick(
+                    "Nothing was understood. Try again, or type it.",
+                    "Bir şey anlaşılmadı. Yeniden dene ya da yazarak gönder.",
+                );
+                return self.says(to, text).await;
+            }
+            Some(text) => text,
+        };
+        let mut shown = Text::default();
+        shown.mark("blockquote", &leaves_as_written(&text, WRITTEN));
+        let keys = vec![vec![(pick("Send", "Gönder").into(), "go".into())]];
+        self.asks(to, shown, keys, Is::Spoken { text, replied }).await;
     }
 
     /// A reply to something that was asked for there: what a new session is to do, a question's answer, what should be
@@ -695,6 +779,7 @@ impl Inner {
             Then::Tell(_) => self.work.bench.can_be_held(&one.agent),
         };
         known.sessions.retain(can);
+        let more = known.sessions.len().saturating_sub(ROWS);
         known.sessions.truncate(ROWS);
         let sessions = known.sessions;
         if sessions.is_empty() {
@@ -707,8 +792,13 @@ impl Inner {
         let mut text = Text::default();
         match &then {
             Then::Show => {
-                let lines = sessions.iter().map(|one| format!("{} {} · {}", sign(&one.is), name_of(one), a_line(&one.stands, 120)));
+                let lines = sessions
+                    .iter()
+                    .map(|one| format!("{} {} · {}", sign(&one.is), name_of(one), a_line(&one.stands, 120)));
                 text.put(&lines.collect::<Vec<_>>().join("\n"));
+                if more > 0 {
+                    text.put(&format!("\n… +{more}"));
+                }
             }
             Then::Tell(_) => {
                 text.put(pick("Who is it for?", "Kime?"));
@@ -898,7 +988,8 @@ impl Inner {
             its
         };
         let Some(Held { name, .. }) = held.first() else { return };
-        let text = say!("✕ {name}: it was stopped, so this didn't go.", "✕ {name}: durduruldu, bu gitmedi.", name = name);
+        let text =
+            say!("✕ {name}: it was stopped, so this didn't go.", "✕ {name}: durduruldu, bu gitmedi.", name = name);
         let (me, session) = (self.clone(), session.to_string());
         tauri::async_runtime::spawn(async move {
             if let Some(to) = me.paired().await.filter(|_| me.work.bench.is_on()) {
@@ -1007,12 +1098,17 @@ impl Inner {
                 task: new.task.clone(),
                 tree: new.tree == Some(true),
             };
+            let place = a_line(&new.place().name, NAME);
             let came = me.work.bench.start(wish.clone(), habits).await;
+            let began = came.as_ref().ok().copied();
             let mut text = new.says();
             text.put("\n\n");
             match came {
                 Ok(began) => {
-                    text.put(pick("✓ It has started. What you write now goes to it.", "✓ Başladı. Şimdi yazdıkların ona gider."));
+                    text.put(pick(
+                        "✓ It has started. What you write now goes to it.",
+                        "✓ Başladı. Şimdi yazdıkların ona gider.",
+                    ));
                     me.work.kept().is_about(message, Whose::Began(began));
                     me.work.pick(Whose::Began(began));
                     me.work.bench.did(Did::Started { wish, name: new.agent().name.clone() });
@@ -1022,6 +1118,16 @@ impl Inner {
                 }
             }
             me.changes_to(&to, message, &text, Vec::new(), "").await;
+            // It may ask whether it is to trust the folder, in a terminal that nobody there sees.
+            tokio::time::sleep(SILENT).await;
+            if began.is_some_and(|began| me.work.bench.session_of(began).is_none()) {
+                let text = say!(
+                    "⚠ {name}: nothing has been heard from it yet. It may be asking something in its terminal.",
+                    "⚠ {name}: ondan henüz ses çıkmadı. Terminalinde bir şey soruyor olabilir.",
+                    name = place
+                );
+                me.says(&to, &text).await;
+            }
         });
     }
 
@@ -1075,6 +1181,15 @@ impl Inner {
                 self.heard(to, id, "").await;
                 if let Some(picture) = one().and_then(|n| pictures.get(n)) {
                     self.hands_picture(to, &session, picture).await;
+                }
+            }
+            Is::Spoken { text, replied } => {
+                self.heard(to, id, "").await;
+                if key == "go" {
+                    let mut stays = Text::default();
+                    stays.mark("blockquote", &leaves_as_written(&text, WRITTEN));
+                    self.changes_to(to, message, &stays, Vec::new(), "").await;
+                    self.written(to, &text, None, replied).await;
                 }
             }
             Is::New(mut new, habits) => {
@@ -1178,7 +1293,8 @@ impl Inner {
                 true
             }
             Err(_) => {
-                let text = pick("This one is answered only at the computer.", "Buna yalnızca bilgisayarda cevap verilir.");
+                let text =
+                    pick("This one is answered only at the computer.", "Buna yalnızca bilgisayarda cevap verilir.");
                 self.says(to, text).await;
                 false
             }
@@ -1190,11 +1306,8 @@ impl Inner {
     async fn hands_diff(self: &Arc<Self>, to: &Arc<Paired>, session: &str, file: &str) {
         let diff = if holds_secrets(file) { None } else { self.work.bench.diff(session.into(), file.into()).await };
         let Some(diff) = diff.filter(|diff| !diff.trim().is_empty()) else { return self.says(to, gone()).await };
-        let mut safe = as_it_may_go(&format!("--- {file}\n+++ {file}\n{diff}\n"));
-        if safe.len() > DIFF {
-            safe.truncate(safe.floor_char_boundary(DIFF));
-            safe.push_str("\n…\n");
-        }
+        let text = format!("--- {file}\n+++ {file}\n{diff}\n");
+        let Ok(safe) = tauri::async_runtime::spawn_blocking(move || as_it_may_go(&text)).await else { return };
         let name = a_line(&its_end(file, 80).replace('…', ""), 80);
         let sent = self.line.hand_text(to, &format!("{name}.diff.txt"), &safe).await;
         self.handed(to, session, sent).await;
@@ -1275,12 +1388,7 @@ impl Inner {
 
     /// An agent's question or plan goes there when nobody has answered it here for `after`, and its message shrinks when
     /// it is over.
-    pub(super) async fn carry_form(
-        self: Arc<Self>,
-        waits: Waits,
-        after: Duration,
-        mut over: oneshot::Receiver<End>,
-    ) {
+    pub(super) async fn carry_form(self: Arc<Self>, waits: Waits, after: Duration, mut over: oneshot::Receiver<End>) {
         if tokio::time::timeout(after, &mut over).await.is_ok() {
             return;
         }
@@ -1367,7 +1475,8 @@ impl Waits {
         text.put(&say!("{agent} has a plan for you.", "{agent} bir plan hazırladı.", agent = who));
         text.put("\n\n").mark("blockquote", &shown).put("\n\n");
         if !may {
-            text.put(pick("This plan is approved only at the computer.", "Bu plan yalnızca bilgisayarda onaylanır.")).put("\n");
+            text.put(pick("This plan is approved only at the computer.", "Bu plan yalnızca bilgisayarda onaylanır."))
+                .put("\n");
         }
         text.put(pick("Reply to say what should be different.", "Neyin farklı olmasını istediğini yanıt olarak yaz."));
         let mut row: Vec<Key> = vec![(pick("✕ Deny", "✕ Reddet").into(), "n".into())];
@@ -1422,10 +1531,18 @@ fn holds_secrets(file: &str) -> bool {
     reads.level >= Level::High || reads.findings.iter().any(|found| found.category == "secrets")
 }
 
-/// A diff without what nobody sees and with its secrets masked. Its blanks stay as they are.
+/// A diff without what nobody sees and with its secrets masked, as much of it as goes. Its blanks stay as they are.
 fn as_it_may_go(text: &str) -> String {
     let seen = |c: &char| matches!(c, '\n' | '\t') || !crate::risk::is_hidden(*c);
-    crate::given::words::masked(&crate::redact::redact(&text.chars().filter(seen).collect::<String>()))
+    // Of a very long one twice as much is looked at, and where that ends a secret may be cut in two.
+    let head = &text[..text.floor_char_boundary(2 * DIFF)];
+    let mut safe = crate::given::words::masked(&crate::redact::redact(&head.chars().filter(seen).collect::<String>()));
+    let sure = if head.len() < text.len() { safe.len().saturating_sub(4_096) } else { safe.len() };
+    if sure.min(DIFF) < safe.len() {
+        safe.truncate(safe.floor_char_boundary(sure.min(DIFF)));
+        safe.push_str("\n…\n");
+    }
+    safe
 }
 
 fn not(why: Not) -> &'static str {

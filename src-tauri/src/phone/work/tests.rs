@@ -4,7 +4,7 @@ use std::sync::atomic::Ordering;
 
 use super::*;
 use crate::phone::pretend::{asks_here, desk, run, Set, Telegram, DENIZ, NOW};
-use crate::phone::{closing, compose, Asked, Message, Open, Trip};
+use crate::phone::{closing, compose, units, Asked, Message, Open, Trip};
 
 impl Work {
     /// Everything that came has been worked through.
@@ -82,7 +82,9 @@ fn nobody_but_the_connected_person_does_anything_with_what_they_write_just_now()
     run(async {
         let hostile = [
             // Somebody else, in their own chat with the bot, and in this one's name.
-            stranger(json!({ "from": { "id": 4242, "first_name": "Deniz" }, "chat": { "id": 4242, "type": "private" } })),
+            stranger(
+                json!({ "from": { "id": 4242, "first_name": "Deniz" }, "chat": { "id": 4242, "type": "private" } }),
+            ),
             stranger(json!({ "from": { "id": 4242 } })),
             stranger(json!({ "chat": { "id": -100_5, "type": "supergroup" } })),
             stranger(json!({ "chat": { "id": DENIZ, "type": "group" } })),
@@ -593,7 +595,8 @@ fn an_agent_starts_on_one_press_for_what_stands_above_it() {
         }
         s.hears("✓ It has started").await;
         s.settled().await;
-        let wish = Wish { agent: "codex".into(), folder: "/w/api".into(), task: "fix the login test".into(), tree: false };
+        let wish =
+            Wish { agent: "codex".into(), folder: "/w/api".into(), task: "fix the login test".into(), tree: false };
         assert_eq!(*s.table.started.lock().unwrap(), [wish.clone()], "once");
         assert_eq!(*s.table.did.lock().unwrap(), [Did::Started { wish, name: "Codex".into() }]);
         // What is written next goes there.
@@ -602,6 +605,12 @@ fn an_agent_starts_on_one_press_for_what_stands_above_it() {
         *s.table.known.lock().unwrap() = Some(new);
         s.writes("and the signup test").await;
         assert_eq!(s.told(), [told("new-1", "and the signup test")]);
+        // One that isn't heard from may ask something that nobody there sees.
+        assert!(!s.telegram.said().iter().any(|said| said.contains("nothing has been heard")));
+        s.table.silent.store(true, Ordering::SeqCst);
+        s.writes("/new try again").await;
+        s.press("Start").await;
+        s.hears("nothing has been heard from it yet").await;
     });
 }
 
@@ -789,7 +798,8 @@ fn a_diff_goes_on_a_press_on_its_name_and_masked() {
     run(async {
         let s = Set::new(true).await;
         let key = format!("ghp_{}", "a1B2c3D4e5F6".repeat(3));
-        *s.table.changed.lock().unwrap() = vec![changed("src/cart.ts", true), changed(".env", true), changed("x.bin", false)];
+        *s.table.changed.lock().unwrap() =
+            vec![changed("src/cart.ts", true), changed(".env", true), changed("x.bin", false)];
         *s.table.diff.lock().unwrap() = format!("@@ -1 +1 @@\n-\told\u{202E}\n+\ttoken = \"{key}\"\n");
         s.writes("/fark").await;
         s.press("shop-web").await;
@@ -814,11 +824,25 @@ fn a_diff_goes_on_a_press_on_its_name_and_masked() {
         s.settled().await;
         assert_eq!(s.telegram.of("sendDocument").len(), 1);
         // A very long one is cut.
-        *s.table.diff.lock().unwrap() = "+é\n".repeat(DIFF);
+        *s.table.diff.lock().unwrap() = "+é\n".repeat(DIFF / 3);
         s.press("cart.ts").await;
         let long = s.telegram.of("sendDocument")[1]["text"].as_str().unwrap().len();
         assert!((DIFF - 10..DIFF + 300).contains(&long), "{long}");
     });
+}
+
+/// Wherever a very long one is cut, no half of a secret is left.
+#[test]
+fn a_diff_is_cut_where_nothing_secret_is_torn() {
+    let key = format!("ghp_{}", "a1B2c3D4e5F6".repeat(3));
+    let line = format!("+token = \"{key}\"\n");
+    for before in [0, 7, 19, 31] {
+        // So many secrets that what is left of them is far shorter than they were.
+        let safe = as_it_may_go(&format!("{}{}", "x".repeat(before), line.repeat(3 * DIFF / line.len())));
+        assert!(safe.len() <= DIFF + 8 && safe.ends_with("\n…\n"), "{}", safe.len());
+        assert!(!safe.contains("ghp_a") && !safe.contains("e5F6a"), "{before}");
+    }
+    assert_eq!(as_it_may_go("+\ta\u{202E}b\n"), "+\tab\n");
 }
 
 #[test]
@@ -856,16 +880,81 @@ fn pictures_go_both_ways_and_nothing_else_does() {
                 "too large, or isn't a picture",
             ),
             (
-                Telegram::message(json!({ "document": { "file_id": "a", "mime_type": "application/zip" }, "caption": "go" })),
+                Telegram::message(
+                    json!({ "document": { "file_id": "a", "mime_type": "application/zip" }, "caption": "go" }),
+                ),
                 "Only text and pictures",
             ),
-            (Telegram::message(json!({ "voice": { "file_id": "a", "duration": 3 } })), "can't write down voice messages"),
+            (Telegram::message(json!({ "audio": { "file_id": "a", "duration": 3 } })), "Only text and pictures"),
             (Telegram::message(json!({ "sticker": {} })), "Only text and pictures"),
         ] {
             s.telegram.tell(update);
             s.settled().await;
             assert!(s.last_said().contains(says), "{says}: {}", s.last_said());
         }
+        assert_eq!(s.told().len(), 1);
+    });
+}
+
+#[test]
+fn what_is_spoken_is_written_down_by_whom_its_user_chose_and_goes_once_they_have_read_it() {
+    run(async {
+        let s = Set::new(true).await;
+        let voice = |way: &str, seconds: u64, more: Value| {
+            let mut update =
+                Telegram::message(json!({ "voice": { "file_id": way, "duration": seconds, "file_size": 900 } }));
+            update["message"].as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+            update
+        };
+        {
+            let mut files = s.telegram.files.lock().unwrap();
+            for (way, words) in [("voice/1.oga", "use pnpm, not npm"), ("voice/2.oga", " "), ("voice/3.oga", "/clear")]
+            {
+                files.insert(way.into(), words.as_bytes().to_vec());
+            }
+        }
+        s.writes("/sessions").await;
+        s.press("shop-web").await;
+        // Nobody was chosen for that: it isn't even fetched.
+        s.telegram.tell(voice("voice/1.oga", 3, json!({})));
+        s.settled().await;
+        assert!(s.last_said().contains("can't write down voice messages") && s.telegram.of("getFile").is_empty());
+        s.table.hears.store(true, Ordering::SeqCst);
+        for (way, seconds, says) in [
+            ("voice/1.oga", SPOKEN + 1, "too long"),
+            ("voice/2.oga", 3, "Nothing was understood"),
+            ("voice/none.oga", 3, "didn't write it down"),
+            ("../../etc/passwd", 3, "didn't write it down"),
+        ] {
+            s.telegram.tell(voice(way, seconds, json!({})));
+            s.settled().await;
+            assert!(s.last_said().contains(says), "{says}: {}", s.last_said());
+        }
+        // It may have been heard wrongly, so nothing goes by itself.
+        s.telegram.tell(voice("voice/1.oga", 3, json!({})));
+        s.settled().await;
+        assert!(s.last_said().contains("use pnpm, not npm") && s.told().is_empty());
+        let send = s.telegram.key("Send");
+        s.telegram.presses(&send);
+        s.telegram.presses(&send);
+        s.settled().await;
+        assert_eq!(s.told(), [told("s-shop", "use pnpm, not npm")], "once");
+        // What was spoken is no command either, and a stranger's voice is nobody's.
+        s.telegram.tell(voice("voice/3.oga", 3, json!({})));
+        s.settled().await;
+        s.press("Send").await;
+        assert!(s.last_said().contains("Commands don't go"), "{}", s.last_said());
+        s.telegram.tell(voice("voice/1.oga", 3, json!({ "from": { "id": 4242 } })));
+        s.settled().await;
+        // As an answer to what an agent asks it is that, and no message beside it.
+        let _trip = s.carries("question", json!({ "questions": [questions()["questions"][0]] }));
+        s.hears("Which framework?").await;
+        let asks = s.telegram.last();
+        s.telegram.tell(voice("voice/1.oga", 3, json!({ "reply_to_message": { "message_id": asks } })));
+        s.settled().await;
+        s.press("Send").await;
+        let answers = json!({ "Which framework?": "use pnpm, not npm" });
+        assert_eq!(s.replied(), [("r1".to_string(), Reply::Answers(answers.as_object().unwrap().clone()))]);
         assert_eq!(s.told().len(), 1);
     });
 }
@@ -902,6 +991,11 @@ fn the_other_commands_say_what_the_island_knows() {
             s.writes(command).await;
             assert!(s.last_said().contains(says), "{command}: {}", s.last_said());
         }
+        // Those that need their user most come first; of the rest it says how many there are.
+        let many = |n: usize| crate::phone::pretend::session(&format!("s{n}"), &format!("p{n}"), "works");
+        *s.table.known.lock().unwrap() = Some(Known { sessions: (0..ROWS + 3).map(many).collect(), ..desk() });
+        s.writes("/sessions").await;
+        assert!(s.last_said().ends_with("\n… +3") && s.telegram.keys().len() == ROWS, "{}", s.last_said());
         // From there it can only be switched off.
         s.writes("/kapat").await;
         s.hears("switched on again at the computer").await;

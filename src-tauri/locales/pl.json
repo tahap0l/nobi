@@ -412,6 +412,11 @@
     "many": "{n} plików",
     "other": "{n} plików"
   },
+  "Send": "Wyślij",
+  "Nothing was understood. Try again, or type it.": "Nic nie dało się zrozumieć. Spróbuj jeszcze raz albo to napisz.",
+  "That voice message is too long.": "Ta wiadomość głosowa jest za długa.",
+  "OpenAI didn't write it down. Type it instead.": "OpenAI tego nie spisało. Napisz to.",
+  "⚠ {name}: nothing has been heard from it yet. It may be asking something in its terminal.": "⚠ {name}: na razie cisza. Może pyta o coś w swoim terminalu.",
   "⏱ Nobody answered; it is asked at the computer now": "⏱ Nikt nie odpowiedział; pytanie jest teraz przy komputerze",
   "⚠ Too late: the request was over already": "⚠ Za późno: prośba już się skończyła",
   "No longer waiting": "Już nie czeka",

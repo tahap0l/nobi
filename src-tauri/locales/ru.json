@@ -416,6 +416,11 @@
     "many": "{n} файлов",
     "other": "{n} файлов"
   },
+  "Send": "Отправить",
+  "Nothing was understood. Try again, or type it.": "Ничего не удалось разобрать. Попробуйте ещё раз или напишите.",
+  "That voice message is too long.": "Это голосовое сообщение слишком длинное.",
+  "OpenAI didn't write it down. Type it instead.": "OpenAI не записал это текстом. Напишите.",
+  "⚠ {name}: nothing has been heard from it yet. It may be asking something in its terminal.": "⚠ {name}: пока ничего не слышно. Возможно, вопрос задан в его терминале.",
   "⏱ Nobody answered; it is asked at the computer now": "⏱ Никто не ответил; вопрос теперь задан на компьютере",
   "⚠ Too late: the request was over already": "⚠ Слишком поздно: запрос уже закончился",
   "No longer waiting": "Больше не ждёт",

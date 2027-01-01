@@ -375,8 +375,6 @@ struct Said {
     photo: Vec<Value>,
     document: Option<Value>,
     voice: Option<Value>,
-    audio: Option<Value>,
-    video_note: Option<Value>,
     // Marks of what its sender hasn't written there and just now (`phone/gate.rs`).
     forward_origin: Option<Value>,
     forward_from: Option<Value>,

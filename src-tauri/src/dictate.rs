@@ -11,6 +11,8 @@
 //!
 //! Neither the sound nor the words are kept, and neither stands in a log line: the log gets who listened, for
 //! how long, and a word for what went wrong.
+//!
+//! A voice message from the user's phone (`phone/work.rs`) takes the same way, if they chose OpenAI here.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -24,6 +26,7 @@ use tauri::{AppHandle, Emitter, WebviewWindow};
 use crate::i18n::pick;
 use crate::live::Why;
 use crate::mind::{self, Who};
+use crate::settings::Settings;
 use crate::{island, live, log, talk};
 
 /// OpenAI's own address for it.
@@ -35,7 +38,7 @@ const ANSWERS: Duration = Duration::from_secs(40);
 /// Nobody dictates for longer in one go: then the bubble is told to stop.
 pub const LONGEST: Duration = Duration::from_secs(90);
 /// As much sound as that takes at a web view's highest rate, and far below what OpenAI takes (25 MB).
-const MOST_SOUND: usize = 6 * 1024 * 1024;
+pub const MOST_SOUND: usize = 6 * 1024 * 1024;
 /// As long as the longest message to an agent.
 const MOST_WORDS: usize = crate::tell::MAX_TEXT;
 /// The key was held for at least so long: letting go of it ends the dictation. A shorter press began it, and the
@@ -364,6 +367,30 @@ pub async fn dictate_heard(app: AppHandle, id: u64, sound: String, kind: String)
     }
 }
 
+/// Whether somebody writes down a voice message from the user's phone. The system's own dictation hears a microphone
+/// and no file, so that is OpenAI, where it was chosen for this.
+pub fn hears_the_phone(s: &Settings) -> bool {
+    s.dictate_by == "openai" && mind::agreed_to(s, Who::OpenAi)
+}
+
+/// Has it written down; "" where nothing could be made out. Else a word for what went wrong.
+pub async fn from_the_phone(app: &AppHandle, sound: &[u8], kind: &str) -> Result<String, String> {
+    if !hears_the_phone(&crate::current(app)) {
+        return Err("nobody".into());
+    }
+    let form = Form::of(kind).filter(|_| sound.len() <= MOST_SOUND).ok_or("broken")?;
+    let read = tauri::async_runtime::spawn_blocking(|| mind::keys::read(Who::OpenAi, "").ok().flatten());
+    let key = read.await.ok().flatten().ok_or("nobody")?;
+    let address = live::tried("NOBI_DICTATE_AT");
+    let lang = crate::i18n::current();
+    let written = write_down(address.as_deref().unwrap_or(TRANSCRIPTIONS), &key, sound, form, lang).await;
+    log::line(format!(
+        "dictate: openai, from the phone: {}",
+        written.as_ref().map_or_else(|why| &*why.code, |_| "written")
+    ));
+    written.map_err(|why| why.code)
+}
+
 /// The page says which of its boxes has the keyboard, or that none has (`into` empty).
 #[tauri::command(async)]
 pub fn dictate_at(window: WebviewWindow, into: String) {
@@ -599,6 +626,9 @@ mod tests {
         assert_eq!(listener("openai", true, true, key), Ok(By::OpenAi));
         assert_eq!(listener("openai", true, false, key), Err("key"), "a key alone is no yes");
         assert_eq!(listener("openai", true, true, || false), Err("key"), "and a yes without a key listens to nothing");
+        // Nor does anybody hear a voice message from the phone: a file is nothing for the system's own.
+        let of = |by: &str| Settings { dictate_by: by.into(), ..Settings::default() };
+        assert!(!hears_the_phone(&of("system")) && !hears_the_phone(&of("openai")), "chosen, and no yes to it");
         // It never falls back to somebody the user didn't choose.
         assert_eq!(listener("openai", true, false, || panic!("nobody looks for a key then")), Err("key"));
         assert_eq!(listener("", true, true, key), Ok(By::System), "what can't be read is the system's own");

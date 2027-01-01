@@ -11,9 +11,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::Notify;
 
 use super::form::{Place, Starts};
-use super::work::{
-    Bench, Changed, Did, Habit, Known, Later, Letter, Picture, Reply, Session, Shut, Went, Wish, Work,
-};
+use super::work::{Bench, Changed, Did, Habit, Known, Later, Letter, Picture, Reply, Session, Shut, Went, Wish, Work};
 use super::{Desk, Inner, Kept, Line, Paired};
 use crate::brake;
 use crate::rules::{self, Request, SessionGrants};
@@ -261,6 +259,10 @@ pub struct Table {
     pub stopped: Mutex<Vec<String>>,
     pub started: Mutex<Vec<Wish>>,
     pub start_takes: AtomicU64,
+    /// Nothing is heard of what was started.
+    pub silent: AtomicBool,
+    /// Somebody writes down what is spoken; here the sound is the words.
+    pub hears: AtomicBool,
     pub replied: Mutex<Vec<(String, Reply)>>,
     pub refuses: AtomicBool,
     pub did: Mutex<Vec<Did>>,
@@ -340,7 +342,7 @@ impl Bench for Hands {
         })
     }
     fn session_of(&self, began: u64) -> Option<String> {
-        Some(format!("new-{began}"))
+        (!self.0.silent.load(Ordering::SeqCst)).then(|| format!("new-{began}"))
     }
     fn respond(&self, request: &str, reply: Reply) -> Result<(), &'static str> {
         if self.0.refuses.load(Ordering::SeqCst) {
@@ -348,6 +350,12 @@ impl Bench for Hands {
         }
         self.0.replied.lock().unwrap().push((request.into(), reply));
         Ok(())
+    }
+    fn hears(&self) -> bool {
+        self.0.hears.load(Ordering::SeqCst)
+    }
+    fn heard(&self, sound: Vec<u8>, _: String) -> Later<'_, Option<String>> {
+        now(String::from_utf8(sound).ok())
     }
     fn did(&self, did: Did) {
         self.0.did.lock().unwrap().push(did);
@@ -439,7 +447,8 @@ impl Set {
     pub async fn settled(&self) {
         let last = self.telegram.number();
         // Whoever asks for what comes after it has handed on all that came before.
-        let asks_on = |s: &Self| s.telegram.of("getUpdates").last().is_some_and(|ask| ask["offset"].as_i64() > Some(last));
+        let asks_on =
+            |s: &Self| s.telegram.of("getUpdates").last().is_some_and(|ask| ask["offset"].as_i64() > Some(last));
         self.until("it has read all", |s| asks_on(s) || !s.phone.kept().listening).await;
         self.until("it has done all", |s| s.phone.work.is_idle()).await;
         tokio::time::sleep(Duration::from_millis(30)).await;

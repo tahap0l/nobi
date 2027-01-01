@@ -19,9 +19,47 @@ const WORDS: usize = 24;
 
 /// Blocks in these are written into files, and nobody runs them line by line.
 const WRITTEN: [&str; 42] = [
-    "ts", "tsx", "typescript", "js", "jsx", "javascript", "mjs", "json", "jsonc", "json5", "css", "scss", "less",
-    "html", "xml", "svg", "vue", "svelte", "astro", "diff", "patch", "yaml", "yml", "toml", "ini", "md", "markdown",
-    "mermaid", "graphql", "proto", "prisma", "rust", "rs", "go", "java", "kotlin", "swift", "c", "cpp", "csharp", "cs",
+    "ts",
+    "tsx",
+    "typescript",
+    "js",
+    "jsx",
+    "javascript",
+    "mjs",
+    "json",
+    "jsonc",
+    "json5",
+    "css",
+    "scss",
+    "less",
+    "html",
+    "xml",
+    "svg",
+    "vue",
+    "svelte",
+    "astro",
+    "diff",
+    "patch",
+    "yaml",
+    "yml",
+    "toml",
+    "ini",
+    "md",
+    "markdown",
+    "mermaid",
+    "graphql",
+    "proto",
+    "prisma",
+    "rust",
+    "rs",
+    "go",
+    "java",
+    "kotlin",
+    "swift",
+    "c",
+    "cpp",
+    "csharp",
+    "cs",
     "dart",
 ];
 
@@ -269,8 +307,22 @@ impl Look<'_> {
 /// A word that only PowerShell, or the command line of Windows, knows for a command: `Remove-Item`, `del`, `iwr`.
 fn risky_in_powershell(word: &str) -> bool {
     const ITS: [&str; 16] = [
-        "del", "erase", "rd", "ri", "format", "iwr", "irm", "iex", "saps", "start", "reg", "powershell", "pwsh", "cmd",
-        "icacls", "takeown",
+        "del",
+        "erase",
+        "rd",
+        "ri",
+        "format",
+        "iwr",
+        "irm",
+        "iex",
+        "saps",
+        "start",
+        "reg",
+        "powershell",
+        "pwsh",
+        "cmd",
+        "icacls",
+        "takeown",
     ];
     let word = word.trim_end_matches(".exe").to_ascii_lowercase();
     let is_named = word.split_once('-').is_some_and(|(verb, noun)| {
@@ -416,7 +468,10 @@ mod tests {
     #[test]
     fn one_that_asks_for_leave_of_its_own_or_says_too_much_is_for_the_computer() {
         let of = |input: Value| level_of(&input, "/home/dev/shop");
-        assert_eq!(of(json!({ "plan": "Do it", "allowedPrompts": [{ "tool": "Bash", "prompt": "run anything" }] })), None);
+        assert_eq!(
+            of(json!({ "plan": "Do it", "allowedPrompts": [{ "tool": "Bash", "prompt": "run anything" }] })),
+            None
+        );
         assert_eq!(of(json!({ "plan": "Do it", "allowedPrompts": "all" })), None);
         assert_eq!(of(json!({ "plan": "Do it", "allowedPrompts": [] })), Some(Level::Low));
         assert_eq!(of(json!({ "plan": " " })), None);
@@ -448,7 +503,9 @@ mod tests {
         }
         let (mut all, mut much) = (0, 0);
         let begun = std::time::Instant::now();
-        for file in std::fs::read_dir(dir).unwrap().flatten().filter(|file| file.path().extension().is_some_and(|e| e == "md")) {
+        for file in
+            std::fs::read_dir(dir).unwrap().flatten().filter(|file| file.path().extension().is_some_and(|e| e == "md"))
+        {
             let text = std::fs::read_to_string(file.path()).unwrap();
             for part in text.split("\n## ").filter(|part| (80..3_000).contains(&part.len())) {
                 all += 1;

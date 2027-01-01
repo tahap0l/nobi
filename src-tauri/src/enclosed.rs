@@ -414,7 +414,9 @@ pub fn came_back(app: &AppHandle, session: &str, id: u64, taken: bool) -> bool {
 
 /// The same of message `id`, which nobody has read: the numbers of what lies in the box again.
 pub fn taken_back(app: &AppHandle, session: &str, id: u64) -> Option<Vec<String>> {
-    let its = |desk: &Desk| desk.went.iter().find(|went| went.session == session && went.id == id).map(|went| went.files.clone());
+    let its = |desk: &Desk| {
+        desk.went.iter().find(|went| went.session == session && went.id == id).map(|went| went.files.clone())
+    };
     let files = its(&desk())?;
     back(app, session, |went| went.id == id)?;
     Some(files.iter().map(|one| one.id().to_string()).collect())

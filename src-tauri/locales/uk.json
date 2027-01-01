@@ -416,6 +416,11 @@
     "many": "{n} файлів",
     "other": "{n} файлів"
   },
+  "Send": "Надіслати",
+  "Nothing was understood. Try again, or type it.": "Нічого не вдалося розібрати. Спробуйте ще раз або напишіть.",
+  "That voice message is too long.": "Це голосове повідомлення задовге.",
+  "OpenAI didn't write it down. Type it instead.": "OpenAI не записав це текстом. Напишіть.",
+  "⚠ {name}: nothing has been heard from it yet. It may be asking something in its terminal.": "⚠ {name}: поки нічого не чути. Можливо, запитання в його терміналі.",
   "⏱ Nobody answered; it is asked at the computer now": "⏱ Ніхто не відповів; запитання тепер на комп’ютері",
   "⚠ Too late: the request was over already": "⚠ Запізно: запит уже закінчився",
   "No longer waiting": "Більше не чекає",

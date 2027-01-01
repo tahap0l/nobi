@@ -3465,7 +3465,10 @@ mod tests {
     fn a_held_call_nobody_answers_is_asked_elsewhere_or_refused() {
         for asks in ["", "Qwen"] {
             for reason in ["timeout", "busy", "terminal", "unseen"] {
-                assert!(matches!(unanswered(reason, asks, "held-1", false, false), Unanswered::Asks), "{asks} {reason}");
+                assert!(
+                    matches!(unanswered(reason, asks, "held-1", false, false), Unanswered::Asks),
+                    "{asks} {reason}"
+                );
             }
         }
         for agent in ["Codex", "Copilot", "OpenCode"] {
@@ -3478,7 +3481,10 @@ mod tests {
                 assert_eq!(why.contains("nobody answered") || why.contains("cevap veren"), reason != "busy", "{why}");
             }
             for reason in ["unseen", "paused"] {
-                assert!(matches!(unanswered(reason, agent, "held-1", false, false), Unanswered::Runs), "{agent} {reason}");
+                assert!(
+                    matches!(unanswered(reason, agent, "held-1", false, false), Unanswered::Runs),
+                    "{agent} {reason}"
+                );
             }
         }
         // Copilot CLI asks by itself, once it is known to.
@@ -3514,7 +3520,8 @@ mod tests {
             (one.session, one.payload) = (session.into(), json!({ "cwd": "/w/phoned-2", "tool_input": input }));
             pending.0.lock().unwrap().insert(id.into(), one);
         };
-        let answers = || Response::Answers(json!({ "Which framework?": "Vue", "Tests?": "Yes" }).as_object().cloned().unwrap());
+        let answers =
+            || Response::Answers(json!({ "Which framework?": "Vue", "Tests?": "Yes" }).as_object().cloned().unwrap());
         let (yes, words) = (|| Response::ApprovePlan { edits: false }, || Response::Revise("yes, do it".into()));
         let all = |id: &str| [answers(), yes(), words()].map(|response| pending.for_the_phone(id, response).err());
         put("question", ("question", Level::Low, Level::Low), question_input());
@@ -3584,10 +3591,7 @@ mod tests {
         // An agent that asks itself once it is left alone does; any other doesn't run what nobody has seen.
         assert!(matches!(unanswered("unseen", "", session, true, true), Unanswered::Asks));
         for reason in ["unseen", "timeout", "busy", "terminal"] {
-            assert!(
-                matches!(unanswered(reason, "OpenCode", session, true, true), Unanswered::Refused(_)),
-                "{reason}"
-            );
+            assert!(matches!(unanswered(reason, "OpenCode", session, true, true), Unanswered::Refused(_)), "{reason}");
         }
         // What its user types here afterwards, or an agent says of itself, changes nothing of that: it goes on knowing what
         // it was told from there.

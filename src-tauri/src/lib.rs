@@ -3142,7 +3142,8 @@ mod tests {
             | "project_notes_export"
             | "bounds_of"
             | "bounds_crossed"
-            | "phone_done" => ISLAND,
+            | "phone_done"
+            | "phone_tells" => ISLAND,
             "misread_add" => TALK,
             // The user's own past sessions, looked through where they asked for it.
             "past_search" | "past_more" | "past_open" | "past_stop" => SETTINGS_AND_TALK,

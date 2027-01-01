@@ -135,7 +135,11 @@ pub fn ends(text: &str, most: usize) -> String {
     }
     let (gone, _) = cut(safe, over);
     // The first half of a letter that counts twice goes, too.
-    let from = if units(gone) < over { gone.len() + safe[gone.len()..].chars().next().map_or(0, char::len_utf8) } else { gone.len() };
+    let from = if units(gone) < over {
+        gone.len() + safe[gone.len()..].chars().next().map_or(0, char::len_utf8)
+    } else {
+        gone.len()
+    };
     format!("…{}", safe[from..].trim_start())
 }
 
@@ -177,7 +181,9 @@ mod tests {
     #[test]
     fn what_an_agent_is_told_is_words_and_never_a_command_or_a_file() {
         assert_eq!(for_an_agent(" Use pnpm,\r\nnot npm. ").as_deref(), Ok("Use pnpm,\nnot npm."));
-        for command in ["/clear", "!rm -rf ~", " !ls", "&do it there", "# remember this", "\u{200B}/clear", "\u{FF01}ls"] {
+        for command in
+            ["/clear", "!rm -rf ~", " !ls", "&do it there", "# remember this", "\u{200B}/clear", "\u{FF01}ls"]
+        {
             assert_eq!(for_an_agent(command), Err(Not::Command), "{command:?}");
         }
         for (written, told) in [
