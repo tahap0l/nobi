@@ -219,12 +219,14 @@ export function endOf({ data }: Mesh, root: V3): V3 | null {
 }
 
 const made = new WeakMap<Figure, Map<number, Made>>();
+let first = true;
 const kept = (f: Figure): Map<number, Made> => { let m = made.get(f); if (!m) made.set(f, (m = new Map())); return m; };
 
 /** Its meshes: cast when they are first asked for, and kept. */
 export function make(f: Figure, coarse = 1): Made {
   let m = kept(f).get(coarse);
   if (m) return m;
+  first = false;
   const casts = casting(f, coarse);
   for (;;) {
     const step = casts.next();
@@ -258,10 +260,35 @@ export function later(of: object, coarse: number, step: () => boolean): void {
   setTimeout(go, 0);
 }
 
-/** The same for who can wait: null until it has been cast. */
+/** Another place to cast in, beside the page (caster.ts): it says whether it takes that one on, and calls `adopt` when it is done. */
+let elsewhere: ((f: Figure, coarse: number) => boolean) | null = null;
+export const castElsewhere = (there: typeof elsewhere): void => void (elsewhere = there);
+
+/** A figure as it passes from there to here: meshes only, its parts by their number. */
+export interface Parcel extends Omit<Made, "parts" | "clear"> {
+  all: { part: number; mesh: Mesh; end: V3 | null }[];
+}
+export function parcel(f: Figure, coarse: number): Parcel {
+  const { parts, clear, ...rest } = make(f, coarse);
+  return { ...rest, all: [...parts, ...clear].map(({ part, mesh, end }) => ({ part: f.parts.indexOf(part), mesh, end })) };
+}
+export function adopt(f: Figure, coarse: number, { all, ...rest }: Parcel): void {
+  const casts: Cast[] = all.map(({ part, mesh, end }) => ({ part: f.parts[part], mesh, end, name: `${part}` }));
+  kept(f).set(coarse, { ...rest, parts: casts.filter(({ part }) => !part.stuff.clear), clear: casts.filter(({ part }) => part.stuff.clear) });
+  for (const told of heard) told(f);
+}
+
+/** As fine as it is there: the whole of it is cast meanwhile, and until then it is the rough one. */
+export function best(f: Figure, coarse: number): Made {
+  return kept(f).get(coarse) ?? soon(f, coarse) ?? make(f, Math.max(coarse, ROUGH));
+}
+/** The grid of small pictures: that much is cast in a moment. */
+export const ROUGH = 1.8;
+
+/** The same for who can wait: null until it has been cast. The first of a page is its own mascot, and that is never seen flat. */
 export function soon(f: Figure, coarse: number): Made | null {
-  const m = kept(f).get(coarse);
-  if (m || pending(f, coarse)) return m ?? null;
+  const m = kept(f).get(coarse) ?? (first ? make(f, Math.max(coarse, ROUGH)) : null);
+  if (m || pending(f, coarse) || elsewhere?.(f, coarse)) return m ?? null;
   const casts = casting(f, coarse);
   later(f, coarse, () => {
     const step = casts.next();
@@ -319,7 +346,7 @@ export const moved = (bone: M4, move: Move, root: V3 = [0, 0, 0]): M4 =>
   chain(bone, at(...(move.at ?? [0, 0, 0])), about(move.about ?? root, times(turned(move.turn ?? [0, 0, 0]), sized(move.size))));
 
 /** How wide the grid is for a picture of that size, where there is a graphics card and where there is none. */
-export const grainOf = (studio: Studio, units: number): number => (studio.bare ? BARE : units > 1.6 ? 1.8 : 1);
+export const grainOf = (studio: Studio, units: number): number => (studio.bare ? BARE : units > 1.6 ? ROUGH : 1);
 
 /**
  * A limb against the body it hangs on: out of its shoulder, raised, and brought to the front. There its hand lies before

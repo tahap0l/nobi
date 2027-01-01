@@ -14,7 +14,7 @@
 // setting nothing travels, shakes or spins: moods and reactions still show, as
 // changes of expression and badges that fade in place.
 
-import { grainOf, make, pose, soon, type Bones, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
+import { best, grainOf, pose, soon, type Bones, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
 import { Air, carry, ready, THINGS, type Carried } from "../clay/things/index";
 import { figureOf, lit } from "../clay/index";
 import type { Studio } from "../clay/studio";
@@ -3016,7 +3016,7 @@ export class OwlEngine {
     const round = this.figure ? lit() : null;
     // A large one is waited for; a small one is drawn flat until it has been cast.
     const grain = round && grainOf(round, 100 / (w * scaleOf(ctx)));
-    const cast = grain && (w >= 56 ? make(this.figure!, grain) : soon(this.figure!, grain));
+    const cast = grain && (w >= 56 ? best(this.figure!, grain) : soon(this.figure!, grain));
     this.awaits = round && !cast ? this.figure : null;
     if (round && cast) return this.drawRound(round, this.figure!, cast, framed, ctx, w, h);
     const { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean, heel } = framed;
