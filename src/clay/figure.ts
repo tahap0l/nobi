@@ -186,8 +186,9 @@ function banded(f: Figure, { y, thick = 1.9, r, deep = 0.9, z = 0 }: NonNullable
   if (r !== undefined) {
     const own = ring([0, 0, 0], r, thick, "y", 1.25 * thick);
     return {
-      solid: (a, b, d) => own(a, b - y, (d - z) / deep) * deep, paint: () => [1, 1, 1], fine: 1.5,
-      from: [-r - 4, y - 5, z - deep * r - 5], to: [r + 4, y + 5, z + deep * r + 5],
+      // Lower in front, as they all hang.
+      solid: (a, b, d) => own(a, b - y - 0.14 * (d - z), (d - z) / deep) * deep, paint: () => [1, 1, 1], fine: 1.5,
+      from: [-r - 4, y - 0.14 * deep * r - 5, z - deep * r - 5], to: [r + 4, y + 0.14 * deep * r + 5, z + deep * r + 5],
     };
   }
   const body = f.parts.find((part) => part.on === "body" && !part.both && !part.root)?.form;
