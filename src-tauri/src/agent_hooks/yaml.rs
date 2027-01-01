@@ -269,14 +269,14 @@ fn list(all: &[Line], at: &Range<usize>) -> Result<List, Odd> {
     }
     let mut found: Vec<Range<usize>> = Vec::new();
     let mut dashes = 0;
-    for line in at.start + 1..at.end {
-        let Some(stands) = all[line].indent else { continue };
+    for (line, says) in all.iter().enumerate().take(at.end).skip(at.start + 1) {
+        let Some(stands) = says.indent else { continue };
         match found.last_mut() {
-            None if all[line].is_item() => {
+            None if says.is_item() => {
                 dashes = stands;
                 found.push(line..line + 1);
             }
-            Some(_) if all[line].is_item() && stands == dashes => found.push(line..line + 1),
+            Some(_) if says.is_item() && stands == dashes => found.push(line..line + 1),
             Some(item) if stands > dashes => item.end = line + 1,
             _ => return Err(Odd),
         }
