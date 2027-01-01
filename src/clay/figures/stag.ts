@@ -72,20 +72,17 @@ const bone: Paint = (x, y, z) => {
   return mixed(mixed(BONE[0], BONE[1], soft(far, 2, 22)), BONE[2], 0.85 * tip);
 };
 const horn = { ...HORN, gloss: 0.4 };
-/** They are bone: they go with the head and give only a little on a hop. */
-const sways = ({ g }: { g: { lag: number } }): V3 => [0, 0, 0.1 * g.lag];
 const antlers: Part = {
-  on: "head", both: true, root: BURR, loose: 0,
-  form: { solid: antler, under: skull, from: [4, -73, -7], to: [45, -30, 13], fine: 1.2, paint: bone, gives: (_x, y) => soft(-y, 38, 66) },
+  // Bone: they go with the head and give nothing, and so the lights on them stay where they were hung.
+  on: "head", both: true,
+  form: { solid: antler, under: skull, from: [4, -73, -7], to: [45, -30, 13], fine: 1.2, paint: bone },
   stuff: horn,
-  bend: sways,
 };
 /** The left one has a point more than the right. */
 const fourth: Part = {
-  on: "head", root: [-BURR[0], BURR[1], BURR[2]], loose: 0,
-  form: { solid: tine([-38.2, -59.2, -0.6], [-45.4, -65.4, 1.5]), from: [-50, -70, -5], to: [-34, -55, 6], fine: 1.1, paint: bone, gives: (_x, y) => soft(-y, 38, 66) },
+  on: "head",
+  form: { solid: tine([-38.2, -59.2, -0.6], [-45.4, -65.4, 1.5]), from: [-50, -70, -5], to: [-34, -55, 6], fine: 1.1, paint: bone },
   stuff: horn,
-  bend: ({ g }) => [0, 0, -0.1 * g.lag],
 };
 
 /** The lights of the long nights, wound along both beams: what each of them is like, in turn. */
@@ -120,11 +117,11 @@ const BIB = field(sym([0, 1], [11, 3], [15.6, 11], [11.6, 17, 1], [12, 24], [7, 
 const MANE = field(sym([0, -6], [15, -6], [24.6, 4], [26.6, 13, 1], [22, 13.6], [24, 21.6, 1], [18.6, 21], [19, 29, 1], [13.4, 27.6], [12, 35, 1], [7, 33], [4.6, 40, 1], [0, 37.6]), 0.9);
 const bib: Part = {
   on: "body",
-  form: { solid: sheet(body, BIB, 1.6), under: body, from: [-19, -3, 8], to: [19, 43, 34], fine: 1.8, paint: fading(2, 40, C.belly, C.bellyMark) },
+  form: { solid: sheet(body, BIB, 1.6), under: body, from: [-19, -3, 8], to: [19, 43, 34], fine: 1.8, paint: fading(2, 40, "#E6CFA8", C.bellyMark) },
   stuff: FUR,
 };
 const flank = fading(-12, 50, C.bodyTop, C.bodyBottom);
-const hide: Paint = (x, y, z, nx, ny, nz) => mixed(flank(x, y, z, nx, ny, nz), MARK, 0.5 * (z > 0 ? soft(-MANE(x, y), -2, 2) : 1 - soft(y, 6, 22)));
+const hide: Paint = (x, y, z, nx, ny, nz) => mixed(flank(x, y, z, nx, ny, nz), MARK, 0.8 * (z > 0 ? soft(-MANE(x, y), -2, 2) : 1 - soft(y, 6, 22)));
 
 // Its scut: short, brown above and white underneath, and up when something alarms it.
 const scut: Part = {

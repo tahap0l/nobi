@@ -85,19 +85,20 @@ const TAIL = [
 ] as const;
 const brush = fading(-36, 46, "#F0975A", C.wing);
 const tail: Part = {
-  on: "body", root: [8, 45, -16],
+  on: "body", root: [8, 45, -16], trails: 1.4,
   form: {
     solid: rope(TAIL, 8), from: [0, -48, -43], to: [66, 53, -6], fine: 2.6,
     // A pale edge down its outer side, where the long hair is lit from behind.
     paint: (x, y, z, nx, ny, nz) => mixed(brush(x, y, z, nx, ny, nz), CREAM, 0.5 * soft(nx, 0.6, 0.97) * soft(Math.hypot(x - 8, y - 45), 12, 30)),
     gives: (_x, y) => soft(-y, -40, 30) ** 1.5,
   },
-  stuff: { ...FUR, size: 0.5, depth: 0.42 }, loose: [2.2, 0.16],
+  // So large a tail is heavy: it swings, and is soon at rest again.
+  stuff: { ...FUR, size: 0.5, depth: 0.42 }, loose: [2.4, 0.4],
   // A second face: a hook when it wonders, and a blanket over it when it sleeps; its end comes after the rest of it.
   bend: ({ g }) => {
     const wonders = clamp(Math.max(g.question, 0.8 * g.thinking, 0.6 * g.error));
     const tired = clamp((0.36 - g.vigor) / 0.26);
-    return [0.4 * g.lag + 0.4 * g.asleep + 0.12 * tired, 0.25 * g.wag - 0.3 * g.asleep, 0.7 * g.wag + 0.5 * g.quiver + 0.3 * wonders + 0.12 * tired - 0.22 * g.asleep];
+    return [0.4 * g.lag + 0.34 * g.asleep + 0.12 * tired, 0.25 * g.wag - 0.55 * g.asleep, 0.7 * g.wag + 0.5 * g.quiver + 0.3 * wonders + 0.12 * tired - 0.1 * g.asleep];
   },
   // Every hair of it on end when it is alarmed.
   moves: ({ g }) => ({ size: 1 + 0.2 * clamp(Math.max(g.danger, g.scare, g.puff)) }),
