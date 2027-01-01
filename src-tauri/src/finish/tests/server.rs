@@ -573,10 +573,11 @@ fn how_a_folder_stands_is_read_and_nothing_is_written() {
     repo.write("a.txt", "two\n", 0);
     repo.write("new/b.txt", "x\n", 0);
     repo.write("new/c.txt", "x\n", 0);
+    repo.write("new/.env", "x\n", 0);
     agent.ends();
     let before = repo.git(&["for-each-ref"]);
     let its = now();
-    assert_eq!((its.changes, its.mine, its.ahead, its.propose.as_str()), (4, 3, 0, "nobi/fix-cart"));
+    assert_eq!((its.changes, its.mine, its.secrets, its.ahead, its.propose.as_str()), (5, 4, 1, 0, "nobi/fix-cart"));
     assert_eq!((its.remote.as_str(), its.tree, its.underway, its.pull), ("", "", false, None));
     assert_eq!(repo.git(&["for-each-ref"]), before);
     repo.git(&["checkout", "-q", "--detach"]).unwrap();

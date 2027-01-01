@@ -7,7 +7,7 @@ const { trackOf, isTicked, messageFor, pullFor, named } = await import("../src/c
 
 const commit = { title: "Fix the cart", text: "" };
 const stand = (over = {}) => ({
-  root: "/w", branch: "fix/cart", main: "main", propose: "", head: "a", changes: 0, mine: 0, ahead: 0, commits: [], remote: "github.com/ada/shop",
+  root: "/w", branch: "fix/cart", main: "main", propose: "", head: "a", changes: 0, mine: 0, secrets: 0, ahead: 0, commits: [], remote: "github.com/ada/shop",
   pushed: false, underway: false, merged: false, tree: "", running: false, pull: null, ...over,
 });
 const pull = (over = {}) => ({ number: 12, title: "Fix", state: "open", draft: true, base: "main", checks: [], ...over });
@@ -35,6 +35,8 @@ test("one thing is next, and what is done has its mark", () => {
     ["it was closed", stand({ commits: [commit], pushed: true, pull: pull({ state: "closed" }) }), true, "commit done, pull next, checks later, tidy later"],
     ["it is merged", stand({ merged: true, pull: pull({ state: "merged", checks: [check("passed")] }) }), false, "commit done, pull done, checks done, tidy next"],
     ["by git's word alone", stand({ merged: true, pushed: true }), false, "commit done, pull done, tidy next"],
+    ["only a secret is left out", stand({ mine: 1, secrets: 1, ahead: 1, commits: [commit] }), true, "commit open, pull next, checks later, tidy later"],
+    ["it has made nothing but a secret", stand({ mine: 1, secrets: 1 }), true, "commit open, pull later, checks later, tidy later"],
     ["and the agent goes on", stand({ merged: true, mine: 1 }), true, "commit next, pull done, tidy open"],
     ["in somebody else's worktree", stand({ merged: true, tree: "other" }), false, "commit done, pull done"],
     ["without a server there is only the commit", stand({ mine: 1, remote: "" }), true, "commit next"],
