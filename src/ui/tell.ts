@@ -8,6 +8,7 @@
 
 import { State, type Session } from "../core/state";
 import { t } from "../i18n/island";
+import { dictateButton } from "./dictate";
 import { h, icon, refocus, submits } from "./dom";
 import { buildEnclosed, type EnclosedActions } from "./enclosed";
 
@@ -143,13 +144,15 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
     "data-typing": "",
   }) as HTMLTextAreaElement;
   const send = sendButton();
+  // Said instead of typed: it lands in the box, and goes when the user sends it.
+  const speaks = dictateButton(box, "tell");
   const later = h(
     "button",
     { class: "icon-btn tell-later", type: "button", hidden: true, title: t("tell.after"), "aria-label": t("tell.after"), onclick: () => atTheEnd() },
     icon(CLOCK, 15),
   );
   const enclosed = buildEnclosed(actions, box, () => shown);
-  const form = h("form", { class: "tell-form", "data-typing": "" }, enclosed.files, enclosed.plus, box, later, send, enclosed.adds);
+  const form = h("form", { class: "tell-form", "data-typing": "" }, enclosed.files, enclosed.plus, box, speaks.el, later, send, enclosed.adds);
   const waiting = h("div", { class: "tell-waiting" });
   const el = h("div", { class: "detail-tell", hidden: true }, form, waiting);
   let shown: Session | null = null;
@@ -179,6 +182,7 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
     sync(s) {
       const hid = el.hidden;
       el.hidden = !canTell(s);
+      speaks.place();
       const other = shown !== s || (hid && !el.hidden);
       shown = s;
       const works = s.hears && (s.state === "working" || s.state === "thinking" || s.state === "approval");

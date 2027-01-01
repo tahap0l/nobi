@@ -9,7 +9,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - `npx tsc --noEmit` — typecheck the front end.
 - `npm run check:invisible` and `npm run check:dom` — the repository scans CI runs: no invisible or bidi characters in any tracked file, no markup written into a page.
 - `npm run test:ts` — front-end tests (`tests/*.test.mjs`, Node's own test runner on the TypeScript sources, no build; Node 22.18 or newer). Pure modules only: anything that reads `import.meta.env` at load time can't be imported. Includes the Turkish/English parity check of every `defineMessages` table, and reads the same `tests/fixtures/` cases `contract.rs` checks Rust's side of.
-- `npm run dev` (or `npx vite`, which skips building the relay) then `http://127.0.0.1:1420/?demo=<critical|medium|low|package|mcp|click|phone|delete|reset|write|edit|hidden|deny-menu|batch|review|question|plan|overview|agent|recap|news|session|assistant|launch|compact|empty|first|tour|mascots|activities|pastimes|shelf|ask|said|drill|story|film|reactions|languages|social|app-icon|installer-art>` (`&theme=<mascot>` picks the mascot, `&lang=<tr|en|de|…>` the language, `&edge=bottom` and `&position=<left|right>` where it sits; `session&turn` ends the turn so the detail shows its summary, `session&deleted` has it list what can be restored, `session&told` leaves a message waiting (`=after` one for the end of its turn), `&planned` puts some on the list of what starts later (`=asks`, `=one`; `src/demo-planned.ts`), `session&left` things running, `session&full` its context nearly full, `session&limit=<goes|resets|enter>` has its plan's limit reached, `session&trap` and `session&circle` show what can be wrong with it, `delete&much` is a delete too large to keep, `compact&edit` runs the live edit ticker, `first` is the first start's request, `first&asks`, `first&next` and `first&drill` what comes after it, `overview&trees` is agents side by side on one project, `session&tree` and `launch&tree` a worktree and the way to give it back (`src/demo-launch.ts`), `overview`, `compact` and `session` with `&hands=<computer|browser>` show an agent that uses the computer, `critical&heard` has its card name what the agent read) — island without the Rust app; `settings.html?tab=<id>` — settings with mock data (`tab=sesli&live=<out|in|theirs|key|offline|fetches|browser|room>`: who takes a talk, `src/settings/mock-live.ts`); `talk.html?do=<a line>` — the mascot's bubble (`demo` in `src/talk/main.ts` has its other switches).
+- `npm run dev` (or `npx vite`, which skips building the relay) then `http://127.0.0.1:1420/?demo=<critical|medium|low|package|mcp|click|phone|delete|reset|write|edit|hidden|deny-menu|batch|review|question|plan|overview|agent|recap|news|session|assistant|launch|compact|empty|first|tour|mascots|activities|pastimes|shelf|ask|said|drill|story|film|reactions|languages|social|app-icon|installer-art>` (`&theme=<mascot>` picks the mascot, `&lang=<tr|en|de|…>` the language, `&edge=bottom` and `&position=<left|right>` where it sits; `session&turn` ends the turn so the detail shows its summary, `session&deleted` has it list what can be restored, `session&told` leaves a message waiting (`=after` one for the end of its turn), `&planned` puts some on the list of what starts later (`=asks`, `=one`; `src/demo-planned.ts`), `session&left` things running, `session&full` its context nearly full, `session&limit=<goes|resets|enter>` has its plan's limit reached, `session&trap` and `session&circle` show what can be wrong with it, `delete&much` is a delete too large to keep, `compact&edit` runs the live edit ticker, `first` is the first start's request, `first&asks`, `first&next` and `first&drill` what comes after it, `overview&trees` is agents side by side on one project, `session&tree` and `launch&tree` a worktree and the way to give it back (`src/demo-launch.ts`), `session&finish=<commit|held|pull|new|checks|failed|merged|tree>` how far its work has come towards a merged pull request (`src/demo-finish.ts`), `overview`, `compact` and `session` with `&hands=<computer|browser>` show an agent that uses the computer, `critical&heard` has its card name what the agent read) — island without the Rust app; `settings.html?tab=<id>` — settings with mock data (`tab=sesli&live=<out|in|theirs|key|offline|fetches|browser|room>`: who takes a talk, `src/settings/mock-live.ts`); `talk.html?do=<a line>` — the mascot's bubble (`demo` in `src/talk/main.ts` has its other switches).
 - Claude's own Bash tool is sandboxed: the relay's same-user check refuses the pipe there. Feed fake hook events from PowerShell.
 - `npm run pack` — Windows installer into `release/`; `npm run pack:mac` — universal macOS disk image (on a Mac); `npm run pack:linux` — .deb and AppImage. CI builds and tests all three OSes.
 
@@ -36,6 +36,13 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   was written since (`came_since`), through a link, or for a file that git wasn't shown as the turn began (`Unseen`).
 - **A check is the user's own** (`checks.rs`): chosen for each project, a real press each time, no shell, never by itself, and gone from the button
   once its program is another. On Linux it isn't run from the island once the turn has rewritten what it does (`rewritten`, `ORDERS`).
+- **Finishing the work is a press for each step, and what was shown is what happens** (`finish.rs`, `finish/`, `src/core/finish.ts`). A commit is
+  made of a picture of the folder (`snap/picture.rs`) through an index of its own, never of what came since, and by `git commit` itself. A push is one
+  branch under its own name: never forced, and never the one everybody works on, which the server is asked for. `gh` is started in no repository, with
+  `--flag=value` and the text on its standard input. What a repository has git run (hooks, filters, what signs, what signs in) and where it sends is
+  read as a session's first turn begins and again at the press (`finish/orders.rs`): as it was, it runs as typed; touched, taken away, or nobody can
+  tell, and nothing runs and the card says so, never `--no-verify`. A new way for a repository to have git run something goes in there, with a line in the test
+  `nothing_runs_that_a_session_has_had_its_hands_on`. Whatever else git or `gh` is to ask a server needs a line in PRIVACY.md.
 - **Two worktrees are held against each other beside the repository** (`clash.rs`, `git merge-tree`): nothing is merged, and “no clash” is never
   worded as “works”. What one of them has comes into the project as changes in no commit (`Turns::bring`), and only over files nobody touched.
 - **A task's bounds only ever add a question** (`bounds.rs`, `rules::judge`): the user's words in the launcher, kept for the one session that began in
@@ -171,11 +178,20 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   `scripts/update-test.mjs` (CI's **Update test** does it on all three systems).
 - The assistant may open a desktop AI app only through the fixed links in `assistant.rs`'s `APPS`
   table (`sys::open_app_link`, never http/file schemes), and only when the scheme's handler name
-  matches. Dictation is the OS's own (Win+H, `startDictation:`).
-- **The microphone is open only while the user talks with the mascot** (`live.rs`, `src/talk/live.ts`): from the press of the wave to the
-  end of the talk; the bubble and the island say so all the while, each with a way to end it, and muted it is closed. The sound goes
+  matches.
+- **Speaking instead of typing only writes** (`dictate.rs`, `src/talk/dictate.ts`, `src/ui/dictate.ts`): a box's microphone, or the key
+  while that box has the keyboard, puts the words into the box, and nothing sends them. Who listens is `dictate_by`: the system's own
+  dictation (Win+H, `startDictation:`), which Nobi never hears, or OpenAI's transcription with the stored key, and only for whoever has
+  said yes to it (`mind::agreed_to`). Nobody else, and no model on the computer: the one there was has been taken out. The bubble alone
+  records, for a box of the island's too, and shows it all the while; what Nobi would say out loud waits meanwhile, as in a talk
+  (`microphone` in `src/island/spoken.ts`). Neither the sound nor the words are kept or logged. A new box needs
+  `dictateButton(box, "<its name>")` and nothing else. Linux has none: no dictation of its own, and a web view that records nothing.
+- **The microphone is open only while the user talks with the mascot, dictates or tries it** (`live.rs`, `src/talk/live.ts`): in a talk
+  from the press of the wave to its end; the bubble and the island say so all the while, each with a way to end it, and muted it is closed. The sound goes
   straight from the bubble's web view to OpenAI. What is said stands in the bubble and nowhere else: never in a log, a file or an event to
-  another window. `live::may` gives the microphone to the bubble alone, and only while a talk is on. A talk ends by itself after the silence
+  another window. `live::may` gives the microphone to the bubble alone, while a talk is on or it records a dictation, and to the settings
+  window for the seconds after *Try* on its page Voice or the first look at its list of microphones (`live_try`), which shows a level and keeps and sends nothing. Which microphone and
+  speaker a talk has (`src/core/audio-devices.ts`) is kept by id and by name, and one that is unplugged gives way to the system's. A talk ends by itself after the silence
   the user has set (a minute), an hour, a locked screen, a sleep or a page that says nothing any more. Nothing in it answers an agent, stops one, writes to
   one or pauses Nobi, and the page never sees the key. The Codex started for it (`live/codex.rs`) runs without the user's
   servers, hooks and tools, and its own turns are interrupted before they ask a model; its methods are experimental, so try a change with
@@ -193,6 +209,9 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   voice and to whoever answers for it, and a new wish that may be had out loud needs its line there and a yes or no in `atOnce`.
   `src/talk/live-does.ts` does it, and only as a button once the web was looked at for it. What a mascot is like when it speaks (character,
   tone, its voice at OpenAI) is `src/core/character.ts`; its mouth is `OwlEngine.voice`, and every character draws it from `Stage.mouth`.
+- What Nobi says in words is said by a voice the computer has (`src/core/speech.ts`), and only the kinds of news the user ticked
+  (`speakNews`). A new kind needs its word in `SPEAK_NEWS` on both sides, its name in `src/settings/speech-news.ts`, and to be named
+  where it is said (`Speech.say(…, kind)`).
 - The system card (`widgets/stats.rs`) is polled only while it is on screen. Players tell of changes
   (`media-changed`, from `widgets/media/{windows,linux}.rs`), and only the open card asks where the song is; on macOS nobody tells, and
   they are asked now and then while something shows them. Looping CSS animations are scoped to `#island[data-mode="expanded"]`.

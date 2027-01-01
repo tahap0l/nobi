@@ -1046,7 +1046,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   brightness on a laptop's own screen. What your desktop doesn't offer has no button.
 - **What slows it down.** Under Wayland Nobi can't see the windows of programs that draw through it: such a
   program is named, and has no **Show** or **Quit**. The name of a Wi-Fi comes from NetworkManager.
-- **No dictation.** Linux has none of its own, so the assistant has no 🎙 button there.
+- **No dictation.** Linux has none of its own, and the web view records nothing: Nobi's boxes have no
+  microphone there, and **Settings → Voice** no card for it.
 - **Notifications** show a command as plain text, even where the notification server reads
   markup: nothing in it can turn into a link.
 - **Secrets** (API keys, the sign-in to ChatGPT, the token of your phone's bot, your calendars' addresses) go

@@ -3,11 +3,12 @@
 // their shoulders, feet on the floor.
 
 import type { Stage } from "../baykus/stage";
+import type { Outfit } from "../core/outfit";
 import { NECK_Y } from "../baykus/stage";
 import { castForm, STRIDE, type Form, type Mesh, type Rgb } from "./cast";
 import { LIMB_REST, LIMB_TURN, reachOf } from "./reach";
 import { ball, facing, front, meet, ring, swell, turning, type Solid, type V3 } from "./solids";
-import { patch, type EyeLook, type M4, type Stuff, type Studio } from "./studio";
+import { AWAY, patch, type EyeLook, type M4, type Stuff, type Studio } from "./studio";
 
 const GROUND = 51;
 const MIDDLE = 3;
@@ -30,6 +31,12 @@ export interface Pose {
   eyes: { size: number; shut: readonly [number, number]; wide: number; spiral: number };
   /** What swings on it, kept from picture to picture; none for a picture that stands alone. */
   swings: Swings | null;
+  /**
+   * Its room ends so far to either side of where it stands, and so far above and below its middle (the window of the
+   * mascot on the desktop is hardly wider than it is): a limb held out further is smaller for as long, what else would
+   * be cut off there takes it aside, and head over heels, where it is longer than its room is wide, all of it is smaller.
+   */
+  room?: readonly [number, number];
   /** The session's colour, for its collar. */
   accent: Rgb | null;
   /** The colour it takes on, and how far (0..1): for the parts that change (`Part.changes`). */
@@ -121,6 +128,12 @@ export interface Figure {
    * `r` it is a ring of its own, for what is not worn on a body (so wide, so deep for that, so far to the front).
    */
   collar?: { y: number; thick?: number; r?: number; deep?: number; z?: number };
+  /**
+   * Where what is worn round a neck lies, where that is not where its collar is or it has none: so high, on its body
+   * as that is there, or with `r` a ring of its own, as `collar` has it. `rides`: it goes with a head that moves by
+   * itself, as `crown` does, and is said in the head's own frame.
+   */
+  throat?: { y: number; r?: number; deep?: number; z?: number; rides?: (p: Pose) => Move };
   shoulder: V3;
   /** A wing lies along its body with its broad side out, and turns that to you as it is raised: so far (rad). */
   folds?: number;
@@ -135,6 +148,10 @@ export interface Figure {
   wears?: Wears;
   /** What a hat, a flower or a bow sits on, where that goes its own way: the mushroom's cap bobs, and what is on it bobs along. */
   crown?: (p: Pose) => Move;
+  /** What is worn before its eyes goes with this, where its face is not where its head's bone is: a fish in a bowl, a head on a long neck. */
+  face?: (p: Pose) => Move;
+  /** How far it has drawn itself in, 0 to 1: an egg, a ball of quills, a head in its shell. What it wears on its body is put away that far. */
+  tucked?: (p: Pose) => number;
   /**
    * What of it is drawn flat, in its own units, behind it and over it: the light that a lamp gives, the steam that
    * rises from a glass. `at`: where the whole of it is this frame, and how its head is held.
@@ -172,7 +189,7 @@ export interface Sits {
   by?: V3;
 }
 /** A place of its own for every hat ("hat"), and for single pieces. */
-export type Wears = Partial<Record<"hat" | "beanie" | "party" | "crown" | "cap" | "beret" | "flower" | "bow" | "shades" | "headphones", Sits>>;
+export type Wears = Partial<Record<"hat" | Outfit | "headphones", Sits>>;
 
 /** Where the ends of what is loose are, and how fast they go; `t` is when that was. */
 export interface Swings {
@@ -404,11 +421,11 @@ export const grainOf = (studio: Studio, units: number): number => (studio.bare ?
  * A limb against the body it hangs on: out of its shoulder, raised, and brought to the front. There its hand lies before
  * the belly, a hand's width from the other one (`reachOf`), whatever shape the body has.
  */
-export function limbOf(f: Figure, a: Arm, side: number): M4 {
+export function limbOf(f: Figure, a: Arm, side: number, small = 1): M4 {
   const r = Math.max(0, Math.min(1.5, a.raise));
   const { axis, angle } = reachOf(f);
   return chain(
-    size(side, 1, 1), at(f.shoulder[0], f.shoulder[1], f.shoulder[2]),
+    size(side, 1, 1), at(f.shoulder[0], f.shoulder[1], f.shoulder[2]), size(small, small, small),
     spun(axis, angle * a.fore),
     turned([0, 0, -(LIMB_REST + r * LIMB_TURN + a.wave)]),
     turned([0.22 * Math.sin(Math.min(r, 1) * Math.PI), 0, 0]),
@@ -416,11 +433,36 @@ export function limbOf(f: Figure, a: Arm, side: number): M4 {
   );
 }
 
+/** So small a limb is at the least for a room that is too narrow for it. */
+const LEAST = 0.6;
+const outer = new WeakMap<Mesh, Float32Array>();
+/** The corners of a mesh that are furthest out, each way round: where these are, all of it is between them. */
+function outermost(mesh: Mesh): Float32Array {
+  let far = outer.get(mesh);
+  if (far) return far;
+  const ways: V3[] = [];
+  for (let i = 0; i < 16; i++) for (const up of [-0.6, 0, 0.6]) ways.push([Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8), up]);
+  const best = ways.map(() => [-Infinity, 0]);
+  const d = mesh.data;
+  for (let i = 0; i < d.length; i += STRIDE) {
+    for (let w = 0; w < ways.length; w++) {
+      const v = d[i]! * ways[w]![0] + d[i + 1]! * ways[w]![1] + d[i + 2]! * ways[w]![2];
+      if (v > best[w]![0]!) best[w] = [v, i];
+    }
+  }
+  // Each with how much of a bend it takes (`Form.gives`).
+  far = new Float32Array(4 * ways.length);
+  best.forEach(([, i], w) => far!.set([d[i!]!, d[i! + 1]!, d[i! + 2]!, d[i! + STRIDE - 1]!], 4 * w));
+  outer.set(mesh, far);
+  return far;
+}
+
 /** Where a figure's bones are this frame: what it wears and holds is drawn on them (things/). */
 export interface Bones {
   root: M4; body: M4; head: M4;
-  /** Its left limb and its right one; null for a head by itself. */
+  /** Its left limb and its right one; null for a head by itself. So its feet, where it has some. */
   limbs: readonly [M4, M4] | null;
+  feet: readonly [M4, M4] | null;
   /** How much of it is there: a ghost fades. */
   here: number;
   /** What hangs on that bone loses the light that the head and the body take from it. */
@@ -451,7 +493,7 @@ export function standing(f: Pick<Figure, "neck" | "whole" | "rolls">, p: Pose, b
 export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, also?: (bones: Bones) => void): void {
   if (f.bears) p = f.bears(p);
   const { g } = p;
-  const { root, body, head } = standing(f, p, bust);
+  let { root, body, head } = standing(f, p, bust);
   const other = size(-1, 1, 1);
   const bones = new Map<string, M4>([["body", body], ["body-", times(body, other)], ["head", head], ["head-", times(head, other)], ["floor", at(bust ? 0 : p.aside, 0, 0)], ["floor-", times(at(bust ? 0 : p.aside, 0, 0), other)]]);
   if (!bust) {
@@ -469,6 +511,100 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
       bones.set(`foot${key}`, chain(root, at(fx + fall.x, GROUND + fall.y - (SAT + 3.5) * p.sit, fz), turned([0, 0, fall.turn * Math.abs(c)]), turned([-fall.turn * s, p.faces, 0]), turned([-1.3 * p.sit + 0.5 * swing, 0, 0]), size(side, 1, 1)));
     }
   }
+  /** Where a part is this frame, but for what bends of it; null: it isn't there. */
+  const placed = (part: Part, side: number): M4 | null => {
+    if ((part.shows?.(p, side) ?? 1) < 0.01) return null;
+    let bone = bones.get(side < 0 ? `${part.on}-` : part.on)!;
+    if (part.trails && !bust) {
+      const k = Math.min(1, Math.abs(Math.sin(p.faces)) / 0.78);
+      bone = times(bone, about(part.root ?? [0, 0, 0], turned([0, side * part.trails * k * k * (3 - 2 * k), 0])));
+    }
+    const move = part.moves?.(p, side);
+    if (part.moves && !move) return null;
+    return move ? moved(bone, move, part.root) : bone;
+  };
+  const { swings } = p;
+  const dt = swings ? Math.max(0, g.t - swings.t) : 0;
+  // What swings does so before anything is fitted into its room: how far it is bent says how far it reaches.
+  if (swings && !g.still && !studio.shading) {
+    for (const { part, end, name } of [...m.parts, ...m.clear]) {
+      if (!end || (bust && part.on !== "head")) continue;
+      for (const side of part.both ? [1, -1] : [1]) {
+        const bone = placed(part, side);
+        if (!bone) continue;
+        const key = side < 0 ? `${name}-` : name;
+        const by = swung(swings, key, dt, bone, part.root!, end, part.loose);
+        const bend = part.bend?.(p, side);
+        swings.bent.set(key, bend ? [bend[0] + by[0], bend[1] + by[1], bend[2] + by[2]] : by);
+      }
+    }
+  }
+  if (!bust && p.room !== undefined) {
+    const [room, tall] = p.room;
+    /** How far to the left and to the right what hangs on these bones is seen, and how far up and down. */
+    const seen = (on: (part: Part) => boolean, only = 0): [number, number, number, number] => {
+      let [low, high, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
+      for (const { part, mesh, name } of [...m.parts, ...m.clear]) {
+        if (part.on === "floor" || !on(part)) continue;
+        for (const side of part.both ? [1, -1] : [1]) {
+          if (only && side !== only) continue;
+          const bone = placed(part, side);
+          if (!bone) continue;
+          // Bent as it swings; else as it is told to.
+          const bend = p.swings?.bent.get(side < 0 ? `${name}-` : name) ?? part.bend?.(p, side);
+          const about = part.root ?? [0, 0, 0];
+          const far = outermost(mesh);
+          for (let i = 0; i < far.length; i += 4) {
+            let at: V3 = [far[i]!, far[i + 1]!, far[i + 2]!];
+            const gives = far[i + 3]!;
+            if (bend && gives > 0) {
+              // As the studio bends it (`swung` in its shader): about x, then y, then z.
+              let [a, b, c] = [at[0] - about[0], at[1] - about[1], at[2] - about[2]];
+              let [s, k] = [Math.sin(bend[0] * gives), Math.cos(bend[0] * gives)];
+              [b, c] = [b * k + c * s, c * k - b * s];
+              [s, k] = [Math.sin(bend[1] * gives), Math.cos(bend[1] * gives)];
+              [a, c] = [a * k + c * s, c * k - a * s];
+              [s, k] = [Math.sin(bend[2] * gives), Math.cos(bend[2] * gives)];
+              [a, b] = [a * k - b * s, b * k + a * s];
+              at = [about[0] + a, about[1] + b, about[2] + c];
+            }
+            const [x, y, z] = through(bone, at);
+            const [is, up] = [x / (1 - z / AWAY), y / (1 - z / AWAY)];
+            if (is < low) low = is;
+            if (is > high) high = is;
+            if (up < top) top = up;
+            if (up > bottom) bottom = up;
+          }
+        }
+      }
+      return [low, high, top, bottom];
+    };
+    // A limb that reaches past where its room ends is smaller about its shoulder, by as much as brings its end inside.
+    for (const side of [-1, 1] as const) {
+      const [low, high] = seen((part) => part.on === "limb", side);
+      if (!(high > low)) continue;
+      const out = side < 0 ? -low : high;
+      if (!(out > room)) continue;
+      const [sx, , sz] = through(body, [side * f.shoulder[0], f.shoulder[1], f.shoulder[2]]);
+      const from = (side * sx) / (1 - sz / AWAY);
+      const small = Math.max(LEAST, Math.min(1, (room - from) / Math.max(1, out - from)));
+      bones.set(side < 0 ? "limb-" : "limb", times(body, limbOf(f, p.arms[side < 0 ? 0 : 1], side, small)));
+    }
+    // And what is still past it, a tail, a leap: all of it is smaller where it is larger than its room (head over heels it
+    // is as wide as it is tall), and goes as far in as takes it inside.
+    const [low, high, top, bottom] = seen(() => true);
+    if (high > low) {
+      const k = Math.max(LEAST, Math.min(1, (2 * room) / (high - low), (2 * tall) / (bottom - top)));
+      const [cx, cy] = [(low + high) / 2, (top + bottom) / 2];
+      const into = (c: number, half: number, ends: number): number => (half >= ends ? -c : c + half > ends ? ends - c - half : c - half < -ends ? -ends - c + half : 0);
+      const [bx, by] = [into(cx, (k * (high - low)) / 2, room), into(cy, (k * (bottom - top)) / 2, tall)];
+      if (k < 0.999 || Math.abs(bx) > 0.01 || Math.abs(by) > 0.01) {
+        const aside = chain(at(bx, by, 0), about([cx, cy, 0], size(k, k, k)));
+        for (const [key, bone] of bones) bones.set(key, times(aside, bone));
+        [root, body, head] = [times(aside, root), bones.get("body")!, bones.get("head")!];
+      }
+    }
+  }
   const hb = through(head, [f.headBall[0], f.headBall[1], f.headBall[2]]);
   const bb = through(body, [f.bodyBall[0], f.bodyBall[1], f.bodyBall[2]]);
   const ball = (i: number, b: V3, r: number) => { const n = studio.near; n[4 * i] = b[0]; n[4 * i + 1] = b[1]; n[4 * i + 2] = b[2]; n[4 * i + 3] = r; };
@@ -481,28 +617,16 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
   };
   const here = 1 - g.gone;
   let now: Bone | null = null;
-  const { swings } = p;
-  const dt = swings ? Math.max(0, g.t - swings.t) : 0;
   const draw = ({ part, mesh, end, name }: Cast) => {
     if (bust && part.on !== "head") return;
     if (now !== part.on) light((now = part.on));
     for (const side of part.both ? [1, -1] : [1]) {
       const much = part.shows?.(p, side) ?? 1;
-      if (much < 0.01) continue;
-      let bone = bones.get(side < 0 ? `${part.on}-` : part.on)!;
-      if (part.trails && !bust) {
-        const k = Math.min(1, Math.abs(Math.sin(p.faces)) / 0.78);
-        bone = times(bone, about(part.root ?? [0, 0, 0], turned([0, side * part.trails * k * k * (3 - 2 * k), 0])));
-      }
-      const move = part.moves?.(p, side);
-      if (part.moves && !move) continue;
-      if (move) bone = moved(bone, move, part.root);
-      let bend = part.bend?.(p, side);
-      if (end && swings && !g.still && !studio.shading) {
-        const by = swung(swings, side < 0 ? `${name}-` : name, dt, bone, part.root!, end, part.loose);
-        bend = bend ? [bend[0] + by[0], bend[1] + by[1], bend[2] + by[2]] : by;
-        swings.bent.set(side < 0 ? `${name}-` : name, bend);
-      } else if (studio.shading) bend = swings?.bent.get(side < 0 ? `${name}-` : name) ?? bend;
+      const bone = placed(part, side);
+      if (!bone) continue;
+      // As it swings (reckoned above; in the lamp's picture, as it was last drawn), or as it is told to bend.
+      const told = part.bend?.(p, side);
+      const bend = (end && swings && !g.still) || studio.shading ? swings?.bent.get(side < 0 ? `${name}-` : name) ?? told : told;
       const tint = part.tint ? part.tint(p, side) ?? undefined : part.changes ? p.tint : undefined;
       studio.part(mesh, bone, part.glows ? { ...part.stuff, glows: part.glows(p, side) } : part.stuff, bend, part.root, tint, here * much, part.upTo?.(p));
     }
@@ -513,7 +637,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false, 
     now = null;
     studio.part(m.collar, moved(body, { at: [0, 0.6 * p.headDy, 0], turn: [0.25 * p.pitch, 0, 0.4 * p.roll], about: [0, f.collar!.y, 0] }), COLLAR, undefined, undefined, [p.accent[0], p.accent[1], p.accent[2], 1], here);
   }
-  const worn: Bones = { root, body, head, limbs: bust ? null : [bones.get("limb-")!, bones.get("limb")!], here, shade: light };
+  const worn: Bones = { root, body, head, limbs: bust ? null : [bones.get("limb-")!, bones.get("limb")!], feet: bust ? null : [bones.get("foot-")!, bones.get("foot")!], here, shade: light };
   // What it has on throws its shadow too; eyes, mouths and glass don't.
   if (studio.shading) return also?.(worn);
   light("head");

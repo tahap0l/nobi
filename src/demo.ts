@@ -9,7 +9,7 @@ import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/
 import { still } from "./baykus/still";
 import { Bridge, IslandBridge, type Cling, type KeptNote, type RiskAssessment, type RiskFinding, type RiskLevel, type Seat } from "./core/bridge";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
-import { OUTFITS, type Outfit } from "./core/outfit";
+import { GARMENTS, HATS, OUTFITS, type Garment, type Outfit } from "./core/outfit";
 import type { Pastime } from "./core/pastime";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { First } from "./core/first";
@@ -18,6 +18,7 @@ import { NEWS_OF, newsFor } from "./core/news";
 import { Plans } from "./core/planned";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
+import { pretendFinish } from "./demo-finish";
 import { pretendLaunch, sideBySide } from "./demo-launch";
 import { pretendMachine } from "./demo-machine";
 import { pretendPlanned } from "./demo-planned";
@@ -643,7 +644,14 @@ function workDone(island: Island) {
  */
 function outfitOnShow(i = 0): Outfit | null {
   const name = new URLSearchParams(location.search).get("outfit");
-  return name === "all" ? OUTFITS[i % OUTFITS.length] : OUTFITS.find((piece) => piece === name) ?? null;
+  const all: readonly Outfit[] = [...OUTFITS, ...HATS];
+  return name === "all" ? all[i % all.length] : all.find((piece) => piece === name) ?? null;
+}
+
+/** And on their bodies, with `&garment=<piece>`; `&garment=all` as above. */
+function garmentOnShow(i = 0): Garment | null {
+  const name = new URLSearchParams(location.search).get("garment");
+  return name === "all" ? GARMENTS[i % GARMENTS.length] : GARMENTS.find((piece) => piece === name) ?? null;
 }
 
 /** One mascot of a line-up, and how it got into its pose. */
@@ -702,6 +710,7 @@ function lineup(columns: number, poses: readonly Pose[], room = 1.16) {
     const engine = new OwlEngine(11);
     engine.setSkin(pose.theme);
     engine.setOutfit(outfitOnShow(i));
+    engine.setGarment(garmentOnShow(i));
     engine.setMood(pose.mood ?? "idle");
     engine.setActivity(pose.activity ?? null);
     engine.setPastime(pose.pastime ?? null);
@@ -888,6 +897,7 @@ export async function runDemo(island: Island, name: string) {
   }
   // Never the season's: a picture looks the same whenever it is taken.
   State.settings.mascotOutfit = outfitOnShow() ?? "none";
+  State.settings.mascotGarment = garmentOnShow() ?? "none";
   // &tone=day|night (or clock): otherwise the browser's own light or dark.
   const tone = params.get("tone") as ToneChoice | null;
   if (tone && TONES.includes(tone)) State.settings.tone = tone;
@@ -1252,6 +1262,8 @@ export async function runDemo(island: Island, name: string) {
       }
       // `&result=<verdict>` says what came of the turn; `&open` with its details, `&choose` with the checks to choose from.
       if (params.has("result")) resultOf(params.get("result") ?? "", params);
+      // `&finish=<commit|held|pull|new|checks|failed|merged|tree>`: how far its work has come from there (demo-finish.ts).
+      if (params.has("finish")) pretendFinish(params.get("finish") ?? "", params, P.app);
       handsOn();
       island.showSession("a");
       if (params.has("diff")) {

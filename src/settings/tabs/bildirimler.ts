@@ -3,17 +3,14 @@
 
 import type { Settings } from "../../core/settings-model";
 import { Sound, SOUND_NAMES, type CustomSounds, type SoundName } from "../../core/sound";
-import { Speech } from "../../core/speech";
-import { dateFormat, getLang, getPlatform, LANGS } from "../../i18n/core";
-import { t as islandText } from "../../i18n/island";
+import { dateFormat, getPlatform } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { announce, app, rerender, rerenderSoon, type Tab } from "../nav";
+import { announce, app, go, rerender, rerenderSoon, type Tab } from "../nav";
 import { ifChanged, onExternalChange, onLocalChange, same, settings, update } from "../store";
 import { button, card, checkbox, fmtPct, fold, notice, row, segmented, select, slider, toggle } from "../ui";
-import { voicesHere } from "../voices";
 
 const SOUNDS: SoundName[] = [
   "approval",
@@ -270,35 +267,36 @@ function quietCard(s: Settings): HTMLElement {
 
 // ── Sounds ────────────────────────────────────────────────────────────────────
 
-/** How the news comes: as tones, as the mascot's own cry, or in a sentence as well. */
-type Telling = "tones" | "voice" | "words";
-const telling = (s: Settings): Telling => (s.speak ? "words" : s.mascotVoice ? "voice" : "tones");
+/** How the news comes: as tones, or as the mascot's own cry. A sentence after either of them is the page Voice's (`speak`). */
+type Telling = "tones" | "voice";
 
 function newsRow(s: Settings): HTMLElement {
-  // Chosen on a computer that has no voice for it: how to get one.
-  const mute = s.speak && voicesHere()?.length === 0;
+  // In words as well: switched on and set where everything spoken is. Here it is a way there, with a tick while it is on.
+  const words = h(
+    "button",
+    { type: "button", class: "btn btn-sm btn-ghost", "data-fk": "newsWords", onclick: () => go("sesli/speak") },
+    s.speak ? icon("check", 15) : null,
+    h("span", { text: t("sounds.news.words") }),
+    icon("right", 14),
+  );
   return row(
     t("sounds.news"),
-    mute ? t("speech.none", { language: LANGS[getLang()] }) : null,
-    segmented<Telling>(
-      (["tones", "voice", "words"] as const).map((v) => [v, t(`sounds.news.${v}`)] as const),
-      telling(s),
-      (v) => {
-        update((x) => {
-          x.speak = v === "words";
-          // A sentence comes after either sound: which of the two stays as it was.
-          if (v !== "words") x.mascotVoice = v === "voice";
-        });
-        // Said at once, so that nobody has to wait for some news to know what was chosen.
-        tuneSounds();
-        Sound.preview("approval");
-        if (v === "words") {
-          Speech.apply(settings(), getLang());
-          Speech.preview(islandText("toast.approval", { name: "shop-web" }));
-        }
-        rerender("bildirimler");
-      },
-      { fk: "news", label: t("sounds.news") },
+    null,
+    h(
+      "div",
+      { class: "btn-row" },
+      segmented<Telling>(
+        (["tones", "voice"] as const).map((v) => [v, t(`sounds.news.${v}`)] as const),
+        s.mascotVoice ? "voice" : "tones",
+        (v) => {
+          update((x) => (x.mascotVoice = v === "voice"));
+          // Heard at once, so that nobody has to wait for some news to know what was chosen.
+          tuneSounds();
+          Sound.preview("approval");
+        },
+        { fk: "news", label: t("sounds.news") },
+      ),
+      words,
     ),
   );
 }

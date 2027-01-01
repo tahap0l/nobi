@@ -61,6 +61,20 @@ test("every host Nobi speaks to stands in both halves of the privacy policy", ()
   for (const host of Object.keys(OPENED)) assert.ok(asked.has(host), `${host} isn't in the code any more: take it out here`);
 });
 
+test("what git and gh are asked of a server for the user stands in both halves", () => {
+  // finish.rs has the user's own git push and the user's own gh speak to GitHub. A command here that isn't on the list asks for
+  // something more: what it is, and when, goes into the part on commits and pull requests first.
+  const asked = (file, pattern) => [...codeOf(file).matchAll(pattern)].map((found) => found.slice(1).join(" ")).sort();
+  assert.deepEqual(asked("finish/forge.rs", /\["(repo|pr|api|auth|run|issue|release|gist|workflow)", "([a-z-]+)"/g), ["pr create", "pr list", "pr view", "pr view", "repo view"]);
+  const online = /\["(push|fetch|pull|clone|ls-remote|submodule|remote)"(?!\]| *, *"get-url")/g;
+  assert.deepEqual(asked("finish/push.rs", online), ["ls-remote", "push"]);
+  for (const file of ["finish.rs", "finish/commit.rs", "finish/orders.rs", "finish/ours.rs", "finish/words.rs"]) assert.deepEqual(asked(file, online), [], file);
+  for (const half of text("PRIVACY.md").split(/^# Nobi Gizlilik Politikası\r?$/m)) {
+    for (const what of ["finish.json", "GH_TELEMETRY", "`gh`", "`git`"]) assert.ok(half.includes(what), what);
+  }
+  assert.ok(codeOf("finish/forge.rs").includes('"GH_TELEMETRY", "false"'));
+});
+
 test("no page asks the network by itself", () => {
   const { csp } = JSON.parse(text("src-tauri/tauri.conf.json")).app.security;
   const [connect] = csp.split(";").map((rule) => rule.trim()).filter((rule) => rule.startsWith("connect-src "));

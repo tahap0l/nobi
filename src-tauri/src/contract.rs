@@ -923,6 +923,16 @@ fn the_lists_both_sides_keep_are_the_same() {
     let silence = ts_value(&read("src/core/settings-model.ts"), "TALK_SILENCE", &none);
     let rust_silence: Vec<f64> = settings::TALK_SILENCE.iter().map(|s| f64::from(*s)).collect();
     assert_eq!(silence, serde_json::json!(rust_silence), "settings-model.ts TALK_SILENCE");
+    // What is said in words, and how.
+    assert_eq!(strings(&ts_value(&model, "SPEAK_NEWS", &none)), settings::SPEAK_NEWS, "settings-model.ts SPEAK_NEWS");
+    assert_eq!(
+        strings(&ts_value(&model, "SPEAK_TONES", &none)),
+        settings::SPEAK_TONES,
+        "settings-model.ts SPEAK_TONES"
+    );
+    assert_eq!(strings(&ts_value(&model, "DICTATE_BY", &none)), settings::DICTATE_BY, "settings-model.ts DICTATE_BY");
+    let rate = ts_value(&model, "SPEAK_RATE", &none);
+    assert_eq!((number(&rate["min"]), number(&rate["max"])), settings::SPEAK_RATE, "settings-model.ts SPEAK_RATE");
     // What a day of the user's may be, and how many of their words are kept of it.
     let occasion = read("src/core/occasion.ts");
     assert_eq!(strings(&ts_value(&occasion, "KINDS", &none)), crate::occasion::KINDS, "occasion.ts KINDS");
@@ -943,6 +953,14 @@ fn the_lists_both_sides_keep_are_the_same() {
     );
     let longest = ts_value(&read("src/core/called.ts"), "LONGEST_NAME", &none);
     assert_eq!(number(&longest) as usize, settings::LONGEST_NAME, "called.ts LONGEST_NAME");
+    // What a mascot wears: the first eight, what came after them for its head, and what is for its body.
+    let wardrobe = read("src/core/outfit.ts");
+    let pieces = |name: &str| strings(&ts_value(&wardrobe, name, &none));
+    let first: Vec<&str> = settings::OUTFITS.iter().copied().filter(|p| !["none", "season"].contains(p)).collect();
+    assert_eq!(pieces("OUTFITS"), first, "outfit.ts OUTFITS");
+    assert_eq!(pieces("HATS"), settings::HATS, "outfit.ts HATS");
+    assert_eq!(pieces("GARMENTS"), settings::GARMENTS[1..], "outfit.ts GARMENTS");
+    assert_eq!(settings::GARMENTS[0], "none", "and nothing, which comes first as in GARMENT_PREFS");
     // The mascots.
     let mascots = object_keys(&ts_value(&read("src/core/mascot-theme.ts"), "MASCOT_THEMES", &none));
     let rust_mascots: BTreeSet<String> = settings::MASCOT_THEMES.iter().map(|m| m.to_string()).collect();
@@ -996,6 +1014,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         (rust_fields(&settings::UserRule::default()), "export interface UserRule"),
         (rust_fields(&settings::ProjectPolicy::default()), "export interface ProjectPolicy"),
         (rust_fields(&crate::agent_hooks::Tool::default()), "export interface OtherAgent"),
+        (rust_fields(&settings::AudioDevice::default()), "export interface AudioDevice"),
     ] {
         assert_eq!(rust, ts_fields(&model, ts), "settings-model.ts `{ts}`");
     }
@@ -1181,6 +1200,41 @@ fn the_pages_know_every_error_code_rust_answers_with() {
     let island = read("src/ui/cards/day.ts") + &read("src/core/agenda.ts");
     for code in [crate::agenda::FULL, crate::agenda::UNREADABLE] {
         assert!(island.contains(&format!("\"{code}\"")), "the island never checks for `{code}`");
+    }
+}
+
+/// What finish.rs says to the card that finishes the work: each of its shapes, its limits, and every word for a refusal,
+/// for which the card has a sentence.
+#[test]
+fn the_card_knows_what_rust_says_when_the_work_is_finished() {
+    let (page, turn) = (read("src/core/finish.ts"), read("src/core/result.ts"));
+    for (name, value) in crate::finish::shapes() {
+        let mut fields = ts_fields(&page, &format!("export interface {name}"));
+        if name == "WorkFile" {
+            fields.extend(ts_fields(&turn, "export interface TurnFile"));
+        }
+        assert_eq!(fields, object_keys(&value), "src/core/finish.ts {name}");
+    }
+    for (name, rust) in crate::finish::LIMITS {
+        assert_eq!(number(&ts_value(&page, name, &BTreeMap::new())), rust as f64, "src/core/finish.ts {name}");
+    }
+    assert!(
+        read("src/island/island.ts").contains(&format!("\"{}\"", crate::finish::EVENT)),
+        "nobody hears how the checks came out"
+    );
+
+    let desk = read("src/ui/finish-desk.ts");
+    let known: BTreeSet<&str> = crate::finish::WHY.into();
+    let sentences = object_keys(&ts_value(&desk, "WHY", &BTreeMap::new()));
+    assert_eq!(sentences.iter().map(String::as_str).collect::<BTreeSet<_>>(), known, "src/ui/finish-desk.ts WHY");
+    // And none is made up on the way.
+    let word = Regex::new(r#"word\("([a-z]+)"\)|=> "([a-z]+)"|=>\s+\{\s+"([a-z]+)"|Err\("([a-z]+)"\)"#).unwrap();
+    for file in ["finish.rs", "finish/commit.rs", "finish/push.rs", "snap.rs"] {
+        let src = read(&format!("src-tauri/src/{file}"));
+        for found in word.captures_iter(src.split("mod tests").next().unwrap_or_default()) {
+            let word = found.iter().skip(1).flatten().next().expect("one of them").as_str();
+            assert!(known.contains(word), "{file} says {word:?}, which isn't in `WHY`");
+        }
     }
 }
 

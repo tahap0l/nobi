@@ -19,6 +19,7 @@ import {
   type PlanName, type WindowKey,
 } from "../core/limits";
 import { pathKey, requestFileKey } from "../core/file-overlap";
+import type { ChecksOver } from "../core/finish";
 import { First } from "../core/first";
 import { Focus } from "../core/focus";
 import { asksFor, reaches, saysOf, waitsForLeave, type Screen } from "../core/hands";
@@ -31,6 +32,7 @@ import { isGoingOn, planStop, saysLimit, type ToldLimit } from "../core/plan-sto
 import type { Counts } from "../core/result";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
+import type { SpeakNews } from "../core/settings-model";
 import { Speech } from "../core/speech";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, MOST_HERE_ONLY, State, handBackTo, outcomeStep, aloud, lastPathComponent, needsHold, sessionName, showsSession,
@@ -48,6 +50,7 @@ import type { Island } from "./island";
 import { look } from "./left";
 import { boundsBegin, whenLate } from "./bounds";
 import { turnOver } from "./chat-facts";
+import { sessionOf } from "./finish";
 import { runOver } from "./letters";
 import { happens } from "./muse";
 import { callBegins, callOver, turnBegins, turnEnds, turnGone } from "./results";
@@ -550,10 +553,13 @@ function applyQuiet(p: HookPayload) {
  * before other news. Others may hear it: a session is called by its folder then, never by the
  * title, which is made from what the user wrote.
  */
-function announce(cue: SoundName, line: string, s: Session | null, urgent = false) {
+function announce(cue: SoundName, line: string, s: Session | null, urgent = false, kind = NEWS[cue]) {
   Sound.play(cue);
-  Speech.say(s ? line.replace(s.name, () => aloud(s)) : line, Sound.length(cue) + 0.15, urgent);
+  Speech.say(s ? line.replace(s.name, () => aloud(s)) : line, Sound.length(cue) + 0.15, urgent, kind);
 }
+
+/** What news a cue brings, for whoever has chosen which of it is said in words (`speakNews`). */
+const NEWS: Partial<Record<SoundName, SpeakNews>> = { approval: "request", danger: "request", hoot: "question", finish: "done", error: "failed" };
 
 /** Sessions that finished within this long (ms) are told in one sentence. */
 const TOGETHER_MS = 2_500;
@@ -1192,6 +1198,19 @@ function fail(island: Island, s: Session, why: string | null, limit: PlanStop | 
   island.afterApprovalChange();
 }
 
+/** The checks of a pull request that was opened from here are over: said once, by the switches of a turn that is done. */
+export function checksOver(island: Pick<Island, "react" | "flash">, over: ChecksOver) {
+  const s = sessionOf(over) ?? null;
+  const project = lastPathComponent(over.home);
+  const line = over.failed ? t("fin.failed", { project, n: over.number, name: over.name }) : t("fin.passed", { project, n: over.number });
+  if (!over.failed) island.react("happy");
+  if (!State.isQuiet && !Focus.hushes) island.flash(line, over.failed ? "error" : "ok", undefined, false, s?.id);
+  if (Focus.hushes) return;
+  // What a check is called somebody else has written: it is shown, and never said aloud.
+  announce(over.failed ? "error" : "finish", over.failed ? t("fin.failed", { project, n: over.number, name: t("fin.checks") }) : line, null);
+  toast(over.failed ? "error" : "finished", line, over.branch, !!s && onItsPage(s));
+}
+
 /** Its plan's limit is over and it went on by itself: said once, whichever of its two events comes first. */
 function goesOnByItself(island: Island, s: Session) {
   const step = t("step.wentOn");
@@ -1411,6 +1430,8 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       }),
       s,
       true,
+      // A plan waits for a yes, like a request: only a question is one.
+      kind === "question" ? "question" : "request",
     );
     island.react(risky ? "surprised" : "hoot");
   } else {

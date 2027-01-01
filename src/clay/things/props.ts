@@ -8,7 +8,7 @@
 import { clamp, lerp } from "../../core/anim";
 import type { Activity } from "../../baykus/props";
 import { fading, mixed, plain, rgb, soft, type Form } from "../cast";
-import { at, chain, size, standing, through, turned, type Figure, type Pose } from "../figure";
+import { at, chain, moved, size, standing, through, turned, type Figure, type Pose } from "../figure";
 import { reachOf, solidOf } from "../reach";
 import { ball, block, both, front, join, limb, ring, rope, turn, type Solid, type V3 } from "../solids";
 import { BULGE, type EyeLook, type M4, type Stuff } from "../studio";
@@ -52,12 +52,13 @@ export function held(f: Figure, name: string, o: V3, size: number, { rise, back 
   let [tip, far] = [0, -999];
   for (let y = -80; y < 50; y += 1.5) { const z = ahead(y); if (z > far) [tip, far] = [y, z]; }
   const low = (f.mouth ? f.mouth.y + 1.2 * (f.mouth.tall ?? 4) : tip + 1.5) + 3;
-  const small = clamp((o[1] - low) / rise, 0.74 * size, size);
-  const down = clamp(low - (o[1] - rise * small), 0, 9);
+  // Hardly smaller: under a long snout it was a toy. It goes further down and further out instead.
+  const small = clamp((o[1] - low) / rise, 0.9 * size, size);
+  const down = clamp(low - (o[1] - rise * small), 0, 11);
   // The head that hangs over it, as low as it is then: a nod brings it a little further still.
   let out = 0;
   for (let y = o[1] + down - rise * small; y <= o[1] + down; y += 1.5) out = max(out, ahead(y - 2) + 1.5 - (o[2] + back * small));
-  out = clamp(out, 0, 12);
+  out = clamp(out, 0, 17);
   known.set(name, (it = { o: [o[0], o[1] + down, o[2] + out], size: small, down, out }));
   return it;
 }
@@ -205,12 +206,13 @@ function eyes(f: Figure): { x: number; y: number; z: number; r: number } {
   return { x: e.single ? 0 : e.x, y: e.y, z: eyeFront(f), r: e.r * 1.13 };
 }
 
-export function spectacles(shown: Shown, f: Figure, p: Pose, w: number, frame: string): void {
+/** `slid`: how far down its nose they have slid, 0 to 1; `much`: how much of them shows, where that is not for `w` to say. */
+export function spectacles(shown: Shown, f: Figure, p: Pose, w: number, frame: string, slid = 0, much = faded(p, w)): void {
   const e = eyes(f);
-  const fade = faded(p, w);
-  const drop = (1 - clamp(w, 0, 1)) * -8;
+  const fade = much;
+  const drop = (1 - clamp(w, 0, 1)) * -8 + 0.5 * slid * e.r;
   const k = (e.r + 1.7) / RIM;
-  const { head } = shown.bones;
+  const head = f.face ? moved(shown.bones.head, f.face(p)) : shown.bones.head;
   shown.bones.shade("head");
   const tint = tintOf(frame);
   if (f.eye.single) {
@@ -435,6 +437,8 @@ export interface Work {
   music: number;
   /** The frame of its reading glasses, where a dark one would not show on its face. */
   frames?: string;
+  /** It has glasses on anyway: none come with its book. */
+  specs?: boolean;
 }
 
 /**
@@ -499,7 +503,7 @@ export function working(shown: Shown, f: Figure, p: Pose, work: Work, look: EyeL
   const whole = shown.bones.limbs !== null;
   if (work.music > 0.02 && p.g.d1 > 0.01) headphones(shown, f, p, work.music);
   if (prop === null || w <= 0.02 || p.g.d1 <= 0.01) return;
-  if (prop === "read") spectacles(shown, f, p, w, work.frames ?? "#2B2F42");
+  if (prop === "read" && !work.specs) spectacles(shown, f, p, w, work.frames ?? "#2B2F42");
   else if (prop === "search") magnifying(shown, f, p, w, look);
   if (!whole) return;
   if (prop === "write" || prop === "run") laptop(shown, f, p, w, prop === "run");

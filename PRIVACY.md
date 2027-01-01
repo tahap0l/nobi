@@ -16,14 +16,15 @@ history or shown in a notification, Nobi masks recognized secrets such as API to
 keys and bank card numbers. The approval card shows the request in full so you can review what you are
 approving. The weekly recap is counted from that history on your computer, and its image is drawn there and
 saved only where you choose. Sound files you put in Nobi's sounds folder are read from there and sent
-nowhere.
+nowhere. What Nobi says in words is spoken by a voice of your computer's own, on your computer.
 
 What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-things-live)):
 
 - **The request history** (`audit.jsonl`): what was asked, how risky it was, what became of it and when, in
   which project's folder and by which agent. It stays until you clear it; past 10 MB, the oldest part goes.
 - **Your settings** (`settings.json`), among them the places whose weather you look at, the times you go out,
-  the programs in front of which you want the island otherwise, and, instead of its name, a number made of the
+  the programs in front of which you want the island otherwise, the microphone and the speaker you chose for a
+  talk, by the name your system has for them, and, instead of its name, a number made of the
   screen you put it on; and your **agenda notes** (`agenda.json`); a note you ticked off goes 30 days after
   its date, a tick of one that comes again after 7. **Timers** (`timers.json`) go when they are over, and so does
   what the mascot is to **tell you of** (`untils.json`: a port, a level of the battery, the name of a program with the numbers of its
@@ -80,6 +81,10 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   ends (after a crash, when it starts again), and none is taken while **Settings → History → Deleted files** keeps none.
 - **The checks you chose for a project** (`checks.json`): the project's folder, the command and where its program lies.
   What a check said is shown and not kept.
+- **The pull requests you opened from the island** (`finish.json`): the project's folder, the branch and the repository,
+  the pull request's number, title and address, how its checks stand, and when Nobi last had somebody look, so that it
+  can tell you how they came out and the way to tidying up is there the next day. One goes as you tidy up or press its
+  cross, and after thirty days.
 - **Your notes on a project** (`projects`), a page for each, as you wrote it, with what looks like a key masked. It goes
   to an agent only with a message you send it along with. **Settings → Rules** deletes them all.
 - **The bounds you gave a task** (`bounds.json`): its folder, its session's id, the number of its agent's process and
@@ -344,6 +349,20 @@ or a card number is taken out first and put back into the result on your compute
 through. You see the result and decide whether to copy it; nothing is sent to that agent. Neither question,
 draft nor result is saved.
 
+## Commits and pull requests
+
+What you press for on a session's page under **Commit**, **PR**, **Checks** and **Tidy up** is done by your own `git` and,
+on GitHub, by your own `gh`, with the sign-ins they have. Nobi itself speaks to no server for it and doesn't see those
+sign-ins. A commit stays on your computer. **Push** has `git` send the branch to your repository's own server, which is
+asked first which branch everybody works on. Opening **PR** has `gh` ask GitHub where a pull request of yours would go
+and whether there is one already, and **Open the PR** sends the title and the description that stand there. How the checks
+of one stand `gh` asks while its page is open, and now and then while they run, for a day at the most. The data on its
+own use that `gh` would send is switched off for what Nobi has it do (`GH_TELEMETRY`).
+
+**Write it for me** has whoever answers your questions write a commit's message, once you press it: the names of the
+ticked files go along and how many lines came and went in each, and the changes themselves only where you tick that,
+without what Nobi recognizes as a key.
+
 ## Optional package check
 
 Off until you switch it on in **Settings → Safety**. When an agent asks to install packages from npm,
@@ -377,6 +396,10 @@ bubble or choose **Talk to me…** in its menu, and not before. It stays open un
 it hears goes straight from your computer to OpenAI, whose voice model answers. The bubble and the island
 show the whole time that it is open, and each has a button that ends the talk. Muting closes the microphone
 itself.
+
+**Try** beside the microphone in **Settings → Voice** opens it for six seconds, or until you press again, and
+shows how loud it hears you. So does your first look at the list of microphones there, as the system names
+them only while one is open. Nothing of that is recorded, kept or sent.
 
 OpenAI receives the sound of your microphone and a short text that says who the mascot is, which language
 Nobi speaks, what day and time it is and what you two wrote in the bubble just before, without what was
@@ -427,6 +450,23 @@ how many seconds it took and why it ended, with the message of OpenAI or Codex i
 A talk ends when you hang up, with the same button, with Escape or with a goodbye. It ends by itself after a
 minute in which nobody said anything, or as long as you set instead, when the screen is locked, the computer
 sleeps or the connection breaks, and after an hour.
+
+## Speaking instead of typing
+
+On Windows and macOS, the microphone button in one of Nobi's text boxes (the mascot's line, a message to an
+agent, the box that starts one, a note) and the shortcut you can set for it write what you say into that box.
+Nothing is sent from the box by that. Who listens is your choice in **Settings → Voice**:
+
+- **Your operating system's own dictation,** at first. Nobi starts it and hears nothing of it.
+- **OpenAI,** if you choose it and have saved an OpenAI API key in **Settings → AI**. The microphone then
+  opens in the mascot's bubble with your press, and the bubble shows the whole time that it is open. It
+  closes when you press again, let go of the key you held or press Escape, and after 90 seconds. What was
+  recorded goes from your computer to OpenAI (api.openai.com) in one request with your key, with the name of
+  the model that is to write it down and, for an older model, the language Nobi speaks; the words come back
+  into the box. It is billed to that key, under OpenAI's terms for its API.
+
+Nobi keeps neither the recording nor the words. Its log has one line for it: who listened, for how many
+seconds, and a word for what went wrong.
 
 ## When you are in a call
 
@@ -512,8 +552,8 @@ goes from there depends on what you picked:
   from the clipboard and send it yourself. The same goes for a message too long for an address, and for one
   in which Nobi recognizes a password, a key or a card number.
 
-**Ask here** is answered by the one you chose in **Settings → AI**. Dictation into a text box (Windows and
-macOS) is your operating system's own; Nobi hears nothing of it.
+**Ask here** is answered by the one you chose in **Settings → AI**. Who listens when you speak into its box
+instead of typing is said [above](#speaking-instead-of-typing).
 
 ## Updates
 
@@ -573,7 +613,8 @@ taslakları ve düzeltilmiş metinler geçmişe kaydedilmez. İstek geçmişe ya
 gösterilmeden önce API anahtarı, parola, özel anahtar ve banka kartı numarası gibi tanınan sırlar
 maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için isteği eksiksiz gösterir. Haftalık özet
 bilgisayarındaki bu geçmişten sayılır; görseli de orada çizilir ve yalnızca senin seçtiğin yere kaydedilir.
-Nobi'nin sesler klasörüne koyduğun ses dosyaları oradan okunur ve hiçbir yere gönderilmez.
+Nobi'nin sesler klasörüne koyduğun ses dosyaları oradan okunur ve hiçbir yere gönderilmez. Nobi'nin sözle
+söylediklerini bilgisayarının kendi seslerinden biri, bilgisayarında okur.
 
 Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulum.md#10-dosyalar-nerede)):
 
@@ -581,7 +622,8 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   hangi projenin klasöründe ve hangi ajandan geldiği. Sen silene kadar durur; 10 MB'ı aşınca en eski bölümü
   gider.
 - **Ayarların** (`settings.json`); havasına baktığın yerler, dışarı çıktığın saatler, önündeyken adayı başka
-  türlü istediğin programlar ve adayı koyduğun ekranın adı yerine ondan üretilen bir sayı da içinde; ve
+  türlü istediğin programlar, konuşma için seçtiğin mikrofon ve hoparlör (sisteminin onlara verdiği adla) ve
+  adayı koyduğun ekranın adı yerine ondan üretilen bir sayı da içinde; ve
   **ajanda notların** (`agenda.json`); işaretlediğin bir not tarihinden 30 gün, tekrar eden bir notun tiki 7
   gün sonra silinir. **Sayaçlar** (`timers.json`) süreleri dolunca gider; maskotun
   **haber vereceği** şeyler de (`untils.json`: bir port, pilin bir düzeyi, bir programın adı ve süreç numaraları, bir oturumun adı ya da o sırada inen
@@ -637,6 +679,9 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   yeniden açılınca) gider; **Ayarlar → Geçmiş → Silinen dosyalar** hiçbir şey saklamıyorsa hiç alınmaz.
 - **Bir proje için seçtiğin denetimler** (`checks.json`): projenin klasörü, komut ve programının yeri. Bir denetimin
   yazdığı gösterilir, saklanmaz.
+- **Adadan açtığın PR'lar** (`finish.json`): projenin klasörü, dal ve depo, PR'ın numarası, başlığı ve adresi,
+  denetimlerinin durumu ve Nobi'nin en son ne zaman baktırdığı; sonucu sana söyleyebilsin ve temizleme adımı ertesi gün
+  de yerinde dursun diye. Bir PR temizleyince ya da çarpısına basınca, en geç otuz gün sonra gider.
 - **Bir proje hakkındaki notların** (`projects`), her biri için bir sayfa, senin yazdığın gibi; anahtara benzeyen yerler
   maskelenmiş olarak. Bir ajana ancak sen onu bir mesajla gönderirsen gider. **Ayarlar → Kurallar** hepsini siler.
 - **Bir işe koyduğun sınırlar** (`bounds.json`): klasörü, oturumunun kimliği, ajanının işlem numarası ve ayarladıkların,
@@ -897,6 +942,20 @@ olarak tanıdıkları önce çıkarılır, sonuçta bilgisayarında yerine konur
 Sonucu görür, kopyalayıp kopyalamamaya sen karar verirsin; o ajana hiçbir şey gönderilmez. Soru da taslak da
 sonuç da kaydedilmez.
 
+## Commit'ler ve PR'lar
+
+Bir oturumun sayfasında **Commit**, **PR**, **Denetimler** ve **Temizle** altında bastıklarını kendi `git`'in, GitHub'da da
+kendi `gh`'n, içlerindeki oturumlarla yapar. Nobi bunun için hiçbir sunucuyla kendisi konuşmaz ve o oturumları görmez.
+Commit bilgisayarında kalır. **Gönder**, dalı `git` ile deponun kendi sunucusuna yollar; önce sunucuya herkesin hangi
+dalda çalıştığı sorulur. **PR**'ı açınca `gh`, GitHub'a PR'ının nereye gideceğini ve açık bir PR olup olmadığını sorar;
+**PR aç**, orada yazan başlığı ve açıklamayı gönderir. Bir PR'ın denetimlerinin durumunu `gh` sayfası açıkken, sürdükleri
+sürece de arada bir, en çok bir gün boyunca sorar. `gh`'nin kendi kullanımıyla ilgili göndereceği veriler, Nobi'nin ona
+yaptırdıkları için kapalıdır (`GH_TELEMETRY`).
+
+**Yazdır**'a basınca commit mesajını sorularına cevap veren yapay zekâ yazar: işaretli dosyaların adları ve her birinde
+kaç satırın eklenip silindiği gider; değişikliklerin kendisi ancak sen işaretlersen, içlerinde Nobi'nin anahtar olarak
+tanıdıkları olmadan gider.
+
 ## İsteğe bağlı paket denetimi
 
 **Ayarlar → Güvenlik**'te sen açana kadar kapalıdır. Bir ajan npm, PyPI ya da crates.io'dan paket kurmak
@@ -928,6 +987,10 @@ Windows'ta ve macOS'ta maskotla konuşabilirsin. Mikrofon, sen balonundaki dalga
 bilgisayarından doğrudan OpenAI'ye gider; yanıtı OpenAI'nin ses modeli verir. Balon da ada da mikrofonun
 açık olduğunu hep gösterir, ikisinde de konuşmayı bitiren bir düğme vardır. Sesini kapatınca mikrofonun
 kendisi kapanır.
+
+**Ayarlar → Konuşma**'da mikrofonun yanındaki **Dene**, onu altı saniyeliğine ya da sen bir daha basana kadar
+açar ve seni ne kadar duyduğunu gösterir. Oradaki mikrofon listesine ilk bakışın da öyledir: sistem onların
+adını yalnızca biri açıkken söyler. Bundan hiçbir şey kaydedilmez, saklanmaz, bir yere gönderilmez.
 
 OpenAI, mikrofonunun sesini ve kısa bir metin alır: maskotun kim olduğunu, Nobi'nin hangi dili konuştuğunu,
 günü ve saati, bir de hemen önce balonda yazıştıklarınızı söyler; notlarınla ya da bir dosyayla ilgili
@@ -977,6 +1040,23 @@ yoldan gittiği, kaç saniye sürdüğü ve neden bittiği; OpenAI ya da Codex r
 Konuşma sen kapatınca biter: aynı düğmeyle, Escape ile ya da vedalaşarak. Bir dakika, ya da onun yerine
 belirlediğin süre, kimse konuşmazsa, ekran kilitlenirse, bilgisayar uyursa, bağlantı koparsa ve bir saat
 dolunca kendiliğinden de biter.
+
+## Yazmak yerine konuşmak
+
+Windows'ta ve macOS'ta, Nobi'nin yazı kutularındaki (maskotun satırı, bir ajana mesaj, ajan başlatan kutu,
+bir not) mikrofon düğmesi ve ona atayabileceğin kısayol, söylediklerini o kutuya yazar. Kutudan bununla
+hiçbir şey gönderilmez. Kimin dinleyeceğini **Ayarlar → Konuşma**'da sen seçersin:
+
+- **İşletim sisteminin kendi diktesi,** baştan. Nobi onu başlatır, ondan hiçbir şey duymaz.
+- **OpenAI,** onu seçersen ve **Ayarlar → Yapay zekâ**'da bir OpenAI API anahtarı kaydettiysen. O zaman
+  mikrofon, sen basınca maskotun balonunda açılır; balon açık olduğunu hep gösterir. Bir daha basınca, basılı
+  tuttuğun tuşu bırakınca ya da Escape'e basınca, bir de 90 saniye dolunca kapanır. Kaydedilen ses
+  bilgisayarından OpenAI'ye (api.openai.com) anahtarınla, tek istekte gider; yanında onu yazıya dökecek
+  modelin adı, eski bir modelde de Nobi'nin konuştuğu dil vardır. Sözler kutuya geri gelir. Ücret o anahtara
+  yazılır, OpenAI'nin API koşulları geçerlidir.
+
+Nobi ne kaydı ne de sözleri saklar. Günlüğünde bunun için tek satır bulunur: kimin dinlediği, kaç saniye
+sürdüğü ve bir şey ters gittiyse ne olduğunu söyleyen bir sözcük.
 
 ## Görüşmedeyken
 
@@ -1061,8 +1141,8 @@ yere bağlıdır:
   panodan sen yapıştırır ve gönderirsin. Bir adrese sığmayacak kadar uzun bir mesaj için de, Nobi'nin
   içinde parola, anahtar ya da kart numarası tanıdığı bir mesaj için de böyledir.
 
-**Burada sor**'u, **Ayarlar → Yapay zekâ**'da seçtiğin yapay zekâ yanıtlar. Bir yazı kutusuna sesle yazma
-(Windows ve macOS) işletim sisteminin kendi dikte özelliğidir; Nobi ondan hiçbir şey duymaz.
+**Burada sor**'u, **Ayarlar → Yapay zekâ**'da seçtiğin yapay zekâ yanıtlar. Kutusuna yazmak yerine
+konuştuğunda kimin dinlediği [yukarıda](#yazmak-yerine-konuşmak) yazar.
 
 ## Güncellemeler
 

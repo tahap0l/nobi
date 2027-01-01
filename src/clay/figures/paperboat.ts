@@ -66,7 +66,7 @@ const HINGE: V3 = [KEEL_X + 3, 22, 0];
 const hullPart: Part = {
   on: "head", both: true, root: HINGE, loose: [6.5, 0.5],
   form: {
-    solid: (x, y, z) => max(hull(x, y, z), -x), from: [-2, -14, -19], to: [54, 51, 19], fine: 1.4, paint: hullPaint,
+    solid: (x, y, z) => max(hull(x, y, z), -x), from: [-2, -14, -19], to: [54, 51, 19], fine: 1.5, paint: hullPaint,
     // Its points are what gives: a fold from the rim down to the keel's end.
     gives: (x, y) => soft(x - 0.16 * (KEEL - y), 26, 37),
   },
@@ -106,7 +106,7 @@ const hoist = (p: Pose): number => {
 const sailPart: Part = {
   on: "head", loose: 0,
   form: {
-    solid: sail, from: [-30, -45, -15], to: [30, 45, 15], fine: 1.4,
+    solid: sail, from: [-30, -45, -15], to: [30, 45, 15], fine: 1.5,
     paint: (_x, y) => mixed(LIT, SHEET, soft(y, -30, 8)),
   },
   stuff: PAPER,
@@ -230,4 +230,9 @@ export const paperboat: Figure = {
   foot: [0, 0, 0],
   headBall: [0, 26, 0, 0],
   bodyBall: [0, 30, 0, 0],
+  // What is worn round a neck goes round its sail, where that comes out of the hull.
+  throat: { y: RIM_Y - 5, r: 20.5, deep: 0.46 },
+  // A hat sits on the top of its sail, and goes up and down with that: no lower than its rim, where it lies when the sail is down.
+  wears: { hat: { at: [0, SAIL_Y + 7.5, 0], size: 0.62, turn: [0, 0, 0] } },
+  crown: (p) => ({ at: [0, min((KEEL - SAIL_Y) * (1 - hoist(p)), RIM_Y - SAIL_Y - 12), 0] }),
 };

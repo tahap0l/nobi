@@ -4,7 +4,7 @@ import { kangal as flat } from "../../baykus/beasts";
 import { tone } from "../../baykus/parts";
 import { sym } from "../../baykus/stage";
 import { fading, mixed, plain, rgb, soft, type Paint } from "../cast";
-import type { Figure, Part, Pose } from "../figure";
+import { about, times, turned, type Figure, type Part, type Pose } from "../figure";
 import { field, profile, sheet } from "../relief";
 import { ball, blown, both, join, limb, meet, rope, swell, type Solid, type V3 } from "../solids";
 import { arm, CLAY, eyeOf, FUR, HORN, mouthOf, paw, PLUSH } from "./common";
@@ -92,14 +92,32 @@ const CURL = ((): (readonly [number, number, number, number])[] => {
   return all;
 })();
 const tail: Part = {
-  on: "body", root: [24, 35, -21], trails: 1.5,
+  on: "body", root: [24, 35, -21],
   form: {
     solid: rope(CURL, 6), from: [8, -14, -42], to: [52, 46, -10], fine: 2.2,
     paint: fading(-6, 38, C.headBottom, C.wing), gives: (x, y, z) => soft(Math.hypot(x - 24, y - 35, z + 21), 4, 40),
   },
   stuff: FUR, loose: [2.4, 0.18],
   bend: ({ g }) => [0.4 * g.lag, 0.3 * g.wag, 0.75 * g.wag],
+  // It is curled to one side. On its way to that side it trails about where it grows; on its way to the other, where
+  // its body would hide it, it is carried over to that one, and trails there as its mirror image would.
+  moves: ({ faces }) => {
+    const k = Math.min(1, Math.abs(faces) / 0.78);
+    const far = k * k * (3 - 2 * k);
+    return far < 0.01 ? {} : faces < 0 ? { turn: [0, TRAILS * far, 0] } : { turn: [0, OVER.by * far, 0], about: OVER.about };
+  },
 };
+/** So far (rad) it turns as it trails. */
+const TRAILS = 1.5;
+/** Half a turn about the middle of its back and then trailing the other way is one turn about another place: so far, about this. */
+const OVER = ((): { by: number; about: V3 } => {
+  const [rx, ry, rz] = tail.root!;
+  const m = times(about([-rx, ry, rz], turned([0, -TRAILS, 0])), about([0, ry, rz], turned([0, Math.PI, 0])));
+  // What stays where it is under that: (1 − R) q = t, in x and z.
+  const [a, b, c, d, tx, tz] = [1 - m[0]!, -m[8]!, -m[2]!, 1 - m[10]!, m[12]!, m[14]!];
+  const det = a * d - b * c;
+  return { by: Math.PI - TRAILS, about: [(d * tx - b * tz) / det, ry, (a * tz - c * tx) / det] };
+})();
 
 // Its collar, against wolves: a strap of leather with spikes of steel. With a session it wears that one's colour instead.
 // Right under its jaw, level all round; the session's band is a ring of its own there, without a tag among the spikes.

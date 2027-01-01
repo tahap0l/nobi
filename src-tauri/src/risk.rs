@@ -4911,6 +4911,13 @@ pub fn nobody_misses(path: &std::path::Path, top: &std::path::Path, is_ignored: 
     remade::nobody_misses(path, top, is_ignored)
 }
 
+/// Whether a file at `path` is one that keys or passwords are kept in, by the rules a read of it is weighed with.
+pub fn is_secret_file(path: &str) -> bool {
+    let mut found = Found::default();
+    scan_path(&*READ_PATH_RULES, path, path, &Disabled::new(), &mut found);
+    found.findings.iter().any(|f| f.category == "secrets")
+}
+
 /// The user's home folder, or "" when unknown.
 fn home_dir() -> String {
     let home = crate::sys::home().to_string_lossy().to_string();
@@ -6168,6 +6175,18 @@ mod tests {
         let mut seen = labels(&a);
         seen.dedup();
         assert_eq!(seen.len(), a.findings.len());
+    }
+
+    #[test]
+    fn a_secret_file_is_known_by_its_name() {
+        for path in
+            ["/p/.env", "/p/apps/web/.env.local", "/p/keys/server.key", "/p/.npmrc", "/p/id_ed25519", "/p/secrets.yaml"]
+        {
+            assert!(is_secret_file(path), "{path}");
+        }
+        for path in ["/p/.env.example", "/p/src/env.ts", "/p/public.pem", "/p/src/keyboard.ts", "/p/README.md"] {
+            assert!(!is_secret_file(path), "{path}");
+        }
     }
 
     #[test]

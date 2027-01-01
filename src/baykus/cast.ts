@@ -219,6 +219,11 @@ export interface Character {
   belted?: boolean;
   /** Where its neck is, where that is not just below its head: a glass has its waist. What is tied round a neck is tied there. */
   collar?: number;
+  /**
+   * Where what it wears on its body is drawn, where its head is not over its body but beside it: the middle of its neck,
+   * and how large it is there, 0 while its head is in.
+   */
+  throat?(s: Stage): readonly [x: number, y: number, size: number];
   /** The colour of its lids, for a face that changes its own. */
   lid?(s: Stage): string;
   /** In the eye's frame, over the eye. */

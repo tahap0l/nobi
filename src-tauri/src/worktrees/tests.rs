@@ -329,6 +329,25 @@ fn a_branch_with_commits_of_its_own_stays() {
 }
 
 #[test]
+fn a_branch_goes_along_once_its_pull_request_is_merged() {
+    let Some(desk) = Desk::new("merged") else { return };
+    let (one, two) = (desk.make("Fix the login"), desk.make("Dark mode"));
+    for made in [&one, &two] {
+        desk.commit_in(made, "new.ts", "new\n");
+        desk.age(made);
+    }
+    // GitHub has made one commit of it, which git here knows nothing of: its word counts, for the commits it has seen.
+    let head = desk.git_in(&one.path, &["rev-parse", "HEAD"]);
+    crate::finish::is_merged_by_word(desk.root(), "nobi/fix-login", head.trim());
+    crate::finish::is_merged_by_word(desk.root(), "nobi/dark-mode", "0123456789012345678901234567890123456789");
+    assert!(matches!(desk.back(&one, None), Ok(Back::Gone { ref branch, .. }) if branch.is_empty()));
+    assert!(
+        matches!(desk.back(&two, None), Ok(Back::Gone { ref branch, commits: 1, .. }) if branch == "nobi/dark-mode")
+    );
+    assert_eq!(desk.branches(), ["main", "nobi/dark-mode"], "what came after it was merged stays");
+}
+
+#[test]
 fn what_a_build_makes_again_is_no_reason_to_ask() {
     let Some(desk) = Desk::new("remade") else { return };
     desk.repo.write("package.json", "{}\n", 60);

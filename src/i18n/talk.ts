@@ -272,6 +272,10 @@ const tr = {
   "k.rate.failed": "Kurları alamadım.",
 
   // Talking with it (src/talk/live.ts): the button, how the talk stands, and why it ended.
+  "k.dictate": "Sesle yaz",
+  "k.dictate.stop": "Bitir",
+  "k.dictate.writes": "Yazıyorum…",
+  "k.dictate.key": "Bunun için OpenAI anahtarı gerekiyor.",
   "k.live.start": "Konuş",
   "k.live.withKey": "API anahtarıyla",
   "k.live.end": "Konuşmayı bitir (Esc)",
@@ -569,6 +573,10 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.rate.none": "I found no rate for that.",
   "k.rate.failed": "I couldn't get the rates.",
 
+  "k.dictate": "Dictate",
+  "k.dictate.stop": "Done",
+  "k.dictate.writes": "Writing it down…",
+  "k.dictate.key": "This takes an OpenAI key.",
   "k.live.start": "Talk",
   "k.live.withKey": "With an API key",
   "k.live.end": "End the talk (Esc)",

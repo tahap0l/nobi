@@ -783,6 +783,11 @@ export const tortoise: Character = {
     hat: { y: -9, size: 0.42, sag: 1 }, party: { x: 0, size: 0.46 }, crown: { x: 0, size: 0.42 }, flower: { x: 9.6, y: -11.6, size: 0.4 }, bow: { x: -6.6, y: -11.4, size: 0.4, tilt: -0.3 },
     arms: 11,
   },
+  // And so does what it wears round it: under its chin, and put away while its head is in.
+  throat: (s) => {
+    const [x, y, k] = tortoiseHead(s);
+    return [x - 1, y + 8.6 * k, 0.5 * k * (1 - clamp(2 * tucked(s), 0, 1))];
+  },
   limbsInFront: false,
   fluff: 0,
   neck: 0,

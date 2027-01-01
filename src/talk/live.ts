@@ -11,7 +11,7 @@ import { Ending, GOODBYE, Loudness, endOf, hear, isFault, lastWish, outcome, pro
 import type { Turn } from "../core/mind";
 import { State } from "../core/state";
 import { spanName } from "../core/when-said";
-import { getLang, onLangChange } from "../i18n/core";
+import { getLang, isLang, onLangChange } from "../i18n/core";
 import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { ICONS } from "./icons";
@@ -68,6 +68,8 @@ const AUDIBLE = 0.08;
 const WORTH_MS = 5_000;
 /** More lines of one talk aren't kept. */
 const LINES = 200;
+/** Its voice has been silent for so long: the user is heard again, where they can't talk over it. */
+const TURN_MS = 350;
 
 const now = () => performance.now();
 const sleep = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
@@ -146,7 +148,24 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
       const levels = this.levels();
       const news = this.loudness.news(levels);
       if (news) void Bridge.liveLoud(this.id, ...news);
+      this.takesTurns(levels.mascot);
       return levels;
+    }
+
+    /** When its voice was last heard, and whether the other side is sent silence for the microphone meanwhile. */
+    private spoke = -Infinity;
+    private deaf = false;
+
+    /**
+     * Where the user has chosen not to talk over it, it isn't sent what the microphone hears while it speaks:
+     * nothing said into its sentence cuts that off. The microphone stays open, and says so.
+     */
+    private takesTurns(voice: number): void {
+      if (voice > AUDIBLE) this.spoke = now();
+      const deaf = !State.settings.talkOver && this.state === "on" && now() - this.spoke < TURN_MS;
+      if (deaf === this.deaf) return;
+      this.deaf = deaf;
+      this.line?.hears?.(!deaf);
     }
 
     // ── From the press to the first word ─────────────────────────────────────
@@ -158,13 +177,15 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
         if (this.over) return void Bridge.liveEnd(this.id, "user");
         this.beat = window.setInterval(() => this.tells(), BEAT_MS);
         this.stands();
-        const line = await open({ up: () => this.up(), message: (data) => this.heard(data), lost: (why) => this.end(this.fault && why === "cut" ? `fault:${this.fault}` : why) });
+        const { mascotTheme: theme, talkVoice, talkMic: mic, talkSpeaker: speaker, talkLang, talkOver } = State.settings;
+        const line = await open({ up: () => this.up(), message: (data) => this.heard(data), lost: (why) => this.end(this.fault && why === "cut" ? `fault:${this.fault}` : why) }, { mic, speaker });
         if (this.over) return line.close(GOODBYE);
         this.line = line;
         const offer = await line.offer();
         if (this.over) return;
-        const { mascotTheme: theme, talkVoice } = State.settings;
-        const answer = await Bridge.liveCall(this.id, offer, prompt(theme, getLang(), new Date(), host.before()), talkVoice || voiceOf(theme, getLang()));
+        // In the language the user chose for it, with a voice made for that one.
+        const lang = isLang(talkLang) ? talkLang : getLang();
+        const answer = await Bridge.liveCall(this.id, offer, prompt(theme, lang, new Date(), host.before(), talkOver), talkVoice || voiceOf(theme, lang));
         if (!this.over) await line.answer(answer);
       } catch (err) {
         this.end(wordOf(err));
@@ -233,6 +254,8 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
     }
 
     private write(line: Said): void {
+      // Whoever doesn't want it written reads nothing of it: what was done, and why it ended, stands there all the same.
+      if (!State.settings.talkText) return;
       let el = this.drawn.get(line);
       if (!el) {
         el = h("div", { class: line.by === "user" ? "asked" : "answer" });
@@ -277,6 +300,8 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
         await this.line.mute(on);
         if (this.over) return;
         this.state = on ? "muted" : "on";
+        // The microphone that was opened again is heard, until its voice is.
+        this.deaf = false;
         this.ending.stirs(now());
       } catch (err) {
         return this.end(wordOf(err));

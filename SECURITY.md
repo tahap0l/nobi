@@ -107,6 +107,9 @@ Network access is limited to what you ask for or switch on:
 - **a talk with the mascot** goes to OpenAI once you press the wave: `api.openai.com` with your key, or
   through Codex; the sound then travels to the servers OpenAI names. If there is no Codex on this computer,
   a press on **Continue with ChatGPT** first downloads OpenAI's own from `registry.npmjs.org`;
+- **what you dictate** into one of Nobi's boxes goes to OpenAI only if you chose it to listen and saved a key
+  for it: `api.openai.com`, one request with what the bubble recorded while you held the button or the key.
+  At first your system's own dictation listens, and Nobi hears nothing of that;
 - **the weather card** asks Open-Meteo: `api.open-meteo.com` for the forecast of the places you pick,
   `air-quality-api.open-meteo.com` for the air there once you ask to see it, and
   `geocoding-api.open-meteo.com` for towns of the name you typed when you press **Find**;
@@ -293,7 +296,8 @@ controls, a program from the system's own list or a page to open, a picture of t
 question to the one you chose, the mascot's coming and going, do not disturb for an hour. It can tell you
 when a port opens, a download, a program or an agent is done, or the battery is full
 (`src-tauri/src/until.rs`): at most ten such watches, each over after a day, which look and change nothing.
-On Windows and macOS it can also talk with you. Of the settings it changes six: who answers, do not disturb,
+On Windows and macOS it can also talk with you, and record what you dictate into one of Nobi's boxes. Of the
+settings it changes six: who answers, do not disturb,
 whether the computer stays awake for agents, the weather's town, what the mascot says by itself, and its
 name. It can't answer a request, nor write to an agent that runs or stop one.
 
@@ -418,11 +422,29 @@ whatever it wants done waits for your press, too, as a page may have put the lin
 more than told, such as the weather, comes at once. Once your notes or calendars were read out, what the
 voice says from then on is left out of what others are asked (`src/talk/live-does.ts`).
 
-**Only the bubble gets the microphone, and only during a talk.** Nobi answers a page's question for the
-microphone or the camera itself: yes to the bubble, from the press that begins a talk to its end, and no to
-everything else (`src-tauri/src/live.rs`, `may`). On Windows the web view is told not to remember the
-answer. The bubble has to show a sign of life every few seconds: after 15 without one Nobi ends the talk and
-takes the page away, so that no microphone stays open behind a window that hangs.
+**The microphone is the bubble's, during a talk or a dictation, and the settings window's for a moment after
+*Try*.** Nobi answers a page's question for the microphone or the camera itself (`src-tauri/src/live.rs`,
+`may`): yes to the bubble, from the press that begins a talk to its end, and while it records what you
+dictate (`src-tauri/src/dictate.rs`); yes to the settings window for eight seconds after you press **Try**
+beside the microphone on its page Voice, or open the list of microphones there for the first time, as they
+have names only while one is open. That page shows a level, closes the microphone after six seconds, and
+records and sends nothing. And no to everything else. The island never has it: what you dictate into one of its boxes the
+bubble records, which comes up for that and shows that it listens. On Windows the web view is told not to
+remember the answer. During a talk the bubble has to show a sign of life every few seconds: after 15 without
+one Nobi ends the talk and takes the page away, so that no microphone stays open behind a window that hangs.
+A dictation ends after 90 seconds, when the screen is locked and when the computer sleeps, and a page that
+was told to stop and hands nothing in within ten seconds is taken away as well. The settings window, which
+could begin a talk before, can now end the one its page Voice shows. Of what is said it gets nothing: only
+how loud the two of you are, to draw its wave, and only while that page is open.
+
+**What you dictate only writes.** The words land in the box whose microphone you pressed, where the cursor
+stands, as if you had typed them: nothing sends them, starts an agent or answers a request, and a box takes
+no more of them than it takes of typing. At first your system's own dictation listens (Windows, macOS),
+which Nobi only starts. OpenAI listens only when you chose it and Nobi has your yes and your key for it;
+without those the press leads to the page where the key is kept, and nothing is recorded. The key goes from
+the credential store into that one request in Rust, the page never sees it, and a turn to another address is
+not followed. What comes back is taken as one run of plain text. Neither the sound nor the words are kept or
+logged.
 
 **No page sees the key or the sign-in.** The page only makes the offer for the connection. Rust has it
 answered, with the key from the credential store in one request (`src-tauri/src/live/key.rs`) or by
@@ -779,6 +801,27 @@ fixed arguments, and with the repository's own hooks, filters and file-system mo
 write those (`src-tauri/src/worktrees/git.rs`). It makes no worktree where a link leads out of the project, copies a
 file git doesn't have only when you or the project's `.worktreeinclude` say so, removes only worktrees it made itself,
 and asks before a file goes that is in no commit, one git ignores too, unless an install or a build makes it again.
+
+**A commit, a push and a pull request are yours, a press each.** No window but the island can ask for one, and behind each
+has to stand a press the click guard has seen; on Linux it is worth what it is worth for a MEDIUM request, which is what
+the engine makes of `git push` and `gh pr create`. What stands on the card is what happens (`src-tauri/src/finish.rs`): a
+commit has the contents the card was drawn from and not those of the folder by then, files that hold a key are named and
+not ticked, and a message, title or text with a key in it is turned down. `git` and `gh` are started with fixed arguments
+and without a shell, and no name, title or text can become an option. Only the branch that stands there is pushed, under
+its own name, never by force, and never to the one everybody works on, which the server is asked for. `gh` is started
+outside of every repository and told by name which one it is about; what it says of checks and titles is shown as one line
+of plain text, and of its addresses only those with `https://` are opened.
+
+**What a repository has git run is as it was before the agent came, or nothing runs.** Whoever types `git commit` has the
+repository's hooks, filters and signing program run with their own rights. An agent can write all of that, or have
+`core.hooksPath`, `gpg.program`, `core.sshCommand`, a credential helper or the address of a remote say something else, and
+wait for your press. So Nobi takes a print of each as a session's first turn begins, in memory, and holds them against what
+is there as you press (`src-tauri/src/finish/orders.rs`). Where one is another or has gone, where a session has written a file that a
+hook takes its orders from (the scripts in `package.json`, `.pre-commit-config.yaml`, a script it names), where the session
+has read orders meant for its agent, or where nobody can tell, nothing is run and the card says so: the step is yours to do
+in the terminal, or the agent's, whom you are then asked about as ever. It is never done without the hooks and without a
+word. What this leaves open: a hook that runs your tests runs code of the project, which the agent may have changed, just as
+it does when you run them yourself.
 
 **Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows a diff
 first, saves a dated backup, merges without touching other settings or other tools' hooks, writes only after

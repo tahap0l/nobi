@@ -735,6 +735,21 @@ pub fn microphone_settings() -> bool {
     false
 }
 
+/// The system's own page on which voices for reading aloud are added. Linux has none: there they come as packages.
+pub fn speech_settings() -> bool {
+    #[cfg(windows)]
+    return Command::new("explorer.exe").arg("ms-settings:speech").spawn().is_ok();
+    // "Spoken Content" since macOS 13; an older one opens Accessibility, where it is called Speech.
+    #[cfg(target_os = "macos")]
+    return spawn_detached(
+        Command::new("/usr/bin/open")
+            .arg("x-apple.systempreferences:com.apple.preference.universalaccess?SpokenContent"),
+    )
+    .is_ok();
+    #[cfg(target_os = "linux")]
+    false
+}
+
 /// Opens the system's page of what may show notifications.
 pub fn notification_settings() -> bool {
     #[cfg(windows)]
@@ -895,7 +910,8 @@ mod tests {
         ] {
             assert_eq!(server_of(path).as_deref(), Some(server), "{path}");
         }
-        for path in [r"C:\work\x", "c:/work/x", r"\\?\C:\work\x", r"\\.\C:\x", r"\work\x", "/work/x", r"src\x", "", "é"] {
+        for path in [r"C:\work\x", "c:/work/x", r"\\?\C:\work\x", r"\\.\C:\x", r"\work\x", "/work/x", r"src\x", "", "é"]
+        {
             assert_eq!(server_of(path), None, "{path}");
         }
     }
