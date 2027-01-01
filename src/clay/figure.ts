@@ -44,6 +44,8 @@ export interface Part {
   moves?: (p: Pose, side: number) => Move | null;
   /** Takes on the colour of what is going on, with a mascot that does (`Character.changes`). */
   changes?: boolean;
+  /** The colour it takes on this frame and how far (0..1), where that is its own affair: a lamp that burns brighter and dimmer. Goes before `changes`. */
+  tint?: (p: Pose, side: number) => readonly [number, number, number, number];
   /** So much of it shows, 0..1, where that is not all of it. */
   shows?: (p: Pose, side: number) => number;
 }
@@ -270,7 +272,7 @@ export function pose(studio: Studio, f: Figure, p: Pose, m: Made, bust = false):
       const move = part.moves?.(p, side);
       if (part.moves && !move) continue;
       if (move) bone = moved(bone, move, part.root);
-      studio.part(mesh, bone, part.stuff, part.bend?.(p, side), part.root, part.changes ? p.tint : undefined, here * much);
+      studio.part(mesh, bone, part.stuff, part.bend?.(p, side), part.root, part.tint ? part.tint(p, side) : part.changes ? p.tint : undefined, here * much);
     }
   };
   m.parts.forEach(draw);
