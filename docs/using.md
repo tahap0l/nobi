@@ -22,7 +22,8 @@ What there is on the island, what a card asks of you, what the mascot can do, an
   again and again](#an-agent-that-starts-later-or-again-and-again), [notices and questions from your
   scripts](#notices-and-questions-from-your-scripts)
 - [The mascot](#the-mascot): [the mascot on your desktop](#the-mascot-on-your-desktop), [asking the
-  mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot)
+  mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot), [news in
+  words](#news-in-words), [speaking instead of typing](#speaking-instead-of-typing)
 - [Your day and your computer](#your-day-and-your-computer): [the cards under the
   sessions](#the-cards-under-the-sessions), [what slows your computer down](#what-slows-your-computer-down),
   [your other calendars](#your-other-calendars), [keeping the computer awake while an agent
@@ -901,8 +902,8 @@ the website, and your message is on the clipboard, too. Which of them get it at 
 you, stands in the [privacy policy](../PRIVACY.md#the-island-assistant).
 
 - **Ask here** is answered on the island by whoever you chose in **Settings → AI**.
-- **Prompt ideas** has about twenty prompts with blanks to fill in, and 🎙 starts your system's dictation
-  (Windows and macOS).
+- **Prompt ideas** has about twenty prompts with blanks to fill in, and 🎙 writes what you say into the box
+  (Windows and macOS; [speaking instead of typing](#speaking-instead-of-typing)).
 - `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev` and `/settings` control Nobi, and ↑ and ↓ bring
   back earlier messages. Esc or ✕ closes the box.
 
@@ -1309,10 +1310,20 @@ The first time, the system asks whether Nobi may use the microphone. It is open 
 the bubble and the island say so all the while; the microphone button in the bubble closes it and opens it
 again.
 
-The card *Talking* in **Settings → Voice** says who takes your calls. There you also choose how long a silence
-may last and, when you talk with a key, which voice the mascot has; with ChatGPT it is the one you chose at
-ChatGPT. What was downloaded is deleted there. A shortcut that begins a talk and ends it is in **Settings →
-Shortcuts**, off until you set one.
+**Settings → Voice** begins a talk and ends it too, and shows it while it runs. Its card *Talking* says who
+takes your calls. There you also choose how long a silence may last and, when you talk with a key, which voice
+the mascot has; with ChatGPT it is the one you chose at ChatGPT. What was downloaded is deleted there. A
+shortcut that begins a talk and ends it is in **Settings → Shortcuts**, off until you set one.
+
+The same card has what a talk is held with:
+
+- **Microphone** and, on Windows, **Speaker:** the system's choice, or one you pick. **Try** shows for six
+  seconds how loud the microphone hears you, and plays two notes on the speaker. Your first look at the list
+  does the same, as the devices have names only while a microphone is open. One that is unplugged gives way
+  to the system's until it is back.
+- **Its language:** Nobi's, or another one for the talk alone.
+- **Stops when you speak:** switched off, the mascot finishes its sentence first, and hears nothing until then.
+- **What is said as text:** switched off, the bubble shows the wave and what was done, and no words.
 
 - **Hang up** with the same button, with Esc or by saying goodbye. After a minute of silence, when the screen
   is locked or the computer sleeps, and after an hour, the mascot hangs up by itself.
@@ -1320,6 +1331,47 @@ Shortcuts**, off until you set one.
 - **It doesn't work?** The bubble says why. What we need to help are the last lines in Nobi's log that begin
   with `live:` (**Settings → About**). They hold no word of what was said.
 - **No wave in the bubble?** On Linux the web view Nobi uses can't hold such a call.
+
+### News in words
+
+Nobi can say its news as well as sound a tone: “shop-web is waiting for you”, “Time's up!”. Switch it on in
+**Settings → Voice**, on the card *News in words*; **In words** under *How it tells you* in **Settings →
+Notifications** leads there.
+
+- **Which news:** a request, a question, a session that finished or failed, at first. Tick the timers and
+  reminders, the meetings that are about to begin and the good morning if you want those said as well.
+- **Voice, speed and loudness** are its own; the loudness is apart from that of the tones. *Like the mascot*
+  lets each character speak at its own pitch and pace, *Plain* leaves the voice as your system has it.
+  **Listen** says a sentence of a kind you ticked, another one with each press.
+- **No voice for your language?** The voices are your computer's own, and nothing goes online for them. **Add
+  a voice** opens the page of Windows or macOS where one is added; on Linux the two packages that bring one
+  stand there to copy.
+
+It keeps to [Quiet](#quiet) like every sound, and says nothing while the sounds are switched off.
+
+### Speaking instead of typing
+
+On Windows and macOS there is a microphone in Nobi's text boxes: the mascot's line, the message to an agent
+on a session's page, the box that starts an agent or asks an AI, and a note of your day. Press it and speak,
+and what you said stands in the box, where the cursor was. It is never sent by itself: read it, and press
+Enter as with anything you typed.
+
+Who listens is your choice on the card *Dictation* in **Settings → Voice**:
+
+- **Windows** or **macOS:** your system's own dictation, which Nobi only starts: voice typing on Windows,
+  Dictation on a Mac, where it has to be switched on in System Settings → Keyboard. It types the words
+  itself, and Nobi hears nothing of it.
+- **OpenAI,** with the key you saved in **Settings → AI**; without one, the choice leads there. The mascot's
+  bubble records while its bar says *Listening*. Press again when you have said it, or Esc to throw it away;
+  after 90 seconds it ends by itself. What was recorded is then written down by OpenAI, and billed to your
+  key.
+
+A shortcut for it is in **Settings → Shortcuts**, off until you set one. It writes into the box you are in,
+and into the mascot's line when that is none of Nobi's. With OpenAI, hold it while you speak and let go; a
+short press begins, and the next one ends.
+
+Nothing said this way is a command, and neither the recording nor the words are kept ([privacy
+policy](../PRIVACY.md#speaking-instead-of-typing)).
 
 ## Your day and your computer
 
@@ -1516,6 +1568,7 @@ They work from any window, and **Settings → Shortcuts** changes them. On a Mac
 | Ask the mascot | `Ctrl+Alt+Space` |
 | Look at my screen: ask the mascot about it | Not set |
 | Talk with the mascot, and hang up | Not set (Windows, macOS) |
+| Dictate: speak instead of typing | Not set (Windows, macOS) |
 | Hide/call the mascot | Not set |
 | Stop the agents | Not set |
 | Do not disturb on/off | Not set |

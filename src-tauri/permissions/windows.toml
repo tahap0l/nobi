@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees, those the user plans for later, what a turn has changed and the project's own checks. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
+description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees, those the user plans for later, what a turn has changed and the project's own checks. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one, and what is dictated into one of its boxes is recorded by the bubble."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -51,6 +51,10 @@ commands.allow = [
   "speech_voices",
   "speech_say",
   "live_end",
+  # Speaking instead of typing: the island asks for one of its boxes, and never records itself.
+  "dictate_begin",
+  "dictate_end",
+  "dictate_at",
   "log_line",
   "set_collapsed",
   "island_lift",
@@ -148,7 +152,6 @@ commands.allow = [
   "assistant_ask",
   "mind_who",
   "assistant_apps",
-  "assistant_dictate",
   "set_assistant_target",
   "agenda_list",
   "agenda_put",
@@ -220,7 +223,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "settings-commands"
-description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, past sessions once the user has switched that on, Prompt Studio, who answers and the keys for it, and what the user has planned: it can be paused, dropped or started there, and is changed on the island."
+description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, past sessions once the user has switched that on, Prompt Studio, who answers and the keys for it, and what the user has planned: it can be paused, dropped or started there, and is changed on the island. On its page Voice it may hear the microphone for a few seconds after Try was pressed, to show how loud it is, and is told how a talk stands: it can begin one in the bubble and never holds one itself."
 commands.allow = [
   # What starts later and again.
   "planned",
@@ -244,6 +247,9 @@ commands.allow = [
   "live_standing",
   "live_forget",
   "live_begin",
+  "live_try",
+  "live_watch",
+  "live_end",
   "hotkeys_status",
   "open_location",
   "misread_count",
@@ -383,8 +389,11 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, the user's own past sessions on this computer once they have switched that on, one of which they can take up again in their terminal, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, on the page of the session a letter is from too, and what to call the user; and starting an agent the user names there, in their own terminal, once they have pressed for it, or planning that for later and taking it back. It answers no agent's request and changes no setting but six: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, what the mascot says by itself, and its name."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, what the user dictates into one of Nobi's boxes, for which it has it while that is held, reading the one file the user gave it, the exchange rates of the day, the user's own past sessions on this computer once they have switched that on, one of which they can take up again in their terminal, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, on the page of the session a letter is from too, and what to call the user; and starting an agent the user names there, in their own terminal, once they have pressed for it, or planning that for later and taking it back. It answers no agent's request and changes no setting but six: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, what the mascot says by itself, and its name."
 commands.allow = [
+  # What it says by itself it may say in words, where the user has chosen that (speech.rs: Linux' own voice).
+  "speech_voices",
+  "speech_say",
   "boot",
   "talk_ready",
   "talk_fit",
@@ -426,6 +435,10 @@ commands.allow = [
   "mind_choose",
   "mind_ask",
   "mind_stop",
+  "dictate_begin",
+  "dictate_end",
+  "dictate_at",
+  "dictate_heard",
   "live_open",
   "live_call",
   "live_stands",

@@ -31,6 +31,7 @@ import { isGoingOn, planStop, saysLimit, type ToldLimit } from "../core/plan-sto
 import type { Counts } from "../core/result";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
+import type { SpeakNews } from "../core/settings-model";
 import { Speech } from "../core/speech";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, MOST_HERE_ONLY, State, handBackTo, outcomeStep, aloud, lastPathComponent, needsHold, sessionName, showsSession,
@@ -550,10 +551,13 @@ function applyQuiet(p: HookPayload) {
  * before other news. Others may hear it: a session is called by its folder then, never by the
  * title, which is made from what the user wrote.
  */
-function announce(cue: SoundName, line: string, s: Session | null, urgent = false) {
+function announce(cue: SoundName, line: string, s: Session | null, urgent = false, kind = NEWS[cue]) {
   Sound.play(cue);
-  Speech.say(s ? line.replace(s.name, () => aloud(s)) : line, Sound.length(cue) + 0.15, urgent);
+  Speech.say(s ? line.replace(s.name, () => aloud(s)) : line, Sound.length(cue) + 0.15, urgent, kind);
 }
+
+/** What news a cue brings, for whoever has chosen which of it is said in words (`speakNews`). */
+const NEWS: Partial<Record<SoundName, SpeakNews>> = { approval: "request", danger: "request", hoot: "question", finish: "done", error: "failed" };
 
 /** Sessions that finished within this long (ms) are told in one sentence. */
 const TOGETHER_MS = 2_500;
@@ -1411,6 +1415,8 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       }),
       s,
       true,
+      // A plan waits for a yes, like a request: only a question is one.
+      kind === "question" ? "question" : "request",
     );
     island.react(risky ? "surprised" : "hoot");
   } else {

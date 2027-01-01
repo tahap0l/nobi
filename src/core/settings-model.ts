@@ -47,6 +47,8 @@ export interface Hotkeys {
   look: string;
   /** Begin a talk with the mascot out loud, or end it. */
   talk: string;
+  /** Speak instead of typing, for as long as it is held. */
+  dictate: string;
   /** Stop every agent that is working. */
   stop: string;
   /** Send the desktop mascot away, or call it back. */
@@ -60,6 +62,22 @@ export const UNDO_DAYS = [0, 1, 7, 30] as const;
 
 /** After how many seconds of silence a talk with the mascot may end (settings.rs TALK_SILENCE). */
 export const TALK_SILENCE = [30, 60, 180, 300] as const;
+
+/** The news that can be said in words (settings.rs SPEAK_NEWS); the first four were always said. */
+export const SPEAK_NEWS = ["request", "question", "done", "failed", "timer", "meeting", "morning"] as const;
+export type SpeakNews = (typeof SPEAK_NEWS)[number];
+/** How fast it is said, as a factor of the voice's own pace (settings.rs SPEAK_RATE). */
+export const SPEAK_RATE = { min: 0.5, max: 2 } as const;
+/** How it sounds: as high and as fast as the mascot is, or as the voice is (settings.rs SPEAK_TONES). */
+export const SPEAK_TONES = ["mascot", "plain"] as const;
+/** Who listens when somebody speaks instead of typing (settings.rs DICTATE_BY). */
+export const DICTATE_BY = ["system", "openai"] as const;
+
+/** A microphone or a speaker the user has chosen: by the web view's id for it, and by its name for the day that id has changed. Both empty: the system's own. */
+export interface AudioDevice {
+  id: string;
+  name: string;
+}
 
 /** Where the brake may stand, strictest first (settings.rs BRAKE). */
 export const BRAKE = ["high", "critical", "off"] as const;
@@ -292,6 +310,25 @@ export interface Settings {
   talkSilence: number;
   /** Its voice then, by OpenAI's name for it, where that can be chosen; "" = the mascot's own. */
   talkVoice: string;
+  /** The microphone it hears the user through, and the speaker it is heard from; empty: the system's. */
+  talkMic: AudioDevice;
+  talkSpeaker: AudioDevice;
+  /** The language it talks in; "" = the one Nobi speaks. */
+  talkLang: string;
+  /** It stops when the user begins to speak. Off, it hears nothing while it speaks itself. */
+  talkOver: boolean;
+  /** What the two say stands in the bubble as text. */
+  talkText: boolean;
+  /** The news that is said in words (SPEAK_NEWS). */
+  speakNews: string[];
+  /** How fast, as a factor of the voice's own pace (SPEAK_RATE). */
+  speakRate: number;
+  /** How loud, 0 to 1: its own loudness, beside the tones'. */
+  speakVolume: number;
+  /** How it sounds (SPEAK_TONES). */
+  speakTone: (typeof SPEAK_TONES)[number];
+  /** Who listens when somebody speaks instead of typing (DICTATE_BY). */
+  dictateBy: (typeof DICTATE_BY)[number];
   toastEnabled: boolean;
   /** approval | finished | error | waiting */
   toastEvents: string[];
@@ -461,6 +498,16 @@ export const DEFAULT_SETTINGS: Settings = {
   speakVoice: "",
   talkSilence: 60,
   talkVoice: "",
+  talkMic: { id: "", name: "" },
+  talkSpeaker: { id: "", name: "" },
+  talkLang: "",
+  talkOver: true,
+  talkText: true,
+  speakNews: ["request", "question", "done", "failed"],
+  speakRate: 1,
+  speakVolume: 0.65,
+  speakTone: "mascot",
+  dictateBy: "system",
   toastEnabled: true,
   toastEvents: ["approval", "error", "waiting"],
   toastOnlyWhenHidden: true,
@@ -471,7 +518,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietTo: "08:00",
   quietFullscreen: true,
   quietCall: true,
-  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
+  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", dictate: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
   auditEnabled: true,
   auditMaxMb: 10,
   recapEnabled: true,

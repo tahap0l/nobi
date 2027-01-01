@@ -12,13 +12,14 @@
 
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
 import { OUTFITS } from "../core/outfit";
-import { ALL_EVENTS } from "../core/settings-model";
+import { ALL_EVENTS, SPEAK_NEWS } from "../core/settings-model";
 import { getPlatform, isWayland, type Platform } from "../i18n/core";
 import { mascotName } from "../ui/labels";
 import { EVERYBODY, nameOf, type Who } from "../ui/who";
 import { t, type MsgKey } from "./i18n";
 import { AGENT_PROVIDERS } from "./agent-state";
 import type { TabId } from "./nav";
+import { NEWS_NAMES } from "./speech-news";
 import { settings } from "./store";
 
 /** A row on a card: its label and the hint under it. */
@@ -80,7 +81,17 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "says.days": "exam; interview; luck; remember; sınav; mülakat; şans; hatırla",
   "me.title": "memory; remember; privacy; hafıza; hatırla; gizlilik",
   "genel.buddy.lively": "animation; reduce motion; moving about; when it is there; animasyon; gezinme; hareket; ne zaman",
-  "speech.voice": "speak; reads out; konuşsun; seslendirme",
+  "speech.card": "speak; speech; spoken; reads out; tts; text to speech; konuşsun; seslendirme; sesli okuma; sözlü",
+  "speech.voice": "computer's voice; system voice; bilgisayarın sesi; sistem sesi",
+  "dictate.card": "speech to text; voice typing; speak to type; stt; transcribe; dikte; konuşarak yaz; sesle yazdır; yazdırma",
+  "dictate.by": "openai; whisper; windows; macos",
+  "speech.rate": "pace; tempo; fast; slow; hızlı; yavaş",
+  "speech.tone": "pitch; character; perde; karakter",
+  "live.mic": "input; headset; giriş; kulaklık",
+  "live.speaker": "output; headphones; çıkış; kulaklık",
+  "live.lang": "language; dil",
+  "live.over": "interrupt; barge in; söz kesme; araya girme",
+  "live.text": "transcript; captions; subtitles; döküm; altyazı; metin",
   "sounds.news": "news; haber; speak; tones; mascot's voice; konuşsun; maskotun sesi; ton",
   "genel.screen": "screen; monitor; ekran; monitör",
   "genel.position": "corner; edge; taskbar; top; bottom; right; köşe; kenar; üst; alt; sağ; sol",
@@ -187,7 +198,7 @@ const WHO_WORDS: Partial<Record<Who, string>> = {
 /** Where the web view can hold a call. */
 const CALLS: readonly Platform[] = ["windows", "macos"];
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "launch", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" ? CALLS : undefined }));
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "launch", "assistant", "look", "talk", "dictate", "deny", "allow", "stop", "dnd", "mascot"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" || n === "dictate" ? CALLS : undefined }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
@@ -250,8 +261,33 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   },
 
   // Voice
-  { tab: "sesli", on: CALLS, title: "live.card", rows: [{ label: "live.account" }, { label: "live.voice" }, { label: "live.silence" }, { label: "live.program" }] },
-  { tab: "sesli", title: "speech.voice", fk: "speakVoice" },
+  {
+    tab: "sesli",
+    on: CALLS,
+    title: "live.card",
+    rows: [
+      { label: "live.account" },
+      { label: "live.voice" },
+      { label: "live.mic", fk: "talkMic" },
+      // Where the web view can send sound to a speaker of one's choice.
+      { label: "live.speaker", fk: "talkSpeaker", on: ["windows"] },
+      { label: "live.lang" },
+      { label: "live.over" },
+      { label: "live.text" },
+      { label: "live.silence" },
+      { label: "live.program" },
+    ],
+  },
+  {
+    tab: "sesli",
+    title: "speech.card",
+    fk: "speak",
+    rows: [{ label: "speech.news" }, { label: "speech.voice", fk: "speakVoice" }, { label: "speech.rate" }, { label: "speech.volume" }, { label: "speech.tone" }],
+    // The first four are found as their sounds and notifications are; these have neither.
+    names: () => SPEAK_NEWS.slice(4).map((kind) => ({ label: t(NEWS_NAMES[kind]), fk: `speak:${kind}` })),
+  },
+  // Where the system has a dictation of its own.
+  { tab: "sesli", on: CALLS, title: "dictate.card", rows: [{ label: "dictate.by" }] },
 
   // The island
   {

@@ -22,6 +22,7 @@ import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
 import { HEADER_H, VIEW_GAP } from "../island/layout";
 import { ANSWERERS, START, targetsInSight } from "./assistant-targets";
+import { dictateButton } from "./dictate";
 import { h, icon, refocus, rovingKeys } from "./dom";
 import { buildLauncher } from "./launcher";
 import type { ViewHost } from "./views";
@@ -250,14 +251,14 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   const libraryToggle = h("button", {
     type: "button", class: "asst-lib-toggle", "aria-expanded": "false", title: t("as.libraryTitle"),
   }, icon(BOOK_ICON, 13), h("span", { text: t("as.library") }));
-  const mic = h("button", {
-    type: "button", class: "icon-btn asst-mic", title: t("as.dictate"), "aria-label": t("as.dictate"),
-  }, icon(MIC_ICON, 15));
-  // Linux has no system dictation to start: no button.
-  const placeMic = () => {
-    mic.hidden = getPlatform() === "linux";
-  };
-  placeMic();
+  // Speaking instead of typing: whoever the user chose listens (dictate.ts). Where nobody can, there is no button.
+  const speaks = dictateButton(input, "ask", {
+    began: (by) => by === "system" && say(t("as.listening")),
+    failed: (text) => say(text, "error"),
+  });
+  const mic = speaks.el;
+  mic.classList.add("asst-mic");
+  const placeMic = speaks.place;
   // One box to write in, its tools under the text; a press beside them is a press on the text.
   const tools = h("div", { class: "asst-tools" }, launcher.clip, libraryToggle, mic, h("span", { class: "asst-go" }, launcher.clock, send));
   tools.addEventListener("pointerdown", (e) => {
@@ -416,20 +417,6 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     category = tab.dataset.key ?? category;
     paintLibrary();
   }, false);
-
-  let listening: number | undefined;
-  mic.addEventListener("click", async () => {
-    input.focus();
-    try {
-      await Bridge.assistantDictate();
-      mic.classList.add("listening");
-      say(t("as.listening"));
-      window.clearTimeout(listening);
-      listening = window.setTimeout(() => mic.classList.remove("listening"), 15_000);
-    } catch (err) {
-      say(errorText(err), "error");
-    }
-  });
 
   /** Who the Here chip said answers, when it was last painted, and the settings that was asked for. */
   let paintedHere = "";
@@ -671,7 +658,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     draft = input.value;
     // Typing over a recalled prompt makes it a new one.
     historyAt = -1;
-    mic.classList.remove("listening");
+    speaks.rest();
     // What the last send said belongs to the last prompt, not this one; the
     // "fill in the [brackets]" hint stays while there are brackets to fill.
     if (status.dataset.kind === "error" || status.dataset.kind === "ok") say("");

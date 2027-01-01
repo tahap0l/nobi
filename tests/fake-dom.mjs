@@ -215,6 +215,15 @@ class FakeElement extends FakeNode {
   }
   focus() {}
   scrollIntoView() {}
+  /** An event of the page's own making reaches whoever listens on this element. */
+  dispatchEvent(event) {
+    for (const fn of this.listeners.get(event.type) ?? []) fn({ type: event.type, target: this, preventDefault() {} });
+    return true;
+  }
+  /** A text box's cursor: where the page last put it, else at the end of what stands in it. */
+  setSelectionRange(from, to) {
+    [this.selectionStart, this.selectionEnd] = [from, to];
+  }
   /** Nothing to paint on, as in a browser that has run out of it. */
   getContext() {
     return null;

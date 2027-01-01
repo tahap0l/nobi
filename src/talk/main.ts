@@ -30,6 +30,7 @@ import type { Minded, SaysIt } from "../core/muse";
 import type { Mention } from "../core/occasion";
 import { Me } from "../core/me";
 import { tellMe } from "../core/me-tell";
+import { Speech } from "../core/speech";
 import { State, type Settings } from "../core/state";
 import { readSteps } from "../core/steps";
 import { Timers } from "../core/timers";
@@ -38,7 +39,7 @@ import { capital, dayName, spanName } from "../core/when-said";
 import { guardWebview } from "../core/webview";
 import { thingOf, understand, type Own, type Wish } from "../core/wish";
 import { isForTheHead } from "../core/chat";
-import { getLang, isLang, resolveLang, setLang, setPlatform, setSystemLang } from "../i18n/core";
+import { getLang, getPlatform, isLang, resolveLang, setLang, setPlatform, setSystemLang } from "../i18n/core";
 import { k } from "../i18n/talk";
 import { withLogo } from "../ui/app-mark";
 import { h, icon } from "../ui/dom";
@@ -55,6 +56,7 @@ import { notMeant } from "./misread";
 import { endInSight } from "./end";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
+import { dictating, LINE, listen as listenNow, type Dictated } from "./dictate";
 import { talking } from "./live";
 import { Doer, hearAnswers } from "./live-does";
 import { canTalk, connect } from "./live-line";
@@ -160,8 +162,50 @@ const live = canTalk() ? talking({
     vault.held(said).then((said) => among.push(...said.map((turn) => ({ ...turn, by: LIVE_MAKER }))), () => {});
   },
   doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled(), vault }),
-}, (tells) => opens(tells)) : null;
+}, (tells, devices) => opens(tells, devices)) : null;
 if (live) box.after(live.bar, live.button);
+
+/** How a recorder for what is dictated is opened; the pictures have a pretend one. */
+let hears: Parameters<typeof dictating>[1];
+/** It came only to listen for another window's box: once that is written down it goes again. */
+let lent: HTMLElement | null = null;
+/**
+ * Speaking instead of typing (dictate.ts): a microphone in the line. Where nobody could listen there is none:
+ * Linux has no dictation of its own, and its web view records nothing.
+ */
+const dictation = getPlatform() !== "linux" ? dictating({
+  write(text) {
+    const before = box.value.slice(0, box.selectionStart);
+    // A word goes beside the one before it, not into it.
+    box.setRangeText(`${before && !/\s$/.test(before) ? " " : ""}${text}`, box.selectionStart, box.selectionEnd, "end");
+    typed();
+  },
+  records(on) {
+    root.classList.toggle("dictates", on);
+    arrange();
+  },
+  focus: () => { if (!quiet) box.focus(); },
+  failed(text, key) {
+    const el = h("div", { class: "answers live-why" }, say(text, "answer failed"),
+      key ? h("div", { class: "acts" }, button(k("k.settings"), () => aside(() => void Bridge.openSettingsWindow("yapayzeka/mind-openai")), true)) : null);
+    drawn(() => (lent ?? turn("")).replaceChildren(el));
+    lent = null;
+    stays = Date.now() + NUDGE_FOR_MS;
+    if (quiet) goes = window.setTimeout(leave, NUDGE_FOR_MS);
+  },
+  leave() {
+    const mine = lent;
+    lent = null;
+    if (quiet) return close();
+    mine?.remove();
+    log.hidden = !log.childElementCount;
+    arrange();
+  },
+}, (...how) => (hears ?? listenNow)(...how)) : null;
+if (dictation) box.after(dictation.bar, dictation.button);
+// The shortcut dictates into the box that has the keyboard: Rust hears which one that is.
+box.addEventListener("focus", () => void Bridge.dictateAt(LINE));
+box.addEventListener("blur", () => void Bridge.dictateAt(""));
 
 let open = false;
 /** It only says something: no line, no keyboard. */
@@ -1005,6 +1049,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   e.preventDefault();
   if (live?.on()) return live.end();
+  // What is being dictated goes unwritten, and what stands in the line stays.
+  if (dictation?.on()) return dictation.cancel();
   if (takesRing()) return;
   if (plus.open) plus.close();
   else if (gift.back()) return;
@@ -1078,6 +1124,22 @@ function show(how: string, text: string): void {
     typed();
     if (how === "today") void does({ do: "day", date: null }, capital(dayName(dayKey(new Date()))));
     if (how === "talk") live?.begin();
+  } else if (how === "dictate") {
+    // The shortcut: what is said goes into the line, and stays there until the user sends it.
+    type();
+    typed();
+    if (!live?.on()) dictation?.press();
+  } else if (how === "hears") {
+    // A box of the island's is spoken into: only this page may have the microphone, and it says that it listens.
+    if (!dictation) return fresh ? close() : undefined;
+    if (fresh) {
+      quiet = true;
+      log.replaceChildren();
+    }
+    lent = turn("");
+    lent.append(dictation.bar);
+    dictation.hears((JSON.parse(text) as { id: number }).id);
+    stays = Date.now() + 120_000;
   } else if (how === "thought") {
     // Whoever is at the bubble already needs no word beside it.
     if (!fresh && !brief) return;
@@ -1110,6 +1172,7 @@ function show(how: string, text: string): void {
     const said = sayingOf(how, text, hands);
     if (!said) return close();
     turn("").append(said);
+    greetsAloud(how, said);
     stays = Math.max(stays, Date.now() + (SAID_FOR_MS[how] ?? (asksFirst(how) ? ASKS_FOR_MS : NUDGE_FOR_MS)));
   }
   log.hidden = !log.childElementCount;
@@ -1134,6 +1197,14 @@ function show(how: string, text: string): void {
   if (quiet) goes = window.setTimeout(leave, stays - Date.now());
 }
 
+/** The morning's greeting is said in words as well, where the user has ticked that (Settings, Voice). Rust has found the moment: it is not quiet. */
+function greetsAloud(how: string, said: HTMLElement): void {
+  if (how !== "morning" && how !== "hello" && how !== "birthday") return;
+  const line = said.querySelector(".big")?.textContent ?? "";
+  Speech.apply(State.settings, getLang());
+  Speech.say(line, 0.4, false, "morning");
+}
+
 /** The user has something to say to it, too. */
 function type(): void {
   quiet = brief = false;
@@ -1146,7 +1217,7 @@ function type(): void {
 
 /** Nobody is looking at it any more. */
 function leave(): void {
-  if (bubble.matches(":hover") || asking) goes = window.setTimeout(leave, brief ? 900 : 4_000);
+  if (bubble.matches(":hover") || asking || dictation?.on()) goes = window.setTimeout(leave, brief ? 900 : 4_000);
   else {
     ranOut = true;
     close();
@@ -1180,6 +1251,8 @@ function closed(): void {
   window.clearTimeout(goes);
   root.classList.remove("up");
   live?.end("closed");
+  dictation?.drop();
+  lent = null;
   plus.close();
   outOfSight();
   forgetLater();
@@ -1267,6 +1340,8 @@ async function main(): Promise<void> {
   await onEvent("talk-closed", closed);
   await onEvent<MindNews>("mind", heard);
   await onEvent<LiveNews>("live", (news) => live?.news(news));
+  await onEvent<{ id: number; keep: boolean }>("dictate-stop", ({ id, keep }) => dictation?.stop(id, keep));
+  await onEvent<Dictated>("dictated", (news) => dictation?.done(news));
   await onEvent("point-over", () => { [points, pointed] = [false, performance.now()]; });
   await hearAnswers();
   await hearFacts();
@@ -1306,6 +1381,7 @@ async function main(): Promise<void> {
  * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|some|all>` nobody was asked before (who-demo.ts), `&fails=<help>` no
  * answer, with `&half` in the middle of one, `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts),
  * `&sends` agents and projects a line can send it off for (send-demo.ts), `&past` past sessions to search (demo-past.ts),
+ * `&dictate=<on|writes|done|hears|key|…>` speaking instead of typing (dictate-demo.ts),
  * `&press=2` presses the second of the offers above the line, for the answer to what `&give=` or `&look=` brings, `&under=fox` that mascot below.
  */
 function demo(asks: URLSearchParams): void {
@@ -1350,6 +1426,16 @@ function demo(asks: URLSearchParams): void {
   else if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
   const talks = asks.get("live");
   if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks, asks.get("wishes")); live?.begin(); });
+  // `&dictate=<on|writes|done|hears|key|mic-denied|offline>`: speaking instead of typing, with nobody listening (dictate-demo.ts).
+  const speaks = asks.get("dictate");
+  if (speaks) {
+    void import("./dictate-demo").then(({ pretendDictation }) => {
+      hears = pretendDictation(speaks, (news) => dictation?.done(news));
+      if (speaks === "hears") return show("hears", '{"id":1}');
+      dictation?.press();
+      if (speaks !== "on" && !speaks.startsWith("mic-") && speaks !== "key") window.setTimeout(() => dictation?.press(), 900);
+    });
+  }
   const [given, looks, below] = ["give", "look", "under"].map((name) => asks.get(name));
   const came = [
     given && import("./given-demo").then(({ give }) => give(gift, given)),

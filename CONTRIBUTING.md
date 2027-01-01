@@ -201,7 +201,8 @@ and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
   `&full` has a full day, `&give=` a file on the line, `&look=whole` (`part`, `mouse`, `two`, `permission`…) a
   screen that nobody has, `&point=changed` (`not`) has the place its answer speaks of not shown, `&first=all`
   asks who should answer, `&live=on` (`opens`, `muted`, `silence`, `refused:404`…) talks with nobody at the
-  other end, and `&wishes=weather|timer 10 minutes tea` is what the voice hands on there. `&press=1` presses the
+  other end, `&wishes=weather|timer 10 minutes tea` is what the voice hands on there, and `&dictate=on`
+  (`done`, `hears`, `key`, `mic-denied`, `offline`) is spoken to instead of typed to. `&press=1` presses the
   first of the offers above the line, so that `&give=` and `&look=` have their answer, and `&under=fox` stands
   that mascot below the bubble. The others are listed at `demo` in `src/talk/main.ts`.
 - `/buddy.html` is the desktop mascot. In its console `nobiBuddy.mood("danger")` and `.emote("approve")` stand
@@ -394,6 +395,8 @@ src-tauri/src/
   chatgpt.rs           the user's own ChatGPT account: signing in at OpenAI, asking on the plan
   live.rs · live/      a talk with the mascot: who takes the call (own.rs · codex.rs, key.rs), signing in for it (signin.rs),
                        OpenAI's Codex where there is none (fetch.rs), the microphone, when it ends
+  dictate.rs           speaking instead of typing into one of Nobi's boxes: who listens (the system's own dictation, or
+                       OpenAI with the user's key), what the bubble records for it, and that it only writes
   given.rs · given/    a file or a text given to the mascot: what it is, and the words in it; words.rs finds what
                        people write a password behind (passwords.txt, a line for each language's words)
   look.rs · look/      "Look at my screen": a picture of one display, taken on a press; same.rs whether it still is that one

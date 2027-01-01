@@ -12,6 +12,7 @@ import { Agenda } from "../core/agenda";
 import { Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse, type Left, type Seat } from "../core/bridge";
 import { atHome } from "../core/launcher";
+import type { Entry } from "../core/coming";
 import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
 import { sameLeft } from "../core/left";
@@ -36,6 +37,7 @@ import { Murmur } from "../core/murmur";
 import { Plans, type Planned } from "../core/planned";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
+import type { Timer } from "../core/timers";
 import { D } from "../core/tempo";
 import { TICK_MS } from "../core/edit-ticker";
 import { needsHold,
@@ -71,6 +73,7 @@ import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import { look } from "./left";
 import { boxOpens, isBoxOpen, keep, lies, opened, screenOf } from "./enclosed";
 import { checksWait } from "./results";
+import { dueLines, microphone, timerSaid, together } from "./spoken";
 import { Light } from "./light";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
@@ -397,15 +400,24 @@ export class Island {
     // An agenda item's time has come: a nudge from the owl (Rust shows the
     // notification and has the mascot say it). Quiet hours may have begun since
     // the last hook event, so ask Rust before making a sound.
-    void onEvent<unknown>("agenda-due", () => {
+    void onEvent<Entry[] | null>("agenda-due", (due) => {
       this.react("surprised");
       State.notify();
-      void this.refreshQuiet().then(() => Sound.play("reminder"));
+      void this.refreshQuiet().then(() => {
+        Sound.play("reminder");
+        // In words, too, where the user wants that of a note or a meeting.
+        const said = together(dueLines(due ?? []), (kind) => Speech.says(kind));
+        if (said) Speech.say(said, Sound.length("reminder") + 0.15);
+      });
     });
-    // A timer has run out: again and again, until somebody answers it (timers.rs).
-    void onEvent<unknown>("timer-rings", () => {
+    // The bubble records what is dictated (dictate.rs), or no more: nothing of Nobi's is said into that either.
+    void onEvent<boolean>("dictating", (on) => microphone("dictation", on, this.hush));
+    // A timer has run out: again and again, until somebody answers it (timers.rs). It is said the first time.
+    void onEvent<Timer | null>("timer-rings", (timer) => {
       this.react("surprised");
       Sound.play("timer");
+      const said = timer && timerSaid(timer);
+      if (said) Speech.say(said, Sound.length("timer") + 0.15, false, "timer");
     });
     // It stands on the pill until it is answered, wherever that is done; an event, as long as it begins.
     Agenda.subscribe(() => State.notify());
@@ -1708,6 +1720,12 @@ export class Island {
     this.ensureRunning();
   }
 
+  /** The microphone is open, for a talk or for what is dictated: what Nobi would say waits, and its sounds to concentrate by are still. */
+  private hush = (on: boolean) => {
+    Speech.hold(on);
+    Murmur.hush(on);
+  };
+
   /** Somebody talks with the mascot (src/talk/live.ts): seen here for as long as it lasts. Its voice isn't talked into. */
   talks({ id, state, works }: LiveNews) {
     const { talk } = State;
@@ -1716,8 +1734,7 @@ export class Island {
     State.talk = state === "over" ? null : { id, state, works };
     this.talkHears = 0;
     this.owl.voice = State.talk ? (this.owl.voice ?? 0) : null;
-    Speech.hold(!!State.talk);
-    Murmur.hush(!!State.talk);
+    microphone("talk", !!State.talk, this.hush);
     if (State.talk && State.mode === "hidden") this.reveal();
     // A paused Nobi had stepped aside, and only came for this.
     else if (!State.talk && State.paused && !State.approvals.length) this.fsm.forceHidden();

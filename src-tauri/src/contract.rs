@@ -923,6 +923,16 @@ fn the_lists_both_sides_keep_are_the_same() {
     let silence = ts_value(&read("src/core/settings-model.ts"), "TALK_SILENCE", &none);
     let rust_silence: Vec<f64> = settings::TALK_SILENCE.iter().map(|s| f64::from(*s)).collect();
     assert_eq!(silence, serde_json::json!(rust_silence), "settings-model.ts TALK_SILENCE");
+    // What is said in words, and how.
+    assert_eq!(strings(&ts_value(&model, "SPEAK_NEWS", &none)), settings::SPEAK_NEWS, "settings-model.ts SPEAK_NEWS");
+    assert_eq!(
+        strings(&ts_value(&model, "SPEAK_TONES", &none)),
+        settings::SPEAK_TONES,
+        "settings-model.ts SPEAK_TONES"
+    );
+    assert_eq!(strings(&ts_value(&model, "DICTATE_BY", &none)), settings::DICTATE_BY, "settings-model.ts DICTATE_BY");
+    let rate = ts_value(&model, "SPEAK_RATE", &none);
+    assert_eq!((number(&rate["min"]), number(&rate["max"])), settings::SPEAK_RATE, "settings-model.ts SPEAK_RATE");
     // What a day of the user's may be, and how many of their words are kept of it.
     let occasion = read("src/core/occasion.ts");
     assert_eq!(strings(&ts_value(&occasion, "KINDS", &none)), crate::occasion::KINDS, "occasion.ts KINDS");
@@ -996,6 +1006,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         (rust_fields(&settings::UserRule::default()), "export interface UserRule"),
         (rust_fields(&settings::ProjectPolicy::default()), "export interface ProjectPolicy"),
         (rust_fields(&crate::agent_hooks::Tool::default()), "export interface OtherAgent"),
+        (rust_fields(&settings::AudioDevice::default()), "export interface AudioDevice"),
     ] {
         assert_eq!(rust, ts_fields(&model, ts), "settings-model.ts `{ts}`");
     }
