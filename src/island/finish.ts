@@ -7,9 +7,10 @@ import { pullOf, trackOf, type Aim, type ChecksOver, type Pull, type PullDraft, 
 import { State, type Session } from "../core/state";
 import { t } from "../i18n/island";
 
-/** Between two looks at a page that is open; where a look takes long, so many times that. */
+/** Between two looks at a page that is open; where a look takes long, so many times that, and a minute at most. */
 const LOOK_MS = 6_000;
 const LAZY = 15;
+const LONGEST_MS = 60_000;
 /** Between two looks at a pull request there, which asks its server (finish/ours.rs asks no more often than that either). */
 const PULL_MS = 20_000;
 
@@ -19,16 +20,20 @@ interface Look {
   took: number;
   busy: boolean;
   pulled: number;
+  /** What had come of its turn by then: another turn, or its files only now, and it is looked at anew at once. */
+  of: unknown;
 }
 const looks = new WeakMap<Session, Look>();
 const lookOf = (s: Session): Look => {
-  const look = looks.get(s) ?? { stand: null, at: -Infinity, took: 0, busy: false, pulled: -Infinity };
+  const look = looks.get(s) ?? { stand: null, at: -Infinity, took: 0, busy: false, pulled: -Infinity, of: null };
   looks.set(s, look);
   return look;
 };
 
 /** Where its work lies: the work tree that its last turn was taken in, as its agent may have gone elsewhere since. */
 export const placeOf = (s: Session): string => s.result?.turned?.root || s.cwd;
+
+const cameOf = (s: Session): unknown => s.result?.turned ?? s.result;
 
 /** Its agent is at nothing, and waits for nobody. */
 const rests = (s: Session): boolean => s.over && !!placeOf(s) && !needsUser(s) && !State.paused;
@@ -46,6 +51,7 @@ export async function lookNow(s: Session): Promise<void> {
   const look = lookOf(s);
   if (look.busy || !rests(s)) return;
   look.busy = true;
+  look.of = cameOf(s);
   const from = performance.now();
   const stand = await IslandBridge.finishLook(s.id, placeOf(s), s.prompt || s.title, s.agent || "claude");
   look.busy = false;
@@ -73,7 +79,8 @@ export function lookAtFinish(s: Session): void {
   const look = lookOf(s);
   if (!rests(s) || look.busy) return;
   const now = performance.now();
-  if (now - look.at >= Math.max(LOOK_MS, look.took * LAZY)) void lookNow(s);
+  const pause = Math.min(LONGEST_MS, Math.max(LOOK_MS, look.took * LAZY));
+  if (look.of !== cameOf(s) || now - look.at >= pause) void lookNow(s);
   else if (look.stand && pullOf(look.stand)?.state === "open" && now - look.pulled >= PULL_MS) void askPull(s);
 }
 

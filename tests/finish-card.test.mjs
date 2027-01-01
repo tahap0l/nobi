@@ -127,6 +127,30 @@ test("it is looked at once the turn is over, and only while the page is open", a
   assert.deepEqual(asked.filter(([name]) => name !== "finishLook"), [], "and nobody else is asked anything");
 });
 
+test("a slow look is no reason to wait once the turn's files are known, and never for longer than a minute", async () => {
+  // The first look came before the files were known, and took ten seconds: a hundred and fifty would have gone by.
+  says.finishLook = () => (later(10_000), null);
+  s.result = { turned: null };
+  await draw();
+  assert.ok(card.el.hidden);
+  says.finishLook = () => (later(10_000), standing());
+  await draw();
+  assert.equal(calls("finishLook").length, 1, "nothing is new");
+  s.result.turned = { root: "/w" };
+  await draw();
+  assert.deepEqual([calls("finishLook").length, card.el.hidden], [2, false]);
+  later(59_000);
+  await draw();
+  assert.equal(calls("finishLook").length, 2);
+  later(1_500);
+  await draw();
+  assert.equal(calls("finishLook").length, 3);
+  // Another turn is another result.
+  s.result = { turned: null };
+  await draw();
+  assert.equal(calls("finishLook").length, 4);
+});
+
 test("a press can only stand behind a button while the page shows one", async () => {
   State.mode = "compact";
   await draw();
