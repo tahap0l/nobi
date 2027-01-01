@@ -48,16 +48,19 @@ mod i18n;
 mod inputguard;
 mod island;
 mod island_menu;
+mod its_window;
 mod jsonc;
 mod jump;
 mod keeper;
 mod knitted;
+mod knock;
 mod later;
 mod launch;
 mod ledge;
 mod leftover;
 #[cfg(not(windows))]
 mod let_go;
+mod letter;
 mod live;
 mod log;
 mod look;
@@ -77,6 +80,7 @@ mod menu;
 mod migrate;
 mod mind;
 mod misread;
+mod moment;
 #[cfg(target_os = "linux")]
 mod motion;
 mod muse;
@@ -963,6 +967,7 @@ async fn session_tell(session: String, text: String) -> Result<Told, String> {
     if text.is_empty() {
         return Err("empty".into());
     }
+    its_window::wrote(&session);
     let (to, what) = (session.clone(), text.clone());
     // A terminal takes a moment to answer, and nobody's events are to wait for that.
     let told = tauri::async_runtime::spawn_blocking(move || told_at_once(&to, &what)).await;
@@ -2395,6 +2400,7 @@ pub fn run() {
             launch::launch_look,
             launch::launch_get,
             launch::launch_session,
+            launch::launch_note,
             launch::launch_pick_folder,
             launch::files::launch_files,
             launch::files::launch_files_pick,
@@ -2563,6 +2569,11 @@ pub fn run() {
             muse::muse_heard,
             nudge::nudge_say,
             nudge::nudge_waits,
+            knock::knock_waits,
+            knock::buddy_knocked,
+            letter::letter_has,
+            letter::buddy_letter,
+            session_show,
             nudge::nudge_heard,
             nudge::nudge_set,
             chat::chat_thought,
@@ -2813,6 +2824,15 @@ pub fn run() {
         .run(on_run_event);
 }
 
+/// The bubble: that session's page, on the island.
+#[tauri::command(async)]
+fn session_show(app: AppHandle, session: String) {
+    if session.len() <= 200 {
+        revive::wanted(&app, island::WINDOW_LABEL);
+        let _ = app.emit_to(island::WINDOW_LABEL, "session-show", session);
+    }
+}
+
 /// Opens the island as the tray's Open does: what launching Nobi again does.
 pub(crate) fn open_island(app: &AppHandle) {
     revive::wanted(app, island::WINDOW_LABEL);
@@ -2979,6 +2999,9 @@ mod tests {
             }
             // What another agent is told goes through it as well.
             "given_masked" => ISLAND_AND_TALK,
+            // An agent the mascot is sent off for, once its user has pressed for that, and what a copy of the project begins with.
+            "launch_note" => TALK,
+            "launch_place" => ISLAND_AND_TALK,
             "turn_begins" | "turn_ends" | "turn_now" | "turn_mark" | "turn_restore" | "turn_restore_part"
             | "turn_forget" | "tree_bring" | "tree_clashes" | "checks_of" | "check_add" | "check_remove"
             | "checks_wait" | "check_run" | "check_stop" => ISLAND,
@@ -2990,6 +3013,8 @@ mod tests {
             | "hat_done"
             | "nudge_say"
             | "nudge_waits"
+            | "knock_waits"
+            | "letter_has"
             | "chat_facts"
             | "log_line"
             | "set_collapsed"
@@ -3007,7 +3032,6 @@ mod tests {
             | "launch_agents"
             | "launch_look"
             | "launch_get"
-            | "launch_place"
             | "launch_session"
             | "launch_pick_folder"
             | "launch_files"
@@ -3187,8 +3211,11 @@ mod tests {
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
+            // A letter leads to the session it is from.
+            "session_show" => TALK,
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
-            "buddy_gone" | "buddy_lift" | "buddy_let_go" | "buddy_fall" | "buddy_dropped" | "buddy_travel" => BUDDY,
+            "buddy_gone" | "buddy_lift" | "buddy_let_go" | "buddy_fall" | "buddy_dropped" | "buddy_travel"
+            | "buddy_knocked" | "buddy_letter" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
             "buddy_menu" => &["island", "buddy"],
             // No page calls it; the tray quits.

@@ -1,7 +1,7 @@
 // What a tool call looks like from the outside: the mascot reads, types,
 // searches, looks out into the world or sends its helpers off (props.ts).
 
-import type { Activity } from "../baykus/props";
+import { ACTIVITIES, type Activity } from "../baykus/props";
 
 const TOOLS: Record<string, Activity> = {
   Read: "read", NotebookRead: "read", read_file: "read", ReadMcpResource: "read", ReadMcpResourceTool: "read",
@@ -27,6 +27,16 @@ export function activityOf(tool: string, input: Record<string, unknown>): Activi
   if (kind !== "run" || typeof input.command !== "string") return kind;
   const command = input.command.slice(0, 200).trimStart();
   return SEARCHES.test(command) ? "search" : REQUESTS.test(command) ? "web" : "run";
+}
+
+/** As one window tells it to another (`buddy-activity`): "agents" with how many of them there are. */
+export const asDoing = (activity: Activity | null, helpers: number): string | null => (activity === "agents" ? `agents ${helpers}` : activity);
+
+/** What that says; nothing for a word that is none. */
+export function ofDoing(word: string | null): [activity: Activity | null, helpers: number] {
+  const [what, n] = (word ?? "").split(" ");
+  const activity = ACTIVITIES.find((one) => one === what) ?? null;
+  return [activity, activity === "agents" ? Math.max(1, Math.floor(Number(n)) || 1) : 0];
 }
 
 /** How long the mascot goes on with it once the tool is done: the next one is usually right behind. */

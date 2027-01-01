@@ -1,6 +1,7 @@
 // What a turn came to, in one line for the phone (phone.rs `phone_done`): the project's folder, how sure anybody can be of
 // it, the tests and how many files. No command, no file and nothing that anybody has written.
 
+import { asksYou } from "../core/attention";
 import { IslandBridge } from "../core/bridge";
 import { treeAt } from "../core/race";
 import { ownOf, verdictOf } from "../core/result";
@@ -25,9 +26,12 @@ export function outcomeOf(s: Session): string {
 /** There is something to say of it: a file it changed, or a check that ran. Of a turn that only talked it is over, and no more. */
 export const hasOutcome = ({ result: r }: Session): boolean => !!r && (!!ownOf(r) || !!r.turned?.files.length);
 
+/** That it asks something is said, and what it asks isn't. */
 export function phoneLine(s: Session): string {
   const r = s.result;
-  return `${s.failure || (r && verdictOf(r) === "failed") ? "✗" : "✓"} ${projectOf(s)}: ${outcomeOf(s)}`;
+  const asks = asksYou(s) !== null;
+  const sign = s.failure || (r && verdictOf(r) === "failed") ? "✗" : asks ? "?" : "✓";
+  return `${sign} ${projectOf(s)}: ${[asks ? t("state.asks") : "", outcomeOf(s)].filter(Boolean).join(" · ")}`;
 }
 
 export function tellPhone(s: Session): void {

@@ -135,6 +135,13 @@ async function main() {
     }
   });
 
+  // A letter of the mascot's leads to the session it is from.
+  await onEvent<string>("session-show", (id) => {
+    if (State.paused) island.togglePause();
+    if (State.session(id)) island.showSession(id);
+    else island.setView(State.defaultView());
+  });
+
   // A file is held over Nobi, or has come: the bubble has it now (given.rs).
   await onEvent<boolean>("file-near", (near) => island.reach(near));
   await onEvent<null>("file-taken", () => island.collapse());

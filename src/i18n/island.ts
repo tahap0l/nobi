@@ -33,6 +33,7 @@ const tr = {
   "state.elsewhere.cursor": "Cursor'da soruyor",
   "state.elsewhere.app": "Claude uygulamasında soruyor",
   "state.question": "Seni bekliyor",
+  "state.asks": "Sana soruyor",
   "state.finished": "Bitti",
   "state.finishedLeft": "Bitti · {n} komut sürüyor",
   "state.finishedLeft#one": "Bitti · {n} komut sürüyor",
@@ -201,6 +202,7 @@ const tr = {
   // Session detail
   "sd.back": "Geri",
   "sd.goto": "Pencereye git",
+  "sd.head": "Bu projenin maskotu",
   "sd.folder": "Klasör",
   "sd.forget": "Listeden kaldır",
   "sd.newSessionTitle": "Bu projede bir ajan daha başlat",
@@ -1241,6 +1243,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "state.elsewhere.cursor": "Asks in Cursor",
   "state.elsewhere.app": "Asks in the Claude app",
   "state.question": "Waiting for you",
+  "state.asks": "Has a question",
   "state.finished": "Done",
   "state.finishedLeft": "Done · {n} still running",
   "state.finishedLeft#one": "Done · {n} still running",
@@ -1404,6 +1407,7 @@ const en: { [K in keyof typeof tr]: string } = {
 
   "sd.back": "Back",
   "sd.goto": "Go to window",
+  "sd.head": "This project's mascot",
   "sd.folder": "Folder",
   "sd.forget": "Remove from list",
   "sd.newSessionTitle": "Start another agent in this project",

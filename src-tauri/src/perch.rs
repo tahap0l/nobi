@@ -91,6 +91,11 @@ pub fn sits_on() -> Option<u64> {
     seat().as_ref().map(|seat| seat.on)
 }
 
+/// The window a hand has put it on, and its feet from that one's left side.
+pub fn put_on() -> Option<(u64, f64)> {
+    seat().as_ref().filter(|seat| !seat.visits).map(|seat| (seat.on, seat.dx))
+}
+
 /// It gets up: a hand takes it, or it goes somewhere. Answers whether a hand had put it there.
 pub fn rise() -> bool {
     TURN.fetch_add(1, Ordering::SeqCst);
@@ -109,6 +114,11 @@ pub fn leaves() {
 /// when it has none, or nobody can sit there any more.
 pub fn place(app: &AppHandle) -> Option<Pair> {
     let (on, dx) = seat().as_ref().map(|seat| (seat.on, seat.dx))?;
+    place_on(app, on, dx)
+}
+
+/// The same for the window `on`, its feet `dx` from that one's left side.
+pub fn place_on(app: &AppHandle, on: u64, dx: f64) -> Option<Pair> {
     let at = panes().into_iter().find(|pane| pane.id == on)?.at;
     let (foot, (_, body)) = ((at.0 + dx, at.1), stand::body()?);
     if ledge::is_under(&ledges(app, foot, body), on, foot) {

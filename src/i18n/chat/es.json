@@ -961,11 +961,6 @@
       "Se acabó el trabajo. Escucha: nada.",
       "Terminado todo. Da gusto la calma."
     ],
-    "self.done": [
-      "{session} ha terminado. Era de los largos.",
-      "Por fin: {session} ha acabado.",
-      "{session} ya está. Se ha tomado su tiempo."
-    ],
     "self.midnight": [
       "Medianoche. Día nuevo, mismo escritorio.",
       "Ya es mañana.",

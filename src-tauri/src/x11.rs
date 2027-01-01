@@ -307,6 +307,16 @@ pub fn activate_pid(pids: &[u32]) -> bool {
     true
 }
 
+/// Brings that window to the front, if the window manager still looks after it.
+pub fn activate_window(win: u64) -> bool {
+    let Some(c) = Conn::open() else { return false };
+    let is_there = c.longs(c.root(), "_NET_CLIENT_LIST").contains(&win);
+    if is_there {
+        activate(&c, win);
+    }
+    is_there
+}
+
 /// The processes that have a window the window manager looks after.
 pub fn owners() -> Vec<u32> {
     let Some(c) = Conn::open() else { return Vec::new() };

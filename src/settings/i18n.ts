@@ -299,7 +299,7 @@ const M = {
   "says.level.normal": ["Normal", "Normal"],
   "says.level.chatty": ["Konuşkan", "Chatty"],
   "says.morning": ["Günaydın ve günün özeti", "Good morning, and the day"],
-  "says.back": ["Sen yokken olanlar", "What happened while you were away"],
+  "says.back": ["Bu arada bitenler", "What has ended meanwhile"],
   "says.waits": ["Bekleyen ajan", "An agent that waits"],
   "says.rain": ["Çıkmadan önce hava", "The weather before you go out"],
   "says.days": ["Anlattığın günler", "Days you've told it about"],
@@ -605,6 +605,7 @@ const M = {
   "genel.autoClose": ["Otomatik kapanma", "Auto-close"],
   "genel.expandOnFinish": ["Oturum bitince ada açılsın", "Open the island when a session finishes"],
   "genel.editTicker": ["Düzenlenen dosya kapalı adada görünsün", "Show edited files on the folded island"],
+  "ada.heads": ["Her projeye kendi maskotu", "A mascot for each project"],
   "genel.stale": ["Duran oturumu listeden kaldır", "Take idle sessions off the list"],
 
   // ── Claude Code ─────────────────────────────────────────────────────────────
@@ -1504,6 +1505,8 @@ const M = {
   "snd.timerDesc": ["Kurduğun bir sayaç bittiğinde, sessizde de", "A timer you set runs out, also while it is quiet"],
   "snd.reminder": ["Hatırlatma", "Reminder"],
   "snd.reminderDesc": ["Bir notun saati geldiğinde", "A note's time comes"],
+  "snd.knock": ["Tıklatma", "Knock"],
+  "snd.knockDesc": ["Maskot, bir ajanın seni beklediği pencereyi tıklattığında", "The mascot taps on the window where an agent waits for you"],
   "snd.hoot": ["Selam", "Hello"],
   "snd.hootDesc": ["Nobi açılınca ve selamlarken", "When Nobi starts and says hello"],
   "snd.allow": ["İzin verildi", "Allowed"],

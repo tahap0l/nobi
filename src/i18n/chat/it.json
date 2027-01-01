@@ -961,11 +961,6 @@
       "Lavoro finito. Senti: niente.",
       "Tutto concluso. Che pace."
     ],
-    "self.done": [
-      "{session} ha finito. Era di quelli lunghi.",
-      "Alla buon'ora: {session} ha finito.",
-      "{session} è arrivato alla fine. Se l'è presa comoda."
-    ],
     "self.midnight": [
       "Mezzanotte. Giorno nuovo, stessa scrivania.",
       "È già domani.",

@@ -54,19 +54,73 @@ function opensTheWay(what: NonNullable<Session["shut"]>, renew: () => void): HTM
   return h("div", { class: "tell-shut" }, h("span", { text: t(`tell.${what}`) }), button || null);
 }
 
+/**
+ * Has a form send what stands in its box: one message after the other, as they were written. `s.draft` is the same text in
+ * the session's row and on its page.
+ */
+function sends(form: HTMLElement, box: HTMLTextAreaElement | HTMLInputElement, actions: Pick<TellActions, "tell">, who: () => Session | null, fit: () => void): void {
+  /** Done when the message before this one is: they go one by one. */
+  let last: Promise<unknown> = Promise.resolve();
+  box.addEventListener("input", () => {
+    const s = who();
+    if (s) s.draft = box.value;
+    fit();
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const s = who();
+    const text = box.value.trim();
+    if (!s || !text) return;
+    // The box is free for the next one at once: Claude Code may take seconds to say that it has this one.
+    s.draft = box.value = "";
+    fit();
+    last = last.then(() => actions.tell(s.id, text)).catch(() => false).then((went) => {
+      if (went) return;
+      // It went nowhere, and stands there again, before what was written since.
+      s.draft = [text, s.draft].filter(Boolean).join("\n");
+      if (who() !== s) return;
+      box.value = s.draft;
+      fit();
+    });
+  });
+}
+
+const sendButton = () => h("button", { class: "tell-send", type: "submit", title: t("tell.send"), "aria-label": t("tell.send") }, icon(SEND, 14));
+
+/** The same box on one line, under what `s` asks in the list. */
+export function buildAnswer(actions: Pick<TellActions, "tell">, s: Session): { el: HTMLElement; sync(): void } {
+  const box = h("input", {
+    class: "tell-box", type: "text", maxlength: MAX_TOLD, autocomplete: "off", spellcheck: "false", enterkeyhint: "send",
+    placeholder: t("ov.answer"), "aria-label": `${t("ov.answer")}: ${s.name}`, "data-typing": "",
+  }) as HTMLInputElement;
+  const send = sendButton();
+  const el = h("form", { class: "row-answer tell-form", "data-typing": "", hidden: true }, box, send);
+  const fit = () => { send.disabled = !box.value.trim(); };
+  sends(el, box, actions, () => s, fit);
+  fit();
+  return {
+    el,
+    sync() {
+      // A line of its own holds no second one: what has several is shown whole on the page.
+      const draft = s.draft.replace(/\s*\n\s*/g, " ");
+      if (box.value === draft) return;
+      box.value = draft;
+      fit();
+    },
+  };
+}
+
 export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Session): void } {
   const box = h("textarea", {
     class: "tell-box", rows: 1, maxlength: MAX_TOLD, spellcheck: "false", enterkeyhint: "send",
     // A text field: the island takes the keyboard for it on a click, never on its own.
     "data-typing": "",
   }) as HTMLTextAreaElement;
-  const send = h("button", { class: "tell-send", type: "submit", title: t("tell.send"), "aria-label": t("tell.send") }, icon(SEND, 14));
+  const send = sendButton();
   const form = h("form", { class: "tell-form", "data-typing": "" }, box, send);
   const waiting = h("div", { class: "tell-waiting" });
   const el = h("div", { class: "detail-tell", hidden: true }, form, waiting);
   let shown: Session | null = null;
-  /** Done when the message before this one is: they go one by one, as they were written. */
-  let last: Promise<unknown> = Promise.resolve();
   let drawn = "";
   /** For whom the way was last looked for, and with which connections. */
   let looked: [string, unknown] | null = null;
@@ -77,32 +131,12 @@ export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Sess
     if (box.scrollHeight) box.style.height = `${Math.min(MAX_HEIGHT, box.scrollHeight)}px`;
     send.disabled = !box.value.trim();
   };
-  box.addEventListener("input", () => {
-    if (shown) shown.draft = box.value;
-    fit();
-  });
+  sends(form, box, actions, () => shown, fit);
   box.addEventListener("keydown", (e) => {
     // Enter picks a word while one is being composed.
     if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
     e.preventDefault();
     form.requestSubmit();
-  });
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const s = shown;
-    const text = box.value.trim();
-    if (!s || !text) return;
-    // The box is free for the next one at once: Claude Code may take seconds to say that it has this one.
-    s.draft = box.value = "";
-    fit();
-    last = last.then(() => actions.tell(s.id, text)).catch(() => false).then((went) => {
-      if (went) return;
-      // It went nowhere, and stands there again, before what was written since.
-      s.draft = [text, s.draft].filter(Boolean).join("\n");
-      if (shown !== s) return;
-      box.value = s.draft;
-      fit();
-    });
   });
 
   return {

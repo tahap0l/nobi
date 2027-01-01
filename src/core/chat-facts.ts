@@ -90,7 +90,7 @@ export function varsOf(pool: string, a: Around): Record<string, unknown> {
     case "date": return { date: a.day };
     case "fact.works": return { session: f.works[0] };
     case "fact.many": return { n: f.works.length };
-    case "fact.done": case "self.done": return { session: fine[0] };
+    case "fact.done": return { session: fine[0] };
     case "fact.dones": return { sessions: a.listed(fine.slice(0, MOST_NAMES), fine.length - MOST_NAMES) };
     case "fact.failed": return { session: f.done.find((one) => one.failed)?.name };
     case "fact.waits": return f.waits ? { session: f.waits.name, time: f.waitsText } : {};

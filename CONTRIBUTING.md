@@ -159,7 +159,8 @@ yanked.
   try by hand), `question` and `plan`, `ask` (a script's question; `&with=options` or `text` for its answers)
   and `said` (what scripts have said; `&alone`, `&many`, `&folded`), `overview` (`&many`: eight sessions, one
   of each kind; `&page=media`, `day`, `weather`, `focus` or `system` opens that card; `&many=all` the picture
-  on the website, several agents by name; `&trees`: side by side on one project), `agent`, `recap`, `news` (the
+  on the website, several agents by name; `&trees`: side by side on one project; `&question`, with `session`
+  and `compact` too: one has ended its turn with a question), `agent`, `recap`, `news` (the
   card after an update; `&renew` with Claude Code's connection to be renewed, `&voice` with the voice commands
   gone), `session` (`&turn` ends the turn, so the detail shows its summary, and `&shut=renew`, `reload` or
   `restart` with it what would let a message go straight in; `&deleted` has it list what can be restored;
@@ -375,6 +376,8 @@ src-tauri/src/
   desk.rs · desk/      whether something fills its screen; hands.rs whether somebody types; beside.rs clicks beside it
   mascot_menu.rs       the right click on a mascot
   me.rs · nudge.rs     what the mascot knows about the user, and when it says something by itself
+  knock.rs · letter.rs  it goes to the window an agent waits in (its_window.rs says which one that is), and it brings a
+                       letter when a long run is over; moment.rs finds the pause for both
   talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
   mind.rs · mind/      who answers when the user asks an AI, and with what: nobody before a yes. makers.rs those with a
                        key and Ollama, keys.rs the credential store, models.rs, responses.rs · heard.rs what is sent
@@ -417,9 +420,10 @@ src/
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
                        birds.ts · beasts.ts · others.ts draw the animals, figures.ts · things.ts the rest,
                        clothes.ts what they wear, props.ts what they hold, tricks.ts what each does when
-                       left alone, dance.ts how each dances, pastimes.ts the knitting and the umbrella, stroke.ts tells when one is
-                       stroked; lantern.ts draws their light
-  buddy/               the desktop mascot
+                       left alone, dance.ts how each dances, pastimes.ts the knitting and the umbrella, envelope.ts the letter
+                       it brings and the note it is sent off with, stroke.ts tells when one is stroked; lantern.ts draws
+                       their light
+  buddy/               the desktop mascot; post.ts what it carries for its user
   talk/                its bubble: the line, what is said, who should answer; live*.ts a talk out loud
   core/                app state, the bridge to Rust, synthesised sounds, voice.ts (each mascot's calls),
                        attention.ts (who needs the user first), headline.ts (what a request comes to),
@@ -431,7 +435,9 @@ src/
                        the mascot asks for), rather.ts · before.ts · never.ts · not.ts · cancel.ts (what stands
                        against a time in it: one taken back, one that is over, one that can't be, what is not to be
                        done, what is taken off), aloud.ts (what of that may be had out loud), character.ts (how each
-                       speaks), mind.ts (what goes along with a question, and what an answer may offer)
+                       speaks), mind.ts (what goes along with a question, and what an answer may offer), letter.ts
+                       (what came of a long run, sealed), send-off.ts (a line that sends the mascot for an agent: who,
+                       what and where), heads.ts (a mascot for each project)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters

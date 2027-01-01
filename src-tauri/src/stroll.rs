@@ -384,7 +384,8 @@ pub fn buddy_stroll(app: AppHandle, how: Option<String>, to: Option<String>) -> 
     let s = crate::current(&app);
     // A film, a presentation, a call or a quiet hour: nothing hops about in it.
     // Behind the edge it stays where it hides.
-    let stays = !s.buddy_edge.is_empty() || crate::talk::is_open() || crate::menu::is_open();
+    // On the window that waits for its user it stays until that has its answer.
+    let stays = !s.buddy_edge.is_empty() || crate::talk::is_open() || crate::menu::is_open() || crate::knock::is_out();
     if stays || crate::quiet::reason_at_once(&s).is_some() {
         return None;
     }
@@ -465,6 +466,59 @@ pub fn buddy_stroll(app: AppHandle, how: Option<String>, to: Option<String>) -> 
     let go = |_| goes(at, home, tall, room, &seats, means, dice()).filter(|way| !is_shooed(way.to, size));
     let way = (0..6).find_map(go)?;
     sets_out(app, win, way)
+}
+
+/// A place for its feet on the window `on`, whichever display that is on: as near to where it is now as the free part of
+/// the upper edge lets it, with both feet there and not in front of Nobi's own windows. None: it has none.
+pub fn seat_on(app: &AppHandle, on: u64) -> Option<Pair> {
+    let ((_, size), (foot, body)) = (stand::mascot()?, stand::body()?);
+    let pane = perch::panes().into_iter().find(|pane| pane.id == on)?;
+    // The edges of the display that the window is on, whatever display the mascot is on.
+    let edges = perch::ledges(app, (pane.at.0 + pane.at.2 / 2.0, pane.at.1), body);
+    let ours = [settings(app), island(app)];
+    let is_free = |at: &Pair| !ours.into_iter().flatten().any(|window| meet(window, (at.0, at.1, size.0, size.1)));
+    let may = |to: Pair| is_free(&to) && !is_shooed(to, size);
+    nearest_seat(&edges, on, foot, body.wide).into_iter().find(|foot| stand::over(*foot).is_some_and(may))
+}
+
+/// Where its feet may stand on the window `on`, the nearest to `foot` first.
+fn nearest_seat(edges: &[crate::ledge::Ledge], on: u64, foot: Pair, wide: f64) -> Vec<Pair> {
+    let place = |edge: &crate::ledge::Ledge| {
+        let (from, to) = (edge.x0 + 0.5 * wide, edge.x1 - 0.5 * wide);
+        (foot.0.min(to).max(from), edge.y)
+    };
+    let mut all: Vec<Pair> = edges.iter().filter(|edge| edge.on == Some(on)).map(place).collect();
+    all.sort_by(|a, b| (a.0 - foot.0).abs().total_cmp(&(b.0 - foot.0).abs()));
+    all
+}
+
+/// Off to the window `on`, for a visit. `then` hears whether it sits there. Answers with what the page has to draw.
+pub fn visit(app: &AppHandle, on: u64, then: impl FnOnce(bool) + Send + 'static) -> Option<Stroll> {
+    let foot = seat_on(app, on)?;
+    // A seat that a hand has given it is left for that.
+    perch::leaves();
+    flies_onto(app, on, foot, true, then)
+}
+
+/// Through the air onto the window `on`, its feet at `foot`, on a visit or to stay.
+pub fn flies_onto(
+    app: &AppHandle,
+    on: u64,
+    foot: Pair,
+    visits: bool,
+    then: impl FnOnce(bool) + Send + 'static,
+) -> Option<Stroll> {
+    let ((at, size), to, win) = (stand::mascot()?, stand::over(foot)?, buddy::window(app)?);
+    stand::fit(app);
+    let distance = (to.0 - at.0).hypot(to.1 - at.1);
+    let way = Way { from: at, to, ms: in_the_air(distance, size.0), flies: true, on: Some(on), pace: 1.0 };
+    let handle = app.clone();
+    carry(win, way, move |there| {
+        if let (true, Some((foot, _))) = (there, stand::body()) {
+            perch::sit(&handle, on, foot, visits);
+        }
+        then(there && perch::sits_on() == Some(on));
+    })
 }
 
 /// A place to sit on each of the windows there are, but not in front of Nobi's own.
@@ -907,6 +961,26 @@ mod tests {
     const SIZE: (f64, f64) = (124.0, 156.0);
     const ROOM: Rect = (0.0, 0.0, 1920.0, 1040.0);
     const SEATS: [Seat; 2] = [((500.0, 200.0), 7), ((1300.0, 420.0), 8)];
+
+    #[test]
+    fn on_a_window_it_stands_where_it_has_the_shortest_way_with_both_feet_there() {
+        let edge = |on, x0, x1, y| crate::ledge::Ledge { x0, x1, y, on, reach: (x0, x1) };
+        // Another window covers the middle of 7.
+        let edges = [
+            edge(Some(7), 200.0, 500.0, 300.0),
+            edge(Some(7), 900.0, 1200.0, 300.0),
+            edge(Some(8), 600.0, 800.0, 420.0),
+            edge(None, 0.0, 1920.0, 1040.0),
+        ];
+        assert_eq!(
+            nearest_seat(&edges, 7, (1700.0, 1040.0), 80.0),
+            [(1160.0, 300.0), (460.0, 300.0)],
+            "from the right"
+        );
+        assert_eq!(nearest_seat(&edges, 7, (300.0, 1040.0), 80.0)[0], (300.0, 300.0), "straight up");
+        assert_eq!(nearest_seat(&edges, 7, (20.0, 1040.0), 80.0)[0], (240.0, 300.0), "both feet on it");
+        assert!(nearest_seat(&edges, 9, (300.0, 1040.0), 80.0).is_empty(), "a maximised one has no edge");
+    }
 
     /// Every pair of chances on a grid.
     fn grid() -> impl Iterator<Item = (f64, f64)> {

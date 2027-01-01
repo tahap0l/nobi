@@ -1086,12 +1086,6 @@
       "Uzun işti. Bitti; şimdi sakin.",
       "Son iş de kapandı. Nöbet şimdi hafif."
     ],
-    "self.done": [
-      "{session} bitti. Uzun sürdü.",
-      "Sonunda: {session} bitti.",
-      "{session} uzun uğraştı; şimdi bitti.",
-      "Uzun bir işti. {session} tamam."
-    ],
     "self.midnight": [
       "Gece yarısı oldu.",
       "Saat on iki. Yeni güne geçtik.",

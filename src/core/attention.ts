@@ -10,11 +10,16 @@ import type { Session, SessionState } from "./state";
 const RANK: Record<SessionState, number> = {
   approval: 0, elsewhere: 1, question: 2, error: 3, ratelimit: 4, finished: 5, working: 6, thinking: 6, idle: 8,
 };
-/** Done, or failed, and the user has seen it. */
+/** Done, or failed, or it asked something as it ended, and the user has seen it. */
 const SEEN = 7;
 
+/** What a session's agent asked the person as its turn ended, until they answer; null while it works, and where it only told. */
+export function asksYou(s: Session): string | null {
+  return s.state === "question" && s.over ? (s.answer?.asks ?? null) : null;
+}
+
 export function rank(s: Session): number {
-  const own = !s.fresh && (s.state === "error" || s.state === "finished") ? SEEN : RANK[s.state];
+  const own = !s.fresh && (s.state === "error" || s.state === "finished" || asksYou(s)) ? SEEN : RANK[s.state];
   // Something it read gives it orders, or it goes around in circles: worth a look whatever it does.
   return s.traps.length || s.circle ? Math.min(own, RANK.error) : own;
 }

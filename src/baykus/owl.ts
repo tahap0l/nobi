@@ -22,6 +22,7 @@ import { figureOf, lit } from "../clay/index";
 import type { Studio } from "../clay/studio";
 import { rgb as linear } from "../clay/cast";
 import { Ease, Spring, clamp, lerp, seg } from "../core/anim";
+import type { Seal } from "../core/letter";
 import type { MascotTheme } from "../core/mascot-theme";
 import { prefersReducedMotion } from "../core/motion";
 import type { Outfit } from "../core/outfit";
@@ -31,10 +32,11 @@ import { Answers } from "./answers";
 import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
 import { Clothes, ceiling } from "./clothes";
 import { dance } from "./dance";
+import { HALF, envelope as letterAt, note as noteAt } from "./envelope";
 import { Gaze } from "./gaze";
 import { signColors, standsOn, type Ground } from "./ground";
 import { dip, knitting, umbrella, untilDip } from "./pastimes";
-import { book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
+import { MOST_HELPERS, book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
 import { smallThings } from "./quirks";
 import { GESTURES, syllables, type Gesture, type Saying, type Told } from "./saying";
 import { Headroom } from "./headroom";
@@ -218,6 +220,13 @@ class Ramp {
 /** What it turns about in the air. */
 const MIDDLE = 3;
 const WAVE_DUR = 1.1;
+/** It knocks on what it stands on: its foot, and its hand with it, come down at these moments (seconds), and it is done then. */
+const KNOCKS = [0.4, 0.64, 0.88] as const;
+const KNOCK_DUR = 1.35;
+/** How far they are up, 0–1: slower up than down. */
+const knockUp = (t: number): number => KNOCKS.reduce((up, at) => Math.max(up, smooth(t, at - 0.22, at - 0.07) * (1 - seg(t, at - 0.06, at) ** 2)), 0);
+/** So far beside its middle the window of the one on the desktop goes, with a little air (ROOM in buddy/main.ts). */
+const ROOM_BESIDE = 62;
 /** A limb hangs so far outwards (rad), and turns up by so much more when it is raised by 1. */
 const LIMB_REST = 0.12;
 /** So many units its picture in the round is wide: wings, hats and a leap to the side have room in it. */
@@ -731,6 +740,11 @@ export class OwlEngine {
   private pastime: Pastime | null = null;
   private piece: Piece | null = null;
   private readonly propW = new Spring(0, 0.32, 0.72);
+  /** How many helpers it has in the air; a part of one comes or goes. */
+  private readonly helpersW = new Spring(3, 0.4, 0.9);
+  /** The letter in its hand, or that it has just given away: what its seal says; "note": what it runs off with. */
+  private letter: Seal | "note" | null = null;
+  private readonly letterW = new Spring(0, 0.36, 0.66);
   private readonly clothes = new Clothes();
   /** Headphones on while music plays. */
   private music = false;
@@ -784,6 +798,7 @@ export class OwlEngine {
   private flapN = 1;
   private flutter = false; // flap around the raised pose (approve) or one raise from rest (finished)
   private waveT = -1;
+  private knockT = -1;
   private wavePh = 0;
   private pokeT = -1;
   private readonly pokes = [-9, -9, -9];
@@ -1246,15 +1261,26 @@ export class OwlEngine {
     return this.mood === "idle" ? "knit" : null;
   }
 
-  /** What the agent is doing while the mood is `working`; null for nothing in particular. */
-  setActivity(a: Activity | null): void {
+  /** What the agent is doing while the mood is `working`; null for nothing in particular. `many`: as many helpers work for it, while it is "agents". */
+  setActivity(a: Activity | null, many = 3): void {
     this.wanted = a;
+    if (a !== "agents") return;
+    this.helpersW.target = clamp(many, 1, MOST_HELPERS);
+    // None of them comes or goes before anybody has seen them.
+    if (this.prop !== "agents" || this.stillNow()) this.helpersW.set(this.helpersW.target);
   }
 
   /** What it does with its own hands while it is calm (core/pastime.ts); null for nothing. */
   setPastime(p: Pastime | null): void {
     this.pastime = p;
     if (p !== null && p !== "umbrella") this.piece = p;
+  }
+
+  /** It has a letter in its hand from now on, or the note it was sent off with, or none. Whatever else it holds, and whatever its mood is: that one waits for somebody. */
+  setLetter(seal: Seal | "note" | null): void {
+    if (seal !== null) this.letter = seal;
+    this.letterW.target = seal === null ? 0 : 1;
+    if (this.stillNow()) this.letterW.set(this.letterW.target);
   }
 
   /** Whether music is playing: an idle mascot puts its headphones on and nods along. */
@@ -1386,6 +1412,11 @@ export class OwlEngine {
   /** A wave of the right wing (greeting / hover). Waving again keeps the wing up. */
   wave(): void {
     this.waveT = 0;
+  }
+
+  /** Three taps with its foot and its hand on what it stands on, whatever its mood is: somebody waits in there. */
+  knock(): void {
+    if (!this.fStill) this.knockT = 0;
   }
 
   /**
@@ -1701,7 +1732,7 @@ export class OwlEngine {
   get calm(): boolean {
     if (
       this.emote !== null || this.prevEmote !== null || this.blinkT >= 0 || this.lift > 0 || this.liftV !== 0 ||
-      this.crouchT >= 0 || this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 ||
+      this.crouchT >= 0 || this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.knockT >= 0 || this.pokeT >= 0 ||
       this.dizzyT >= 0 || this.flight > 0 || this.idleT >= 0 || this.heeds > 0 || this.trick !== null ||
       this.walk !== 0 || !this.walkW.settled || !this.tug.settled || !this.tugUp.settled || this.tumble !== 0 ||
       !this.poise.settled || !this.drag.settled || !this.heed.settled
@@ -1714,7 +1745,7 @@ export class OwlEngine {
     if (this.gesture !== null || this.stops > 0 || this.signed !== null) return false;
     if (!this.hushW.settled || (this.who.sloshes && !this.slosh.settled)) return false;
     if (!this.stance.settled || !this.petW.settled || !this.tickleW.settled || !this.heldW.settled || !this.scare.settled || !this.joy.settled) return false;
-    if (this.holds !== this.prop || !this.propW.settled || !this.musicW.settled) return false;
+    if (this.holds !== this.prop || !this.propW.settled || !this.helpersW.settled || !this.letterW.settled || !this.musicW.settled) return false;
     if (Math.abs(this.live - this.liveTo) > 0.002 || !this.clothes.calm) return false;
     for (let i = 0; i < NP; i++) if (!this.springs[i].settled) return false;
     return (
@@ -1742,7 +1773,7 @@ export class OwlEngine {
   get brisk(): boolean {
     if (
       this.emote !== null || this.prevEmote !== null || this.lift > 0 || this.liftV !== 0 || this.crouchT >= 0 ||
-      this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 || this.dizzyT >= 0 || this.flight > 0 ||
+      this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.knockT >= 0 || this.pokeT >= 0 || this.dizzyT >= 0 || this.flight > 0 ||
       (this.trick !== null && !this.trick.small) || this.walk !== 0 || this.clothes.hops || this.tumble !== 0
     ) {
       return true;
@@ -1781,7 +1812,7 @@ export class OwlEngine {
     let fast = Math.max(
       DRIFT.breath * this.live * (1 + this.exert), own, this.clothes.speed, v(this.stance, 5), v(this.slosh, 26), v(this.hushW, 30), v(this.petW, 12), v(this.heldW, 10), v(this.scare, 14), v(this.joy, 16), v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
       v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40), v(this.tug, 90),
-      v(this.reach, 20), v(this.propW, 30), v(this.musicW, 30), v(this.poise, 60), v(this.drag, 40), v(this.heed, 60), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
+      v(this.reach, 20), v(this.propW, 30), v(this.letterW, 30), v(this.musicW, 30), v(this.poise, 60), v(this.drag, 40), v(this.heed, 60), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
     );
     if (this.yawnT >= 0 || this.heard > 0.02 || this.mouth > 0.02 || this.chewT >= 0 || !this.gapeW.settled) fast = DRIFT.hands;
@@ -1866,6 +1897,13 @@ export class OwlEngine {
     if (this.mood === "dizzy") this.spinT += dt;
     if (this.pokeT >= 0 && (this.pokeT += dt) > POKE_DUR) this.pokeT = -1;
     if (this.waveT >= 0 && (this.waveT += dt) > WAVE_DUR) this.waveT = -1;
+    if (this.knockT >= 0) {
+      const was = this.knockT;
+      this.knockT += dt;
+      // Each tap goes through it.
+      if (KNOCKS.some((at) => was < at && this.knockT >= at)) this.kick(this.squash, 1.7);
+      if (this.knockT > KNOCK_DUR || still) this.knockT = -1;
+    }
     if (this.flapT >= 0 && (this.flapT += dt) > this.flapDur) this.flapT = -1;
     if (this.yawnT >= 0 && (this.yawnT += dt) > YAWN_DUR) this.yawnT = -1;
     if (this.chewT >= 0 && (this.chewT += dt) > CHEW_DUR) this.chewT = -1;
@@ -1888,6 +1926,9 @@ export class OwlEngine {
     if (holds !== this.prop && this.propW.value < 0.04) this.prop = holds;
     this.propW.target = holds !== null && holds === this.prop ? 1 : 0;
     this.propW.step(dt);
+    this.helpersW.step(dt);
+    this.letterW.step(dt);
+    if (this.letterW.target === 0 && this.letterW.settled) this.letter = null;
     this.musicW.target = this.music && this.mood === "idle" ? 1 : 0;
     this.musicW.step(dt);
 
@@ -1905,6 +1946,8 @@ export class OwlEngine {
       }
     }
     if (this.prop !== null) this.workPose(tg, clamp(this.propW.value, 0, 1));
+    // Held out a little, so that its seal is to be seen.
+    if (this.letter !== null) tg[P.wingR] = lerp(tg[P.wingR], Math.max(tg[P.wingR], 0.26), clamp(this.letterW.value, 0, 1));
     this.pointT = this.points ? this.pointT + dt : 0;
     if (this.points) this.pointPose(tg, this.points);
     this.reach.target = this.points ? 1 : 0;
@@ -2804,6 +2847,10 @@ export class OwlEngine {
       head.roll = lerp(was.roll, head.roll, k);
       head.beak = lerp(was.beak, head.beak, k);
     }
+    // It knocks: its weight goes onto the other foot, and its head bends to the one that does it.
+    const knocks = this.knockT < 0 ? 0 : bump(this.knockT, 0.05, KNOCK_DUR);
+    g.tap = this.knockT < 0 ? 0 : knockUp(this.knockT);
+    head.nod += 1.6 * knocks;
 
     const breath = Math.sin(this.breathPh) * lerp(1, 1.8, W[M_SLEEP]) * (1 + 0.6 * Math.min(1.5, this.exert)) * live;
     const pulse = still ? 0 : W[M_APPROVAL] * (0.5 - 0.5 * Math.cos((TAU * t) / 1.3));
@@ -2870,7 +2917,7 @@ export class OwlEngine {
     // One that glides leans far into its way, and no further for being fast.
     g.sway = SWAY * over + (who.glides ? Math.min(3.3 * way.lean, 0.2) : way.lean) * pace;
     let lean =
-      own.lean * ow + told.lean + g.sway + this.tug.value + this.poise.value + this.heed.value + 0.03 * stance +
+      own.lean * ow + told.lean - 0.035 * knocks + g.sway + this.tug.value + this.poise.value + this.heed.value + 0.03 * stance +
       // Into the hand that strokes it; from side to side under one that tickles; and to and fro like something that hangs.
       (this.pet === "lean" ? 0.07 : 0.025) * pet * this.petAt + (still ? 0 : 0.045 * tickle * Math.sin(t * 13) + 0.035 * hangs * Math.sin(t * 1.7));
     if (this.narrow && who.tailOut !== undefined) {
@@ -3042,7 +3089,7 @@ export class OwlEngine {
     // In hops they go up with it.
     const hopping = g.together ? 0.028 * g.bob : 0;
     const wingL = Math.max(sp[P.wingL].value, 0) + flightRaise + lagWing + hopping;
-    const wingR = Math.max(sp[P.wingR].value, 0) + flightRaise + wave + lagWing + hopping;
+    const wingR = Math.max(sp[P.wingR].value, 0) + flightRaise + wave + 0.42 * g.tap + lagWing + hopping;
 
     ctx.save();
     ctx.translate(w / 2, h / 2);
@@ -3135,7 +3182,8 @@ export class OwlEngine {
     if (who.belted) neckwear();
     if (inFront) limbs();
     if (shown !== 0) (shown < 0 ? left : right)();
-    if (prop === "agents") helpers(g, pw);
+    if (prop === "agents") helpers(g, pw, this.helpersW.value);
+    this.drawLetter(g, wingR + waveWiggle / LIMB_TURN);
     if (!who.belted) neckwear();
     this.clothes.neck(g, who, neckAt, this._accent, this.accentDark);
     ctx.restore();
@@ -3167,7 +3215,7 @@ export class OwlEngine {
     const lagWing = Math.max(0, -lag) * 0.35;
     const hopping = g.together ? 0.028 * g.bob : 0;
     const wingL = Math.max(sp[P.wingL].value, 0) + flap + lagWing + hopping;
-    const wingR = Math.max(sp[P.wingR].value, 0) + flap + wave + lagWing + hopping;
+    const wingR = Math.max(sp[P.wingR].value, 0) + flap + wave + 0.42 * g.tap + lagWing + hopping;
     const prop = this.prop;
     const pw = clamp(this.propW.value, 0, 1.1);
     const typing = prop === "write" || prop === "run";
@@ -3239,6 +3287,15 @@ export class OwlEngine {
     pose(studio, figure, how, cast, false, also);
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);
     figure.over?.(g, flat);
+    if (this.letter !== null) {
+      ctx.save();
+      ctx.translate(shakeX + heel, GROUND - lift);
+      ctx.rotate(lean);
+      ctx.scale(sx, sy);
+      ctx.translate(-heel, -GROUND);
+      this.drawLetter(g, wingR + waveWiggle / LIMB_TURN);
+      ctx.restore();
+    }
 
     if (d1 > 0.01 && trick?.front && (!brings || brings.front)) mirrored(trick.front);
     air.done();
@@ -3341,6 +3398,18 @@ export class OwlEngine {
     ctx.translate(0, -NECK_Y);
     this.drawHead(g);
     ctx.restore();
+  }
+
+  /** Its letter, at the end of its right hand, which is raised so far: that is out beside it, and never past the edge of its window. */
+  private drawLetter(g: Stage, raise: number): void {
+    if (this.letter === null) return;
+    const { shoulder } = this.who;
+    const turn = LIMB_REST + clamp(raise, 0, 1.5) * LIMB_TURN;
+    const at = this.who.grip?.(g) ?? [shoulder.x + 21 * Math.sin(turn), shoulder.y + 21 * Math.cos(turn)];
+    const sways = this.fStill ? 0 : 0.03 * Math.sin(1.7 * this.t) * this.live;
+    const [x, y, out] = [Math.min(at[0], ROOM_BESIDE - HALF[0]), Math.min(at[1], GROUND - HALF[1] - 1), clamp(this.letterW.value, 0, 1.1)];
+    if (this.letter === "note") noteAt(g, out, x, y, 0.08 + sways);
+    else letterAt(g, out, this.letter, x, y, -0.1 + sways);
   }
 
   private drawLimb(g: Stage, side: number, raise: number, wiggle: number): void {

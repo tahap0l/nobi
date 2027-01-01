@@ -281,6 +281,22 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .sky-line { display: flex; align-items: center; gap: var(--s-3); }
 .sky-line svg { flex: none; width: 17px; color: var(--muted); }
 .rows ~ .sky-line svg { margin: 0 12px 0 11px; }
+/* The letter of a long run (letter.ts). Its seal is the one on the envelope (baykus/envelope.ts), too small for a sign: the word stands beside it. */
+.sealed { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: #7c5230; }
+.sealed[data-seal="verified"] { background: #1f9a5f; }
+.sealed[data-seal="partly"] { background: none; box-shadow: inset 0 0 0 2px #1f9a5f; }
+.sealed[data-seal="untested"] { background: #8490a8; }
+.sealed[data-seal="asks"] { background: #e28a06; }
+.sealed[data-seal="failed"] { background: #d9463d; }
+.letter .from { display: flex; gap: 7px; }
+.letter .all { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
+.letter .ended { display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 6px 8px 7px; border-radius: var(--r-card); text-align: left; }
+.letter .ended:hover { background: var(--raised); }
+.letter .head { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.letter .head b { min-width: 0; color: var(--strong); font-weight: var(--w-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.letter .head .is { flex: none; margin-left: auto; color: var(--muted); font-size: var(--t-small); }
+.letter .all + .note { margin-top: -6px; padding-left: 15px; }
+.letter .says { padding-left: 15px; color: var(--text); font-size: var(--t-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asks { display: flex; flex-direction: column; gap: var(--s-2); margin-top: 3px; padding-top: 11px; border-top: 1px solid var(--line); }
 .row.done span { color: var(--muted); text-decoration: line-through; }
 .dot { flex: none; width: 6px; height: 6px; margin: 0 17px; border-radius: 50%; background: rgb(var(--accent-rgb)); align-self: center; }
@@ -401,6 +417,15 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .offer.on { background: var(--raised); color: var(--strong); }
 .offer.on .art { background: rgba(var(--accent-rgb), 0.2); color: var(--accent); }
 .offer:not(.on) .enter { visibility: hidden; }
+/* Whom a line sends off, and where to (send-off.ts). */
+.send-off { display: flex; flex-direction: column; gap: 3px; padding: 2px 8px 7px 15px; }
+.picks { display: flex; gap: 12px; color: var(--muted); }
+.picks > svg { flex: none; margin: 6px 4px 0 0; }
+.picks > div { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
+.pick { max-width: 168px; padding: 3px 10px 4px; border-radius: var(--r-full); color: var(--muted); font-size: var(--t-small); line-height: 18px; }
+.pick > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick:hover { color: var(--text); }
+.pick.on { background: var(--raised-hover); color: var(--strong); font-weight: var(--w-medium); }
 
 /* A little point toward the mascot, only when it speaks by itself and there is no line to belong to it. */
 .point { display: none; }

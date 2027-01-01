@@ -7,17 +7,17 @@ import assert from "node:assert/strict";
 const { fire } = await import("./fake-dom.mjs");
 await import("./fake-window.mjs");
 const { setLang } = await import("../src/i18n/core.ts");
-const { IslandBridge } = await import("../src/core/bridge.ts");
+const { Bridge, IslandBridge } = await import("../src/core/bridge.ts");
 setLang("en");
 
 const HOME = "/src/shop";
 const TREE = "/src/shop/.nobi/worktrees/fix-login";
 const wishes = [];
 let left = [];
+Bridge.launchPlace = async () => ({ home: HOME, from: "main", changes: 2, settings: [".env", "api/.env"], left });
 Object.assign(IslandBridge, {
   launchAgents: async () => [{ id: "claude", name: "Claude Code" }, { id: "codex", name: "Codex" }],
   launchFiles: async () => [],
-  launchPlace: async () => ({ home: HOME, from: "main", changes: 2, settings: [".env", "api/.env"], left }),
   launchSession: async (wish) => (wishes.push(wish), { tree: wish.tree ? "new-one" : null }),
 });
 const { buildLauncher } = await import("../src/ui/launcher.ts");

@@ -18,6 +18,7 @@ import type { Checks, Clashes, Given, Now, Ran, Turned } from "./result";
 import type { Said, SaidAnswer } from "./said";
 import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
+import type { Seal } from "./letter";
 import type { LiveSigning, LiveStanding, Way } from "./live";
 import type { Tile } from "./shelf";
 import type { SpeechVoice } from "./speech";
@@ -951,6 +952,16 @@ export const Bridge = {
   nudgeSay: (reason: Nudge, about: string) => call<void>("nudge_say", { reason, about }),
   /** An agent has been waiting for minutes: the processes above it, where it asks in its own window. Null: nobody waits any more. */
   nudgeWaits: (chain: number[] | null) => call<void>("nudge_waits", { chain }),
+  /** Who waits for the user in a window of its own, the longest first (ms since 1970), and whether the island has something more pressing: the mascot may go there and knock (knock.rs). */
+  knockWaits: (waits: { session: string; since: number }[], pressing: boolean) => call<void>("knock_waits", { waits, pressing }),
+  /** What a long run came to, sealed, for the mascot to bring at the next pause (letter.rs); null: nothing any more. */
+  letterHas: (letter: { seal: Seal; sessions: string[]; since: number; about: string } | null) => call<void>("letter_has", { letter }),
+  /** What a worktree of the project in `folder` would begin with; null where there can be none. */
+  launchPlace: (folder: string) => call<LaunchPlace>("launch_place", { folder }),
+  /** Starts an agent with a line that was typed to the mascot, as `launchSession` does: only ever at its user's press. Rejects with a sentence to show. */
+  launchNote: (wish: LaunchWish) => callOrThrow<{ tree: string | null }>("launch_note", { wish }),
+  /** That session's page, on the island. */
+  sessionShow: (session: string) => call<void>("session_show", { session }),
   /** Whether the user has read it, or it ran out. */
   nudgeHeard: (reason: Nudge, read: boolean) => call<void>("nudge_heard", { reason, read }),
   /** "Not this again", or yes and no to the mornings. */
@@ -1024,9 +1035,16 @@ export const Bridge = {
   buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
   buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number; seat: boolean }>("buddy_dropped"),
-  /** On its own to behind the nearer edge, home, here beside the pointer, out of the island's way, to what it is to show, or back from there; at once if it keeps still (`less` as for its menu). Says what to draw on the way. */
-  buddyTravel: (place: "edge" | "home" | "here" | "aside" | "show" | "back", less: boolean) =>
+  /**
+   * On its own to behind the nearer edge, home, here beside the pointer, out of the island's way, to what it is to show, or back from there; to the
+   * window that waits for its user, to knock, and off it once that is answered. At once if it keeps still (`less` as for its menu). Says what to draw on the way.
+   */
+  buddyTravel: (place: "edge" | "home" | "here" | "aside" | "show" | "back" | "knock" | "answered", less: boolean) =>
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, less }),
+  /** A press on it where it knocks: the window it stands on comes up. False: it is out for nobody. */
+  buddyKnocked: () => call<boolean>("buddy_knocked"),
+  /** A press on it with a letter in its hand: that opens. False: it has none. */
+  buddyLetter: () => call<boolean>("buddy_letter"),
   // ── The mascot's bubble (src-tauri/src/talk.rs, mind.rs, timers.rs) ──────
   /** A click on the mascot: the bubble opens, or goes. */
   talkToggle: () => call<void>("talk_toggle"),
@@ -1529,8 +1547,6 @@ export const IslandBridge = {
   launchLook: () => call<LaunchAgent[]>("launch_look"),
   /** Opens its maker's page on how it is installed. */
   launchGet: (agent: string) => call<boolean>("launch_get", { agent }),
-  /** What a worktree of the project in `folder` would begin with; null where there can be none. */
-  launchPlace: (folder: string) => call<LaunchPlace>("launch_place", { folder }),
   /**
    * Opens the user's terminal with an agent, the prompt its first message when there is one, and says the name of
    * the worktree it got. Rejects with a sentence to show.

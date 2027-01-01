@@ -19,7 +19,7 @@ pub const LEVELS: [&str; 4] = ["silent", "little", "normal", "chatty"];
 /// What a hand does to it, as `src/buddy/main.ts` calls it.
 const TOUCHES: [&str; 8] = ["stroke", "tickle", "poke", "lift", "setdown", "throw", "catch", "shake"];
 /// What is worth two or three words by itself.
-const MOMENTS: [&str; 7] = ["back", "calm", "done", "midnight", "friday", "hat", "woke"];
+const MOMENTS: [&str; 6] = ["back", "calm", "midnight", "friday", "hat", "woke"];
 
 /// How often it may: so long between two, and so many within `within`.
 struct Limit {

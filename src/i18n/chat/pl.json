@@ -1080,12 +1080,6 @@
       "Koniec roboty. Posłuchaj: nic.",
       "Gotowe, całość. Spokojnie, prawda?"
     ],
-    "self.done": [
-      "{session}: gotowe. To był długi kurs.",
-      "Nareszcie koniec: {session}.",
-      "{session} ma to za sobą. Długo trwało.",
-      "No i jest: {session}, na mecie."
-    ],
     "self.midnight": [
       "Północ. Nowy dzień, to samo biurko.",
       "Jest już jutro.",

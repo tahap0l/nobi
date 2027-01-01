@@ -291,6 +291,8 @@ pub struct Settings {
     pub expand_on_finish: bool,
     /// The folded island names each file a session edits, with its line counts, for a moment.
     pub edit_ticker: bool,
+    /// Each project has a mascot of its own in the small heads of its sessions.
+    pub project_heads: bool,
     /// The desktop mascot: a copy of the island's mascot that can be dragged anywhere.
     pub buddy: bool,
     /// Where the desktop mascot was left, physical desktop pixels; null = the corner.
@@ -317,8 +319,8 @@ pub struct Settings {
     /// The side of the screen it hides behind (`presence::EDGES`), or "". Kept by Rust.
     pub buddy_edge: String,
     /// What the mascot says by itself (`nudge.rs`): the day, every morning (`nudge::MORNING`: "ask", it asks whether
-    /// it should), what happened while nobody was there, who waits, the rain when they go out, and luck on a day they
-    /// told it about (`occasion.rs`), which it only keeps while it may speak of it.
+    /// it should), what ended while nobody was there or looked (`letter.rs`), who waits, the rain when they go out, and
+    /// luck on a day they told it about (`occasion.rs`), which it only keeps while it may speak of it.
     pub says_morning: String,
     pub says_back: bool,
     pub says_waits: bool,
@@ -520,6 +522,7 @@ impl Default for Settings {
             not_shared: false,
             expand_on_finish: false,
             edit_ticker: true,
+            project_heads: false,
             buddy: true,
             buddy_pos: None,
             buddy_size: 100,
@@ -2108,6 +2111,7 @@ mod tests {
         file["museOften"] = "normal".into();
         file["museKeeps"] = true.into();
         file["mascotShape"] = "round".into();
+        file["projectHeads"] = false.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);

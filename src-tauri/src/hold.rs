@@ -419,6 +419,7 @@ pub fn buddy_lift(app: AppHandle, window: WebviewWindow, less: bool, grip: Optio
     asks_for_less(less);
     stroll::end();
     let put = perch::rise();
+    crate::knock::taken(&app);
     let grip = grip.filter(|grip| [grip.0, grip.1].iter().all(|part| (0.0..=1.0).contains(part)) && carries(&window));
     let along = grip.map(|grip| Arc::new(Along::new(&app, &window, grip)));
     if along.is_none() {

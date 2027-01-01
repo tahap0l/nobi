@@ -122,6 +122,10 @@ some windows](install.md#wayland).
 
 - What waits for you stands on top, also when an agent asks in its own terminal. A session that is done and
   that you haven't looked at has a dot, and one that rests takes a single line.
+- **An agent that ends its turn with a question** (*Shall I also update the tests?*) isn't called done. Its row says
+  *Has a question* and shows it, with a box for your answer right under it where Nobi can
+  [write to that agent](#writing-to-an-agent-and-stopping-it), and the mascot tilts its head until you have read it.
+  Nobi finds the question in the agent's last message, on your computer. *Anything else?* and the like don't count.
 - A row is named after the session's title, the one you gave it with `/rename` or else the one Claude Code
   made for it, or after the folder it started in.
 - The terminal, VS Code and the **Code** tab of the Claude desktop app all show, and a session's page says
@@ -820,6 +824,12 @@ database), names them, and keeps them so that you can **Restore** the worktree w
 build makes again, like `node_modules`, it doesn't ask. A branch with commits of its own always stays. Nobi removes
 no worktree but those it made.
 
+**Or send the mascot.** Write `codex: fix the login test, in shop-web` or `ask claude to fix the login test in shop-web` into
+its bubble, in any of the seventeen languages. Who does it, in which project and whether in a worktree stands under the line,
+and a press changes it; Enter starts it in your terminal, just as the box does. The mascot takes the note and runs off, and
+what comes of it is [a letter](#the-mascot-on-your-desktop), however short the run was. Only agents that are on your computer
+and connected to Nobi can be sent for, and nothing starts before you press.
+
 The agent runs in your own shell, so your aliases and `PATH` apply. On Windows Nobi starts its program in a console
 window of its own; on a Mac it takes Terminal; on Linux `$TERMINAL` if you set one, else the first of
 x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot and xterm.
@@ -920,7 +930,12 @@ which Nobi makes as it plays.
 </p>
 
 **It shows what is going on.** It waves at a request, bristles at a risky one and hops when a session
-finishes. While an agent works it reads a book, types on a laptop or looks through a magnifier.
+finishes. While an agent works it reads a book, types on a laptop or looks through a magnifier, and it juggles as many
+little helpers as there are subagents at work, up to five.
+
+**A mascot for each project,** if you like: switch that on in **Settings → Island**, and the small heads of the sessions tell
+your projects apart at a glance. Each gets another one of the kind you chose yourself, and keeps it; press the head on a
+session's page to give its project one you pick.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="media/en/activities-day.webp"><img src="media/en/activities.webp" width="760" alt="Six mascots at work: the panda reading a book, the owl writing code on a laptop, the wolf running a command, the fox searching with a magnifier, the penguin with a globe and the octopus juggling three helpers"></picture>
@@ -948,6 +963,21 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
 - **Put it on the upper edge of a window,** and it sits there, rides along when you move that, and drops when
   the window goes. Set to *Lively*, it visits windows by itself and goes home again. Not so in a Wayland
   session, where Nobi doesn't see [the others' windows](install.md#wayland).
+- **It knocks on the window that waits.** Several terminals are open, and the agent in one of them wants an answer: the
+  mascot flies there, stands on that window's edge and knocks, three taps, with a sound if sounds are on. Click it, and
+  that window comes to the front; once the agent has its answer, the mascot goes back to where it was.
+  - Once for a question, in a pause, and never over a full screen, in a call or while you type. Carried away from there, it
+    doesn't come again for the same one.
+  - Set to *Calm* or *Silent* it stays where it is, and so it does where Nobi can't tell which window it is: in a
+    Wayland session, and for one that fills the screen. Off with **Settings → Mascot → What it says by itself → An agent that waits**.
+- **It brings a letter when a long run is over.** An agent has worked for ten minutes or more and you were at something else:
+  in your next pause the mascot comes over with an envelope. Its seal says how sure the result is: a green tick for
+  *Verified*, a pale one for *Partly verified*, a dash for *Not tested*, a cross for *Failed*, a question mark if the agent
+  asks you something, and a plain ring if it only talked. Click it, and you read the agent's own first sentence, with the way
+  to that session.
+  - Runs that end one after the other come as one letter, and there is one in ten minutes at most. What you have looked at
+    on the island meanwhile isn't in it, and a short run brings none.
+  - It waits while you type, in a call, in quiet hours and in front of a film. *Calm*, it holds the letter where it stands.
 - **“Come here”**, said or typed, brings it to the pointer. “Dance” is a dance of some seven seconds, to a
   beat of its own; “do your trick” is for what only its kind can do.
 - **How lively** it is says **Settings → Mascot**, from *Only when needed* to *Lively*. Where your system is told
@@ -967,7 +997,7 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   - Of what ended it says what came of it, as far as anybody looked: *Verified · 14 passed · 3 files*.
   - **How talkative**, on the same page, sets how much there is of all that. *Silent*: it answers and says nothing of
     its own accord. *A little*: what stands above. *Normal*: a hello on a morning with nothing in it as well, and two or
-    three words beside it, without a bubble, when you touch it, when you come back or when a long run is over. *Chatty*:
+    three words beside it, without a bubble, when you touch it or when you come back. *Chatty*:
     more of both. `talk less` turns it down a step.
   - **Not this again** ends one of them, and so does **Settings → Mascot → What it says by itself**. One you
     leave unread twice in a row rests for a week.
@@ -1067,6 +1097,7 @@ What the mascot understands by itself, in all seventeen languages, it does at on
 | `why is my computer slow`, `how much space is left`, `how much battery is left`, `wifi name` | Looks at your computer and says it, with the programs that take most and their **Show** and **Quit** |
 | `open spotify`, `example.com` | Opens the program, the page |
 | the link of a YouTube, Vimeo or Twitch video | *Watch it here* plays it [in a window of Nobi's](#the-cards-under-the-sessions), or it opens in your browser |
+| `codex: fix the login test, in shop-web`, `ask claude to fix the login test in shop-web` | [Sends it off](#starting-an-agent-and-asking-an-ai) to put that agent to work. Under the line stand the agent, the project and a worktree of its own or not, as you said it and else as the last time; press one to change it, and Enter starts it |
 | `be quiet`, `don't disturb me for 10 minutes`, `who's waiting`, `go away`, `dance`, `open the settings` | Just that; quiet is for an hour where you don't say how long. A request can't be answered and an agent can't be stopped by typing here. |
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |

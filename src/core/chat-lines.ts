@@ -66,7 +66,7 @@ export const POOLS = {
   "touch.stroke": a(6, "", 34), "touch.tickle": a(3, "", 34), "touch.poke": a(5, "", 34), "touch.lift": a(4, "", 34), "touch.setdown": a(4, "", 34),
   "touch.throw": a(4, "", 34), "touch.catch": a(3, "", 34), "touch.shake": a(3, "", 34),
   // Of its own accord.
-  "self.hello": a(4, "", 90), "self.back": a(4, "", 90), "self.calm": a(3, "", 90), "self.done": a(3, "session", 110), "self.midnight": a(3, "", 90), "self.friday": a(3, "", 90),
+  "self.hello": a(4, "", 90), "self.back": a(4, "", 90), "self.calm": a(3, "", 90), "self.midnight": a(3, "", 90), "self.friday": a(3, "", 90),
   "self.hat": a(3, "", 90), "self.woke": a(3, "", 90),
   // Over the empty bubble, over the empty island, and once when it is chosen.
   welcome: a(3, "", 44), head: a(3, "", 34), intro: a(2, "", 170),

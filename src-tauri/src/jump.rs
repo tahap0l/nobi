@@ -98,6 +98,11 @@ fn read(place: &Value) -> Place {
 /// Shows the session's tab or pane and raises its window; `pids` is the
 /// session's chain of parents, nearest first. False when no window was found.
 pub fn go(session: &str, pids: &[u32]) -> bool {
+    go_to(session, pids, None)
+}
+
+/// The same for whoever knows which of its terminal's windows it is in (`its_window.rs`).
+pub fn go_to(session: &str, pids: &[u32], on: Option<u64>) -> bool {
     let place = place_of(session);
     let mut chain = pids.to_vec();
     let mut tty = None;
@@ -112,11 +117,19 @@ pub fn go(session: &str, pids: &[u32]) -> bool {
     } else if let Some((address, window)) = &place.kitty {
         kitty(address, window);
     }
-    let raised = crate::focus::focus_chain(&chain);
+    let raised = on.is_some_and(crate::focus::raise) || crate::focus::focus_chain(&chain);
     if raised {
         select_tab(&chain, tty.or_else(|| tty_of(pids)), place.iterm);
     }
     raised
+}
+
+/// The processes up to the terminal the session is seen in: `pids`, but for one in tmux, which runs in a terminal of
+/// its own. Only asks, and has nothing shown.
+pub fn seen_in(session: &str, pids: Vec<u32>) -> Vec<u32> {
+    let Some((socket, pane)) = place_of(session).tmux else { return pids };
+    let client = clients(&socket, &pane).and_then(|(session, said)| client_for(&said, &session));
+    client.map_or(pids, |client| parents(client.pid))
 }
 
 // ── Programs ──────────────────────────────────────────────────────────────────
@@ -155,16 +168,23 @@ struct Client {
     active: u64,
 }
 
+/// The tmux session `pane` is in, and what tmux says of its clients.
+fn clients(socket: &str, pane: &str) -> Option<(String, String)> {
+    let session = ask_tmux(socket, &["display-message", "-p", "-t", pane, "#{session_id}"])?;
+    let said =
+        ask_tmux(socket, &["list-clients", "-F", "#{client_activity} #{client_pid} #{session_id} #{client_tty}"])?;
+    Some((session.trim().to_string(), said))
+}
+
 /// Shows `pane` in the client that shows its session, or in the one used last,
 /// and returns that client.
 fn tmux(socket: &str, pane: &str) -> Option<Client> {
     let ask = |args: &[&str]| ask_tmux(socket, args);
-    let session = ask(&["display-message", "-p", "-t", pane, "#{session_id}"])?;
-    let said = ask(&["list-clients", "-F", "#{client_activity} #{client_pid} #{session_id} #{client_tty}"])?;
+    let (session, said) = clients(socket, pane)?;
     ask(&["select-window", "-t", pane]);
     ask(&["select-pane", "-t", pane]);
-    let client = client_for(&said, session.trim())?;
-    if client.session != session.trim() {
+    let client = client_for(&said, &session)?;
+    if client.session != session {
         ask(&["switch-client", "-c", &client.tty, "-t", pane]);
     }
     Some(client)

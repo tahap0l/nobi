@@ -120,6 +120,10 @@ açar.
 
 - Seni bekleyen en üstte durur, ajan kendi terminalinde sorduğunda da. Biten ama daha bakmadığın oturumun bir
   noktası vardır, dinlenen tek satıra iner.
+- **Turunu soruyla bitiren ajan** (*Testleri de güncelleyeyim mi?*) bitmiş sayılmaz. Satırında *Sana soruyor* yazar,
+  sorusu da orada durur; Nobi [o ajana yazabiliyorsa](#ajana-yazma-ve-durdurma) hemen altında cevap kutusu vardır. Sen
+  okuyana kadar maskot başını yana eğer. Nobi soruyu ajanın son mesajında, senin bilgisayarında bulur. *Başka bir şey
+  var mı?* gibi kibar kapanışlar soru sayılmaz.
 - Satır oturumun başlığıyla adlanır, `/rename` ile verdiğin ya da Claude Code'un verdiği; başlık yoksa
   oturumun başladığı klasörle.
 - Terminalden, VS Code'dan ve Claude masaüstü uygulamasının **Code** sekmesinden açılanların hepsi görünür,
@@ -822,6 +826,12 @@ mesaj hiçbir zaman bir komut ya da ajanın programının bir seçeneği olarak 
   `.claude/worktrees/` içinde. İkisini de git yalnızca senin bilgisayarında atlar (`.git/info/exclude`);
   `.gitignore` dosyana dokunulmaz.
 
+**Ya da maskotu gönder.** Balonuna `codex: giriş testini düzelt, shop-web'de` ya da `claude'a giriş testini düzelttir` yaz;
+on yedi dilden hangisini istersen. Kimin, hangi projede ve worktree'de mi çalışacağı satırın altında durur, basınca değişir;
+Enter onu tıpkı kutudaki gibi terminalinde başlatır. Maskot notu alıp koşar, sonuç da iş ne kadar kısa sürmüş olursa olsun
+[mektupla](#masaüstündeki-maskot) gelir. Yalnızca bilgisayarında olan ve Nobi'ye bağlı ajanlar gönderilebilir; sen basmadan
+hiçbir şey başlamaz.
+
 **Ajanın işi bitince,** içinde bir şey çıkmamış bir worktree kendiliğinden kalkar. Ötekileri **Worktree'yi kaldır**
 ile geri verirsin: oturumun sayfasında ya da başlatırken; duranlar orada dalın yanındadır. Nobi yalnızca hiçbir
 commit'te olmayan dosyalar gidecekse sorar, git'in yok saydıklarında da (`.env.local`, bir veritabanı); onları
@@ -928,7 +938,11 @@ pencerelerinin renklerini de belirler. Her birinin, Nobi'nin çalarken kendisi �
 </p>
 
 **Olan biteni gösterir.** İstekte el sallar, risklisinde kabarır, oturum bitince zıplar. Ajan çalışırken kitap
-okur, dizüstünde yazar, büyüteçle bakar.
+okur, dizüstünde yazar, büyüteçle bakar; kaç alt ajan çalışıyorsa o kadar küçük yardımcıyı havada çevirir, en çok beş.
+
+**İstersen her projenin kendi maskotu olur:** **Ayarlar → Ada**'dan aç, oturumların küçük başlarından projelerini bir bakışta
+ayırt et. Her birine, senin seçtiğinle aynı türden başka bir maskot düşer ve hep onda kalır; oturumun sayfasında başa
+basıp projeye istediğini verirsin.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/activities-day.webp"><img src="media/tr/activities.webp" width="760" alt="İş başında altı maskot: kitap okuyan panda, dizüstünde kod yazan baykuş, komut çalıştıran kurt, büyüteçle arayan tilki, küreli penguen ve üç yardımcıyı çeviren ahtapot"></picture>
@@ -955,6 +969,20 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
 - **Bir pencerenin üst kenarına koy:** orada oturur, pencereyi taşıyınca onunla gider, pencere gidince düşer.
   *Hareketli* iken pencerelere kendiliğinden uğrar, sonra yerine döner. Wayland oturumunda bunu yapamaz: Nobi
   orada [öteki pencereleri](kurulum.md#wayland) görmez.
+- **Seni bekleyen pencereyi tıklatır.** Birkaç terminal açık ve birindeki ajan cevap bekliyorsa maskot oraya uçar,
+  pencerenin kenarında durup üç kez tıklatır; sesler açıksa sesi de duyulur. Ona tıkla, o pencere öne gelir; ajan
+  cevabını alınca da maskot eski yerine döner.
+  - Bir soru için bir kez, bir duraklamada; tam ekranın üstünde, görüşmede ya da sen yazarken asla. Onu oradan alıp
+    başka yere koyarsan aynı soru için bir daha gitmez.
+  - *Sakin* ya da *Sessiz* iken yerinden kıpırdamaz; Nobi'nin pencereyi bilemediği yerde, yani Wayland
+    oturumunda ve ekranı kaplayan pencerede de öyle. **Ayarlar → Maskot → Kendiliğinden söyledikleri → Bekleyen ajan** ile kapanır.
+- **Uzun bir iş bitince mektup getirir.** Ajan on dakika ya da daha uzun çalıştı, sen de başka bir işteydin: ilk duraklamanda
+  maskot elinde bir zarfla yanına gelir. Mühür, sonucun ne kadar kesin olduğunu söyler: yeşil tik *Doğrulandı*, soluk tik
+  *Kısmen doğrulandı*, çizgi *Test edilmedi*, çarpı *Başarısız*; ajan sana bir şey soruyorsa soru işareti, yalnızca
+  konuştuysa düz bir halka. Tıkla, ajanın kendi ilk cümlesini ve o oturuma giden düğmeyi görürsün.
+  - Art arda biten işler tek mektupta gelir; on dakikada birden çok mektup gelmez. Bu arada adada baktığın işler içinde
+    olmaz, kısa iş mektup getirmez.
+  - Sen yazarken, görüşmedeyken, sessiz saatlerde ya da film izlerken bekler. *Sakin* iken mektubu durduğu yerde tutar.
 - **“Buraya gel”**, söylesen de yazsan da, onu imlecin yanına getirir. “Dans et” yedi saniye kadar süren bir
   danstır, her birinin ritmi kendine; “numaranı yap” yalnızca onun türünün yapabildiği içindir.
 - **Ne kadar hareketli** olacağını **Ayarlar → Maskot** belirler, *Yalnızca gerekince*'den *Hareketli*'ye.
@@ -973,8 +1001,8 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
     sorar.
   - Bitenin sonucunu da söyler, bakıldığı kadarıyla: *Doğrulandı · 14 geçti · 3 dosya*.
   - Bunların ne kadar olacağını aynı sayfadaki **Konuşkanlık** belirler. *Sessiz*: sorana cevap verir, kendiliğinden
-    hiçbir şey söylemez. *Az*: yukarıdakiler. *Normal*: günün boşsa bir günaydın, bir de ona dokununca, sen dönünce ya da
-    uzun bir iş bitince yanında, balonsuz iki üç kelime. *Konuşkan*: ikisinden de daha çok. `az konuş` bir basamak indirir.
+    hiçbir şey söylemez. *Az*: yukarıdakiler. *Normal*: günün boşsa bir günaydın, bir de ona dokununca ya da sen dönünce
+    yanında, balonsuz iki üç kelime. *Konuşkan*: ikisinden de daha çok. `az konuş` bir basamak indirir.
   - **Bunu bir daha söyleme** o türünü bitirir, **Ayarlar → Maskot → Kendiliğinden söyledikleri** de. Üst üste
     iki kez okumadan bıraktığın bir hafta susar.
 - **Ona söylediğini bilir.** `bana Ada de`, seni adınla karşılasın; `doğum günüm 5 Mayıs`, mevsime göre
@@ -1070,6 +1098,7 @@ Maskot kendi anladığını, on yedi dilin hepsinde, hemen yapar ve bunun için 
 | `bilgisayarım neden yavaş`, `ne kadar yer kaldı`, `pil ne kadar`, `wifi adım ne` | Bilgisayarına bakar ve söyler; en çok yoran programların yanında **Göster** ve **Kapat** durur |
 | `spotify'ı aç`, `example.com` | Programı ya da sayfayı açar |
 | bir YouTube, Vimeo ya da Twitch videosunun bağlantısı | *Burada izle* onu [Nobi'nin bir penceresinde](#oturumların-altındaki-kartlar) oynatır; istersen tarayıcında açılır |
+| `codex: giriş testini düzelt, shop-web'de`, `claude'a giriş testini düzelttir` | [O ajanı işe koşmaya gider](#ajan-başlatma-ve-yapay-zekâya-sorma). Satırın altında ajan, proje ve kendi worktree'si olup olmayacağı durur: söylediğin gibi, söylemediğin son seferki gibi; birine basınca değişir, Enter başlatır |
 | `sessiz ol`, `10 dakika rahatsız etme`, `kim bekliyor`, `saklan`, `dans et`, `ayarları aç` | Tam olarak bunu; ne kadar süreceğini söylemezsen sessizlik bir saat sürer. Buraya yazarak bir istek cevaplanmaz, bir ajan durdurulmaz. |
 | `%18 340`, `10 mil kaç km` | Sonucu, sen yazarken gösterir |
 | `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |
