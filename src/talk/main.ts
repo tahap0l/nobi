@@ -17,6 +17,7 @@ import "./talk.css";
 import "./song.css";
 import "./live.css";
 import { Agenda, dayKey } from "../core/agenda";
+import { isBedtime } from "../core/bedtime";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type ChatGptAccount, type MindNews } from "../core/bridge";
 import { Events } from "../core/events";
@@ -687,6 +688,8 @@ async function chats(asked: string, el = turn(asked)): Promise<void> {
   const wait = h("div", { class: "answers" }, dots());
   el.append(wait);
   toEnd();
+  // The bubble may have stood open for hours: who is still at work is asked anew, and answered while it thinks.
+  if (isBedtime(new Date())) wonder();
   await Promise.all([pause(), learn()]);
   const day = dayIn(asked);
   const said = saysTo(asked, !!mind?.agreed, {
