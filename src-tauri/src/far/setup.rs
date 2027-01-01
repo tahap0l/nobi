@@ -46,9 +46,11 @@ pub mod sorry {
     pub const OWN: &str = "far_own";
     /// The file there is one of this computer's.
     pub const SHARED: &str = "far_shared";
+    /// The list here has no place for another (`MOST` in book.rs).
+    pub const MANY: &str = "far_many";
 
     #[cfg(test)]
-    pub const ALL: [&str; 7] = [AWAY, DENIED, FULL, CANNOT_RUN, FAILED, OWN, SHARED];
+    pub const ALL: [&str; 8] = [AWAY, DENIED, FULL, CANNOT_RUN, FAILED, OWN, SHARED, MANY];
 }
 
 /// An agent, by its name in Settings.
@@ -316,9 +318,10 @@ pub fn preview(
     let changes: Result<Vec<(Agent, Change)>, String> =
         whose::on(there, || agents.into_iter().map(|one| Ok((one, one.change(install, events)?))).collect());
     let changes = changes?;
-    let change = shown(machine, &changes);
+    let whole = agent.is_none();
+    let change = shown(machine, &changes, (whole && has_one).then_some(relay.as_str()));
     let key = change.fingerprint.clone();
-    let review = Review { key: key.clone(), machine: machine.clone(), install, whole: agent.is_none(), changes };
+    let review = Review { key: key.clone(), machine: machine.clone(), install, whole, changes };
     let mut kept = REVIEWED.lock().unwrap_or_else(PoisonError::into_inner);
     kept.retain(|one| one.key != key);
     kept.push(review);
@@ -327,13 +330,14 @@ pub fn preview(
     Ok(Preview { change, relay: along.map(|bytes| Along { path: relay, bytes }) })
 }
 
-/// The changes as one text, each under the name of its file where there are several.
-fn shown(machine: &Machine, changes: &[(Agent, Change)]) -> HookPreview {
+/// The changes as one text, each under the name of its file where there are several. `relay`: it goes, too.
+fn shown(machine: &Machine, changes: &[(Agent, Change)], relay: Option<&str>) -> HookPreview {
     let mut key = machine.place("/").into_bytes();
     changes.iter().for_each(|(_, change)| key.extend(change.key().into_bytes()));
+    key.extend(relay.unwrap_or_default().bytes());
     let fingerprint = hooks::fingerprint(&key);
-    let names: Vec<String> = changes.iter().map(|(_, change)| change.path_text()).collect();
-    if let [(_, change)] = changes {
+    let mut names: Vec<String> = changes.iter().map(|(_, change)| change.path_text()).collect();
+    if let ([(_, change)], None) = (changes, relay) {
         return HookPreview {
             diff: change.diff.clone(),
             backup: change.backup_text(),
@@ -342,11 +346,15 @@ fn shown(machine: &Machine, changes: &[(Agent, Change)]) -> HookPreview {
             sum: change.sum,
         };
     }
-    let diff: String = changes
+    let mut diff: String = changes
         .iter()
         .zip(&names)
         .map(|((_, change), name)| format!("@@ {name} @@\n{}\n", change.diff.trim_end()))
         .collect();
+    if let Some(relay) = relay {
+        diff.push_str(&format!("@@ {relay} @@\n- nobi-hook\n"));
+        names.push(relay.to_string());
+    }
     HookPreview {
         diff,
         backup: changes.iter().find_map(|(_, change)| change.backup_text()),
@@ -434,7 +442,16 @@ fn put(app: &AppHandle, machine: &Machine, way: &Way, processor: &str) -> Result
 
 /// A newer relay in the place of the one there.
 pub fn update(app: &AppHandle, machine: &Machine) -> Result<(), String> {
-    let processor = seen().get(machine).map(|it| it.look.machine.clone()).ok_or(hooks::STALE)?;
+    let known = seen().get(machine).map(|it| it.look.machine.clone());
+    let processor = match known {
+        Some(processor) => processor,
+        None => {
+            let new = looks(machine, None).map_err(|_| sorry::AWAY)?;
+            let processor = new.look.machine.clone();
+            seen().insert(machine.clone(), new);
+            processor
+        }
+    };
     let way = ways::to(machine).map_err(|_| sorry::AWAY)?;
     put(app, machine, &way, &processor)?;
     keeper::call(machine);
@@ -485,4 +502,89 @@ pub fn notes(machine: &Machine, looked: &Looked) {
     let agents: Vec<String> =
         looked.agents.iter().filter(|agent| agent.installed && !looked.own).map(|agent| agent.id.to_string()).collect();
     book().change(machine, |entry| (entry.relay, entry.agents) = (relay, agents));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What is offered there is what one file is enough for, and each agent's file is asked for once.
+    #[test]
+    fn an_agent_that_one_file_isn_t_enough_for_is_not_offered_there() {
+        let files = files();
+        let named: Vec<&str> = files.iter().map(|(agent, _)| agent.id()).collect();
+        for there in ["claude", "codex", "opencode", "pi", "omp", "cline", "amp", "crush", "trae"] {
+            assert!(named.contains(&there), "{there}: {named:?}");
+        }
+        assert!(!named.contains(&"dsh") && !named.contains(&"hermes"), "{named:?}");
+        assert!(files.iter().all(|(_, file)| file.starts_with('.') && !file.contains("..")), "{files:?}");
+        let each: std::collections::BTreeSet<&String> = files.iter().map(|(_, file)| file).collect();
+        assert_eq!(each.len(), files.len());
+        assert!(files.iter().any(|(_, file)| file == ".trae/hooks.json"), "nobody looks here for Trae's other folder");
+    }
+
+    fn prod(files: &[(&str, &str)]) -> Seen {
+        let agents: Vec<Agent> = Agent::all().collect();
+        let text = |agent: &Agent| {
+            let its = files.iter().find(|(id, _)| *id == agent.id());
+            its.map_or(There::Nobody, |(_, text)| There::Text(text.as_bytes().to_vec()))
+        };
+        let look = Look {
+            system: "Linux".into(),
+            machine: "x86_64".into(),
+            uid: 1000,
+            home: "/home/uzak".into(),
+            relay: Some("4.9.1".into()),
+            own: false,
+            files: agents.iter().map(text).collect(),
+        };
+        Seen { look, agents }
+    }
+
+    /// What goes is said, all of it: the lines in each agent's file, and the relay.
+    #[test]
+    fn taking_a_machine_out_shows_the_relay_that_goes_too() {
+        let seen = prod(&[("claude", "{}"), ("codex", "{}")]);
+        let machine = Machine::new(Kind::Ssh, "prod").unwrap();
+        let events = crate::settings::default_events();
+        let with = |one: Agent| whose::on(seen.machine(), || one.change(true, &events).unwrap());
+        let connected = prod(&[
+            ("claude", std::str::from_utf8(&with(Agent::Claude).after).unwrap()),
+            ("codex", std::str::from_utf8(&with(Agent::Other(Provider::Codex)).after).unwrap()),
+        ]);
+        let out: Vec<(Agent, Change)> = whose::on(connected.machine(), || {
+            let all = [Agent::Claude, Agent::Other(Provider::Codex)];
+            all.into_iter().map(|one| (one, one.change(false, &events).unwrap())).collect()
+        });
+        let relay = connected.relay();
+        let all = shown(&machine, &out, Some(&relay));
+        let [claude, codex] = ["/home/uzak/.claude/settings.json", "/home/uzak/.codex/hooks.json"];
+        for file in [claude, codex, &relay] {
+            assert!(all.diff.contains(&format!("@@ {file} @@")), "{}", all.diff);
+        }
+        assert!(all.diff.ends_with("- nobi-hook\n"));
+        assert_eq!(all.settings_path, [claude, codex, &relay].join(", "));
+        // With nobody connected there is the relay still, and a yes to one is none to the other.
+        let alone = shown(&machine, &[], Some(&relay));
+        assert!(alone.diff == format!("@@ {relay} @@\n- nobi-hook\n") && alone.fingerprint != all.fingerprint);
+        let other = Machine::new(Kind::Ssh, "test").unwrap();
+        assert_ne!(shown(&other, &[], Some(&relay)).fingerprint, alone.fingerprint);
+    }
+
+    #[test]
+    fn what_is_found_there_is_told_by_that_machine_s_files() {
+        let looked = told(&prod(&[("claude", "{}"), ("codex", "not json")]));
+        let of = |id: &str| looked.agents.iter().find(|agent| agent.id == id).unwrap();
+        assert!(of("claude").found && !of("claude").installed && of("claude").read_error.is_none());
+        assert!(of("codex").found && of("codex").read_error.is_some());
+        assert!(!of("gemini").found && of("gemini").settings_path == "/home/uzak/.gemini/settings.json");
+        assert!(looked.can && !looked.own && looked.why.is_none());
+    }
+
+    #[test]
+    fn versions_are_compared_as_numbers() {
+        for (one, older) in [("0.0.1", true), ("4.8.99", true), (relays::VERSION, false), ("10.0.0", false)] {
+            assert_eq!(is_older(one), older, "{one}");
+        }
+    }
 }

@@ -66,6 +66,16 @@ pub enum Word {
     Busy,
 }
 
+/// Every word of `Stands`, as the page gets it: those of `Word`, and of `Why`.
+#[cfg(test)]
+pub fn ways_to_stand() -> (Vec<String>, Vec<String>) {
+    fn told(one: Stands) -> String {
+        serde_json::to_value(one).ok().and_then(|word| Some(word.as_str()?.to_string())).expect("one word")
+    }
+    let here = [Word::Off, Word::Calling, Word::On, Word::Taken, Word::Busy];
+    (here.map(|one| told(Stands::Here(one))).into(), Why::ALL.map(|one| told(Stands::Not(one))).into())
+}
+
 enum Wake {
     Now,
     Over,

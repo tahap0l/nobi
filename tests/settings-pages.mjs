@@ -11,7 +11,7 @@ export const FILES = {
   ada: ["tabs/ada.ts"],
   kartlar: ["tabs/kartlar.ts", "calendars.ts"],
   sesli: ["tabs/sesli.ts", "live.ts", "devices.ts", "speech-card.ts", "dictate-card.ts", "voice-head.ts"],
-  ajanlar: ["tabs/ajanlar.ts", "tabs/claude.ts", "agent-card.ts", "scripts.ts", "planned.ts", "plans.ts"],
+  ajanlar: ["tabs/ajanlar.ts", "tabs/claude.ts", "agent-card.ts", "scripts.ts", "planned.ts", "plans.ts", "machines.ts"],
   prompts: ["tabs/prompts.ts"],
   guvenlik: ["tabs/guvenlik.ts", "phone.ts"],
   kurallar: ["tabs/kurallar.ts"],

@@ -38,7 +38,11 @@ pub use here::Here;
 pub use machine::{is_far, Machine};
 
 use book::book;
+#[cfg(test)]
+pub use keeper::ways_to_stand;
 use machine::Kind;
+#[cfg(test)]
+pub use setup::sorry::ALL as SORRY;
 use setup::{Looked, Preview};
 
 /// Calls the user's machines. Once, as Nobi starts.
@@ -97,6 +101,8 @@ pub struct Row {
     old: bool,
     /// Its agents that are connected.
     agents: Vec<String>,
+    /// Something of Nobi's is there.
+    there: bool,
 }
 
 /// One that could be picked.
@@ -135,6 +141,7 @@ pub fn far_list(looks: bool) -> Vec<Row> {
             stands: keeper::stands(&machine),
             old: entry.relay.as_deref().is_some_and(setup::is_older),
             agents: entry.agents.clone(),
+            there: entry.relay.is_some() || !entry.agents.is_empty(),
             name: machine.name,
         })
     };
@@ -168,7 +175,7 @@ pub async fn far_look(app: AppHandle, kind: String, name: String) -> Result<Look
             .then(ways::containers)
             .and_then(|all| all.into_iter().find(|it| it.name == machine.name).map(|it| (it.id, it.user)));
         if !setup::picks(&machine, container.as_ref()) {
-            return Err(setup::sorry::FULL.to_string());
+            return Err(setup::sorry::MANY.to_string());
         }
         let looked = setup::look(&machine, container);
         setup::notes(&machine, &looked);

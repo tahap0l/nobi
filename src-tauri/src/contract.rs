@@ -1223,7 +1223,9 @@ fn the_pages_know_every_error_code_rust_answers_with() {
         crate::settings::parse_rules_import(b"[]").expect_err("an array is not a rule set"),
         crate::undo::GONE.to_string(),
     ]
-    .into();
+    .into_iter()
+    .chain(crate::far::SORRY.map(str::to_string))
+    .collect();
     let api = read("src/settings/api.ts");
     let page: BTreeSet<String> = match ts_value(&api, "CODES", &BTreeMap::new()) {
         Value::Array(codes) => codes.iter().map(|c| c.as_str().expect("a code").to_string()).collect(),
@@ -1237,6 +1239,17 @@ fn the_pages_know_every_error_code_rust_answers_with() {
     for code in [crate::agenda::FULL, crate::agenda::UNREADABLE] {
         assert!(island.contains(&format!("\"{code}\"")), "the island never checks for `{code}`");
     }
+}
+
+/// How a machine stands, and why it isn't there: the page has a word for each (src/settings/machines.ts).
+#[test]
+fn the_page_knows_every_way_a_machine_can_stand() {
+    let api = read("src/settings/api.ts");
+    let listed = |name: &str| -> Vec<String> {
+        serde_json::from_value(ts_value(&api, name, &BTreeMap::new())).unwrap_or_else(|err| panic!("{name}: {err}"))
+    };
+    let (line, why) = crate::far::ways_to_stand();
+    assert_eq!((listed("FAR_LINE"), listed("FAR_WHY")), (line, why));
 }
 
 /// What finish.rs says to the card that finishes the work: each of its shapes, its limits, and every word for a refusal,

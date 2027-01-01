@@ -82,6 +82,22 @@ pub enum Why {
 }
 
 impl Why {
+    #[cfg(test)]
+    pub const ALL: [Why; 12] = [
+        Why::Away,
+        Why::Unknown,
+        Why::Changed,
+        Why::Refused,
+        Why::Silent,
+        Why::Settings,
+        Why::NoRelay,
+        Why::OldRelay,
+        Why::Stopped,
+        Why::NoEngine,
+        Why::NoSsh,
+        Why::NotLinux,
+    ];
+
     /// Whether it is worth another try without the user. Whoever was refused is not asked again and again: an account is
     /// locked for that, and a key that wants a finger on it would blink at nobody.
     pub fn may_pass(self) -> bool {

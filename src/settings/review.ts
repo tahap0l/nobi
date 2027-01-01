@@ -137,6 +137,8 @@ export interface ReviewOptions {
   again: () => void;
   /** Calls `invalidate` when what was previewed is no longer what would be written; returns a stop. */
   watch?: (invalidate: () => void) => () => void;
+  /** Nobi's program goes to this place along with it. */
+  along?: { path: string; size: string } | null;
   /** What a diff with nothing in it says. */
   noChange: string;
 }
@@ -246,6 +248,16 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
           ),
       nothing ? notice("info", o.noChange) : diff,
       backupLine,
+      o.along
+        ? h(
+            "div",
+            { class: "backup-line" },
+            icon("upload", 15),
+            h("span", { text: t("review.relay") }),
+            h("code", { class: "mono", text: o.along.path }),
+            h("span", { class: "muted", text: o.along.size }),
+          )
+        : null,
     ],
     status,
     foot: [button(t("common.cancel"), { kind: "subtle", onClick: () => m.close() }), confirm],

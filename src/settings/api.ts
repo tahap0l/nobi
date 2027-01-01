@@ -21,9 +21,11 @@ import {
   type HealthReport as CoreHealthReport,
   type HookPreview as CoreHookPreview,
   type HookStatus as CoreHookStatus,
+  type KnownAgent,
   type Replaced,
   type RiskLevel,
 } from "../core/bridge";
+import type { Far } from "../core/far";
 import type { PlanReading, PlanSource } from "../core/plans";
 import type { RuleMode, Settings, UserRule } from "../core/settings-model";
 import { localDayStarts } from "./days";
@@ -124,6 +126,56 @@ export interface CommandHow {
   link: { at: string; there: boolean } | null;
 }
 
+/** How the line to another machine stands (src-tauri/src/far/keeper.rs `Word`), and why there is none (far/child.rs `Why`). */
+export const FAR_LINE = ["off", "calling", "on", "taken", "busy"] as const;
+export const FAR_WHY = [
+  "away", "unknown", "changed", "refused", "silent", "settings", "noRelay", "oldRelay", "stopped", "noEngine", "noSsh", "notLinux",
+] as const;
+export type FarWhy = (typeof FAR_WHY)[number];
+
+/** A machine of the user's, or a container (src-tauri/src/far.rs `Row`). */
+export interface FarRow extends Far {
+  on: boolean;
+  stands: (typeof FAR_LINE)[number] | FarWhy;
+  /** The relay there is older than the ones that come with this Nobi. */
+  old: boolean;
+  /** Its agents that are connected. */
+  agents: (KnownAgent | "claude")[];
+  /** Something of Nobi's is there. */
+  there: boolean;
+}
+
+/** One that could be picked; `folder`: what a dev container was made for. */
+export interface FarOffer extends Far {
+  folder: string | null;
+}
+
+/** An agent there, as `AgentHookStatus` says it of one here. */
+export interface FarAgent {
+  id: KnownAgent | "claude";
+  found: boolean;
+  installed: boolean;
+  stale: boolean;
+  settingsPath: string;
+  events: string[];
+  readError: string | null;
+}
+
+/** What a look at a machine comes to (far/setup.rs `Looked`). */
+export interface FarLooked {
+  /** Why nobody could look. */
+  why: FarWhy | null;
+  /** A Nobi runs there, whose business its agents are. */
+  own: boolean;
+  old: boolean;
+  /** Something can be connected: a relay is there, or there is one to put there. */
+  can: boolean;
+  agents: FarAgent[];
+}
+
+/** `relay`: it goes along, to this place. */
+export type FarPreview = HookPreview & { relay: { path: string; bytes: number } | null };
+
 async function invokeOrThrow<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!IS_TAURI) throw new Error(t("common.onlyInApp"));
   return invoke<T>(cmd, args);
@@ -197,6 +249,22 @@ const settingsCommands = {
   planLook: (who: PlanSource) => invokeOrNull<PlanReading>("plan_look", { who }),
   planKeySave: (who: PlanSource, key: string) => invokeOrThrow<PlanReading>("plan_key_save", { who, key }),
   planForget: (who: PlanSource) => invokeOrNull<void>("plan_forget", { who }),
+  /** Agents on other machines and in containers (far.rs): the user's machines. `looks`: somebody does, so those out of reach are called again. */
+  farList: (looks: boolean) => invokeOrNull<FarRow[]>("far_list", { looks }),
+  farOffered: () => invokeOrNull<FarOffer[]>("far_offered"),
+  /** Looks at one, which is the user's from then on. */
+  farLook: ({ kind, name }: Far) => invokeOrThrow<FarLooked>("far_look", { kind, name }),
+  /** What connecting an agent there changes, or taking it out; null for all that is Nobi's. */
+  farPreview: ({ kind, name }: Far, agent: string | null, install: boolean) =>
+    invokeOrThrow<FarPreview>("far_preview", { kind, name, agent, install }),
+  farApply: ({ kind, name }: Far, fingerprint: string) => invokeOrThrow<string | null>("far_apply", { kind, name, fingerprint }),
+  /** A newer relay in the place of the one there. */
+  farUpdate: ({ kind, name }: Far) => invokeOrThrow<void>("far_update", { kind, name }),
+  farSwitch: ({ kind, name }: Far, on: boolean) => invokeOrThrow<void>("far_switch", { kind, name, on }),
+  /** Off the list; what is there stays. */
+  farForget: ({ kind, name }: Far) => invokeOrThrow<void>("far_forget", { kind, name }),
+  /** The user's own ssh in a terminal, which asks there what it wouldn't be asked here. */
+  farTerminal: ({ name }: Far) => invokeOrNull<boolean>("far_terminal", { name }),
   /** The agents that have sessions on this computer (past.rs). */
   pastAgents: () => invokeOrNull<string[]>("past_agents"),
   undoList: () => invokeOrNull<DeletedFiles[]>("undo_list"),
@@ -338,6 +406,14 @@ const CODES = [
   "not_nobi_settings",
   "not_nobi_rules",
   "undo_gone",
+  "far_away",
+  "far_denied",
+  "far_full",
+  "far_cannot_run",
+  "far_failed",
+  "far_own",
+  "far_shared",
+  "far_many",
 ] as const;
 export type ErrCode = (typeof CODES)[number];
 
@@ -376,5 +452,16 @@ export function errText(err: unknown): string {
       return t("err.notNobiRules");
     case "undo_gone":
       return t("err.undoGone");
+    case "far_away":
+      return t("far.s.away");
+    case "far_own":
+      return t("far.s.own");
+    case "far_denied":
+    case "far_full":
+    case "far_cannot_run":
+    case "far_failed":
+    case "far_shared":
+    case "far_many":
+      return t(`err.${c.code}`);
   }
 }
