@@ -5,7 +5,7 @@
 import { Agenda, dayKey } from "../core/agenda";
 import { listed } from "../core/agenda-said";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
-import { Chat, hear, isForTheHead, type Around, type Gesture, type Memory, type Offer, type Reply } from "../core/chat";
+import { Chat, hear, isForTheHead, luckFor, type Around, type Gesture, type How, type Memory, type Offer, type Reply } from "../core/chat";
 import { LONG_MS } from "../core/long-day";
 import { NO_FACTS, readFacts, type ChatFacts, type IslandFacts } from "../core/chat-facts";
 import { linesOf, type Lines } from "../core/chat-lines";
@@ -17,6 +17,7 @@ import { Me } from "../core/me";
 import { natureOf } from "../core/character";
 import type { Persona } from "../core/mind";
 import { MOODS } from "../core/muse";
+import type { Kind, Mention } from "../core/occasion";
 import { prefersReducedMotion } from "../core/motion";
 import { hatsBy } from "../core/pastime";
 import { Weather } from "../core/readings";
@@ -174,11 +175,14 @@ export interface Said {
   el: HTMLElement;
 }
 
-/** What it says to `line`; null while its words are not there. */
-export function says(line: string, asks: boolean, hands: Hands): Said | null {
+/** What it says to `line`, which may have a day of theirs in it; null while its words are not there. */
+export function says(line: string, asks: boolean, hands: Hands, day: Mention | null = null): Said | null {
   const now = around(asks);
   if (!now) return null;
-  const reply = chat.answer(line, now, names());
+  if (day?.over) chat.wonders();
+  const reply = day?.ahead ? chat.mention(day.ahead.kind, day.ahead.date === dayKey(now.at), now)
+    : day?.gone.length && !day.over ? chat.calledOff(now)
+    : chat.answer(line, now, names());
   // Where words stand without a space, so do sentences.
   const text = reply.parts.join(dense(getLang()) ? "" : " ");
   if (reply.felt) mascot().feel(reply.felt);
@@ -207,6 +211,33 @@ export function persona(line: string, goesOn: boolean): Persona {
 export function lineOf(pool: string): string {
   const now = around(false);
   return (now && chat.line(pool, now)) || "";
+}
+
+/** What it says to a day of theirs that came up in a line for somebody else. */
+export function saysOfDay({ ahead, gone, over }: Mention): HTMLElement | null {
+  const now = around(false);
+  if (!now || over || !(ahead || gone.length)) return null;
+  const reply = ahead ? chat.mention(ahead.kind, ahead.date === dayKey(now.at), now) : chat.calledOff(now);
+  const text = reply.parts.join(" ");
+  if (!text) return null;
+  gestures(reply.gesture, text);
+  return spoken(text).el;
+}
+
+/** What it says to a day of theirs that has come, and when it asks how that went: then what is typed next may be the answer. */
+export function onTheDay(reason: "luck" | "went", kind: Kind): string {
+  if (reason === "luck") return lineOf(luckFor(kind)) || k("k.theirs.luck");
+  chat.wonders();
+  return lineOf("day.went") || k("k.theirs.went");
+}
+
+/** And what it says to how it went. */
+export function takesUp(how: How): string {
+  const now = around(false);
+  const reply = now && chat.went(how, now);
+  const text = reply?.parts.join(" ") || k("k.thanks");
+  gestures(reply?.gesture ?? "yes", text);
+  return text;
 }
 
 /** Who has said who it is, by the name of its kind. */

@@ -21,7 +21,7 @@ import { dateFormat, getLang, quoted } from "../i18n/core";
 import { t } from "../i18n/island";
 import { k, kName } from "../i18n/talk";
 import { colorOf } from "../ui/cards/day-event";
-import { h } from "../ui/dom";
+import { h, icon } from "../ui/dom";
 import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
 import { computerView } from "./machine";
@@ -94,6 +94,12 @@ export function wayBack(el: HTMLButtonElement): HTMLButtonElement {
 }
 
 export const acts = (...all: (Node | null)[]) => h("div", { class: "acts" }, ...all);
+
+/** Something of what was said is kept. Its cross takes that back, and the chip goes with it. */
+export function keptChip(text: string, forget: () => void): HTMLElement {
+  const el = h("div", { class: "kept" }, h("span", { text }), h("button", { type: "button", title: k("k.muse.unkeep"), "aria-label": k("k.muse.unkeep"), onClick: () => { el.remove(); forget(); } }, icon(ICONS.close, 11)));
+  return el;
+}
 
 export async function copy(text: string): Promise<boolean> {
   try {

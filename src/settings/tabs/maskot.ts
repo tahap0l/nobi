@@ -6,10 +6,11 @@ import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
 import { beLively, LIVELY, livelyOf } from "../../core/lively";
 import type { MascotTheme } from "../../core/mascot-theme";
 import { Me } from "../../core/me";
-import { tellMe } from "../../core/me-tell";
+import { forgetDay, tellMe } from "../../core/me-tell";
 import { onReducedMotion, prefersReducedMotion } from "../../core/motion";
 import { wornNow } from "../../core/outfit";
 import { SEARCHES, TALK_LEVELS, type Settings } from "../../core/settings-model";
+import { capital, momentName } from "../../core/when-said";
 import { dateFormat, getLang, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
@@ -231,6 +232,7 @@ function saysCard(s: Settings): HTMLElement {
     one("says.waits", "saysWaits", s.saysWaits, (x, on) => (x.saysWaits = on)),
     // Only who has said when they go out hears of it.
     s.weatherTimes.length ? one("says.rain", "saysRain", s.saysRain, (x, on) => (x.saysRain = on)) : null,
+    one("says.days", "saysDays", s.saysDays, (x, on) => (x.saysDays = on)),
   );
 }
 
@@ -253,6 +255,7 @@ function birthdayPicker(birthday: string): HTMLElement {
 
 export function knowsCard(): HTMLElement {
   const { name, birthday, words } = Me.known();
+  const ahead = Me.ahead();
   const input = textInput({ value: name, label: t("me.name"), fk: "meName", cls: "me-name", onChange: (v) => void tellMe("name", v), onEnter: (_, el) => el.blur() });
   input.maxLength = 60;
   const forget = inlineConfirm({
@@ -260,9 +263,12 @@ export function knowsCard(): HTMLElement {
     question: t("del.emptyQ"), confirmLabel: t("del.emptyYes"), onConfirm: () => api.meForget().then(Me.heard),
   });
   return card(
-    { title: t("me.title"), icon: "user", actions: name || birthday || Object.keys(words).length ? [forget] : undefined },
+    { title: t("me.title"), icon: "user", actions: name || birthday || ahead.length || Object.keys(words).length ? [forget] : undefined },
     row(t("me.name"), null, input),
     row(t("me.birthday"), null, birthdayPicker(birthday)),
+    // The days ahead that they have mentioned to it, in their own words (src/core/occasion.ts).
+    ...ahead.map(({ id, said, date, time }) =>
+      row(quoted(capital(said)), null, h("div", { class: "me-word" }, capital(momentName(date, time)), iconButton("close", t("common.remove"), () => void forgetDay(id), { fk: `meDay:${id}` })))),
     ...Object.entries(words).map(([word, program]) =>
       row(quoted(word), null, h("div", { class: "me-word" }, program, iconButton("close", t("common.remove"), () => void tellMe("word", "", word), { fk: `meWord:${word}` })))),
     misreadRow(),

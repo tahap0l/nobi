@@ -293,6 +293,7 @@ const M = {
   "says.back": ["Sen yokken olanlar", "What happened while you were away"],
   "says.waits": ["Bekleyen ajan", "An agent that waits"],
   "says.rain": ["Çıkmadan önce hava", "The weather before you go out"],
+  "says.days": ["Anlattığın günler", "Days you've told it about"],
   "muse.title": ["Kendi aklı", "A mind of its own"],
   "muse.who": ["Kiminle düşünür", "Who it thinks with"],
   "muse.nobody": ["Kimseyle", "Nobody"],

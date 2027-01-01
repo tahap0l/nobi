@@ -25,6 +25,7 @@ import type { LiveNews, LiveSigning } from "../core/live";
 import { isSameDisplay, type Look, type Part } from "../core/look";
 import { heardBy, isStrange, makerOf, mayLookUp, question, readAnswer, withKept, type Along, type Turn } from "../core/mind";
 import type { Minded, SaysIt } from "../core/muse";
+import type { Mention } from "../core/occasion";
 import { Me } from "../core/me";
 import { tellMe } from "../core/me-tell";
 import { State, type Settings } from "../core/state";
@@ -41,9 +42,10 @@ import { h, icon } from "../ui/dom";
 import "../ui/marks";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
+import { dayIn, keepDay } from "./ahead";
 import { actButton, button, calendarsForMind, copy, dayForMind, dayView, fulfil, offerOf, ownDeed, programOf, say, wordOf, type Row } from "./does";
 import { dropOf, type Drop } from "./drop";
-import { company, forgetChat, hearFacts, hush, isLow, learn, gestures, lineOf, names, pause, persona, pretendFacts, says as saysTo, stops, takes, wonder } from "./chat";
+import { company, forgetChat, hearFacts, hush, isLow, learn, gestures, lineOf, names, pause, persona, pretendFacts, says as saysTo, saysOfDay, stops, takes, wonder } from "./chat";
 import { hearMind, isItsOwn, listens, minded, minds, musing, pretendBook, said as itSaid, spokenOf } from "./muse";
 import { notMeant } from "./misread";
 import { endInSight } from "./end";
@@ -373,8 +375,11 @@ function ask(asked: string, { el, errand = null, who, about = gift.about, mused 
   if (goesAlong && !el.querySelector(".about")) el.firstElementChild?.append(h("span", { class: "about", text: goesAlong }));
   // What others were asked before stays with them, until the user says otherwise.
   const kept = heardBy(stays, turns).length - before.length;
-  asking = { id, turn: el, asked, goes: "", errand, who, stays, by, kept, among: turns, about, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(before, along), small: mused || (!enclosed && persona(asked, smallTalk()).small), came: "", itself: mused && mind ? { ...ofItself(asked, mind), rests: listens() } : null };
+  // A day of theirs in what they typed is kept here, whoever answers.
+  const day = about || errand || who ? null : dayIn(asked);
+  asking = { id, turn: el, asked, goes: "", errand, who, stays, by, kept, among: turns, about, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(before, along), small: mused || (!enclosed && persona(asked, smallTalk()).small), came: "", itself: mused && mind ? { ...ofItself(asked, mind, !day?.ahead), rests: listens() } : null };
   el.append(h("div", { class: "answers" }, dots()));
+  if (day) keeps(day, el);
   toEnd();
   buttons();
   if (IS_TAURI) void sends(id, before, along);
@@ -427,8 +432,8 @@ function pickWho(): void {
   toEnd();
 }
 
-/** What the mascot answers out of its own mind goes with its words: what it is just then, and who hears it. */
-const ofItself = (asked: string, who: Answerer) => ({ is: minded(asked, who, true), who, how: null });
+/** What the mascot answers out of its own mind goes with its words: what it is just then, and who hears it. `keeps`: it may remember something of it. */
+const ofItself = (asked: string, who: Answerer, keeps: boolean) => ({ is: minded(asked, who, keeps), who, how: null });
 
 /** An answer out of its own mind: its body says it along, and what it offers to press is nothing. Without one the lines it has take over. */
 function heardItself(news: MindNews): void {
@@ -658,12 +663,22 @@ function talksTo(asked: string): void {
   void chats(asked);
 }
 
+/** A day of theirs is kept, and the chip for it stands under whatever was answered. It goes with the note that came of the same line. */
+function keeps(day: Mention, el: HTMLElement, note?: HTMLElement): void {
+  void keepDay(day).then((chip) => {
+    if (!chip) return;
+    drawn(() => el.append(chip));
+    note?.querySelector("[data-back]")?.addEventListener("click", () => chip.querySelector("button")?.click());
+  });
+}
+
 async function chats(asked: string, el = turn(asked)): Promise<void> {
   el.classList.add("small");
   const wait = h("div", { class: "answers" }, dots());
   el.append(wait);
   toEnd();
   await Promise.all([pause(), learn()]);
+  const day = dayIn(asked);
   const said = saysTo(asked, !!mind?.agreed, {
     say: (line) => talksTo(line),
     offer: (what, line) => {
@@ -675,7 +690,7 @@ async function chats(asked: string, el = turn(asked)): Promise<void> {
           const text = k(`k.try.${what.which}`);
           return button(text, () => { box.value = text; typed(); box.focus(); });
         }
-        case "note": return button(k("k.chat.note"), () => void does({ do: "note", text: line, when: null }, ""));
+        case "note": return button(k("k.chat.note"), () => void does(noteOf(line), ""));
         case "search": return button(k("k.do.search"), () => void does({ do: "search", text: line }, ""));
         case "who": return button(k("k.chat.who"), pickWho);
         case "knows": return button(k("k.chat.knows"), () => aside(() => void Bridge.openSettingsWindow("maskot/meName")));
@@ -686,12 +701,16 @@ async function chats(asked: string, el = turn(asked)): Promise<void> {
         case "helpline": return button(k("k.chat.helpline"), () => void Bridge.openSearch(k("k.chat.helpline.search")), true);
       }
     },
-  });
+  }, day);
   wait.remove();
   // Its words couldn't be read: whoever there is is asked, as ever.
   if (!said) return ask(asked, { el });
   const { reply } = said;
   el.append(said.el);
+  // It may be there from before somebody else was asked in vain.
+  const chip = el.querySelector(".kept");
+  if (chip) el.append(chip);
+  else if (day) keeps(day, el);
   if (reply.does === "trick") void Bridge.buddyDo("trick");
   if (reply.does === "day") el.append(dayView(null));
   if (reply.does === "less") void Bridge.chatLevel(lessThan(State.settings.talkLevel));
@@ -704,6 +723,9 @@ async function chats(asked: string, el = turn(asked)): Promise<void> {
   turns.push({ asked, answer: reply.parts.join(" "), own: reply.own, strange: false, stays: "here", by: "", small: true });
   toEnd();
 }
+
+/** The line as a note: on its day, where it names one. */
+const noteOf = (line: string): Wish => understand(line, new Date(), getLang()).find((wish) => wish.do === "note") ?? { do: "note", text: line, when: null };
 
 /** One step quieter, and never all the way: who wants that says "silent" in Settings. */
 const lessThan = (level: Settings["talkLevel"]): Settings["talkLevel"] => (level === "chatty" ? "normal" : level === "silent" ? "silent" : "little");
@@ -799,9 +821,15 @@ async function does(wish: Wish, asked: string): Promise<void> {
   const el = turn(asked);
   const wait = dots();
   const late = window.setTimeout(() => { el.append(wait); toEnd(); }, 250);
+  // "I have an interview tomorrow at 10" is a note, and something one says to somebody, too.
+  const day = wish.do === "note" ? dayIn(asked) : null;
   const said = await fulfil(wish).catch(() => say(k("k.failed"), "answer failed"));
   window.clearTimeout(late);
   wait.remove();
+  if (day) {
+    el.append(...[saysOfDay(day)].filter((it) => it !== null));
+    keeps(day, el, said);
+  }
   el.append(said, ...[notMeant(wish, asked, said, () => otherWays(asked, wish), () => anewLine(asked))].filter((it) => it !== null));
   toEnd();
 }
@@ -899,6 +927,7 @@ function hint(): void {
 const hands: Hands = {
   close: () => close(),
   ask: (wish) => { type(); void Bridge.talkType(); void does(wish, ""); },
+  listens: () => { type(); void Bridge.talkType(); },
   over(el) {
     shutting.delete(el);
     const around = el.closest(".turn");
