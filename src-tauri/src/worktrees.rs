@@ -679,6 +679,11 @@ fn look(tree: &Tree) -> Option<Place> {
     Some(Place { home: home.to_string_lossy().into_owned(), from, changes, settings, left })
 }
 
+/// Whether the work tree `path` is one that Nobi has made.
+pub fn is_ours(path: &Path) -> bool {
+    own(path).is_some_and(|own| own.path == path)
+}
+
 /// The work tree of Nobi's that a session is in.
 #[tauri::command(async)]
 pub fn worktree_of(folder: String) -> Option<Left> {
@@ -1109,6 +1114,10 @@ fn take_away(git: &Git, own: &Own, holds: &Holds) -> Result<(String, Option<Stri
         return Err(why.into());
     }
     log::line(format!("worktrees: one is gone ({} files, {} commits)", holds.files.len(), holds.commits));
+    // What its pull request has brought into the branch everybody works on is in no danger.
+    if !stays.is_empty() && crate::finish::let_branch_go(&from_home, &own.home, &stays, &holds.head) {
+        stays.clear();
+    }
     if stays != own.branch {
         drop_branch(&from_home, &own.branch);
     }

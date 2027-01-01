@@ -1190,14 +1190,22 @@ async fn aside<T: Default + Send + 'static>(work: impl FnOnce() -> T + Send + 's
     tauri::async_runtime::spawn_blocking(work).await.unwrap_or_default()
 }
 
-/// A turn begins: the folder is taken as it is. False when there is nothing to take, or it is switched off.
+/// A turn begins: the folder is taken as it is. False when there is nothing to take, or it is switched off. `late`: with a
+/// call that is on its way already.
 #[tauri::command]
-pub async fn turn_begins(app: AppHandle, session: String, cwd: String) -> bool {
-    if crate::current(&app).undo_days == 0 || cwd.is_empty() {
+pub async fn turn_begins(app: AppHandle, session: String, cwd: String, late: bool) -> bool {
+    let is_off = crate::current(&app).undo_days == 0;
+    if is_off || cwd.is_empty() {
         held(&TURNS.turns).remove(&session);
+    }
+    if cwd.is_empty() {
         return false;
     }
-    aside(move || TURNS.begins(&session, Path::new(&cwd), &store())).await
+    aside(move || {
+        crate::finish::turn_begins(&session, Path::new(&cwd), late);
+        !is_off && TURNS.begins(&session, Path::new(&cwd), &store())
+    })
+    .await
 }
 
 /// A turn is over: what it changed.
@@ -1243,7 +1251,11 @@ pub async fn turn_restore_part(session: String, file: String, part: usize, again
 /// The session is over.
 #[tauri::command]
 pub async fn turn_forget(session: String) {
-    aside(move || TURNS.forget(&session)).await;
+    aside(move || {
+        crate::finish::forget(&session);
+        TURNS.forget(&session);
+    })
+    .await;
 }
 
 #[cfg(test)]

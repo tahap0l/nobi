@@ -71,7 +71,7 @@ impl From<Go> for Way {
 }
 
 /// What a commit could have, as the page shows it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Work {
     /// Stands for the picture.
@@ -92,7 +92,6 @@ pub struct Shown {
     picture: Picture,
     /// Those that aren't named: the session's, and the others.
     more: [Vec<String>; 2],
-    looked: bool,
 }
 
 /// What the user wants committed.
@@ -143,7 +142,7 @@ pub(super) fn lay_out(picture: Picture, session: &str) -> Result<(Arc<Shown>, Wo
     picture.with_diffs(&mut files);
     rows.iter_mut().zip(files).for_each(|(row, file)| row.file = file);
     let names = |rows: &[Row]| rows.iter().map(|row| row.file.file.clone()).collect::<Vec<_>>();
-    let shown = Shown { more: [names(&mine), names(&others)], looked, picture };
+    let shown = Shown { more: [names(&mine), names(&others)], picture };
     let way = shown.way(session, rows.iter().filter(|row| row.mine).map(|row| row.file.file.as_str()));
     let work = Work {
         id: shown.picture.id.clone(),
@@ -239,6 +238,12 @@ impl Shown {
         &self.picture
     }
 
+    /// What the last commits here are called.
+    pub fn subjects(&self) -> Vec<String> {
+        let git = Git::at(&self.picture.root);
+        git.and_then(|git| git.list(&["log", "-z", "-20", "--no-merges", "--format=%s"])).unwrap_or_default()
+    }
+
     /// Whether these may be committed from here.
     fn way<'a>(&self, session: &str, names: impl Iterator<Item = &'a str>) -> Way {
         let Ok(git) = Git::at(&self.picture.root) else { return Go::Own.into() };
@@ -268,16 +273,14 @@ impl Shown {
         Ok(names)
     }
 
-    /// Whether everything was looked through for keys.
-    pub fn looked(&self) -> bool {
-        self.looked
-    }
-
     /// Commits them. Whatever goes wrong, the repository is as it was.
     pub fn commit(&self, session: &str, wanted: &Wanted, running: &Running) -> Result<Made, Sorry> {
         let message = wanted.message.trim();
         if message.is_empty() || message.chars().count() > LONGEST {
             return Err(Sorry::word("message"));
+        }
+        if super::has_a_key(message) {
+            return Err(Sorry::word("key"));
         }
         let (picture, names) = (&self.picture, self.names(wanted)?);
         let tree = Tree::around(&picture.root).filter(|tree| tree.root == picture.root).ok_or(Sorry::word("since"))?;
@@ -345,7 +348,8 @@ impl Shown {
             git.fed(&["unpack-objects", "-q"], pack)?;
         }
         let into = git.with_index(&index.0);
-        let base: &[&str] = if picture.head.is_empty() { &["read-tree", "--empty"] } else { &["read-tree", "--reset", "HEAD"] };
+        let base: &[&str] =
+            if picture.head.is_empty() { &["read-tree", "--empty"] } else { &["read-tree", "--reset", "HEAD"] };
         into.work(base)?;
         into_index(&into, &picture.head, entries.iter().map(|(name, entry)| (*name, *entry)))?;
         if !others.is_empty() {
@@ -353,7 +357,10 @@ impl Shown {
             let add = ["--literal-pathspecs", "add", "--all", "--pathspec-from-file=-", "--pathspec-file-nul"];
             by.with_index(&index.0).fed(&add, input)?;
             if !as_shown() {
-                return Err(Sorry { names: others.iter().map(|name| name.to_string()).collect(), ..Sorry::word("since") });
+                return Err(Sorry {
+                    names: others.iter().map(|name| name.to_string()).collect(),
+                    ..Sorry::word("since")
+                });
             }
         }
         Ok(())
@@ -412,7 +419,9 @@ fn go_back(git: &Git, on: &str, new: &str, head: &str) {
 /// Has the repository's own index know of what a commit changed, and of nothing else.
 fn catch_up(git: &Git, before: &str, after: &str) -> Result<(), Trouble> {
     let tree = |commit: &str| match commit {
-        "" => Ok(String::from_utf8_lossy(&git.fed(&["hash-object", "-t", "tree", "--stdin"], Vec::new())?).trim().into()),
+        "" => {
+            Ok(String::from_utf8_lossy(&git.fed(&["hash-object", "-t", "tree", "--stdin"], Vec::new())?).trim().into())
+        }
         commit => git.say(&["rev-parse", "--verify", &format!("{commit}^{{tree}}")]),
     };
     let (from, to): (String, String) = (tree(before)?, tree(after)?);

@@ -369,8 +369,9 @@ pub struct Ended {
     pub status: Option<std::process::ExitStatus>,
     /// Its time was over.
     pub late: bool,
-    /// What it said, on either way.
+    /// What it said, on either way, and what of that it was asked for.
     pub text: String,
+    pub out: String,
     pub ms: u64,
 }
 
@@ -453,8 +454,9 @@ pub fn to_its_end(
     if let Some((mut to, input)) = child.stdin.take().zip(input) {
         std::thread::spawn(move || to.write_all(&input));
     }
-    let said = Arc::new(Mutex::new(Vec::new()));
-    let readers = [reader(child.stdout.take(), said.clone()), reader(child.stderr.take(), said.clone())];
+    let (said, out) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(Vec::new())));
+    let readers =
+        [reader(child.stdout.take(), vec![said.clone(), out.clone()]), reader(child.stderr.take(), vec![said.clone()])];
     *held(&running.child) = Some(child);
     if running.is_stopped() {
         running.stop();
@@ -480,21 +482,23 @@ pub fn to_its_end(
         std::thread::sleep(Duration::from_millis(20));
     }
     *held(&running.child) = None;
-    let text = String::from_utf8_lossy(&held(&said)).into_owned();
-    Ok(Ended { status, late, text, ms })
+    let text = |of: &Mutex<Vec<u8>>| String::from_utf8_lossy(&held(of)).into_owned();
+    Ok(Ended { status, late, text: text(&said), out: text(&out), ms })
 }
 
 /// Reads on to the end, and keeps the end.
-fn reader(pipe: Option<impl Read + Send + 'static>, into: Arc<Mutex<Vec<u8>>>) -> std::thread::JoinHandle<()> {
+fn reader(pipe: Option<impl Read + Send + 'static>, into: Vec<Arc<Mutex<Vec<u8>>>>) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
         let Some(mut pipe) = pipe else { return };
         let mut some = [0; 16 * 1024];
         while let Ok(n @ 1..) = pipe.read(&mut some) {
-            let mut into = held(&into);
-            into.extend_from_slice(&some[..n]);
-            if into.len() > 2 * END {
-                let from = into.len() - END;
-                into.drain(..from);
+            for into in &into {
+                let mut into = held(into);
+                into.extend_from_slice(&some[..n]);
+                if into.len() > 2 * END {
+                    let from = into.len() - END;
+                    into.drain(..from);
+                }
             }
         }
     })

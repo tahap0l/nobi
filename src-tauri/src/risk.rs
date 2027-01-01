@@ -6173,7 +6173,8 @@ mod tests {
 
     #[test]
     fn a_secret_file_is_known_by_its_name() {
-        for path in ["/p/.env", "/p/apps/web/.env.local", "/p/keys/server.key", "/p/.npmrc", "/p/id_ed25519", "/p/secrets.yaml"]
+        for path in
+            ["/p/.env", "/p/apps/web/.env.local", "/p/keys/server.key", "/p/.npmrc", "/p/id_ed25519", "/p/secrets.yaml"]
         {
             assert!(is_secret_file(path), "{path}");
         }

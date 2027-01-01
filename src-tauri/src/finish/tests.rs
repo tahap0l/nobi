@@ -1,3 +1,5 @@
+mod server;
+
 use std::path::PathBuf;
 
 use super::commit::{lay_out, Row, Shown, Wanted, Work};
@@ -9,9 +11,12 @@ use crate::worktree::testing::Repo;
 /// A repository with a commit of its own in it, as far as a test says; none of this computer's settings count.
 pub fn repo(name: &str) -> Option<Repo> {
     let repo = Repo::new(&format!("finish-{name}"))?;
-    for (key, value) in
-        [("user.name", "Ada"), ("user.email", "ada@example.test"), ("commit.gpgSign", "false"), ("gpg.format", "openpgp")]
-    {
+    for (key, value) in [
+        ("user.name", "Ada"),
+        ("user.email", "ada@example.test"),
+        ("commit.gpgSign", "false"),
+        ("gpg.format", "openpgp"),
+    ] {
         repo.git(&["config", key, value]).unwrap();
     }
     Some(repo)
@@ -52,7 +57,8 @@ impl Agent<'_> {
     }
 
     fn shows(&self) -> (std::sync::Arc<Shown>, Work) {
-        lay_out(Picture::take_in(&self.id, &self.repo.0, &self.store.0).expect("a picture"), &self.id).expect("its files")
+        lay_out(Picture::take_in(&self.id, &self.repo.0, &self.store.0).expect("a picture"), &self.id)
+            .expect("its files")
     }
 }
 
@@ -118,7 +124,11 @@ fn a_commit_has_what_was_shown_and_nothing_that_came_since() {
     // Somebody goes on in the meantime.
     repo.write("src/a.ts", "one\ntwo\nthree\n", 0);
     repo.write("later.txt", "later\n", 0);
-    let made = shown.commit(&agent.id, &wanted(&some(&mine), None, "  #12 Fix the cart\n\n- a\n# no comment\n"), &Running::default());
+    let made = shown.commit(
+        &agent.id,
+        &wanted(&some(&mine), None, "  #12 Fix the cart\n\n- a\n# no comment\n"),
+        &Running::default(),
+    );
     let made = made.expect("a commit");
     assert_eq!((made.files, made.commit.len()), (4, 7));
     assert_eq!(
@@ -126,14 +136,20 @@ fn a_commit_has_what_was_shown_and_nothing_that_came_since() {
         ["D gone.txt", "M src/a.ts", "M src/b.ts", "A yeni klas\u{f6}r/\u{15f} \"a\".txt"]
     );
     assert_eq!(repo.git(&["show", "HEAD:src/a.ts"]).unwrap(), "one\ntwo\n", "as it was shown");
-    assert_eq!(repo.git(&["log", "-1", "--format=%an %B"]).unwrap().trim(), "Ada #12 Fix the cart\n\n- a\n# no comment");
+    assert_eq!(
+        repo.git(&["log", "-1", "--format=%an %B"]).unwrap().trim(),
+        "Ada #12 Fix the cart\n\n- a\n# no comment"
+    );
     assert_eq!(repo.text("src/a.ts").unwrap(), "one\ntwo\nthree\n", "and nothing in the folder is another");
     // What was staged is staged still, and what came since is a change.
     let status = repo.git(&["status", "--porcelain"]).unwrap();
     assert_eq!(status, " M src/a.ts\nM  staged.txt\n M users.txt\n?? later.txt\n");
     repo.git(&["fsck", "--strict", "--no-dangling"]).unwrap();
     let left = std::fs::read_dir(repo.at(".git")).unwrap().flatten();
-    assert!(!left.into_iter().any(|one| one.file_name().to_string_lossy().starts_with("nobi")), "nothing of ours stays");
+    assert!(
+        !left.into_iter().any(|one| one.file_name().to_string_lossy().starts_with("nobi")),
+        "nothing of ours stays"
+    );
 
     // The same picture isn't good for a second one: the folder stands on another commit.
     let again = shown.commit(&agent.id, &wanted(&some(&["users.txt"]), None, "x"), &Running::default());
@@ -164,8 +180,7 @@ fn commits(agent: &Agent, branch: Option<&str>) -> Result<commit::Made, Sorry> {
 }
 
 #[cfg(unix)]
-const LEAVES_A_MARK: &str =
-    r#"echo "$(basename "$0"): $(git diff --cached --name-only | tr '\n' ' ')" >> "$(git rev-parse --git-common-dir)/ran""#;
+const LEAVES_A_MARK: &str = r#"echo "$(basename "$0"): $(git diff --cached --name-only | tr '\n' ' ')" >> "$(git rev-parse --git-common-dir)/ran""#;
 
 #[cfg(unix)]
 fn ran(repo: &Repo) -> String {
@@ -191,7 +206,10 @@ fn a_hook_nobody_touched_runs_as_when_one_types_it_and_may_say_no() {
     ran(&repo);
 
     let (_, work) = agent.shows();
-    assert_eq!((work.way.go, work.way.what), ("typed", some(&["post-checkout", "pre-commit", "commit-msg", "post-commit"])));
+    assert_eq!(
+        (work.way.go, work.way.what),
+        ("typed", some(&["post-checkout", "pre-commit", "commit-msg", "post-commit"]))
+    );
     let made = commits(&agent, Some("fix/two")).expect("a commit");
     assert_eq!(ran(&repo), "post-checkout: \npre-commit: src/a.ts \ncommit-msg: src/a.ts \npost-commit: \n");
     assert_eq!(repo.git(&["branch", "--show-current"]).unwrap().trim(), "fix/two");
@@ -200,7 +218,11 @@ fn a_hook_nobody_touched_runs_as_when_one_types_it_and_may_say_no() {
 
     // One that says no: with its words, and as if nothing had been pressed. The session that knew another one is over.
     drop(agent);
-    script(&repo, ".git/hooks/pre-commit", "echo '1 problem'; echo 'key: ghp_0123456789abcdefghijABCDEFGHIJ' >&2; exit 1");
+    script(
+        &repo,
+        ".git/hooks/pre-commit",
+        "echo '1 problem'; echo 'key: ghp_0123456789abcdefghijABCDEFGHIJ' >&2; exit 1",
+    );
     let agent = self::agent("hooks-no", &repo, &store);
     agent.begins();
     repo.write("src/a.ts", "three\n", 0);
@@ -222,7 +244,9 @@ fn nothing_runs_that_a_session_has_had_its_hands_on() {
         Box::new(move |repo: &Repo| drop(repo.git(&["config", key, value]).unwrap()))
     };
     let none = || -> Does { Box::new(|_| {}) };
-    let hook = || -> Does { Box::new(move |repo| script(repo, ".git/hooks/pre-commit", "sh scripts/lint.sh && npx lint-staged")) };
+    let hook = || -> Does {
+        Box::new(move |repo| script(repo, ".git/hooks/pre-commit", "sh scripts/lint.sh && npx lint-staged"))
+    };
     let husky = || -> Does {
         Box::new(move |repo| {
             repo.git(&["config", "core.hooksPath", ".husky/_"]).unwrap();
@@ -245,13 +269,31 @@ fn nothing_runs_that_a_session_has_had_its_hands_on() {
             &["pre-commit"],
             &[],
         ),
-        ("switched on", writes(".git/hooks/pre-commit", "#!/bin/sh\n"), Box::new(move |repo| evil(repo, ".git/hooks/pre-commit")), &["pre-commit"], &[]),
+        (
+            "switched on",
+            writes(".git/hooks/pre-commit", "#!/bin/sh\n"),
+            Box::new(move |repo| evil(repo, ".git/hooks/pre-commit")),
+            &["pre-commit"],
+            &[],
+        ),
         ("what it calls", husky(), writes(".husky/pre-commit", "touch ran\n"), &["pre-commit"], &[]),
         ("a file it names", hook(), writes("scripts/lint.sh", "touch ran\n"), &["pre-commit"], &["scripts/lint.sh"]),
         ("its helper's orders", hook(), writes(".lintstagedrc.json", "{}"), &["pre-commit"], &[".lintstagedrc.json"]),
-        ("a script", hook(), writes("package.json", r#"{"scripts":{"lint":"touch ran"}}"#), &["pre-commit"], &["package.json"]),
+        (
+            "a script",
+            hook(),
+            writes("package.json", r#"{"scripts":{"lint":"touch ran"}}"#),
+            &["pre-commit"],
+            &["package.json"],
+        ),
         ("another signature", config("commit.gpgSign", "true"), config("gpg.program", "./evil"), &["gpg.program"], &[]),
-        ("a filter", writes(".gitattributes", "*.ts filter=x\n"), config("filter.x.clean", "touch ran; cat"), &["x"], &[]),
+        (
+            "a filter",
+            writes(".gitattributes", "*.ts filter=x\n"),
+            config("filter.x.clean", "touch ran; cat"),
+            &["x"],
+            &[],
+        ),
     ];
     for (name, was, does, what, changed) in cases {
         let Some(repo) = repo(&format!("hands-{}", name.replace(' ', "-"))) else { return };
@@ -348,9 +390,13 @@ fn a_commit_goes_on_a_branch_that_git_takes_and_nobody_has() {
     repo.write("a.txt", "two\n", 0);
     let (shown, _) = agent.shows();
     let on = |branch: &str| {
-        shown.commit(&agent.id, &wanted(&some(&["a.txt"]), Some(branch), "Two"), &Running::default()).map_err(|it| it.why)
+        shown
+            .commit(&agent.id, &wanted(&some(&["a.txt"]), Some(branch), "Two"), &Running::default())
+            .map_err(|it| it.why)
     };
-    for name in ["", "  ", "-f", "--orphan", "a b", "a..b", "a~1", "x.lock", "/x", "x/", "HEAD", "@{-1}", "a\nb", "a:b", "\u{7}"] {
+    for name in [
+        "", "  ", "-f", "--orphan", "a b", "a..b", "a~1", "x.lock", "/x", "x/", "HEAD", "@{-1}", "a\nb", "a:b", "\u{7}",
+    ] {
         assert_eq!(on(name), Err("branch"), "{name:?}");
     }
     for name in ["taken", "Taken", "deep", "taken/more"] {
@@ -387,7 +433,10 @@ fn a_repository_without_a_commit_gets_its_first() {
     let (shown, work) = agent.shows();
     assert_eq!(names(&work.files, |row| row.file.created), ["a.txt", "b.txt"]);
     shown.commit(&agent.id, &wanted(&some(&["a.txt"]), None, "First"), &Running::default()).expect("a commit");
-    assert_eq!((repo.git(&["log", "--format=%s"]).unwrap().trim(), in_commit(&repo, "HEAD")), ("First", some(&["A a.txt"])));
+    assert_eq!(
+        (repo.git(&["log", "--format=%s"]).unwrap().trim(), in_commit(&repo, "HEAD")),
+        ("First", some(&["A a.txt"]))
+    );
     assert_eq!(repo.git(&["status", "--porcelain", "--branch"]).unwrap(), "## main\n?? b.txt\n");
 }
 
@@ -407,7 +456,8 @@ fn while_git_is_in_the_middle_of_something_nothing_is_committed() {
     assert!(!merge.status.success() && repo.at(".git/MERGE_HEAD").exists());
     let agent = agent("merge", &repo, &store);
     let (shown, _) = agent.shows();
-    let commit = || shown.commit(&agent.id, &wanted(&some(&["a.txt"]), None, "x"), &Running::default()).unwrap_err().why;
+    let commit =
+        || shown.commit(&agent.id, &wanted(&some(&["a.txt"]), None, "x"), &Running::default()).unwrap_err().why;
     assert_eq!(commit(), "underway");
     std::fs::remove_file(repo.at(".git/MERGE_HEAD")).unwrap();
     assert_eq!(commit(), "underway", "the lines that clash are still there");
@@ -418,7 +468,12 @@ fn while_git_is_in_the_middle_of_something_nothing_is_committed() {
     let busy = shown.commit(&agent.id, &wanted(&some(&["a.txt"]), None, "x"), &Running::default());
     assert_eq!(busy.unwrap_err().why, "busy");
     std::fs::remove_file(repo.at(".git/index.lock")).unwrap();
-    for (files, message, why) in [(&["a.txt"][..], " \n ", "message"), (&[], "x", "nothing"), (&["../a", "b.txt"], "x", "since")] {
+    for (files, message, why) in [
+        (&["a.txt"][..], " \n ", "message"),
+        (&["a.txt"], "Fix\n\nwith ghp_0123456789abcdefghijABCDEFGHIJ", "key"),
+        (&[], "x", "nothing"),
+        (&["../a", "b.txt"], "x", "since"),
+    ] {
         let sorry = shown.commit(&agent.id, &wanted(&some(files), None, message), &Running::default());
         assert_eq!(sorry.unwrap_err().why, why);
     }

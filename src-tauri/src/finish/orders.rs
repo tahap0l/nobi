@@ -36,7 +36,9 @@ const LONG: usize = 64 * 1024;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
     /// A commit, on a branch that is made for it or not.
-    Commit { on_new_branch: bool },
+    Commit {
+        on_new_branch: bool,
+    },
     Push,
     /// Another branch is checked out.
     Switch,
@@ -149,17 +151,35 @@ fn counts(name: &str) -> bool {
     match section {
         "core" => matches!(
             last,
-            "hookspath" | "sshcommand" | "askpass" | "gitproxy" | "fsmonitor" | "alternaterefscommand" | "attributesfile"
+            "hookspath"
+                | "sshcommand"
+                | "askpass"
+                | "gitproxy"
+                | "fsmonitor"
+                | "alternaterefscommand"
+                | "attributesfile"
         ),
         "user" => last == "signingkey",
         "commit" => last == "gpgsign",
         // What the programs write there by themselves.
         "remote" => !matches!(last, "fetch" | "gh-resolved" | "tagopt" | "prune" | "skipfetchall"),
         "lfs" => !matches!(last, "repositoryformatversion" | "access" | "locksverify"),
-        _ => matches!(
-            section,
-            "gpg" | "push" | "credential" | "filter" | "hook" | "url" | "http" | "https" | "protocol" | "ssh" | "include"
-        ) || section == "includeif",
+        _ => {
+            matches!(
+                section,
+                "gpg"
+                    | "push"
+                    | "credential"
+                    | "filter"
+                    | "hook"
+                    | "url"
+                    | "http"
+                    | "https"
+                    | "protocol"
+                    | "ssh"
+                    | "include"
+            ) || section == "includeif"
+        }
     }
 }
 
@@ -248,7 +268,10 @@ impl Orders {
         let ends = |set: &&Setting, ends: &[&str]| ends.iter().any(|end| set.name.ends_with(end));
         if last("commit.gpgsign").is_some_and(is_on) {
             let signs = own().filter(|set| set.name.starts_with("gpg."));
-            orders.signs = signs.filter(|set| ends(set, &[".program", ".defaultkeycommand"])).map(|set| set.name.clone()).collect();
+            orders.signs = signs
+                .filter(|set| ends(set, &[".program", ".defaultkeycommand"]))
+                .map(|set| set.name.clone())
+                .collect();
         }
         let speaks = own().filter(|set| {
             matches!(&*set.name, "core.sshcommand" | "core.askpass" | "core.gitproxy")
@@ -272,11 +295,16 @@ impl Orders {
             if let (Some(name), Some(event)) = (of(set, ".event"), &set.value) {
                 let its = events.entry(name).or_default();
                 // An empty one takes back those before it.
-                if event.is_empty() { its.clear() } else { its.push(event.clone()) }
+                if event.is_empty() {
+                    its.clear()
+                } else {
+                    its.push(event.clone())
+                }
             }
         }
         for (name, its) in events {
-            let is_off = all.iter().rev().find(|set| of(set, ".enabled").as_ref() == Some(&name)).is_some_and(|set| !is_on(set));
+            let is_off =
+                all.iter().rev().find(|set| of(set, ".enabled").as_ref() == Some(&name)).is_some_and(|set| !is_on(set));
             if !is_off {
                 self.hooks.extend(its.into_iter().map(|event| (event, name.clone())));
             }
@@ -372,7 +400,12 @@ pub fn begins(session: &str, cwd: &Path, late: bool) {
     // One that it comes to later it may have written to before.
     let sure = !orders.unread && !late && began.is_none_or(|began| !touched_since(&tree, &orders, began));
     let common = tree.common();
-    let found = Found { common: std::fs::canonicalize(&common).unwrap_or(common), root: tree.root, prints: orders.prints, sure };
+    let found = Found {
+        common: std::fs::canonicalize(&common).unwrap_or(common),
+        root: tree.root,
+        prints: orders.prints,
+        sure,
+    };
     if let Some(its) = sessions().get_or_insert_default().get_mut(session) {
         its.found.push(found);
     }
@@ -439,7 +472,8 @@ fn taken_from(root: &Path, written: &BTreeSet<String>, says: &str) -> Vec<String
             return !snap::as_it_was(root, name).into_iter().all(same);
         }
         // A name of its own, and not a word that any script has: `lint.mjs`, `scripts/check`.
-        let is_named = says.contains(name.as_str()) && name.contains(['/', '.']) || last.contains('.') && says.contains(last);
+        let is_named =
+            says.contains(name.as_str()) && name.contains(['/', '.']) || last.contains('.') && says.contains(last);
         crate::checks::gives_orders(last) || HELPERS.iter().any(|start| last.starts_with(start)) || is_named
     };
     written.iter().filter(gives).cloned().collect()
@@ -458,7 +492,8 @@ pub fn go(session: &str, root: &Path, step: Step, filters: &[String]) -> Go {
             what.push(name.clone());
         }
     }
-    let known = || is_known(session, &tree, &orders, step);
+    // One that has read orders meant for its agent is believed in nothing.
+    let known = || !crate::trap::wary(session) && is_known(session, &tree, &orders, step);
     if orders.unread {
         return Go::No { what, changed: Vec::new() };
     }
@@ -475,4 +510,3 @@ pub fn go(session: &str, root: &Path, step: Step, filters: &[String]) -> Go {
     }
     Go::No { what, changed }
 }
-

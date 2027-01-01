@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees, what a turn has changed and the project's own checks. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
+description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant, new sessions and their worktrees, what a turn has changed, the project's own checks, and finishing the work: a commit, a push, a pull request, each on a press of its own. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, and its word to the mascot goes through buddy_tell. It never opens the microphone: it can end a talk with the mascot, never begin one."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -170,6 +170,23 @@ commands.allow = [
   "checks_wait",
   "check_run",
   "check_stop",
+  # From a finished turn to a tidy desk (finish.rs). Whatever writes or sends asks for the press behind it.
+  "finish_look",
+  "finish_files",
+  "finish_close",
+  "finish_waits",
+  "finish_commit",
+  "finish_words",
+  "finish_line",
+  "finish_target",
+  "finish_push",
+  "finish_open",
+  "finish_pull",
+  "finish_page",
+  "finish_address",
+  "finish_forget",
+  "finish_tidy",
+  "finish_stop",
   "undo_restore",
   # What was dropped on it (shelf.rs): numbers and names, never where a thing lies.
   "shelf_tiles",
