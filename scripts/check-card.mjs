@@ -118,6 +118,7 @@ const TRIALS = [
   ["the shortcuts answer the card in front", "A B C", async (p) => {
     await p.at("Allow");
     await p.run("nobi.island.onHotkey('deny')");
+    await p.over("A");
     await p.at("Allow");
     await p.run("nobi.island.onHotkey('allow')");
   }, ["A deny", "B allow"], "C"],
@@ -287,6 +288,14 @@ function hands(devtools, sessionId) {
       await p.press(what);
       await sleep(ms);
       await p.release();
+    },
+    /** Until what was just answered has made way: on a slow computer its card stands there for a moment longer. */
+    async over(id) {
+      for (let i = 0; (await call("waiting")).split(",").includes(id); i++) {
+        if (i > 100) throw new Error(`${id} is still waiting`);
+        await sleep(50);
+      }
+      await call("drawn");
     },
     async focus(what) {
       await call("at", what);
