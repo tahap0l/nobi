@@ -174,6 +174,8 @@ float high(vec3 p) {
 }
 void main() {
   vec3 n = normalize(vN);
+  // The far side of glass is looked at from within: it faces whoever looks through it.
+  if (uGlass.x > 0.0 && !gl_FrontFacing) n = -n;
   vec3 c = vC;
   float sky = vSky;
   if (uSkin.x > 0.5 && uSkin.w > 0.01) {

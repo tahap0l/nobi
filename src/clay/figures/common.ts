@@ -1,6 +1,7 @@
 // What more than one figure has: stuffs, arms and paws, ears, a mouth under a nose. Make them your own by what you give them.
 
 import type { Palette } from "../../baykus/cast";
+import type { Shape } from "../../baykus/stage";
 import { fading, mixed, rgb, soft, within, type Paint, type Rgb } from "../cast";
 import type { EyeKind, MouthKind, Part, Pose } from "../figure";
 import type { Field } from "../relief";
@@ -97,3 +98,40 @@ export const either = (fore: Solid, aft: Solid): Solid => (x, y, z) => (z > 0 ? 
 
 /** A flat shape as a solid that is only there at the front: what `cut` takes out of a head to make a window in it. */
 export const fore = (f: Field): Solid => (x, y, z) => (z < 0 ? 40 : f(x, y));
+
+/** The places the curve of a flat shape runs through, `per` of them for each of its control points. */
+export function curveOf(s: Shape, per = 6): [number, number][] {
+  const n = s.length / 2;
+  const out: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const [h, j] = [(i + n - 1) % n, (i + 1) % n];
+    const [x, y] = [s[2 * i], s[2 * i + 1]];
+    const [ax, ay, bx, by] = [(s[2 * h] + x) / 2, (s[2 * h + 1] + y) / 2, (x + s[2 * j]) / 2, (y + s[2 * j + 1]) / 2];
+    for (let k = 0; k < per; k++) {
+      const [t, u] = [k / per, 1 - k / per];
+      out.push([u * u * ax + 2 * u * t * x + t * t * bx, u * u * ay + 2 * u * t * y + t * t * by]);
+    }
+  }
+  return out;
+}
+
+/** A closed tube through those places, `r` thick: a ring that is no circle, a cord that comes back to where it began. */
+export function hoop(points: readonly V3[], r: number): Solid {
+  const n = points.length;
+  // Each stretch: where it begins, where it goes, and one over its length squared.
+  const S = new Float64Array(7 * n);
+  points.forEach(([ax, ay, az], i) => {
+    const [bx, by, bz] = points[(i + 1) % n];
+    S.set([ax, ay, az, bx - ax, by - ay, bz - az, 1 / ((bx - ax) ** 2 + (by - ay) ** 2 + (bz - az) ** 2 || 1e-9)], 7 * i);
+  });
+  return (x, y, z) => {
+    let best = Infinity;
+    for (let i = 0; i < 7 * n; i += 7) {
+      const [px, py, pz] = [x - S[i], y - S[i + 1], z - S[i + 2]];
+      const u = Math.max(0, Math.min(1, (px * S[i + 3] + py * S[i + 4] + pz * S[i + 5]) * S[i + 6]));
+      const d = (px - S[i + 3] * u) ** 2 + (py - S[i + 4] * u) ** 2 + (pz - S[i + 5] * u) ** 2;
+      if (d < best) best = d;
+    }
+    return Math.sqrt(best) - r;
+  };
+}
