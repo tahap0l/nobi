@@ -32,9 +32,9 @@ export function lap(f: Figure): { at: V3; gap: number; half: number; belly: numb
 }
 
 /** What is held: how high it stands over its place and how far behind that its standing part begins, at its own size. */
-interface Stands { rise: number; back: number }
+export interface Stands { rise: number; back: number }
 /** Where it then is: its place, its size, and how far that is below and before where the hands would lie by themselves. */
-interface Held { o: V3; size: number; down: number; out: number }
+export interface Held { o: V3; size: number; down: number; out: number }
 const helds = new WeakMap<Figure, Map<string, Held>>();
 
 /**
@@ -42,7 +42,7 @@ const helds = new WeakMap<Figure, Map<string, Held>>();
  * it is made smaller, then it goes down, and the hands with it; and where the head still hangs over it, it goes
  * further out. Reckoned once for a figure and a thing, from the front of its head as that is at rest.
  */
-function held(f: Figure, name: string, o: V3, size: number, { rise, back }: Stands): Held {
+export function held(f: Figure, name: string, o: V3, size: number, { rise, back }: Stands): Held {
   let known = helds.get(f);
   if (!known) helds.set(f, (known = new Map()));
   let it = known.get(name);
@@ -443,7 +443,7 @@ export interface Work {
  */
 const lowers = new WeakMap<Figure, Map<string, [Pose["arms"][0], Pose["arms"][1]]>>();
 /** Both arms with their hands as far below and before their own place as what they hold is. */
-function lowered(f: Figure, p: Pose, name: string, { down, out }: Held): [Pose["arms"][0], Pose["arms"][1]] {
+export function lowered(f: Figure, p: Pose, name: string, { down, out }: Held): [Pose["arms"][0], Pose["arms"][1]] {
   let known = lowers.get(f);
   if (!known) lowers.set(f, (known = new Map()));
   let arms = known.get(name);

@@ -8,7 +8,7 @@ import type { Studio } from "../studio";
 import { wearing, type Worn } from "./clothes";
 import { Shown, THINGS } from "./kit";
 import { Air } from "./signs";
-import { knitting, umbrella } from "./pastimes";
+import { knitArms, knitting, umbrella } from "./pastimes";
 import { armsAt, lightOf, working, type Work } from "./props";
 
 /** What a figure has with it this frame. */
@@ -37,7 +37,7 @@ export const IDLE: Work = { prop: null, w: 0, music: 0 };
 export function ready(studio: Studio, f: Figure, p: Pose, has: Carried): Pose {
   const light = lightOf(f, p, has.work);
   if (light) studio.spot(light.at, light.light, light.reach);
-  const arms = armsAt(f, p, has.work);
+  const arms = has.pastime && has.pastime !== "umbrella" ? knitArms(f, p) : armsAt(f, p, has.work);
   return arms === p.arms ? p : { ...p, arms };
 }
 
