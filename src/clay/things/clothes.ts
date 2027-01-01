@@ -107,7 +107,7 @@ const CURLS = [0.4, 2.5, 4.6].map((a): Solid => {
   return rope([[0, -POINT + 0.4, 0, 1.4], [dx * 3.4, -POINT - 3.4, dz * 3.4, 1.45], [dx * 7.4, -POINT - 0.6, dz * 7.4, 1.35]], 1.4);
 });
 
-function party(dye: 0 | 1): { cone: Bit; frill: Bit; curls: Bit } {
+function partyMade(dye: 0 | 1): { cone: Bit; frill: Bit; curls: Bit } {
   const C = PAPER[dye];
   const [main, band, shade] = [rgb(C.main), rgb(C.band), rgb(C.shade)];
   const strands = [rgb(C.band), rgb(C.frill), rgb("#4FD0C7")];
@@ -194,7 +194,7 @@ const visor: Solid = (x, y, z) => {
   return hypot(max(plan, 0), max(flat, 0)) + min(max(plan, flat), 0) - 0.9;
 };
 
-function cap(dye: 0 | 1): { dome: Bit; visor: Bit } {
+function capMade(dye: 0 | 1): { dome: Bit; visor: Bit } {
   const C = CLOTH[dye];
   const [main, dark, peak, peakDark, brim] = [rgb(C.main), rgb(C.dark), rgb(C.visor), rgb(C.visorDark), rgb(C.brim)];
   return {
@@ -223,7 +223,7 @@ const felt = ((): Solid => {
 const band = blown(() => 19, -7, 3.2);
 const stalk = limb([2.2, -15.2, -0.5], [3.8, -19.4, -0.5], 2.4, 2.1);
 
-function beret(dye: 0 | 1): Bit {
+function beretMade(dye: 0 | 1): Bit {
   const C = FELT[dye];
   const [main, dark, strap] = [rgb(C.main), rgb(C.dark), rgb(C.band)];
   return {
@@ -250,7 +250,7 @@ const LEAF = [2.55, 0.62].map((a): Solid => {
 });
 const heart = ball([0, 0, 1.9], 3.9, 3.9, 2.5);
 
-function flower(dye: 0 | 1): Bit {
+function flowerMade(dye: 0 | 1): Bit {
   const C = PETALS[dye];
   const [petal, fold, green, gold, deep] = [rgb(C.petal), rgb(C.fold), rgb("#4FA85A"), rgb("#FFC83D"), rgb("#C9780E")];
   const petals = join(0.7, ...PETAL);
@@ -283,6 +283,17 @@ const tails = both(((): Solid => {
   const notch = ball([10.2, 19.4, 0], 3.5);
   return cut(0.3, (x, y, z) => s(x, y, (z + 0.6) / 0.55) * 0.75, notch);
 })());
+
+/** A piece in one of its two dyes is made once: what is made anew has to be cast anew, and a small picture would wait for it for ever. */
+function once<T>(make: (dye: 0 | 1) => T): (dye: 0 | 1) => T {
+  const kept: [T | null, T | null] = [null, null];
+  return (dye) => (kept[dye] ??= make(dye));
+}
+const party = once(partyMade);
+const cap = once(capMade);
+const beret = once(beretMade);
+const flower = once(flowerMade);
+
 
 const BOW: { loops: Form; tails: Form } = {
   loops: { solid: join(0.5, loop, knot), from: [-24.5, -13, -8], to: [24.5, 13, 9], fine: 1.5, paint: () => [1, 1, 1] },
