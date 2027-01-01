@@ -663,11 +663,11 @@ function talksTo(asked: string): void {
   void chats(asked);
 }
 
-/** A day of theirs is kept, and the chip for it stands under whatever was answered. It goes with the note that came of the same line. */
-function keeps(day: Mention, el: HTMLElement, note?: HTMLElement): void {
+/** A day of theirs is kept, and the chip for it stands under what was answered, or under `words`. It goes with the note that came of the same line. */
+function keeps(day: Mention, el: HTMLElement, words?: HTMLElement | null, note?: HTMLElement): void {
   void keepDay(day).then((chip) => {
     if (!chip) return;
-    drawn(() => el.append(chip));
+    drawn(() => (words ? words.after(chip) : el.append(chip)));
     note?.querySelector("[data-back]")?.addEventListener("click", () => chip.querySelector("button")?.click());
   });
 }
@@ -827,8 +827,9 @@ async function does(wish: Wish, asked: string): Promise<void> {
   window.clearTimeout(late);
   wait.remove();
   if (day) {
-    el.append(...[saysOfDay(day)].filter((it) => it !== null));
-    keeps(day, el, said);
+    const words = saysOfDay(day);
+    if (words) el.append(words);
+    keeps(day, el, words, said);
   }
   el.append(said, ...[notMeant(wish, asked, said, () => otherWays(asked, wish), () => anewLine(asked))].filter((it) => it !== null));
   toEnd();

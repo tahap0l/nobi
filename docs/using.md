@@ -975,6 +975,14 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   you mean. **Settings → Mascot → What it knows about you** shows all of it. No question to an AI takes any of
   it along.
 
+- **It keeps your Friday.** Mention a day of yours in passing, `I have an exam on Friday` or `we're moving house on the
+  15th`, and under its answer stands which day it has understood, with a cross to take that back. That morning it wishes you
+  luck, and when it is over it asks once how it went; then it is forgotten. It hears of exams, interviews, talks, matches, trips,
+  moves, somebody's birthday, things to celebrate, appointments and a meeting that matters, in all seventeen languages and
+  without an AI. Of illness, doctors, funerals, courts and breakups it keeps nothing and asks nothing. Is it off or on another
+  day, say so: `the interview is postponed to Monday`. The days ahead stand in **What it knows about you** too, and **Days you've
+  told it about**, under **What it says by itself**, ends all of that.
+
 ### Chatting with it
 
 `how are you`, `I'm bored`, `tell me a joke`, `what are you doing`, `I love you`, `good night`: the mascot answers that by

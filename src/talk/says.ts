@@ -91,7 +91,7 @@ function nudged(reason: Nudge, facts: Facts, hands: Hands): HTMLElement {
     weather ? h("div", { class: "sky-line" }, icon(ICONS.weather, 17), say(weather)) : null,
     asksFirst(reason)
       ? h("div", { class: "asks" }, say(k("k.nudge.every"), "note"), acts(button(k("k.yes"), settle(true), true), button(k("k.no"), settle(false))))
-      : reason === "went" ? acts(...HOW.map((how) => button(k(`k.theirs.${how}`), () => answered(how))), never)
+      : reason === "went" ? acts(...HOW.map((how) => button(k(`k.theirs.${how}`), () => answered(how))))
       : acts(...(reason === "birthday" ? [button(k("k.thanks"), () => hands.over(el), true)] : reason === "luck" ? [button(k("k.thanks"), () => hands.over(el), true), never] : reason === "waits" || rows.some((row) => row.is) ? [show, never] : [never])));
   hands.onShut(el, () => hands.over(el));
   hands.onEnd((read) => void Bridge.nudgeHeard(reason, read));

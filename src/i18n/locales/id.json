@@ -2584,5 +2584,11 @@
   "Trip plan": "Rencana perjalanan",
   "Plan a [number]-day trip to [city]. My budget is [budget] and I like [interests]. Split each day into morning, afternoon and evening.": "Rencanakan perjalanan [jumlah] hari ke [kota]. Anggaranku [anggaran] dan aku suka [minat]. Bagi setiap hari menjadi pagi, siang, dan malam.",
   "Gift ideas": "Ide hadiah",
-  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Beri aku 5 ide hadiah untuk [siapa] dengan anggaran [anggaran]. Tentang orangnya: [minat]. Jelaskan dalam satu kalimat kenapa masing-masing cocok."
+  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Beri aku 5 ide hadiah untuk [siapa] dengan anggaran [anggaran]. Tentang orangnya: [minat]. Jelaskan dalam satu kalimat kenapa masing-masing cocok.",
+  "Good luck!": "Semoga beruntung!",
+  "How did it go?": "Bagaimana hasilnya?",
+  "Good": "Baik",
+  "So-so": "Lumayan",
+  "Not good": "Kurang baik",
+  "Days you've told it about": "Hari yang kamu ceritakan"
 }

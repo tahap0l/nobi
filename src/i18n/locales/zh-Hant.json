@@ -2702,5 +2702,11 @@
   "Trip plan": "旅行計畫",
   "Plan a [number]-day trip to [city]. My budget is [budget] and I like [interests]. Split each day into morning, afternoon and evening.": "規劃一次去[城市]的[天數]天旅行。我的預算是[預算]，喜歡[興趣]。請把每天分為上午、下午和晚上。",
   "Gift ideas": "禮物點子",
-  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "給我 5 個送給[對方]的禮物點子，預算[預算]。關於這個人：[興趣]。請各用一句話說明為什麼合適。"
+  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "給我 5 個送給[對方]的禮物點子，預算[預算]。關於這個人：[興趣]。請各用一句話說明為什麼合適。",
+  "Good luck!": "祝你好運！",
+  "How did it go?": "怎麼樣？",
+  "Good": "很好",
+  "So-so": "普通",
+  "Not good": "不太好",
+  "Days you've told it about": "你提過的日子"
 }

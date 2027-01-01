@@ -35,6 +35,8 @@ export type DayWords = Record<Kind, string> & {
   joins: string;
   /** What only says that it is, before it or behind it: "*it's* my mom's birthday", "my exam *is*". */
   is: string;
+  /** Those of `never` that only their marks tell from an everyday word: Turkish "öldü" (died) beside "oldu" (was). */
+  neverTyped?: string;
 };
 
 /** What is kept of it. */
@@ -59,7 +61,7 @@ export const LONGEST = 80;
 const YEAR = 366;
 /** A line that is longer is a story. */
 const SHORT = 300;
-/** Somebody who isn't well is not asked about an exam. */
+/** Somebody who isn't well is not asked about an exam; but one that is off goes, and that may well be what they are sad about. */
 const UNWELL = ["crisis", "ill", "sad", "lonely"];
 
 // ── Words ────────────────────────────────────────────────────────────────────
@@ -69,7 +71,7 @@ type Phrase = readonly string[];
 type Said = readonly string[];
 interface Rules {
   read(text: string): Said;
-  has: Record<keyof DayWords, readonly Phrase[]>;
+  has: Record<Exclude<keyof DayWords, "neverTyped">, readonly Phrase[]>;
   /** `is`, at the beginning and at the end. */
   is: [RegExp, RegExp];
 }
@@ -89,7 +91,8 @@ function rules(lang: Lang, marked: boolean): Rules | null {
     // Without its marks a word alone is half of them: "thi" may be anything.
     .filter((phrase) => lang !== "vi" || marked || phrase.length > 1);
   const has = {} as Rules["has"];
-  for (const what of Object.keys(days) as (keyof DayWords)[]) has[what] = phrases(days[what]);
+  const { neverTyped: _, ...lists } = days;
+  for (const what of Object.keys(lists) as (keyof Rules["has"])[]) has[what] = phrases(lists[what]);
   const is = days.is.split("|").filter(Boolean).sort((a, b) => b.length - a.length).join("|").replace(/'/g, "['’]") || "(?!)";
   // Nothing stands between it and the word where a language writes none, and in Korean it hangs on that.
   const gap = dense(lang) || lang === "ko" ? "" : "\\s+";
@@ -119,26 +122,35 @@ function length(said: Said, phrases: readonly Phrase[], lang: Lang): number {
 export function mentioned(raw: string, now: Date, lang: Lang, kept: readonly Occasion[] = []): Mention {
   const line = raw.replace(/\s+/g, " ").trim();
   if (!line || line.length > SHORT || raw.trim().includes("\n")) return NOTHING;
-  if (UNWELL.includes(hear(line, lang)?.what ?? "") || plainWish(line, now, lang)) return NOTHING;
+  if (plainWish(line, now, lang)) return NOTHING;
+  const isWell = !UNWELL.includes(hear(line, lang)?.what ?? "");
   for (const tongue of lang === "en" ? (["en"] as const) : ([lang, "en"] as const)) {
     const words = rules(tongue, tongue === "vi" && /[^\0-\x7f]/.test(line));
     if (!words) continue;
-    const has = (what: keyof DayWords, text = line) => length(words.read(text), words.has[what], tongue) > 0;
-    if (has("never")) return NOTHING;
+    const has = (what: keyof Rules["has"], text = line) => length(words.read(text), words.has[what], tongue) > 0;
+    if (has("never") || isTyped(line, wordsIn(tongue)?.days.neverTyped, tongue)) return NOTHING;
     const meant = (one: Occasion) => isMeant(one, line, words, tongue);
     // Who has told how it went isn't asked.
     const over = has("over") ? kept.filter((one) => one.date <= dayOf(now) && meant(one)) : [];
     if (over.length) return { ahead: null, gone: over, over: true };
     const gone = has("off") || has("moved") ? kept.filter(meant) : [];
     if (has("off")) return { ...NOTHING, gone };
-    for (const piece of pieces(line, words, tongue)) {
+    for (const piece of isWell ? pieces(line, words, tongue) : []) {
       const ahead = dayIn(piece, now, tongue, words, has);
-      // "Friday's exam is put off": that is the day it was on.
-      if (ahead) return { ...NOTHING, ahead: gone.some((one) => one.date === ahead.date) ? null : ahead, gone };
+      if (!ahead) continue;
+      // "Friday's exam is put off": that is the day it was on. On another one it is still what they called it.
+      const was = gone.find(({ kind }) => kind === ahead.kind);
+      return { ...NOTHING, ahead: gone.some((one) => one.date === ahead.date) ? null : { ...ahead, said: was?.said || ahead.said }, gone };
     }
     if (gone.length) return { ...NOTHING, gone };
   }
   return NOTHING;
+}
+
+/** Whether one of `list` stands in `line` with its marks as they are. */
+function isTyped(line: string, list: string | undefined, lang: Lang): boolean {
+  const said = line.toLocaleLowerCase(lang).normalize("NFC").split(/[^\p{L}\p{N}]+/u);
+  return !!list?.split("|").some((word) => said.some((other) => isWord(other, word)));
 }
 
 /** Whether a line that says no day means this one: it is of the kind, or has a word of it. */
@@ -156,7 +168,7 @@ function pieces(line: string, words: Rules, lang: Lang): string[] {
   // The sign of a question stays with it.
   for (const [clause] of line.matchAll(/(?:[^;!?。！？、，；….,:\s-]|[.,:](?!\s|$)|\s(?![-–—]\s)|-)+[?？]?/gu)) {
     if (!/[\p{L}\p{N}]/u.test(clause)) continue;
-    const parts = halves(clause, words, lang);
+    const parts = halves(clause, words.has.joins, words, lang);
     for (let to = 1; to < parts.length; to++) found.push(parts.slice(0, to).join(""));
     found.push(clause);
     for (let from = 1; from < parts.length; from++) found.push(parts.slice(from).join(""));
@@ -164,17 +176,17 @@ function pieces(line: string, words: Rules, lang: Lang): string[] {
   return [...new Set([...found, line].map((piece) => piece.trim()))];
 }
 
-/** `clause`, parted before every word that joins two halves of it. */
-function halves(clause: string, words: Rules, lang: Lang): string[] {
+/** `clause`, parted before every one of `phrases`, such as what joins two halves of it. */
+function halves(clause: string, phrases: readonly Phrase[], words: Rules, lang: Lang): string[] {
   const at: number[] = [];
   if (dense(lang)) {
     const flat = fold(clause, lang);
-    for (const [join] of words.has.joins) for (let i = flat.indexOf(join); i > 0; i = flat.indexOf(join, i + 1)) at.push(i);
+    for (const [join] of phrases) for (let i = flat.indexOf(join); i > 0; i = flat.indexOf(join, i + 1)) at.push(i);
   } else {
     const all = [...clause.matchAll(/[\p{L}\p{M}\p{N}'’]+/gu)];
     for (const [i, word] of all.entries()) {
       const said = all.slice(i).map(([text]) => words.read(text).join(""));
-      for (const phrase of words.has.joins) {
+      for (const phrase of phrases) {
         if (!phrase.every((join, n) => said[n] !== undefined && isWord(said[n], join))) continue;
         // An ending that joins stays with its word: "시험인데".
         at.push(phrase[0].startsWith("~") ? word.index + word[0].length : word.index);
@@ -186,7 +198,7 @@ function halves(clause: string, words: Rules, lang: Lang): string[] {
 }
 
 /** The day of theirs that a part of a line is about; null: it says none, or not surely. */
-function dayIn(piece: string, now: Date, lang: Lang, words: Rules, has: (what: keyof DayWords, text?: string) => boolean): Ahead | null {
+function dayIn(piece: string, now: Date, lang: Lang, words: Rules, has: (what: keyof Rules["has"], text?: string) => boolean): Ahead | null {
   let text = piece;
   if (asksSomething(piece, lang)) {
     // "Yarın görüşmem var ne giysem" says it, and asks something else. "Yarın sınavım var mı" only asks.
@@ -237,7 +249,9 @@ function asTold(text: string, said: string, words: Rules, lang: Lang): string {
     // "Morgen is mama jarig".
     if (lang === "nl" && / jarig$/.test(text)) return text.replace(/^is (.+) jarig$/, "$1 is jarig");
   }
-  const bare = text.replace(words.is[0], "").replace(words.is[1], "").trim();
+  // "The interview is moved to Monday": the interview.
+  const [it] = halves(text, words.has.moved, words, lang);
+  const bare = it.trim().replace(words.is[0], "").replace(words.is[1], "").trim();
   return kindOf(bare, words, lang) ? bare : text;
 }
 

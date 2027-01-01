@@ -2698,5 +2698,11 @@
   "Trip plan": "Reisplan",
   "Plan a [number]-day trip to [city]. My budget is [budget] and I like [interests]. Split each day into morning, afternoon and evening.": "Plan een reis van [aantal] dagen naar [stad]. Mijn budget is [budget] en ik houd van [interesses]. Verdeel elke dag in ochtend, middag en avond.",
   "Gift ideas": "Cadeau-ideeën",
-  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Geef me 5 cadeau-ideeën voor [wie] met een budget van [budget]. Over deze persoon: [interesses]. Zeg in één zin waarom elk cadeau past."
+  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Geef me 5 cadeau-ideeën voor [wie] met een budget van [budget]. Over deze persoon: [interesses]. Zeg in één zin waarom elk cadeau past.",
+  "Good luck!": "Succes!",
+  "How did it go?": "Hoe ging het?",
+  "Good": "Goed",
+  "So-so": "Ging wel",
+  "Not good": "Niet goed",
+  "Days you've told it about": "Dagen waarover je vertelde"
 }

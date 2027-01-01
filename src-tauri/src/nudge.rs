@@ -312,11 +312,12 @@ pub fn tick(app: &AppHandle) {
     static TOLD: AtomicBool = AtomicBool::new(false);
     static KEPT: Mutex<Option<Instant>> = Mutex::new(None);
     let s = crate::current(app);
+    // A day of theirs that is over goes, whoever is there to speak of it.
+    let theirs = me::look_ahead(app, &sys::local_time()).map(|(stage, _)| Reason::of(stage));
     if !s.buddy {
         return;
     }
     let is_party = me::has_birthday(&sys::local_time());
-    let theirs = me::look_ahead(app, &sys::local_time()).map(|(stage, _)| Reason::of(stage));
     let waits = waits().is_some();
     let is_new = !TOLD.swap(waits, Ordering::SeqCst) && waits;
     let idle = hands::idle();

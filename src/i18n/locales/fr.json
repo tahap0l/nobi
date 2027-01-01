@@ -2747,5 +2747,11 @@
   "Trip plan": "Plan de voyage",
   "Plan a [number]-day trip to [city]. My budget is [budget] and I like [interests]. Split each day into morning, afternoon and evening.": "Prépare un voyage de [nombre] jours à [ville]. Mon budget est de [budget] et j'aime [centres d'intérêt]. Divise chaque jour en matin, après-midi et soir.",
   "Gift ideas": "Idées de cadeaux",
-  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Donne-moi 5 idées de cadeau pour [qui] avec un budget de [budget]. À propos de la personne : [centres d'intérêt]. Dis en une phrase pourquoi chacune convient."
+  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Donne-moi 5 idées de cadeau pour [qui] avec un budget de [budget]. À propos de la personne : [centres d'intérêt]. Dis en une phrase pourquoi chacune convient.",
+  "Good luck!": "Bonne chance !",
+  "How did it go?": "Comment ça s'est passé ?",
+  "Good": "Bien",
+  "So-so": "Moyen",
+  "Not good": "Pas bien",
+  "Days you've told it about": "Les jours dont tu lui as parlé"
 }

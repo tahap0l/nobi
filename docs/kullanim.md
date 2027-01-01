@@ -980,6 +980,14 @@ saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
   giyiniyorsa o gün parti şapkası taksın; `postamı aç`, bunun hangi uygulama olduğunu bir kez sorsun. Hepsi
   **Ayarlar → Maskot → Senin hakkında bildikleri**'nde görünür. Hiçbiri yapay zekâya giden bir soruyla gitmez.
 
+- **Cumanı aklında tutar.** Laf arasında bir gününden söz et, `cuma günü sınavım var` ya da `ayın 15'inde taşınıyoruz`:
+  cevabının altında hangi günü anladığı yazar, yanındaki çarpı geri alır. O sabah sana şans diler, bitince de bir kez nasıl
+  geçtiğini sorar; sonra unutur. Sınavı, iş görüşmesini, sunumu, maçı, yolculuğu, taşınmayı, birinin doğum gününü, kutlanacak
+  bir şeyi, randevuyu ve önemli bir toplantıyı anlar; on yedi dilde ve yapay zekâ olmadan. Hastalığı, doktoru, cenazeyi,
+  mahkemeyi ve ayrılığı ne aklında tutar ne sorar. İptal olduysa ya da günü değiştiyse söylemen yeter: `sınav pazartesiye
+  ertelendi`. Önündeki günler de **Senin hakkında bildikleri**'nde durur; hepsini **Kendiliğinden söyledikleri**'ndeki
+  **Anlattığın günler** kapatır.
+
 ### Onunla sohbet
 
 `nasılsın`, `canım sıkıldı`, `bana bir şaka yap`, `ne yapıyorsun`, `seni seviyorum`, `iyi geceler`: maskot bunlara kendisi

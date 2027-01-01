@@ -2702,5 +2702,11 @@
   "Trip plan": "旅行の計画",
   "Plan a [number]-day trip to [city]. My budget is [budget] and I like [interests]. Split each day into morning, afternoon and evening.": "[都市]への[日数]日間の旅行を計画してください。予算は[予算]で、好きなものは[興味]です。1日ごとに午前、午後、夜に分けてください。",
   "Gift ideas": "プレゼントのアイデア",
-  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "[相手]への[予算]以内のプレゼントを 5つ提案してください。相手について: [興味]。それぞれ合う理由を 1文で教えてください。"
+  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "[相手]への[予算]以内のプレゼントを 5つ提案してください。相手について: [興味]。それぞれ合う理由を 1文で教えてください。",
+  "Good luck!": "がんばって！",
+  "How did it go?": "どうだった？",
+  "Good": "よかった",
+  "So-so": "まあまあ",
+  "Not good": "だめだった",
+  "Days you've told it about": "話してくれた日"
 }

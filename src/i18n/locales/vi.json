@@ -2663,5 +2663,11 @@
   "Trip plan": "Kế hoạch chuyến đi",
   "Plan a [number]-day trip to [city]. My budget is [budget] and I like [interests]. Split each day into morning, afternoon and evening.": "Lên kế hoạch chuyến đi [số] ngày đến [thành phố]. Ngân sách của tôi là [ngân sách] và tôi thích [sở thích]. Chia mỗi ngày thành sáng, chiều và tối.",
   "Gift ideas": "Ý tưởng quà tặng",
-  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Cho tôi 5 ý tưởng quà tặng [ai] với ngân sách [ngân sách]. Về người đó: [sở thích]. Nói trong một câu vì sao mỗi món phù hợp."
+  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Cho tôi 5 ý tưởng quà tặng [ai] với ngân sách [ngân sách]. Về người đó: [sở thích]. Nói trong một câu vì sao mỗi món phù hợp.",
+  "Good luck!": "Chúc may mắn!",
+  "How did it go?": "Mọi chuyện thế nào?",
+  "Good": "Tốt",
+  "So-so": "Tàm tạm",
+  "Not good": "Không tốt",
+  "Days you've told it about": "Những ngày bạn kể"
 }

@@ -3159,5 +3159,11 @@
   "Trip plan": "План подорожі",
   "Plan a [number]-day trip to [city]. My budget is [budget] and I like [interests]. Split each day into morning, afternoon and evening.": "Склади план подорожі на [кількість] днів у [місто]. Мій бюджет — [бюджет], мені подобається [інтереси]. Поділи кожен день на ранок, день і вечір.",
   "Gift ideas": "Ідеї подарунків",
-  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Запропонуй 5 ідей подарунка для [кому] з бюджетом [бюджет]. Про людину: [інтереси]. Одним реченням скажи, чому підходить кожен."
+  "Give me 5 gift ideas for [who] on a [budget] budget. About them: [interests]. Say in one sentence why each one fits.": "Запропонуй 5 ідей подарунка для [кому] з бюджетом [бюджет]. Про людину: [інтереси]. Одним реченням скажи, чому підходить кожен.",
+  "Good luck!": "Удачі!",
+  "How did it go?": "Як усе минуло?",
+  "Good": "Добре",
+  "So-so": "Так собі",
+  "Not good": "Погано",
+  "Days you've told it about": "Дні, про які ти розповідаєш"
 }

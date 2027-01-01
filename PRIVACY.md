@@ -29,13 +29,16 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   made of the settings before an import or a reset, and of an agent's settings before Nobi changes them, stay
   until you delete them.
 - **What the mascot knows about you** (`me.json`), because you told it: what to call you, your birthday
-  without the year, and which program a word of yours means. Beside that, while the mascot is on your
+  without the year, which program a word of yours means, and the days ahead that you have mentioned to it (*exam, Friday*):
+  your own words for it, the day, and the hour if you said one, at most 20 of them. Such a day goes once the mascot has asked
+  how it was, or when nobody asks any more, after eight days at most. Of a line with a word for an illness, a death, a court or a
+  breakup in it nothing is kept. Beside that, while the mascot is on your
   desktop, when you last touched the keyboard or the mouse, by which it tells a morning from a break, and
   when and how often it has said something by itself. No question to an AI takes any of it along, and an
   export of your settings leaves it out. **Forget all of it** in **Settings → Mascot** empties the file.
 - **Which of its own lines the mascot has said** (in the storage of its bubble's page), so that you don't hear the same
   one again soon: a number for each, and the day of the last hello. What you say to it in small talk is answered on this
-  computer, written down nowhere, and goes along with no question to an AI; of a talk with somebody who is sad not even
+  computer, written down nowhere but for a day ahead of you (above), and goes along with no question to an AI; of a talk with somebody who is sad not even
   its own lines are counted. What your agents are doing it asks of the island as the bubble opens, and keeps in memory.
   Beside that lies how the mascot feels: three numbers, and the last eight things that happened to it (a stroke, a throw)
   with their times, without a word that was typed or said; what it is and lately was about, each one of six words with its times; and six
@@ -545,13 +548,16 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   gün sonra silinir. **Sayaçlar** (`timers.json`) süreleri dolunca gider. İçe aktarmadan ya da sıfırlamadan
   önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen silene kadar kalır.
 - **Maskotun senin hakkında bildikleri** (`me.json`), sen söylediğin için: sana ne diyeceği, yılı olmadan
-  doğum günün ve bir sözünle hangi uygulamayı kastettiğin. Bir de, maskot masaüstündeyken, klavyeye ya da
+  doğum günün, bir sözünle hangi uygulamayı kastettiğin ve ona laf arasında söylediğin, önündeki günler (*sınav, cuma*):
+  senin sözlerinle, günü ve söylediysen saatiyle, en çok 20 tane. Böyle bir gün, maskot nasıl geçtiğini sorunca ya da artık
+  sorulmayacaksa, en geç sekiz gün sonra silinir. İçinde hastalık, ölüm, mahkeme ya da ayrılık geçen bir satırdan hiçbir şey
+  tutulmaz. Bir de, maskot masaüstündeyken, klavyeye ya da
   fareye en son ne zaman dokunduğun, sabahı bir moladan ayırabilsin diye, ve kendiliğinden ne zaman, kaç kez
   konuştuğu. Hiçbiri yapay zekâya giden bir soruyla gitmez, ayarlarını dışa aktarınca dosyaya yazılmaz.
   **Ayarlar → Maskot**'taki **Hepsini unut** dosyayı boşaltır.
 - **Maskotun kendi sözlerinden hangilerini söylediği** (balonunun sayfasına ait depoda), aynısını kısa sürede yeniden
   duymayasın diye: her söz için bir sayı ve son selamın günü. Sohbet ederken ona yazdıkların bu bilgisayarda cevaplanır,
-  hiçbir yere yazılmaz, yapay zekâya giden bir soruyla da gitmez; üzgün olan biriyle konuşurken kendi söyledikleri bile
+  önündeki bir gün (yukarıda) dışında hiçbir yere yazılmaz, yapay zekâya giden bir soruyla da gitmez; üzgün olan biriyle konuşurken kendi söyledikleri bile
   sayılmaz. Ajanlarının ne yaptığını balon açılırken adaya sorar ve yalnızca bellekte tutar. Bunun yanında maskotun nasıl
   hissettiği durur: üç sayı ve başından geçen son sekiz şey (okşanmak, fırlatılmak) saatleriyle; yazılan ya da söylenen
   hiçbir söz yok. Bir de şimdi ve az önce neyle meşgul olduğu, altı sözden biri, saatleriyle; ve rüyasında göreceği gün için altı

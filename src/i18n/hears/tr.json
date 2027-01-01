@@ -96,13 +96,14 @@
     "meeting": "önemli toplantı~|önemli bir toplantı~|büyük toplantı~|büyük bir toplantı~|kritik toplantı~|kritik bir toplantı~|önemli görüşme~|önemli bir görüşme~|önemli bir gün~|önemli gün~|büyük gün~|büyük bir gün~|yönetim kurulu~|yatırımcı toplantı~|yatırımcı görüşme~|yatırımcılarla~",
     "appointment": "randevu~",
     "own": "doğum günüm|doğum günümüz|doğum günümde|doğum günüme|doğum günümü|yaş günüm|yaş günümde|yaş günümü",
-    "never": "doktor~|hekim~|hastane~|muayene~|ameliyat~|operasyon~|tahlil~|tetkik~|mr|emar|röntgen~|ultrason~|tomografi~|diş|dişim|dişimi|dişime|dişçi~|tedavi~|kemoterapi~|radyoterapi~|diyaliz~|terapi~|terapist~|psikolog~|psikoloğ~|psikiyatr~|klinik~|kliniğ~|poliklinik~|polikliniğ~|aşı|aşım|aşısı|aşıya|kontrolüm|kontrole|kontrol randevu~|biyopsi~|endoskopi~|anjiyo~|jinekolo~|kürtaj~|hamile~|gebelik~|doğuma|doğum yap~|sezaryen~|veteriner~|cenaze~|mezar~|taziye~|mevlit~|mevlid~|defin~|defned~|vefat~|ölüm~|öldü~|ölen~|ölmüş~|rahmetli~|kırkı|mahkeme~|duruşma~|dava|davam|davamız|davası|davaya|icra~|avukat~|savcı~|karakol~|ifade vermeye|hapis~|hapse|cezaevi~|boşan~|ayrıldı~|ayrılık~|nafaka~|velayet~|işten çıkar~|işten at~|kovul~|hasta|hastayım|hastası|hastam|hastalık~|hastalığ~|kanser~|yoğun bakım~|polis|polise|kaza|kazası|kan tahlil~|kan ver~",
+    "never": "doktor~|hekim~|hastane~|muayene~|ameliyat~|operasyon~|tahlil~|tetkik~|mr|emar|röntgen~|ultrason~|tomografi~|diş|dişim|dişimi|dişime|dişçi~|tedavi~|kemoterapi~|radyoterapi~|diyaliz~|terapi~|terapist~|psikolog~|psikoloğ~|psikiyatr~|klinik~|kliniğ~|poliklinik~|polikliniğ~|aşı|aşım|aşısı|aşıya|kontrolüm|kontrole|kontrol randevu~|biyopsi~|endoskopi~|anjiyo~|jinekolo~|kürtaj~|hamile~|gebelik~|doğuma|doğum yap~|sezaryen~|veteriner~|cenaze~|mezar~|taziye~|mevlit~|mevlid~|defin~|defned~|vefat~|ölüm~|rahmetli~|kırkı|mahkeme~|duruşma~|dava|davam|davamız|davası|davaya|icra~|avukat~|savcı~|karakol~|ifade vermeye|hapis~|hapse|cezaevi~|boşan~|ayrıldı~|ayrılık~|nafaka~|velayet~|işten çıkar~|işten at~|kovul~|hasta|hastayım|hastası|hastam|hastalık~|hastalığ~|kanser~|yoğun bakım~|polis|polise|kaza|kazası|kan tahlil~|kan ver~",
     "other": "çalış~|hazırla~|hazırlan~|hazırlık~|prova~|bilet~|sonuç~|sonucu~|sonuc~|açıklan~|al|alacağım|alayım|alıcam|almam lazım|almalıyım|ara|arayacağım|bul|yaz|yazacağım|yazmam|oku|okuyacağım|yap|yapmalıyım|yapmam lazım|öğren~|sor|ayarla~|rezerv~|hatırlat~|planla~|düzenle~|organize~|hediye~|pasta|pastası|pastasını|kart|davetiye~|kod|kodu|kodla~|sürüm~|deploy~|yükle~|test et~|gönder~|soruları~|kağıtları~|başvur~|kayıt~|kaydol~|son gün|iptal et|ertele|kaçta|saat kaçta|nerde|ne zaman|izle",
     "off": "iptal~|kaldırıldı|olmayacak|yapılmayacak|vazgeçtim|vazgeçtik|gitmiyorum|gitmeyeceğim|gitmiyoruz|gitmeyeceğiz",
     "moved": "ertelen~|erteledi~|alındı|kaydırıldı|çekildi|değişti",
     "over": "geçti|bitti|çıktım|kazandım|kazandık|kaybettim|kaybettik|yendik|yenildik|kaldım|aldılar|almadılar|atlattım|atlattık|döndüm|döndük|vardı|güzeldi|iyiydi|kötüydü|zordu|kolaydı|harikaydı|berbattı|süperdi|eğlenceliydi",
     "none": "yok|yokmuş|değil",
     "joins": "ve|ama|fakat|çünkü|ancak|lakin|o yüzden|bu yüzden|diye|dua et|bana şans|şans dile|bana dua",
-    "is": ""
+    "is": "",
+    "neverTyped": "öldü~|ölen~|ölmüş~|ölecek~"
   }
 }

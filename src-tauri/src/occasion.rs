@@ -72,7 +72,7 @@ const AT_NIGHT: i64 = 21 * 60;
 const EVENING: i64 = 18 * 60;
 const AWAKE: std::ops::Range<i64> = 9 * 60..22 * 60;
 /// Their words are as long as that at most (`LONGEST` in occasion.ts), and it lies within a year.
-const LONGEST: usize = 80;
+pub const LONGEST: usize = 80;
 const YEAR: i64 = 366;
 
 impl Occasion {
