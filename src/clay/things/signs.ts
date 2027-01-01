@@ -12,7 +12,7 @@ import { signColors } from "../../baykus/ground";
 import type { Inks } from "../../baykus/signs";
 import type { Form } from "../cast";
 import { at, chain, size, turned } from "../figure";
-import { ball, join, limb, rope, type Solid } from "../solids";
+import { ball, join, limb, rope, type Solid, type V3 } from "../solids";
 import { AWAY, type Stuff } from "../studio";
 import { tintOf, type Bit, type Shown } from "./kit";
 
@@ -101,6 +101,7 @@ const T = {
 const behind = (bit: Bit): Bit => ({ form: bit.form, stuff: { skin: 0, size: 1, depth: 0, gloss: 0, glows: 1 } });
 const BACK = Object.fromEntries(Object.entries(T).map(([name, bit]) => [name, behind(bit)])) as Record<keyof typeof T, Bit>;
 
+interface Thing { bit: Bit; x: number; y: number; z: number; size: V3; turn: V3; a: number; flip: number }
 interface Shown1 {
   kind: keyof typeof T;
   x: number; y: number;
@@ -127,7 +128,10 @@ export class Air {
   }
 
   private readonly all: Shown1[] = [];
+  private readonly things: Thing[] = [];
   private readonly drawn: (() => void)[] = [];
+  /** 1, or −1 where everything is the other way round, as a trick is that is done to the left. */
+  side = 1;
   private readonly t: number;
   private readonly still: boolean;
 
@@ -136,9 +140,19 @@ export class Air {
     this.still = still;
   }
 
+  /** How far before the signs' own depth a token stands that is `z` before the figure's middle. */
+  static before(z: number): number {
+    return z - BEFORE;
+  }
+
+  /** A thing of its own: its middle at x, y as the canvas has them and `z` before the figure's middle, sized and turned (rad). */
+  thing(bit: Bit, x: number, y: number, z: number, size: number | V3, turn: V3, a: number): void {
+    if (a > 0.01) this.things.push({ bit, x: x * this.side, y, z, size: typeof size === "number" ? [size, size, size] : size, turn: [turn[0], turn[1] * this.side, turn[2] * this.side], a, flip: this.side });
+  }
+
   /** A token `size` across with its middle at x, y, as the canvas has them. */
   put(kind: keyof typeof T, x: number, y: number, size: number, a: number, color: string, edge = 0, turn = 0, more: Partial<Shown1> = {}): void {
-    if (a > 0.01 && size > 0.05) this.all.push({ kind, x, y, w: size, h: size, turn, a, color, edge, z: 0, calm: false, ...more });
+    if (a > 0.01 && size > 0.05) this.all.push({ kind, x: x * this.side, y, w: size, h: size, turn: turn * this.side, a, color, edge, z: 0, calm: false, ...more });
   }
 
   /** The badge of a decision: a disc with a tick that draws itself in two strokes (`d`: 0..1), or a cross. */
@@ -202,6 +216,10 @@ export class Air {
     if (shown.studio.shading) return;
     const ground = tintOf(signColors().edge);
     shown.bones.shade("head");
+    for (const { bit, x, y, z, size: [sx, sy, sz], turn, a, flip } of this.things) {
+      const k = 1 - z / AWAY;
+      shown.bit(bit, chain(at(x * k, y * k, z), turned(turn), size(sx * k * flip, sy * k, sz * k)), a);
+    }
     this.all.forEach((one, i) => {
       const z = BEFORE + one.z;
       // What is nearer looks larger: made smaller by as much, it is where and as large as it was drawn.

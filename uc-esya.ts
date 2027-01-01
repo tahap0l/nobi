@@ -15,6 +15,7 @@ import { wardrobe } from "./src/clay/things/clothes";
 import { carry, IDLE, ready, type Carried } from "./src/clay/things/index";
 import { pastimeThings } from "./src/clay/things/pastimes";
 import { workshop } from "./src/clay/things/props";
+import { brought } from "./src/clay/things/tricks";
 import type { Activity } from "./src/baykus/props";
 import { weigh, type Bit } from "./src/clay/things/kit";
 import type { MascotTheme } from "./src/core/mascot-theme";
@@ -168,6 +169,19 @@ if (show === "clothes") {
     add(`${label}, in the round`, engine(name, f as (e: OwlEngine) => void, secs));
     add(`${label}, a moment later`, engine(name, f as (e: OwlEngine) => void, secs + 0.45));
   }
+} else if (show === "tricks") {
+  // What a trick brings along: as it was drawn, and in the round at three moments.
+  cols = 4;
+  const only = q.get("only");
+  const shows: [MascotTheme, string, number[]][] = [
+    ["kangal", "bone", [1.2, 2.4, 4.2]], ["vancat", "yarn", [0.8, 1.6, 2.6]], ["panda", "bamboo", [1.2, 2.6, 4]], ["penguin", "fish", [0.6, 1.1, 1.5]],
+    ["squirrel", "acorns", [1, 2, 3]], ["octopus", "juggle", [1.2, 2.2, 4.1]], ["wolf", "howl", [1, 2.2, 3.4]], [who as MascotTheme, "firefly", [1.2, 3.6, 5]],
+  ];
+  const doing = (name: string, secs: number) => (e: OwlEngine) => { e.update(0.2); e.act(name); for (let i = 0; i < secs * 30; i++) e.update(1 / 30); };
+  for (const [name, trick, at] of shows) if (!only || trick.startsWith(only)) {
+    add(`${name}: ${trick}, as it was drawn`, engine(name, doing(trick, at[1]), 0, true));
+    for (const secs of at) add(`${name}: ${trick}, ${secs} s in`, engine(name, doing(trick, secs), 0));
+  }
 } else if (show === "engine") {
   cols = 4;
   const name = who as MascotTheme;
@@ -178,7 +192,7 @@ if (show === "clothes") {
 // What each thing weighs: its corners and how long it took to cast.
 const weights: Record<string, string> = {};
 const weighed = (all: Record<string, Bit[]>) => { for (const [name, bits] of Object.entries(all)) { const w = bits.map((bit) => weigh(bit)); weights[name] = `${w.reduce((n, one) => n + one.corners, 0)} (${w.map((one) => one.corners).join("+")}) ${Math.round(w.reduce((n, one) => n + one.ms, 0))} ms`; } };
-if (show === "weigh") { weighed(wardrobe()); weighed(workshop(figure("owl"))); weighed(pastimeThings()); }
+if (show === "weigh") { weighed(wardrobe()); weighed(workshop(figure("owl"))); weighed(pastimeThings()); weighed(brought()); }
 const rows = Math.ceil(cells.length / cols);
 c.width = cols * S; c.height = rows * S;
 const paint = () => {

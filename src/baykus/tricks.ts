@@ -242,7 +242,7 @@ const sneeze: Trick = {
 };
 
 /** Where the firefly is: in from the right, once round the head, a rest on the nose, and off. */
-function fly(sec: number): [x: number, y: number] {
+export function fly(sec: number): [x: number, y: number] {
   const jitter = (k: number) => 1.6 * Math.sin(sec * 9 * k) + 1.1 * Math.sin(sec * 15.7 * k + 1);
   if (sec < 3.1) {
     const u = sec / 3.1;
@@ -639,7 +639,7 @@ const yarn: Trick = {
 };
 
 /** In from the right, a rest within reach of the paw, and off again once it is hit. */
-function yarnAt(sec: number): number {
+export function yarnAt(sec: number): number {
   const i = seg(sec, 0, 1.1);
   const o = seg(sec, 2.02, 3.6);
   return lerp(66, 25, 1 - (1 - i) ** 2) + 42 * (1 - (1 - o) ** 2);
@@ -751,7 +751,7 @@ const fish: Trick = {
   },
 };
 
-function fishAt(sec: number): [x: number, y: number] {
+export function fishAt(sec: number): [x: number, y: number] {
   const u = clamp(sec / 1.7, 0, 1);
   return [lerp(-54, 0, u), lerp(50, 5, u) - 4 * 66 * u * (1 - u)];
 }

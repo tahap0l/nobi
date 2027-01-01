@@ -16,6 +16,8 @@
 
 import { grainOf, make, pose, soon, type Bones, type Figure, type Made, type Pose, type Swings } from "../clay/figure";
 import { Air, carry, ready, THINGS, type Carried } from "../clay/things/index";
+import { lap } from "../clay/things/props";
+import { broughtBy } from "../clay/things/tricks";
 import { figureOf, lit } from "../clay/index";
 import type { Studio } from "../clay/studio";
 import { rgb as linear } from "../clay/cast";
@@ -3188,7 +3190,19 @@ export class OwlEngine {
       draw(g, trickT, trickW);
       ctx.restore();
     };
-    if (d1 > 0.01 && trick?.back) mirrored(trick.back);
+    // What a trick brings along is a thing in the picture where it is one; what is only drawn of it stays drawn.
+    const air = new Air(t, still);
+    const brings = d1 > 0.01 && trick ? broughtBy(trick.name) : undefined;
+    if (brings) {
+      air.side = this.side;
+      brings.show({
+        air, s: g, front: lap(figure).belly,
+        behind: (draw) => mirrored(draw),
+        over: (draw) => air.after(() => mirrored(draw)),
+      }, trickT, trickW);
+      air.side = 1;
+    }
+    if (d1 > 0.01 && trick?.back && (!brings || brings.back)) mirrored(trick.back);
 
     // Both hands on what they hold: brought to the front all the way, they lie before the belly.
     const posed = this.posed({
@@ -3209,7 +3223,6 @@ export class OwlEngine {
     const work = prop === "knit" || prop === "umbrella" ? null : prop;
     const pastime = prop === "umbrella" ? prop : prop === "knit" && this.piece ? { knit: { done: doneOf(this.piece), yarn: this.piece.yarn } } : null;
     // Its signs are things in that picture too; what of them is only drawn comes once it lies on the canvas.
-    const air = new Air(t, still);
     this.drawParticles(ctx, s, h / s, d1, air);
     const carried: Carried = { who: this.who, worn: this.clothes.worn, accent: this._accent, work: { prop: work, w: pw, music: this.musicW.value, frames: this.who.frames }, pastime, air };
     const how = ready(studio, figure, posed, carried);
@@ -3219,7 +3232,7 @@ export class OwlEngine {
     pose(studio, figure, how, cast, false, also);
     ctx.drawImage(studio.canvas, 0, 0, pw2, ph2, -wide / 2, -high / 2, wide, high);
 
-    if (d1 > 0.01 && trick?.front) mirrored(trick.front);
+    if (d1 > 0.01 && trick?.front && (!brings || brings.front)) mirrored(trick.front);
     air.done();
     ctx.globalAlpha = 1;
     ctx.restore();
