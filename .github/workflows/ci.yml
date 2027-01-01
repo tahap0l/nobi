@@ -270,6 +270,55 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # The relay for other machines, as release.yml builds it, on a processor of each kind: in an empty folder, behind a real
+  # sshd and in a container (scripts/far-test.sh).
+  far:
+    name: Other machines (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            os: ubuntu-24.04
+          - arch: aarch64
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Set up Rust (stable, for musl, with clippy)
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy --no-self-update
+          rustup default stable
+          rustup target add ${{ matrix.arch }}-unknown-linux-musl
+          rustc --version
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      # Nothing else here looks at what only this feature has in it.
+      - name: Clippy
+        run: cargo clippy --locked -p nobi-hook --features far --all-targets -- -D warnings
+
+      - name: Build it, and see that it is static and small
+        run: node scripts/far-relays.mjs build
+
+      - name: Try it in an empty folder, over ssh and in a container
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openssh-server openssh-client busybox-static
+          scripts/far-test.sh target/far/nobi-hook-${{ matrix.arch }}
+
   website:
     name: Build the website
     runs-on: ubuntu-latest

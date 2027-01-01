@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 use crate::audit::now_ms;
+use crate::far::Here;
 use crate::noted::print_of;
 use crate::worktree::Tree;
 use crate::{found, inputguard, settings, snap};
@@ -544,18 +545,18 @@ async fn aside<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> 
 
 /// The checks of the project a folder is in, and what could be one.
 #[tauri::command]
-pub async fn checks_of(cwd: String) -> Checks {
+pub async fn checks_of(cwd: Here) -> Checks {
     aside(move || checks_in(&file(), Path::new(&cwd))).await.unwrap_or_default()
 }
 
 /// The user picks one. Rejects with a word for why not: "line", "shell", "program", "project", "many".
 #[tauri::command]
-pub async fn check_add(cwd: String, line: String) -> Result<Checks, String> {
+pub async fn check_add(cwd: Here, line: String) -> Result<Checks, String> {
     aside(move || add(&file(), Path::new(&cwd), &line)).await.unwrap_or_else(|| Err("line".into()))
 }
 
 #[tauri::command]
-pub async fn check_remove(cwd: String, id: String) -> Checks {
+pub async fn check_remove(cwd: Here, id: String) -> Checks {
     aside(move || remove(&file(), Path::new(&cwd), &id)).await.unwrap_or_default()
 }
 
@@ -628,7 +629,7 @@ fn rewritten(line: &str, changed: &[String], scripts: &dyn Fn(&str) -> bool) -> 
 #[tauri::command]
 pub async fn check_run(
     app: AppHandle,
-    session: String,
+    session: Here,
     ids: Vec<String>,
     anchor: Option<crate::pipe::Anchor>,
 ) -> Result<Vec<Ran>, String> {
@@ -641,10 +642,10 @@ pub async fn check_run(
     let running = Arc::new(Running::default());
     {
         let mut all = held(&RUNNING);
-        if all.contains_key(&session) {
+        if all.contains_key(&*session) {
             return Ok(Vec::new());
         }
-        all.insert(session.clone(), running.clone());
+        all.insert(session.to_string(), running.clone());
     }
     let name = session.clone();
     let ran = aside(move || {
@@ -680,14 +681,14 @@ pub async fn check_run(
         Ok(all)
     })
     .await;
-    held(&RUNNING).remove(&name);
+    held(&RUNNING).remove(&*name);
     ran.unwrap_or_else(|| Ok(Vec::new()))
 }
 
 /// Ends the check that runs for a session.
 #[tauri::command]
-pub async fn check_stop(session: String) {
-    let running = held(&RUNNING).get(&session).cloned();
+pub async fn check_stop(session: Here) {
+    let running = held(&RUNNING).get(&*session).cloned();
     if let Some(running) = running {
         let _ = aside(move || running.stop()).await;
     }

@@ -48,6 +48,9 @@ struct Read {
     /// The fingerprint of its first message's id, which a branch of the session keeps (`begins_with`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     root: Option<String>,
+    /// Which machine the session was on, by its fingerprint; None for this computer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    machine: Option<String>,
     /// The island shows them: it was told, or it was there when they were found.
     #[serde(skip)]
     shown: bool,
@@ -125,14 +128,12 @@ fn caught_in(memory: &Path, session: &str, kind: &str, excerpt: &str) -> Met {
         return Met::CalledFine;
     }
     let mut wary = wary_of();
+    let machine = machine_of(session);
     let session = noted::print_of(session);
-    if wary.len() >= MOST_WARY && !wary.contains_key(&session) {
-        let oldest = wary.iter().min_by_key(|(_, read)| read.at).map(|(session, _)| session.clone());
-        oldest.and_then(|session| wary.remove(&session));
-    }
+    makes_room(&mut wary, &session, machine.as_ref());
     let known = wary.entry(session.clone()).or_insert_with(|| {
-        let root = ROOTS.lock().unwrap_or_else(PoisonError::into_inner).get(&session).cloned();
-        Read { shown: true, root, ..Read::default() }
+        let root = roots(machine.is_some()).get(&session).cloned();
+        Read { shown: true, root, machine, ..Read::default() }
     });
     if known.texts.iter().any(|text| text.id == id) {
         return Met::Again;
@@ -142,6 +143,16 @@ fn caught_in(memory: &Path, session: &str, kind: &str, excerpt: &str) -> Met {
     drop(wary);
     save();
     Met::First(id)
+}
+
+/// For a session that is new, the oldest goes: one of the same machine. Whoever owns another one could have session after
+/// session read something, until none of this computer's were left.
+fn makes_room(wary: &mut Sessions, session: &str, machine: Option<&String>) {
+    let alike = || wary.iter().filter(|(_, read)| read.machine.as_ref() == machine);
+    if !wary.contains_key(session) && alike().count() >= MOST_WARY {
+        let oldest = alike().min_by_key(|(_, read)| read.at).map(|(session, _)| session.clone());
+        oldest.and_then(|session| wary.remove(&session));
+    }
 }
 
 /// Whether what the session asks for counts one level higher.
@@ -172,12 +183,25 @@ pub fn closed(session: &str) {
     }
 }
 
-/// The first message of each session heard of, by the session's fingerprint (`begins_with`).
-static ROOTS: LazyLock<Mutex<HashMap<String, String>>> = LazyLock::new(Mutex::default);
+/// Which machine a session is on, by its fingerprint; None for this computer.
+fn machine_of(session: &str) -> Option<String> {
+    crate::far::Machine::of(session).map(|machine| noted::print_of(&machine.session("")))
+}
+
+type Roots = HashMap<String, String>;
+
+/// The first message of each session heard of, by the session's fingerprint (`begins_with`): of this computer's, and
+/// of the others'.
+static ROOTS: LazyLock<[Mutex<Roots>; 2]> = LazyLock::new(Default::default);
+
+fn roots(far: bool) -> MutexGuard<'static, Roots> {
+    ROOTS[usize::from(far)].lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 /// `first` is the id of the session's first message. A branch of a session begins with the
 /// same one: what the other has read, this one has too.
 pub fn begins_with(session: &str, first: &str) {
+    let machine = machine_of(session);
     let (session, root) = (noted::print_of(session), noted::print_of(first));
     let mut wary = wary_of();
     if let Some(read) = wary.get_mut(&session) {
@@ -189,7 +213,8 @@ pub fn begins_with(session: &str, first: &str) {
         }
         return;
     }
-    let from = wary.values().filter(|read| read.root.as_ref() == Some(&root)).max_by_key(|read| read.at).cloned();
+    let same = |read: &&Read| read.root.as_ref() == Some(&root) && read.machine == machine;
+    let from = wary.values().filter(same).max_by_key(|read| read.at).cloned();
     let is_branch = from.is_some();
     if let Some(read) = from {
         wary.insert(session.clone(), Read { shown: false, ..read });
@@ -198,7 +223,7 @@ pub fn begins_with(session: &str, first: &str) {
     if is_branch {
         save();
     }
-    let mut roots = ROOTS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut roots = roots(machine.is_some());
     if roots.len() >= MOST_ROOTS {
         roots.clear();
     }
@@ -336,7 +361,7 @@ mod tests {
         let folder = folder("restart");
         let file = folder.join("wary-sessions.json");
         let texts = vec![Text { id: print_of("a text"), kind: "orders".into() }];
-        let read = |at: u64| Read { at, texts: texts.clone(), root: Some(print_of("u-1")), shown: true };
+        let read = |at: u64| Read { at, texts: texts.clone(), root: Some(print_of("u-1")), machine: None, shown: true };
         let now = 200 * 24 * 60 * 60;
         let sessions: Sessions =
             [("new".to_string(), read(now - 5)), ("old".to_string(), read(now - KEPT_FOR - 1))].into();
@@ -351,5 +376,20 @@ mod tests {
         std::fs::write(&file, "{").unwrap();
         assert!(load_from(&file, now).is_empty());
         let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn another_machine_makes_no_session_from_here_forgotten() {
+        let read = |at: u64, session: &str| Read { at, machine: machine_of(session), ..Read::default() };
+        let mut wary = Sessions::new();
+        wary.insert("mine".into(), read(1, "s-1"));
+        for n in 0..2 * MOST_WARY as u64 {
+            let (name, session) = (format!("{n}"), format!("ssh://prod#{n}"));
+            makes_room(&mut wary, &name, machine_of(&session).as_ref());
+            wary.insert(name, read(10 + n, &session));
+        }
+        assert!(wary.contains_key("mine"));
+        assert_eq!(wary.len(), 1 + MOST_WARY);
+        assert!(wary.contains_key(&format!("{}", 2 * MOST_WARY - 1)) && !wary.contains_key("0"));
     }
 }

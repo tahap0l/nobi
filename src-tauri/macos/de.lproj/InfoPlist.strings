@@ -9,3 +9,4 @@
 "NSDocumentsFolderUsageDescription" = "Nobi bewahrt Dateien auf, die ein Agent hier löscht, damit du sie wiederherstellen kannst.";
 "NSDownloadsFolderUsageDescription" = "Nobi bewahrt Dateien auf, die ein Agent hier löscht, damit du sie wiederherstellen kannst. Und wenn du darum bittest, sagt Nobi, wann ein Download fertig ist.";
 "NSMicrophoneUsageDescription" = "Nobi hört hier nur zu, während du mit ihm sprichst, ihm diktierst oder das Mikrofon testest.";
+"NSLocalNetworkUsageDescription" = "Nobi erreicht die Maschinen, die du in seinen Einstellungen hinzufügst, über dein eigenes ssh.";

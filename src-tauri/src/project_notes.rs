@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 use crate::audit::now_ms;
+use crate::far::Here;
 use crate::noted::print_of;
 use crate::picker::{Ask, What};
 use crate::worktree::Tree;
@@ -102,7 +103,7 @@ fn is_off(app: &AppHandle) -> bool {
 
 /// The page of the project a folder is in; "" where there is none, or they are switched off.
 #[tauri::command(async)]
-pub fn project_notes(app: AppHandle, cwd: String) -> Notes {
+pub fn project_notes(app: AppHandle, cwd: Here) -> Notes {
     if is_off(&app) {
         return Notes::default();
     }
@@ -111,7 +112,7 @@ pub fn project_notes(app: AppHandle, cwd: String) -> Notes {
 
 /// Writes it anew, and says what stands there now.
 #[tauri::command(async)]
-pub fn project_notes_set(app: AppHandle, cwd: String, text: String) -> Result<Notes, String> {
+pub fn project_notes_set(app: AppHandle, cwd: Here, text: String) -> Result<Notes, String> {
     if is_off(&app) {
         return Err("off".into());
     }
@@ -120,7 +121,7 @@ pub fn project_notes_set(app: AppHandle, cwd: String, text: String) -> Result<No
 
 /// Writes it into a file of the user's choice. None: they chose none.
 #[tauri::command]
-pub async fn project_notes_export(app: AppHandle, cwd: String) -> Result<Option<String>, String> {
+pub async fn project_notes_export(app: AppHandle, cwd: Here) -> Result<Option<String>, String> {
     let text = read(&store(), Path::new(&cwd));
     let ask = Ask {
         name: Some(pick("project-notes.md", "proje-notlari.md").into()),

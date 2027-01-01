@@ -872,6 +872,30 @@ fn a_diff_goes_on_a_press_on_its_name_and_masked() {
     });
 }
 
+/// What lies on another machine isn't to be had from here; its agent is written to as any other whose calls can be held.
+#[test]
+fn a_session_on_another_machine_is_written_to_and_shows_nothing_of_its_files() {
+    run(async {
+        let s = Set::new(true).await;
+        let there = "ssh://prod#s-1";
+        {
+            let mut known = s.table.known.lock().unwrap();
+            let one = &mut known.as_mut().unwrap().sessions[0];
+            (one.id, one.name) = (there.into(), "prod \u{b7} shop".into());
+        }
+        *s.table.changed.lock().unwrap() = vec![changed("src/cart.ts", true)];
+        s.writes("/sessions").await;
+        s.press("prod \u{b7} shop").await;
+        let keys: Vec<String> = s.telegram.keys().into_iter().map(|(text, _)| text).collect();
+        assert!(keys.len() == 1 && keys[0].contains("Stop"), "{keys:?}");
+        s.writes("use pnpm").await;
+        assert_eq!(s.told(), [told(there, "use pnpm")]);
+        s.writes("/fark").await;
+        let keys: Vec<String> = s.telegram.keys().into_iter().map(|(text, _)| text).collect();
+        assert!(!keys.is_empty() && !keys.iter().any(|text| text.contains("prod")), "{keys:?}");
+    });
+}
+
 /// Wherever a very long one is cut, no half of a secret is left.
 #[test]
 fn a_diff_is_cut_where_nothing_secret_is_torn() {

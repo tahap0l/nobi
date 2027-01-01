@@ -666,8 +666,11 @@ fn server_of(path: &str) -> Option<String> {
 
 /// Whether Nobi may look at what lies at `path` before anybody decided on it. On Windows a mere look at
 /// `\\server\share\x` signs in to that server, with the user's own name: only where the project lies on that
-/// share itself, as one in WSL does.
+/// share itself, as one in WSL does. What a session on another machine names lies there.
 pub fn may_look(path: &str, cwd: &str) -> bool {
+    if crate::whose::is_far() {
+        return false;
+    }
     #[cfg(windows)]
     return server_of(path).is_none_or(|server| server_of(cwd).as_deref() == Some(&*server));
     #[cfg(not(windows))]

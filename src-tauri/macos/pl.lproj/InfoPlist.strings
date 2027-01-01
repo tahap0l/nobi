@@ -9,3 +9,4 @@
 "NSDocumentsFolderUsageDescription" = "Nobi przechowuje pliki, które agent tu usuwa, aby można je było przywrócić.";
 "NSDownloadsFolderUsageDescription" = "Nobi przechowuje pliki, które agent tu usuwa, aby można je było przywrócić. A jeśli o to poprosisz, powie, kiedy pobieranie się skończy.";
 "NSMicrophoneUsageDescription" = "Nobi słucha tu tylko wtedy, gdy z nim rozmawiasz, dyktujesz mu lub sprawdzasz mikrofon.";
+"NSLocalNetworkUsageDescription" = "Nobi łączy się z maszynami, które dodasz w ustawieniach, przez twoje własne ssh.";

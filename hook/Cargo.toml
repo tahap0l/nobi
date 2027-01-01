@@ -11,8 +11,23 @@ build = "build.rs"
 name = "nobi-hook"
 path = "src/main.rs"
 
+# Its tests need what the feature brings (see below).
+[[test]]
+name = "far"
+required-features = ["far"]
+
+[features]
+# The relay for another machine (src/far.rs): `serve`, the way from there to the Nobi that called, and `there`, which
+# writes an agent's settings. Only the static relays for Linux are built with it; the one on the user's own computer
+# has neither.
+far = []
+
 [dependencies]
 serde_json = "1"
+
+# tests/far has the app's own end of the line in it (src-tauri/src/far), which the app keeps in its files and tells its page of.
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
 
 # Just enough Win32 to know our own SID, check who is serving the pipe, and
 # read the parent-process chain.

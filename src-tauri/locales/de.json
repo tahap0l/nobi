@@ -632,5 +632,6 @@
   "{name} asks something.": "{name} fragt etwas.",
   "{name} has failed.": "{name} ist fehlgeschlagen.",
   "{name} is done.": "{name} ist fertig.",
-  "{name} has ended.": "{name} ist beendet."
+  "{name} has ended.": "{name} ist beendet.",
+  "Takes Nobi's place": "Tritt an Nobis Stelle"
 }

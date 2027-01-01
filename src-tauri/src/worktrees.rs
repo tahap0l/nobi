@@ -30,6 +30,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
 use crate::audit::now_ms;
+use crate::far::Here;
 use crate::i18n::{pick, say};
 use crate::risk;
 use crate::worktree::{Names, Stamp, Tree};
@@ -645,7 +646,7 @@ impl From<&Own> for Left {
 /// Reads git's own files and writes nothing: the user has only chosen a folder. None where no work tree can be had: no
 /// repository, one without a commit, a bare one.
 #[tauri::command]
-pub async fn launch_place(folder: String) -> Option<Place> {
+pub async fn launch_place(folder: Here) -> Option<Place> {
     let folder = Some(folder).filter(|folder| crate::launch::valid_folder(folder))?;
     tauri::async_runtime::spawn_blocking(move || look(&checkout(Path::new(&folder))?)).await.ok()?
 }
@@ -686,7 +687,7 @@ pub fn is_ours(path: &Path) -> bool {
 
 /// The work tree of Nobi's that a session is in.
 #[tauri::command(async)]
-pub fn worktree_of(folder: String) -> Option<Left> {
+pub fn worktree_of(folder: Here) -> Option<Left> {
     own(Path::new(&folder)).as_ref().map(Left::from)
 }
 
@@ -733,7 +734,7 @@ const MOST_COUNTED: usize = 9_999;
 
 /// The user is done with a work tree. `sure`: they were asked about what is in it, and this is what they saw.
 #[tauri::command]
-pub async fn worktree_give_back(app: AppHandle, path: String, sure: Option<String>) -> Result<Back, String> {
+pub async fn worktree_give_back(app: AppHandle, path: Here, sure: Option<String>) -> Result<Back, String> {
     let days = crate::current(&app).undo_days;
     let done = tauri::async_runtime::spawn_blocking(move || {
         let own = own(Path::new(&path)).ok_or_else(|| gone_already().to_string())?;
@@ -759,7 +760,7 @@ pub struct Seen {
 
 /// What there is in one of Nobi's that nothing else has. Asks git: beside the main thread, and only while somebody looks.
 #[tauri::command]
-pub async fn worktree_look(path: String) -> Option<Seen> {
+pub async fn worktree_look(path: Here) -> Option<Seen> {
     tauri::async_runtime::spawn_blocking(move || seen(Path::new(&path))).await.ok()?
 }
 
@@ -771,7 +772,7 @@ fn seen(path: &Path) -> Option<Seen> {
 
 /// Not yet, after all.
 #[tauri::command(async)]
-pub fn worktree_keep(path: String) {
+pub fn worktree_keep(path: Here) {
     change(Path::new(&path), |own| own.leaves = None);
 }
 
@@ -1229,7 +1230,7 @@ pub fn clear_away() {
 }
 
 /// A session that worked in `folder` is over: if nothing came of it, its work tree goes as soon as its agent has ended.
-pub fn over(folder: &str) {
+pub fn over(folder: &Here) {
     let Some(own) = own(Path::new(folder)).filter(|own| own.leaves.is_none()) else { return };
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(3));

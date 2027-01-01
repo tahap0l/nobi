@@ -79,7 +79,8 @@ export async function answerTo(asks: Asks): Promise<Desk | Changed[] | string | 
     return deskNow();
   }
   const s = State.session(asks.session);
-  if (!s) return null;
+  // What was changed on another machine is read there, or here.
+  if (!s || s.far) return null;
   return asks.what === "changes" ? changedIn(s) : diffIn(s, asks.file);
 }
 

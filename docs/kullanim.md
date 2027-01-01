@@ -21,7 +21,8 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
   çalıştırıyorsa](#bir-proje-kendiliğinden-program-çalıştırıyorsa), [Paketler ve MCP
   sunucuları](#paketler-ve-mcp-sunucuları), [Ajan başlatma ve yapay zekâya
   sorma](#ajan-başlatma-ve-yapay-zekâya-sorma), [Sonra ya da düzenli olarak başlayan
-  ajan](#sonra-ya-da-düzenli-olarak-başlayan-ajan), [Kendi betiklerinden bildirim ve
+  ajan](#sonra-ya-da-düzenli-olarak-başlayan-ajan), [Başka makinelerde ve konteynerlerde çalışan
+  ajanlar](#başka-makinelerde-ve-konteynerlerde-çalışan-ajanlar), [Kendi betiklerinden bildirim ve
   soru](#kendi-betiklerinden-bildirim-ve-soru)
 - [Maskot](#maskot): [Masaüstündeki maskot](#masaüstündeki-maskot), [Maskota sorma](#maskota-sorma), [Maskotla
   konuşma](#maskotla-konuşma), [Sözle haber](#sözle-haber), [Yazmak yerine konuşmak](#yazmak-yerine-konuşmak)
@@ -1028,6 +1029,37 @@ de bir ajanın cevabından. Anahtara benzeyen bir şey kaydederken maskelenir. A
 sorduğu adada bekler, sabah maskot kimin sorduğunu söyler. Ortaya çıkan da seni bekler: Nobi hiçbirini commit'lemez,
 push'lamaz, birleştirmez, göndermez. On iş bir kez başlamak için bekleyebilir, on iş de düzenli olarak tekrarlanabilir.
 
+### Başka makinelerde ve konteynerlerde çalışan ajanlar
+
+SSH ile bağlandığın bir sunucuda ya da bu bilgisayardaki bir konteynerde çalışan ajan da adada buradakiler gibi görünür:
+ne yaptığı, ne sorduğu, turunun nasıl bittiği. **Ayarlar → Ajanlar → Makineler → Ekle**, `~/.ssh/config`'indeki adları ve
+o sırada çalışan konteynerleri listeler. Birini seç; Nobi orada hangi ajanların olduğuna bakar. **Bağla**, o makinede
+ajanın ayarlarına ne yazılacağını ve relay'in nereye konacağını gösterir. Sen onaylamadan hiçbir şey yazılmaz; tarihli bir
+yedek de orada kalır.
+
+- **Makinenin adı kartta yazar:** risk seviyesinin yanında kendi çerçevesinde, bir de düğmede, *İzin ver · prod* diye. Onu
+  oraya Nobi koyar. Ajan kendine ne derse desin bunu değiştiremez.
+- **İstek, orada nasıl çalışacaksa öyle değerlendirilir:** aynı motorla ve o makinenin klasörleriyle. YÜKSEK ve KRİTİK
+  her zamanki gibi bekletilir. Kurallarından her yerde soran ya da reddedenler orada da geçerlidir. İzin verenler ve
+  güvendiğin projeler yalnızca bu bilgisayarda geçer. **Bu oturumda … tekrar sorma** buradaki gibi çalışır.
+- **Çalışırken ona yazabilir,** onu durdurabilirsin. Bu bilgisayarın dosyalarını ya da pencerelerini gerektiren şeyler
+  sayfasında yoktur: silineni geri alma, worktree'ler, denetimler, resimler, işi bitirme, **Pencereye git**.
+- **Oraya senin kendi `ssh`'ınla gidilir:** senin ayarların, anahtarların, ajanın ve ara sunucularınla. Nobi hiçbir parola
+  görmez, ne burada ne orada port açar. ssh'ın sana soracağı bir şey varsa, örneğin yeni bir sunucunun doğru sunucu olup
+  olmadığı, makinenin satırı bunu söyler; **Terminalde aç** ile orada sorar.
+- **Bağlantı koparsa ya da Nobi kapanırsa** oradaki ajan Nobi yokmuş gibi devam eder, kendi penceresinde sorar. Nobi
+  kendiliğinden yeniden arar: önce birkaç saniye sonra, giderek seyrekleşip çeyrek saatte bir, sayfayı açtığında ise
+  hemen. Girişini reddeden bir makineyi sen **Yeniden bak**'a basana ya da Nobi başka bir gün açılana kadar aramaz;
+  bazıları kapısını çok çalan hesabı kilitler.
+- **Konteynerde** relay konteynerin içine girer, imaj olduğu gibi kalır. Konteyner yeniden oluşturulunca yeniden
+  bağlaman gerekir. Ajanının ayar dosyasını bu bilgisayarla paylaşan bir konteyner bağlanamaz.
+- **Orada Linux olmalı,** işlemcisi x86-64 ya da ARM64; kurulacak başka bir şey yok. DeepSeek Harness ve Hermes orada
+  bağlanamaz. Listeye en çok on altı makine sığar. Kendi Nobi'si çalışan bir makine ona bırakılır.
+- **Kaldır,** orada Nobi'ye ait ne varsa gösterir, sen onaylayınca relay dahil hepsini çıkarır.
+
+Bir makine bağlanamıyorsa satırında nedeni bir iki sözcükle yazar:
+[her birinin anlamı](kurulum.md#bir-makine-ya-da-konteyner-bağlanmıyor).
+
 ### Kendi betiklerinden bildirim ve soru
 
 <p align="center">
@@ -1703,6 +1735,10 @@ klasöründeki, Linux'ta `~/.local/state/nobi` altındaki bir Unix soketi.
 
 Diğer ajanlar da kendi hook'larıyla, bazıları küçük bir eklentiyle, aynı relay'i kullanır.
 
+[Başka bir makinede](#başka-makinelerde-ve-konteynerlerde-çalışan-ajanlar) bu işi oradaki relay yapar. Olayları, oradaki
+hesabından başkasının açamadığı bir soketle Nobi'nin buradan başlattığı `ssh`'a verir, cevabı da geri getirir.
+Konteynerde bunu `docker exec` taşır.
+
 ### Kimse cevap vermezse
 
 Her beklemenin bir sonu vardır. Ondan sonra ajan, Nobi yokmuş gibi kendi penceresinde sorar ya da devam eder;
@@ -1716,6 +1752,7 @@ başka türlü olan yerler tabloda.
 | Ajan bir şeyi çalıştırdı ya da turu bitiyor | Relay senden mesaj olup olmadığını, durup durmayacağını sorar: birkaç milisaniye, en çok **1,5 sn**. |
 | Diğer bütün olaylar | Bağlan, yaz, çık: en çok **2 sn**. |
 | Nobi donmuş | Aynı sınırlar geçerlidir; bir izin isteği, terminal sormadan önce relay'in tam **113 sn**'sini bekler. |
+| Başka bir makineyle bağlantı kopuk | Oradaki relay kimseyi bulamaz ve hemen çıkar, ajan her zamanki gibi sorar. Bağlantı açıkken bilgisayarın uykuya dalarsa bu, oradaki ajana tek bir çağrıda üç saniyeden az zaman kaybettirir. |
 | Ada kartı gösteremiyor | Kartın ekranda ya da sırada olduğunu doğrulamak için **800 ms**'si vardır. Sonra istek terminale döner, geç doğrulanan kart da adadan kalkar. |
 | Kimse cevap vermiyor | Süre dolmadan yirmi saniye önce ada bunu bir kez daha söyler. Nobi **108 sn**, relay **113 sn** sonra bırakır (hook 120 sn ile kayıtlıdır). Ardından Claude Code terminalde sorar. |
 | İstek başka yerde biter | Terminalde cevaplarsan, turu kesersen ya da oturumu kapatırsan kart adadan hemen kalkar; geçmişte **Başka yerde yanıtlandı** yazar. |
@@ -1759,6 +1796,10 @@ ayarlarını değiştirebilir, Nobi'nin hook'larını kaldırabilir; böyle iste
 istediğin ya da açtığındır: bir soru, yanıtlasın diye seçtiğine; maskotla konuşurken sesin OpenAI'ye; hava
 kartının yerleri Open-Meteo'ya; yeni sürüm sorusu GitHub'a. [Gizlilik
 politikası](../PRIVACY.md#nobi-gizlilik-politikası) her adresi, ne zaman sorulduğunu ve neyin gittiğini sayar.
+
+**Sunucudaki ya da dev container'daki ajanlarım da görünür mü?** Evet, [makineyi
+ekledikten](#başka-makinelerde-ve-konteynerlerde-çalışan-ajanlar) sonra. Zaten kullandığın `ssh` ya da çalışan konteyner
+yeter.
 
 **VS Code, Cursor, Windows Terminal, Terminal.app ya da iTerm2 ile çalışır mı?** Evet. Nobi doğrudan Claude
 Code'a bağlanır, oturumun nerede çalıştığı fark etmez. **Pencereye git** tmux'ta, kitty'de, WezTerm'de,

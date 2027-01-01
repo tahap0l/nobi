@@ -44,6 +44,9 @@
 //! It is also what stands behind `nobi notify`, `nobi ask`, `nobi progress` (`say.rs`) and
 //! `nobi mcp` (`mcp.rs`): the words of whoever writes a script, or of any agent. Those do
 //! wait, and say how it ended in their exit code.
+//!
+//! Built for another machine (`--features far`) it finds Nobi through a door there instead of a socket of the app's
+//! (`far.rs`), and is that door, too. Everything else is the same.
 
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -94,6 +97,8 @@ const LEAD_KEYS: &[&str] =
 mod agents;
 mod browser;
 mod counted;
+#[cfg(all(feature = "far", target_os = "linux"))]
+mod far;
 mod foreign;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -127,6 +132,10 @@ fn main() {
     let called = all.next();
     let words: Vec<String> = all.map(|word| word.to_string_lossy().into_owned()).collect();
     if let Some(code) = say::run(called.as_deref(), &words) {
+        std::process::exit(code);
+    }
+    #[cfg(all(feature = "far", target_os = "linux"))]
+    if let Some(code) = far::run(&words) {
         std::process::exit(code);
     }
     let mut args = words.into_iter();

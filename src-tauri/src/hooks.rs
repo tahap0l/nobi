@@ -30,7 +30,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::claude_mod::{self, Stands};
 use crate::i18n::{pick, say};
-use crate::settings;
+use crate::{settings, whose};
 
 /// Every event the island reacts to, with the hook timeout written to settings.json.
 /// PermissionRequest waits for a human, so it gets the decision timeout + 10 s.
@@ -148,7 +148,7 @@ fn to_share(settings: &Value) -> Option<&str> {
     let line = settings.get("statusLine")?;
     let theirs = line.get("command").and_then(Value::as_str).filter(|c| !c.trim().is_empty())?;
     let plain = line.get("type").and_then(Value::as_str) == Some("command");
-    (cfg!(not(windows)) && plain && status_line_owner(settings) == StatusLineOwner::Theirs).then_some(theirs)
+    (!whose::is_windows() && plain && status_line_owner(settings) == StatusLineOwner::Theirs).then_some(theirs)
 }
 
 fn status_line_entry() -> Value {
@@ -200,7 +200,11 @@ pub struct Sum {
 /// $CLAUDE_CONFIG_DIR when that names an absolute folder (Claude Code keeps its
 /// whole configuration there then).
 pub fn settings_path() -> PathBuf {
-    claude_dir(std::env::var_os("CLAUDE_CONFIG_DIR")).join("settings.json")
+    let dir = match whose::far() {
+        Some(machine) => machine.claude.as_ref().map_or_else(|| whose::home().join(".claude"), PathBuf::from),
+        None => claude_dir(std::env::var_os("CLAUDE_CONFIG_DIR")),
+    };
+    whose::spelled(dir.join("settings.json"))
 }
 
 fn claude_dir(config_dir: Option<std::ffi::OsString>) -> PathBuf {
@@ -224,6 +228,9 @@ fn snapshot(path: &Path) -> Result<(Value, Option<Vec<u8>>), String> {
 }
 
 pub(crate) fn settings_bytes(path: &Path) -> Result<Option<Vec<u8>>, String> {
+    if let Some(seen) = whose::looked_at(path) {
+        return seen;
+    }
     match std::fs::read(path) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -262,7 +269,10 @@ pub(crate) fn parse_settings(bytes: &[u8], path: &str) -> Result<Value, String> 
 }
 
 fn hook_command(event: &str) -> String {
-    command_for(&settings::hook_exe_path().to_string_lossy(), event)
+    match whose::far() {
+        Some(machine) => single_quoted(&machine.relay, event),
+        None => command_for(&settings::hook_exe_path().to_string_lossy(), event),
+    }
 }
 
 /// Windows: Claude Code runs a hook in Git Bash, or in PowerShell when it cannot
@@ -562,7 +572,7 @@ fn stamp() -> String {
 /// `<file name>.bak-<stamp>` next to `path`.
 fn backup_path(path: &Path) -> PathBuf {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "settings.json".into());
-    path.with_file_name(format!("{name}.bak-{}", stamp()))
+    whose::spelled(path.with_file_name(format!("{name}.bak-{}", stamp())))
 }
 
 /// FNV-1a: plenty for telling apart the bytes of two previews.
@@ -621,6 +631,17 @@ fn installed_events(settings: &Value) -> (Vec<String>, bool) {
     (events, stale)
 }
 
+/// What the settings have of Nobi's: the events, whether they are out of date, and why they can't be read.
+pub(crate) fn state() -> (Vec<String>, bool, Option<String>) {
+    match read_settings() {
+        Ok(settings) => {
+            let (events, stale) = installed_events(&settings);
+            (events, stale, None)
+        }
+        Err(err) => (Vec::new(), false, Some(err)),
+    }
+}
+
 pub fn status() -> HookStatus {
     let (current, read_error) = match read_settings() {
         Ok(value) => (value, None),
@@ -647,12 +668,15 @@ pub fn status() -> HookStatus {
 }
 
 /// The change an install (of exactly `events`) or a removal would make.
-fn prepare(install: bool, events: &[String]) -> Result<Change, String> {
+pub(crate) fn prepare(install: bool, events: &[String]) -> Result<Change, String> {
     let path = settings_path();
     let (current, before) = snapshot(&path)?;
     let mut next = if install { with_events(&current, events)? } else { without_ours(&current)? };
     let needs_relay = !installed_events(&next).0.is_empty();
-    claude_mod::set(&mut next, needs_relay);
+    // Nobi's mod talks to this computer alone.
+    if !whose::is_far() {
+        claude_mod::set(&mut next, needs_relay);
+    }
     let sum = sum_of(&current, &next)?;
     Ok(Change::new(path, before, &current, &next, install, needs_relay)?.saying(sum))
 }
@@ -843,7 +867,7 @@ impl Change {
     }
 
     /// Identifies this exact change: the file, both sides, and the direction.
-    fn key(&self) -> String {
+    pub(crate) fn key(&self) -> String {
         let mut bytes = Vec::new();
         let mut part = |data: &[u8]| {
             bytes.extend_from_slice(&(data.len() as u64).to_le_bytes());

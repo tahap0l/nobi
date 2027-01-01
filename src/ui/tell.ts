@@ -46,6 +46,8 @@ export function agentName(s: Session): string {
  * there is a window to paste the message into.
  */
 export function canTell(s: Session): boolean {
+  // One on another machine hears it with its next step, and has no window here.
+  if (s.far) return s.hears && !s.over;
   return s.hears || s.parents.length > 0;
 }
 

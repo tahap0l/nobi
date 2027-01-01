@@ -9,3 +9,4 @@
 "NSDocumentsFolderUsageDescription" = "Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.";
 "NSDownloadsFolderUsageDescription" = "Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın. İstersen bir indirmenin bittiğini de haber verir.";
 "NSMicrophoneUsageDescription" = "Nobi buradan yalnızca sen onunla konuşurken, sesle yazarken ya da mikrofonu denerken dinler.";
+"NSLocalNetworkUsageDescription" = "Nobi, ayarlarında eklediğin makinelere senin kendi ssh'ınla ulaşır.";

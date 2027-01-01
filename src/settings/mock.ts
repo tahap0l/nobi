@@ -103,6 +103,7 @@ import type {
 } from "./api";
 import { validDayStarts } from "./days";
 import { mockLive } from "./mock-live";
+import { mockMachines } from "./mock-machines";
 import { mockMind } from "./mock-mind";
 import { PLAN_SOURCES, type PlanReading, type PlanSource } from "../core/plans";
 
@@ -2565,6 +2566,7 @@ export async function createMockApi(): Promise<Api> {
     },
     ...mind.api,
     ...mockLive(q, emit),
+    ...mockMachines(q, emit),
     phoneStatus: async () => ({ ...mockPhone }),
     phoneConnect: async (token: string) => {
       await delay(400);

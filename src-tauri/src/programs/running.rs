@@ -20,6 +20,7 @@ use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 use super::{agent_of, agents_in, arguments, here, is_nobodys_home, is_shell, line_of, number_of, over_soon};
 use super::{parent_of, runs};
 use super::{End, Kind, Process, Row, DEEPEST, LISTED, PATIENCE};
+use crate::far::Here;
 use crate::post::{self, Errand};
 
 /// A command that the agent says it has in the back.
@@ -414,7 +415,7 @@ fn again(session: &str, id: u32) -> Option<Vec<Process>> {
 
 /// Opens what listens at that port in the browser; false when nothing of it does any more.
 #[tauri::command]
-pub async fn session_left_open(session: String, id: u32, port: u16) -> bool {
+pub async fn session_left_open(session: Here, id: u32, port: u16) -> bool {
     let opened = tauri::async_runtime::spawn_blocking(move || {
         let sockets = here::Listening::now();
         let there = again(&session, id).is_some_and(|its| its.iter().any(|p| sockets.of(p.pid).contains(&port)));
@@ -426,7 +427,7 @@ pub async fn session_left_open(session: String, id: u32, port: u16) -> bool {
 /// Ends something that a session left running, and waits for what comes of it. Claude Code is asked to end what it
 /// knows of: told by a signal it would take that for a failure, and begin a turn about it.
 #[tauri::command]
-pub async fn session_left_stop(session: String, id: u32, task: String) -> End {
+pub async fn session_left_stop(session: Here, id: u32, task: String) -> End {
     let whose = session.clone();
     let its = tauri::async_runtime::spawn_blocking(move || again(&whose, id)).await.ok().flatten();
     let named = !task.is_empty() && (id == 0 || its.is_some());

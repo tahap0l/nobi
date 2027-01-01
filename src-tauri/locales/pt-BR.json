@@ -643,5 +643,6 @@
   "{name} asks something.": "{name} está perguntando algo.",
   "{name} has failed.": "{name} falhou.",
   "{name} is done.": "{name} terminou.",
-  "{name} has ended.": "{name} foi encerrado."
+  "{name} has ended.": "{name} foi encerrado.",
+  "Takes Nobi's place": "Toma o lugar do Nobi"
 }

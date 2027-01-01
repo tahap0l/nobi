@@ -9,3 +9,4 @@
 "NSDocumentsFolderUsageDescription" = "Nobi conserva i file che un agente elimina qui, così puoi ripristinarli.";
 "NSDownloadsFolderUsageDescription" = "Nobi conserva i file che un agente elimina qui, così puoi ripristinarli. E, se glielo chiedi, ti dice quando un download è finito.";
 "NSMicrophoneUsageDescription" = "Nobi ascolta da qui solo mentre parli con lui, gli detti o provi il microfono.";
+"NSLocalNetworkUsageDescription" = "Nobi raggiunge le macchine che aggiungi nelle sue impostazioni, con il tuo ssh.";

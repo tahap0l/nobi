@@ -5,8 +5,8 @@
 
 use std::path::PathBuf;
 
-use super::{codex_home, moved, Provider, Shape};
-use crate::sys::home;
+use super::{codex_home, Provider, Shape};
+use crate::whose::{self, home, moved};
 
 pub(super) struct Row {
     pub provider: Provider,
@@ -41,7 +41,8 @@ pub(super) fn hermes_home() -> PathBuf {
 /// Trae's folder: the Chinese edition has one of its own, and the other goes by the same pattern.
 fn trae_home() -> PathBuf {
     let chinese = home().join(".trae-cn");
-    if chinese.is_dir() {
+    // Of another machine's folders nobody knows here but those that were asked for.
+    if !whose::is_far() && chinese.is_dir() {
         chinese
     } else {
         home().join(".trae")
@@ -454,7 +455,7 @@ pub(super) const ROWS: &[Row] = &[
         title: "Devin CLI",
         shape: Shape::Merged,
         file: || {
-            let own = if cfg!(windows) { folder("APPDATA", "AppData/Roaming") } else { config() };
+            let own = if whose::is_windows() { folder("APPDATA", "AppData/Roaming") } else { config() };
             own.join("devin").join("config.json")
         },
         events: &[

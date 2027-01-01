@@ -7,6 +7,8 @@
 //! Before sending anything we still check two things, both cheap: the socket file
 //! belongs to us, and the process on the other end runs as us (`SO_PEERCRED`).
 //! Anything else gets nothing.
+//!
+//! On another machine (`--features far`) there is no app, but a door (`far/door.rs`): the same two checks.
 
 use std::ffi::CStr;
 use std::os::unix::ffi::OsStrExt;
@@ -26,6 +28,7 @@ const CONNECT_WAIT: Duration = Duration::from_millis(300);
 /// The home folder of the account we run as, from the user database rather than
 /// `$HOME`: the app and every relay must agree on the socket even when a shell
 /// has pointed `HOME` somewhere else.
+#[cfg_attr(feature = "far", allow(dead_code))]
 fn home() -> Option<PathBuf> {
     unsafe {
         let mut pwd: libc::passwd = std::mem::zeroed();
@@ -41,9 +44,11 @@ fn home() -> Option<PathBuf> {
 }
 
 /// `sun_path` holds 108 bytes on Linux, the terminating NUL included.
+#[cfg_attr(feature = "far", allow(dead_code))]
 const MAX_SOCKET_PATH: usize = 107;
 
 /// Must match the app's `pipe::unix_socket::socket_path()` exactly.
+#[cfg_attr(feature = "far", allow(dead_code))]
 fn socket_path() -> Option<PathBuf> {
     let preferred = home()?.join(".local/state/nobi/nobi.sock");
     if preferred.as_os_str().len() <= MAX_SOCKET_PATH {
@@ -55,14 +60,22 @@ fn socket_path() -> Option<PathBuf> {
 
 /// Connects to the app. No socket, a stale one, or one that is not ours: `None`,
 /// at once — there is nothing to wait for.
+#[cfg(not(feature = "far"))]
 pub fn connect() -> Option<UnixStream> {
     let me = unsafe { libc::getuid() };
     connect_at(&socket_path()?, me, me)
 }
 
+/// Knocks at the door of another machine, wherever it may be. No door, or nobody behind it: `None`, at once.
+#[cfg(feature = "far")]
+pub fn connect() -> Option<UnixStream> {
+    let me = unsafe { libc::getuid() };
+    crate::far::door::ways().iter().find_map(|way| connect_at(&way.path, me, me))
+}
+
 /// `connect` to `path`: a socket file, not a link to one, owned by `owner`,
 /// and served by a process running as `peer` — both us, outside the tests.
-fn connect_at(path: &Path, owner: libc::uid_t, peer: libc::uid_t) -> Option<UnixStream> {
+pub(crate) fn connect_at(path: &Path, owner: libc::uid_t, peer: libc::uid_t) -> Option<UnixStream> {
     let meta = std::fs::symlink_metadata(path).ok()?;
     if !meta.file_type().is_socket() || meta.uid() != owner {
         return None;
@@ -102,7 +115,7 @@ fn connect_within(path: &Path, wait: Duration) -> Option<UnixStream> {
 }
 
 /// The user id of the process at the other end, as the kernel saw it at connect.
-fn peer_uid(stream: &UnixStream) -> Option<libc::uid_t> {
+pub(crate) fn peer_uid(stream: &UnixStream) -> Option<libc::uid_t> {
     let mut cred: libc::ucred = unsafe { std::mem::zeroed() };
     let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
     let rc = unsafe {

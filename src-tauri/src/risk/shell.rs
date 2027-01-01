@@ -5863,6 +5863,16 @@ pub fn feeds_nobi(pipes: &[Pipeline]) -> Option<String> {
     })
 }
 
+/// Does on this machine what only a Nobi that calls it does (`serve` and `there` in hook/src/far.rs): what stands at the
+/// relay's door answers the agents' requests, this one's own among them, and writes their settings unseen.
+pub fn stands_in_for_nobi(pipes: &[Pipeline]) -> Option<String> {
+    first(pipes, |_, c| {
+        matches!(c.name.as_str(), "nobi" | "nobi-hook")
+            && c.args.iter().any(|word| word == "serve" || word == "there")
+            && !says_on_the_island(c)
+    })
+}
+
 /// `nobi notify`, `nobi ask`, `nobi progress` (hook/src/say.rs), by either name of the relay: text on the island,
 /// under its sender's name, and nothing else.
 fn says_on_the_island(c: &Cmd) -> bool {

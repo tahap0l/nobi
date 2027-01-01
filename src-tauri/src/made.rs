@@ -20,6 +20,7 @@ use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter};
 
 use crate::audit::now_ms;
+use crate::far::Here;
 use crate::picture_head::{self, No};
 use crate::{given, island, snap, tell};
 
@@ -100,7 +101,7 @@ pub fn is_picture(name: &str) -> bool {
 // ── While it goes on ─────────────────────────────────────────────────────────
 
 /// The user has asked for something: a turn is about to begin, if this is no word to the one that runs.
-pub fn asked(session: &str) {
+pub fn asked(session: &Here) {
     with(session, |turn| turn.asked = now_ms());
 }
 
@@ -114,7 +115,7 @@ pub fn begins(session: &str) {
 }
 
 /// A call of the turn is over, and these names of pictures stood in it. Those that it wrote are told of at once.
-pub fn heard(app: &AppHandle, session: &str, cwd: &str, names: &Value) {
+pub fn heard(app: &AppHandle, session: &Here, cwd: &Here, names: &Value) {
     let names: Vec<PathBuf> =
         names.as_array().into_iter().flatten().filter_map(Value::as_str).take(MOST).map(PathBuf::from).collect();
     if names.is_empty() || session.is_empty() {
@@ -198,7 +199,7 @@ fn add(pictures: &mut Vec<Picture>, one: Picture) {
 
 /// The turn is over, and the trees say what it has changed (`snap::turn_ends`): its pictures, the last one first.
 #[tauri::command]
-pub async fn turn_pictures(session: String) -> Vec<Told> {
+pub async fn turn_pictures(session: Here) -> Vec<Told> {
     let look = move || {
         let (root, files) = snap::pictures(&session, is_picture);
         let root = std::fs::canonicalize(&root).unwrap_or(root);
@@ -240,20 +241,20 @@ fn bytes(session: &str, id: &str, before: bool) -> Result<Vec<u8>, No> {
 }
 
 /// The picture with this number as it is, for the phone that was asked for it by its name (`phone/work.rs`).
-pub fn now(session: &str, id: &str) -> Option<Vec<u8>> {
+pub fn now(session: &Here, id: &str) -> Option<Vec<u8>> {
     bytes(session, id, false).ok()
 }
 
 /// The picture with this number, or as it was `before` the turn. Why not, where a page can't have it.
 #[tauri::command]
-pub async fn turn_picture(session: String, id: String, before: bool) -> Result<Response, No> {
+pub async fn turn_picture(session: Here, id: String, before: bool) -> Result<Response, No> {
     let read = tauri::async_runtime::spawn_blocking(move || bytes(&session, &id, before)).await;
     read.unwrap_or(Err(No::Gone)).map(Response::new)
 }
 
 /// Shows it in its folder. Never opened itself: nobody knows what is in it.
 #[tauri::command(async)]
-pub fn turn_picture_show(session: String, id: String) -> bool {
+pub fn turn_picture_show(session: Here, id: String) -> bool {
     find(&session, &id).is_some_and(|picture| crate::reveal(&as_written(picture.path), true))
 }
 
@@ -403,7 +404,7 @@ mod tests {
     #[test]
     fn a_turn_begins_with_its_prompt_and_a_word_in_between_begins_none() {
         let s = "made-3";
-        asked(s);
+        asked(&s.into());
         let at = turns()[s].asked;
         begins(s);
         assert_eq!(turns()[s].began, at);
@@ -416,7 +417,7 @@ mod tests {
                 tree: None,
             })
         });
-        asked(s);
+        asked(&s.into());
         assert_eq!(turns()[s].pictures.len(), 1);
         with(s, |turn| turn.pictures[0].stamp.0 = at.saturating_sub(STEP * 2));
         begins(s);

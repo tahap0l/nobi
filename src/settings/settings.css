@@ -1059,6 +1059,19 @@ code.path,
 .can .can-tried { padding-inline: 2px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .agent-list.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; }
 .agent-list > .agent-row { padding: 7px 0; border: 0; }
+.far-machine { border-top: 1px solid var(--line); }
+.far-machine > .agent-row { min-height: 52px; border: 0; }
+.far-machine .pill { flex: none; padding: 3px 11px 3px 9px; font-size: var(--t-small); }
+.far-machine > .agent-row > .icon-btn .ico { transition: transform var(--d-state); }
+.far-machine > .agent-row > .icon-btn.open .ico { transform: rotate(180deg); }
+.far-area { margin: 0 0 16px 46px; }
+.far-area .agent-list { margin-bottom: 10px; }
+.far-area .row-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal-far .input { width: 100%; margin-bottom: 12px; }
+.far-offers { display: flex; flex-direction: column; max-height: 46vh; padding-bottom: 6px; overflow: auto; }
+.far-offers .spinner { margin: 12px auto; }
+.far-offers .menu-item { align-items: center; }
+.far-offers .menu-item .ico { margin: 0; }
 /* The key for a balance, below the one it is of. */
 .plan-key { margin: 2px 0 20px; }
 /* A tool Nobi has no name for: its name, its file, and in. */

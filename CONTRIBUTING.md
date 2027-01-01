@@ -139,7 +139,9 @@ carries its audio plugins and starts it twice (`scripts/linux-start.mjs`): none 
 crash. Try your own changes on Linux with WebKit drawing as it does for everybody, too:
 `WEBKIT_DISABLE_COMPOSITING_MODE=1` hides such crashes. Code that only one OS compiles is easy to break from
 the others: if you touch `#[cfg(windows)]`, `#[cfg(target_os = "macos")]` or `#[cfg(target_os = "linux")]` code, check
-CI's run on all three. A separate workflow
+CI's run on all three. A job of its own builds the relay for [other
+machines](docs/using.md#agents-on-other-machines-and-in-containers) on x86-64 and on ARM64 and tries it in an empty
+folder, behind a real sshd and in a container (`scripts/far-test.sh`). A separate workflow
 ([`.github/workflows/audit.yml`](.github/workflows/audit.yml)) runs `cargo audit` whenever the Rust
 dependencies change and once a week; it fails on a known vulnerability and on a release its authors
 yanked. What it leaves out stands in `.cargo/audit.toml` with its reason: crates that `Cargo.lock` names
@@ -161,7 +163,8 @@ and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
   and `said` (what scripts have said; `&alone`, `&many`, `&folded`), `overview` (`&many`: eight sessions, one
   of each kind; `&page=media`, `day`, `weather`, `focus` or `system` opens that card; `&many=all` the picture
   on the website, several agents by name; `&trees`: side by side on one project; `&question`, with `session`
-  and `compact` too: one has ended its turn with a question), `agent`, `recap`, `news` (the
+  and `compact` too: one has ended its turn with a question), `far` (one on another machine and one in a container; `&asks`
+  has the first ask, `&page` is its page, `&down` with the line to it lost, `&pill`), `agent`, `recap`, `news` (the
   card after an update; `&renew` with Claude Code's connection to be renewed, `&voice` with the voice commands
   gone), `session` (`&turn` ends the turn, so the detail shows its summary, and `&shut=renew`, `reload` or
   `restart` with it what would let a message go straight in; `&deleted` has it list what can be restored;
@@ -197,7 +200,7 @@ and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
   `ada`, `kartlar`, `bildirimler`, `kisayollar`, `ajanlar`, `guvenlik`, `kurallar`, `gecmis`, `prompts`,
   `hakkinda`, plus `hosgeldin` for the welcome wizard; `?tab=kartlar/weatherUnits` goes to one row by its key.
   The mock in `src/settings/mock.ts` takes extra switches to show error and edge states (`?relay=missing`,
-  `?loadError=1`, `?phone=on|work|flood|pairing|blocked`, `?deletes=none|there`, `?suggest=0`, `?calendars=1`, `?modOff=1`,
+  `?loadError=1`, `?phone=on|work|flood|pairing|blocked`, `?deletes=none|there`, `?machines=1|few|nowhere`, `?suggest=0`, `?calendars=1`, `?modOff=1`,
   `?call`…); look for `devParam()` calls and the list at the top of that file.
 - `/talk.html?do=tea 4 min` opens the mascot's bubble with that line said; `&text=` leaves it in the box,
   `&full` has a full day, `&give=` a file on the line, `&look=whole` (`part`, `mouse`, `two`, `permission`…) a
@@ -319,6 +322,9 @@ hook/src/win.rs        Windows: our SID, the pipe server's owner, the parent-pro
 hook/src/mac.rs        macOS: the socket, its owner and peer, the parent-process chain
 hook/src/linux.rs      Linux: the same, with SO_PEERCRED
 hook/src/browser.rs    the ChatGPT Web bridge's native-messaging host
+hook/src/far.rs        the relay on another machine (the feature `far`): far/serve.rs passes lines between the relays there and the
+                       Nobi that called, far/door.rs the socket they meet at, far/there.rs writes an agent's settings
+hook/tests/far/        both ends against each other: a day's work, hostile lines, a real sshd, a container
 src-tauri/src/
   risk.rs              risk engine: rule tables, categories, tests
   risk/shell.rs        the reading of shell commands: what runs, what gets written where
@@ -375,6 +381,12 @@ src-tauri/src/
   worktrees.rs         a git worktree for each agent: made, and given back (worktrees/: git.rs runs git, name.rs)
   finish.rs            from a finished turn to a merged pull request (finish/: commit.rs, push.rs, forge.rs for gh, orders.rs
                        what a repository has git run, ours.rs those opened from here and their checks, words.rs)
+  far.rs · far/        agents on other machines and in containers: names.rs the hosts in ~/.ssh/config, book.rs those the user has,
+                       ssh.rs · docker.rs the way there, child.rs the program that leads there, line.rs what goes over it, keeper.rs
+                       keeps it, there.rs looks and writes, setup.rs the review, relays.rs what comes along in the package, said.rs what
+                       a machine may say, machine.rs the names it gets here, here.rs what only holds on this computer, guest.rs its
+                       request at the door, flood.rs how much of it
+  whose.rs             whose machine a request or a settings file is of: its home folder, system and files
   jump.rs · surroundings.rs  the tab or pane a session runs in
   pulse.rs · standing.rs  what Claude Code itself says of its sessions; those that were there before Nobi
   codex.rs             where a Codex session really runs, and a message to one that waits
@@ -432,6 +444,7 @@ src/
   ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
   ui/enclosed.ts · ui/picture.ts  what lies in that box; a picture on its way, large, with a pen
   ui/made.ts           the pictures an agent has made, small on its page and large
+  ui/far-mark.ts       the sign of another machine or a container; core/far.ts whose a session is, by its name
   ui/pill.ts           the folded island
   ui/asked.ts · ui/said-rows.ts  what a script or an agent asks, on its card, and what they said, under the sessions
   ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens
@@ -771,6 +784,14 @@ has written could bring something along that nobody has read. Nor does any npm p
 there or in CI (`npm ci --ignore-scripts`). That takes some minutes more. Keep it so when you touch the
 workflow, and pin every action to a commit. Afterwards, `gh attestation verify Nobi-setup.exe --repo
 tahap0l/nobi` on a downloaded file shows whether its record is there.
+
+**The relays for other machines** are built first, each on a processor of its own kind (`scripts/far-relays.mjs build`):
+static with musl, 2 MB at most, and tried before anything else is built. Every package carries both, whichever system it
+is for, and the app is told their SHA-256 while it is built and puts nothing else on a machine. A package without them
+fails the release, as do an app that doesn't know them and a runner that isn't there. They are also files of the release,
+`Nobi-<version>-relay-linux-x86_64` and `-aarch64`, so that anybody can compare what lies on their machine with
+`SHA256SUMS.txt`. Built at home, `npm run pack` makes a Nobi that has none and says **No relay**. To try one of your own
+there, start a debug build with `NOBI_TEST_RELAY=<file>`.
 
 The macOS app goes out signed ad hoc. With an Apple Developer ID, the `sign-macos` job signs and notarizes it:
 it takes the secrets `APPLE_CERTIFICATE` (the *Developer ID Application* certificate, a `.p12` in base64),

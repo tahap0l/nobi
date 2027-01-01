@@ -6,8 +6,10 @@
 
 import { revealedText } from "../../ui/reveal";
 import type { AuditFilter, AuditStats, RiskLevel } from "../../core/bridge";
+import { farOf, inWords, pathThere } from "../../core/far";
 import { dateFormat, locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
+import { buildFarMark } from "../../ui/far-mark";
 import { api, errText, type CsvSeparator, type HistoryEntry, type HistoryPage } from "../api";
 import { SERIES, dailyChart, dailyTable, legend, rankList, riskBar } from "../charts";
 import { BY_KEYS, byLabel, cache, decisionLabel, findingLabel, findingLabels, loadCategories } from "../data";
@@ -313,6 +315,16 @@ function oversizeNote(e: HistoryEntry): string {
   return !e.target && !e.kind && e.decision === "none" ? e.message : "";
 }
 
+/** Where it ran: on another machine under that one's sign. */
+function projectOf(e: HistoryEntry): HTMLElement[] {
+  const far = farOf(e.session);
+  if (!far) return e.project ? [h("span", { class: "t-proj", title: e.cwd, text: e.project })] : [];
+  const mark = buildFarMark();
+  mark.paint(far);
+  const folder = pathThere(e.project).split("/").filter(Boolean).pop();
+  return [mark.el, ...(folder ? [h("span", { class: "t-proj", title: e.cwd, text: folder })] : [])];
+}
+
 // ── Detail drawer ─────────────────────────────────────────────────────────────
 
 let closeDrawer: (() => void) | null = null;
@@ -333,7 +345,7 @@ function openDetail(index: number) {
   };
   fact(t("hist.f.time"), fullWhen(e.ts));
   fact(t("hist.f.agent"), e.agent);
-  fact(t("hist.f.project"), e.project);
+  fact(t("hist.f.project"), farOf(e.session) ? h("span", { class: "t-under" }, ...projectOf(e)) : e.project);
   fact(t("hist.f.folder"), e.cwd, true);
   fact(t("hist.f.tool"), e.tool, true);
   fact(t("hist.f.kind"), kindLabel(e.kind));
@@ -553,7 +565,7 @@ function statsSection(): HTMLElement {
         h(
           "div",
           { class: "stat-grid" },
-          ranked(t("hist.projects"), rankList(s?.topProjects ?? [], t("hist.noRecords"))),
+          ranked(t("hist.projects"), rankList((s?.topProjects ?? []).map(([p, n]) => [inWords(p), n]), t("hist.noRecords"))),
           ranked(t("hist.topFindings"), rankList(topFindings(s), t("hist.noFindings"))),
           ranked(t("hist.tools"), rankList(s?.topTools ?? [], t("hist.noRecords"), true)),
         ),
@@ -584,8 +596,8 @@ function filterBar(): HTMLElement {
     }),
   );
   const projects: (readonly [string, string])[] = allProjects
-    ? allProjects.map(([p, n]) => [p, `${p} (${fmtNum(n)})`] as const)
-    : [...knownProjects].sort((a, b) => a.localeCompare(b, locale())).map((p) => [p, p] as const);
+    ? allProjects.map(([p, n]) => [p, `${inWords(p)} (${fmtNum(n)})`] as const)
+    : [...knownProjects].sort((a, b) => a.localeCompare(b, locale())).map((p) => [p, inWords(p)] as const);
   if (f.project && !projects.some(([p]) => p === f.project)) projects.unshift([f.project, f.project]);
   // Which agent asked is a question only where more than one did.
   const agents: (readonly [string, string])[] = (st.stats?.agents ?? []).map(([name, n]) => [name, `${name} (${fmtNum(n)})`] as const);
@@ -735,7 +747,7 @@ function table(): HTMLElement {
           "span",
           { class: "t-line t-under" },
           e.tool ? toolChip(e.tool) : null,
-          e.project ? h("span", { class: "t-proj", title: e.cwd, text: e.project }) : null,
+          ...projectOf(e),
           e.agent && e.agent !== "Claude Code" ? h("span", { class: "t-proj t-agent", text: e.agent }) : null,
         ),
       ),

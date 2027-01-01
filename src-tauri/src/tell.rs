@@ -23,6 +23,7 @@ use std::time::Instant;
 
 use serde::Serialize;
 
+use crate::far::Here;
 use crate::i18n::{both, say, told, Both};
 
 /// Longest message, in characters: more is a file's job. Below what every agent
@@ -98,10 +99,7 @@ pub fn heard(session: &str, agent: &str, event: &str, hears: bool) -> Vec<Note> 
     if event == "SessionEnd" {
         return ears.remove(session).map(|ear| ear.notes.into_iter().chain(ear.after).collect()).unwrap_or_default();
     }
-    if ears.len() >= MOST && !ears.contains_key(session) {
-        let oldest = ears.iter().min_by_key(|(_, ear)| ear.heard).map(|(session, _)| session.clone());
-        oldest.and_then(|session| ears.remove(&session));
-    }
+    makes_room(&mut ears, session);
     let new = || Ear {
         agent: agent.to_string(),
         folder: PathBuf::new(),
@@ -133,6 +131,15 @@ pub fn heard(session: &str, agent: &str, event: &str, hears: bool) -> Vec<Note> 
     Vec::new()
 }
 
+/// For a session that is new, the one longest unheard of goes: one of the same machine.
+fn makes_room(ears: &mut HashMap<String, Ear>, session: &str) {
+    let alike = || ears.iter().filter(|(other, _)| crate::far::are_alike(other, session));
+    if !ears.contains_key(session) && alike().count() >= MOST {
+        let oldest = alike().min_by_key(|(_, ear)| ear.heard).map(|(session, _)| session.clone());
+        oldest.and_then(|session| ears.remove(&session));
+    }
+}
+
 /// The session says itself that its turn is over, and no event has: the user ended it with Escape.
 pub fn rests(session: &str) {
     if let Some(ear) = ears().get_mut(session) {
@@ -152,9 +159,9 @@ pub fn agent_of(session: &str) -> Option<String> {
 }
 
 /// The session works in `folder` now.
-pub fn works_in(session: &str, folder: &str) {
-    if let Some(ear) = ears().get_mut(session).filter(|_| !folder.is_empty()) {
-        ear.folder = folder.into();
+pub fn works_in(session: &Here, folder: &Here) {
+    if let Some(ear) = ears().get_mut(&**session).filter(|_| !folder.is_empty()) {
+        ear.folder = PathBuf::from(&**folder);
     }
 }
 
@@ -465,8 +472,8 @@ mod tests {
         let s = "tell-along";
         heard(s, "PreToolUse", true);
         assert_eq!(folder_of(s), None);
-        works_in(s, if cfg!(windows) { "C:\\shop" } else { "/home/u/shop" });
-        works_in(s, "");
+        works_in(&s.into(), &(if cfg!(windows) { "C:\\shop" } else { "/home/u/shop" }).into());
+        works_in(&s.into(), &"".into());
         assert!(folder_of(s).is_some_and(|folder| folder.ends_with("shop")), "its last word on that holds");
         let first = super::tell(s, "Like this", "\"/p/shot.png\"").unwrap();
         assert!(super::tell(s, " ", "\"/p/b.png\"").is_ok(), "a picture needs no word");
@@ -585,5 +592,26 @@ mod tests {
         let long = [note(3, &"x".repeat(MAX_TEXT)), note(4, &"x".repeat(MAX_TEXT))];
         assert!(phrase(&long, "Stop", "").chars().count() < 9_500);
         assert_eq!(clean(&"é".repeat(MAX_TEXT + 5)).chars().count(), MAX_TEXT);
+    }
+
+    #[test]
+    fn another_machine_s_sessions_push_out_none_from_here() {
+        let ear = || Ear {
+            agent: String::new(),
+            folder: PathBuf::new(),
+            busy: true,
+            hears: true,
+            notes: VecDeque::new(),
+            after: VecDeque::new(),
+            stop: Halt::Wanted,
+            heard: Instant::now(),
+        };
+        let mut ears = HashMap::from([("s-1".to_string(), ear())]);
+        for n in 0..2 * MOST {
+            let session = format!("ssh://prod#{n}");
+            makes_room(&mut ears, &session);
+            ears.insert(session, ear());
+        }
+        assert!(ears.contains_key("s-1") && ears.len() == 1 + MOST, "{}", ears.len());
     }
 }

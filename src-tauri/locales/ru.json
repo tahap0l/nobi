@@ -669,5 +669,6 @@
   "{name} asks something.": "{name} о чём-то спрашивает.",
   "{name} has failed.": "{name}: ошибка.",
   "{name} is done.": "{name}: готово.",
-  "{name} has ended.": "{name}: завершено."
+  "{name} has ended.": "{name}: завершено.",
+  "Takes Nobi's place": "Занимает место Nobi"
 }

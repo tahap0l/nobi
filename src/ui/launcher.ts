@@ -162,7 +162,7 @@ export function sendsNow(): Sends {
 
 /** What a line to the mascot may have an agent wait for (core/send-later.ts): a session at work, by all that it is called, and a limit whose end is known. */
 export function latersNow(now = Date.now()): Laters {
-  const works = State.sessions.filter((s) => !s.over && s.state !== "idle").sort((a, b) => b.lastEventAt - a.lastEventAt).slice(0, MOST_NAMED);
+  const works = State.sessions.filter((s) => !s.far && !s.over && s.state !== "idle").sort((a, b) => b.lastEventAt - a.lastEventAt).slice(0, MOST_NAMED);
   const plans = { claude: State.plans.claude, codex: State.plans.codex };
   const resets = Object.entries(plans).flatMap(([id, plan]): [string, number][] => { const at = resetsNext(plan ?? null, now); return at ? [[id, at]] : []; });
   return {

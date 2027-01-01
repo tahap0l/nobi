@@ -36,7 +36,7 @@ export const placeOf = (s: Session): string => s.result?.turned?.root || s.cwd;
 const cameOf = (s: Session): unknown => s.result?.turned ?? s.result;
 
 /** Its agent is at nothing, and waits for nobody. */
-const rests = (s: Session): boolean => s.over && !!placeOf(s) && !needsUser(s) && !State.paused;
+const rests = (s: Session): boolean => !s.far && s.over && !!placeOf(s) && !needsUser(s) && !State.paused;
 
 /** Where its work stands; null while nobody knows, and while its agent is at it. */
 export const standOf = (s: Session): Stand | null => (rests(s) ? looks.get(s)?.stand ?? null : null);
@@ -44,7 +44,7 @@ export const standOf = (s: Session): Stand | null => (rests(s) ? looks.get(s)?.s
 const worked = (s: Session): boolean => s.changes.length > 0 || !!s.lastTurn?.files;
 
 /** The stations its page shows; none where there is nothing to finish. */
-export const stationsOf = (s: Session): Station[] => trackOf(standOf(s), worked(s));
+export const stationsOf = (s: Session): Station[] => (s.far ? [] : trackOf(standOf(s), worked(s)));
 
 /** Looks where it stands. Nobody is asked but git on this computer. */
 export async function lookNow(s: Session): Promise<void> {

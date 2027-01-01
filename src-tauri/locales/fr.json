@@ -640,5 +640,6 @@
   "{name} asks something.": "{name} demande quelque chose.",
   "{name} has failed.": "{name} a échoué.",
   "{name} is done.": "{name} a fini.",
-  "{name} has ended.": "{name} s'est terminé."
+  "{name} has ended.": "{name} s'est terminé.",
+  "Takes Nobi's place": "Prend la place de Nobi"
 }

@@ -277,6 +277,42 @@ fn nothing_that_may_take_a_while_runs_on_the_main_thread() {
     assert_eq!(found, named);
 }
 
+/// Commands that take a session or a folder, whosever it may be. Every other asks for one of this computer (`far::Here`):
+/// a page has sessions of other machines in front of it, too, and their folders may be called like one from here.
+const WHOSEVER: &[&str] = &[
+    // What the agent hears with its next hook, and what goes before the user's eyes.
+    "session_show",
+    "session_stop",
+    "session_tell",
+    "session_untell",
+    // How its turn ended, for the phone.
+    "phone_done",
+    // A trial in the settings: nobody looks there.
+    "rules_test",
+];
+
+/// A new command says whose session or folder it takes.
+#[test]
+fn what_touches_this_computer_for_a_session_takes_no_other_machine_s() {
+    let head = Regex::new(r"(?ms)^#\[tauri::command(?:\(async\))?\]\n(?:#\[[^\n]*\]\n)*(?:pub(?:\([a-z]+\))? )?(?:async )?fn (\w+)(?:<[^>]*>)?\((.*?)\)(?: ->[^{]*)? \{$").unwrap();
+    let names =
+        Regex::new(r"(?m)\b(?:session|cwd|folder|root|project|tree|path): (?:Option<|Vec<)?((?:\w+::)*\w+)\b").unwrap();
+    let (mut loose, mut asked) = (BTreeSet::new(), 0);
+    for path in files("src-tauri/src", ".rs") {
+        for command in head.captures_iter(&read(&path)) {
+            for taken in names.captures_iter(&command[2]) {
+                if taken[1].ends_with("Here") {
+                    asked += 1;
+                } else {
+                    loose.insert(command[1].to_string());
+                }
+            }
+        }
+    }
+    assert_eq!(loose, WHOSEVER.iter().map(|name| name.to_string()).collect(), "say whose it is: `far::Here`");
+    assert!(asked > 50, "only {asked} were found: this test reads commands no more");
+}
+
 /// How what may take a while is called. The parsed history is locked for as long as somebody reads the files.
 const TAKES_A_WHILE: [&str; 9] = [
     "audit::Log>",
@@ -1187,7 +1223,9 @@ fn the_pages_know_every_error_code_rust_answers_with() {
         crate::settings::parse_rules_import(b"[]").expect_err("an array is not a rule set"),
         crate::undo::GONE.to_string(),
     ]
-    .into();
+    .into_iter()
+    .chain(crate::far::SORRY.map(str::to_string))
+    .collect();
     let api = read("src/settings/api.ts");
     let page: BTreeSet<String> = match ts_value(&api, "CODES", &BTreeMap::new()) {
         Value::Array(codes) => codes.iter().map(|c| c.as_str().expect("a code").to_string()).collect(),
@@ -1201,6 +1239,17 @@ fn the_pages_know_every_error_code_rust_answers_with() {
     for code in [crate::agenda::FULL, crate::agenda::UNREADABLE] {
         assert!(island.contains(&format!("\"{code}\"")), "the island never checks for `{code}`");
     }
+}
+
+/// How a machine stands, and why it isn't there: the page has a word for each (src/settings/machines.ts).
+#[test]
+fn the_page_knows_every_way_a_machine_can_stand() {
+    let api = read("src/settings/api.ts");
+    let listed = |name: &str| -> Vec<String> {
+        serde_json::from_value(ts_value(&api, name, &BTreeMap::new())).unwrap_or_else(|err| panic!("{name}: {err}"))
+    };
+    let (line, why) = crate::far::ways_to_stand();
+    assert_eq!((listed("FAR_LINE"), listed("FAR_WHY")), (line, why));
 }
 
 /// What finish.rs says to the card that finishes the work: each of its shapes, its limits, and every word for a refusal,

@@ -189,6 +189,8 @@ const tr = {
   "ov.lastEvent": "Son olay {age} önce",
   "ov.context": "Bağlam penceresinin {pct} kadarı dolu",
   "ov.noRecentEvents": "Uzun süredir olay yok",
+  // Its machine can't be reached (core/far.ts).
+  "far.away": "Ulaşılamıyor",
   "ov.notWatched": "İzlenmiyor",
   "ov.fresh": "Buna daha bakmadın",
   "ov.pausedNote": "Duraklatıldı: oturumlar izlenmiyor, istekler geldikleri terminalde ya da uygulamada soruluyor.",
@@ -1527,6 +1529,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "ov.lastEvent": "Last event {age} ago",
   "ov.context": "{pct} of the context window is used",
   "ov.noRecentEvents": "No recent events",
+  "far.away": "Out of reach",
   "ov.notWatched": "Not watched",
   "ov.fresh": "You haven't looked at this yet",
   "ov.pausedNote": "Paused: sessions aren't watched and requests are asked in the terminal or app they came from.",

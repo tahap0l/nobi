@@ -38,6 +38,7 @@ mod desk;
 mod dictate;
 mod display;
 mod enclosed;
+mod far;
 mod finish;
 mod fling;
 mod focus;
@@ -145,6 +146,7 @@ mod undo;
 mod until;
 mod update;
 mod way;
+mod whose;
 mod widgets;
 #[cfg(windows)]
 mod win_user;
@@ -169,6 +171,7 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_notification::NotificationExt;
 
+use far::Here;
 use hooks::{HookPreview, HookStatus};
 use hotkeys::HotkeyStatus;
 use i18n::{is_tr, pick, say};
@@ -836,7 +839,7 @@ fn reposition(app: AppHandle) {
 /// Opens a session's working folder in VS Code when it is installed, and in
 /// Explorer / Finder otherwise.
 #[tauri::command(async)]
-fn open_folder(path: Option<String>) -> bool {
+fn open_folder(path: Option<Here>) -> bool {
     // No shell anywhere near this. The path is a project folder chosen by whoever
     // is using Claude Code, and cmd would happily read `&`, `^` and `%` in a
     // folder name as syntax. Finding the launcher ourselves and handing the path
@@ -912,7 +915,7 @@ fn on_local_disk(_: &std::path::Path) -> bool {
 /// "open" on the file itself, which would run a script or an installer. The
 /// path is absolute, so it can never be read as an option.
 #[tauri::command(async)]
-fn open_changed_file(path: String) -> bool {
+fn open_changed_file(path: Here) -> bool {
     openable_file(&path) && open_file_in_editor(&path)
 }
 
@@ -956,7 +959,7 @@ fn open_file_in_editor(p: &str) -> bool {
 /// that terminal's window, or the editor's (`jump`, `focus`). Beside the main
 /// thread: a terminal takes a moment to answer.
 #[tauri::command(async)]
-fn focus_session(session: String, pids: Vec<u32>) -> bool {
+fn focus_session(session: Here, pids: Vec<u32>) -> bool {
     jump::go(&session, &pids)
 }
 
@@ -1059,7 +1062,7 @@ async fn told_by_its_mod(letter: &enclosed::Letter) -> Result<Told, &'static str
 /// Leaves it for when the session's turn is over, whatever could be typed meanwhile. None when no turn runs: then it
 /// goes as any other does.
 fn told_after(letter: &enclosed::Letter) -> Option<Result<Told, &'static str>> {
-    let session = letter.session.as_str();
+    let session = &letter.session;
     if tell::agent_of(session).is_none_or(|agent| agent.is_empty()) {
         // Claude Code's own word goes before its events: Escape ends a turn, and Nobi may have come in the middle of one.
         match pulse::says(session) {
@@ -1071,7 +1074,7 @@ fn told_after(letter: &enclosed::Letter) -> Option<Result<Told, &'static str>> {
     match tell::tell_after(session, &letter.wrote, &letter.words(false)) {
         Ok(note) => Some(Ok(Told { id: Some(note.id), ..Told::new("queued") })),
         // At work, and its hooks take no word: typed now it would be read too soon.
-        Err("not_listening") if tell::busy().iter().any(|busy| busy == session) => Some(Err("unsure")),
+        Err("not_listening") if tell::busy().iter().any(|busy| busy == &**session) => Some(Err("unsure")),
         Err("not_listening") => None,
         Err(why) => Some(Err(why)),
     }
@@ -1083,7 +1086,8 @@ fn queued(letter: &enclosed::Letter) -> Result<Told, &'static str> {
 }
 
 fn told_at_once(letter: &enclosed::Letter) -> Result<Told, &'static str> {
-    let session = letter.session.as_str();
+    // An agent on another machine hears it with the next word its hooks get there, and in no other way.
+    let Some(session) = &Here::named(&*letter.session) else { return queued(letter) };
     let agent = tell::agent_of(session);
     if agent.as_deref() == Some("") {
         match typing::send(session, &letter.told(true)) {
@@ -1109,14 +1113,14 @@ fn told_at_once(letter: &enclosed::Letter) -> Result<Told, &'static str> {
 /// What has to happen for a message to go straight into a Claude Code session that waits
 /// (`claude_mod::why_not`); null when it does, or when there is nothing the user could do.
 #[tauri::command(async)]
-fn session_shut(session: String) -> Option<&'static str> {
+fn session_shut(session: Here) -> Option<&'static str> {
     (!post::hears(&session) && !typing::can(&session)).then(|| claude_mod::why_not(&session)).flatten()
 }
 
 /// Which way a "Compact" pressed on a session's page would go: Claude Code does it at once ("asks") or has it typed
 /// into its terminal ("types"); else the user pastes it there ("copies").
 #[tauri::command(async)]
-fn session_compacts(session: String) -> &'static str {
+fn session_compacts(session: Here) -> &'static str {
     if post::runs_errands(&session) {
         "asks"
     } else if typing::can(&session) {
@@ -1129,7 +1133,7 @@ fn session_compacts(session: String) -> &'static str {
 /// Has a session that waits compact its conversation: "began", or "stands" when the command may stand in the terminal's
 /// box and nobody has sent it, or "no" when it is the user's to type.
 #[tauri::command]
-async fn session_compact(session: String) -> &'static str {
+async fn session_compact(session: Here) -> &'static str {
     const COMMAND: &str = "/compact";
     match post::ask(&session, post::Errand::Compact).await {
         post::Came::Took => return "began",
@@ -2711,6 +2715,15 @@ pub fn run() {
             checks::check_run,
             checks::check_stop,
             clash::tree_clashes,
+            far::far_list,
+            far::far_offered,
+            far::far_look,
+            far::far_preview,
+            far::far_apply,
+            far::far_update,
+            far::far_switch,
+            far::far_forget,
+            far::far_terminal,
             finish::finish_look,
             finish::finish_files,
             finish::finish_close,
@@ -2935,6 +2948,7 @@ pub fn run() {
             snap::start();
             worktrees::start(&handle);
             finish::start(&handle);
+            far::start(&handle);
             #[cfg(feature = "cinema-test")]
             cinema::trial::begin(&handle);
             #[cfg(feature = "call-test")]

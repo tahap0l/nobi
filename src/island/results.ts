@@ -30,6 +30,8 @@ export function turnBegins(s: Session, late = false): void {
   s.result = null;
   s.pictures = [];
   const proof = (s.proof = newProof());
+  // Nobody here can look into a folder on another machine, neither now nor as the turn ends.
+  if (s.far) return void (proof.start = "none");
   proof.start = "taking";
   s.costFrom = s.usage?.costUsd ?? null;
   const folders = [...new Set([s.cwd, s.root].filter(Boolean))];
@@ -70,6 +72,7 @@ export function callOver(s: Session, { tool, input, failed, counts, changed }: O
 
 /** The turn is over: what it changed is looked at once. */
 export function turnEnds(s: Session): void {
+  if (s.far) return tellPhone(s);
   const result: TurnResult = {
     goal: s.prompt, agent: s.agent, model: s.usage?.model ?? "", ms: s.prompt ? Math.max(0, Date.now() - s.turn.at) : null,
     proof: s.proof, turned: null, now: null, checks: null, ran: [], running: null, costFrom: s.costFrom, given: new Set(), parts: new Map(), brought: false, clashes: null, wary: s.traps.length > 0, outside: [],
@@ -93,7 +96,7 @@ export function turnEnds(s: Session): void {
 /** Nobody will ask for it again. */
 export function turnGone(s: Session): void {
   s.result = null;
-  void IslandBridge.turnForget(s.id);
+  if (!s.far) void IslandBridge.turnForget(s.id);
 }
 
 /** Whether there is anything to show of it. */

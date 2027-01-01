@@ -15,6 +15,7 @@ use tokio::sync::oneshot;
 
 use super::work::{Bench, Changed, Did, Habit, Known, Later, Letter, Reply, Shut, Went, Wish};
 use crate::audit::{self, Entry};
+use crate::far::{self, Here};
 use crate::i18n::pick;
 use crate::pipe::{self, Response};
 use crate::{agents, bounds, dictate, enclosed, island, launch, made, picture_head, planned, tell, worktrees, Shared};
@@ -54,6 +55,11 @@ async fn ask<T: DeserializeOwned>(app: &AppHandle, mut what: Value) -> Option<T>
     serde_json::from_value(told?).ok()
 }
 
+/// The project a folder of this computer belongs to.
+async fn place_of(folder: &str) -> Option<worktrees::Place> {
+    worktrees::launch_place(Here::named(folder)?).await
+}
+
 /// What was chosen for the project this folder belongs to.
 fn habit<'a>(habits: &'a [(String, Habit)], home: &str) -> Option<&'a Habit> {
     habits.iter().find(|(its, _)| its == home).map(|(_, habit)| habit)
@@ -75,7 +81,10 @@ fn entry_of(did: &Did) -> Entry {
     let folder = tell::folder_of(session).map(|folder| folder.to_string_lossy().into_owned());
     let (cwd, agent) = match did {
         Did::Started { wish, name } => (wish.folder.clone(), name.clone()),
-        _ => (folder.unwrap_or_default(), audit::agent_named(&tell::agent_of(session).unwrap_or_default())),
+        _ => (
+            folder.or_else(|| far::place_of(session)).unwrap_or_default(),
+            audit::agent_named(&tell::agent_of(session).unwrap_or_default()),
+        ),
     };
     Entry {
         ts: audit::now_ms(),
@@ -129,9 +138,10 @@ impl App {
     }
 
     async fn tells(&self, session: &str, letter: &Letter) -> Went {
+        let here = Here::named(session);
         let files = match &letter.picture {
             None => Vec::new(),
-            Some(bytes) => match enclosed::brought(&self.0, session, bytes) {
+            Some(bytes) => match here.as_ref().and_then(|here| enclosed::brought(&self.0, here, bytes)) {
                 Some(id) => vec![id],
                 None => return Went::Nowhere,
             },
@@ -154,9 +164,9 @@ impl App {
         };
         let cwd = tell::folder_of(session).map(|folder| folder.to_string_lossy().into_owned()).unwrap_or_default();
         let went = marked(session, &cwd, way).await;
-        if matches!(went, Went::TooMany | Went::Nowhere) {
+        if let (Went::TooMany | Went::Nowhere, Some(here)) = (&went, here) {
             for id in files {
-                enclosed::session_files_drop(self.0.clone(), session.into(), id);
+                enclosed::session_files_drop(self.0.clone(), here.clone(), id);
             }
         }
         went
@@ -183,7 +193,7 @@ impl App {
             )
             .into());
         }
-        let place = worktrees::launch_place(wish.folder.clone()).await.filter(|_| wish.tree);
+        let place = place_of(&wish.folder).await.filter(|_| wish.tree);
         // Files with settings come along only where its user has said so here before, of each of them.
         let settings = place.is_some_and(|place| {
             let along = habit(&habits, &place.home).map(|habit| habit.along.as_slice()).unwrap_or_default();
@@ -221,15 +231,22 @@ impl Bench for App {
     }
 
     fn changes(&self, session: String) -> Later<'_, Option<Vec<Changed>>> {
+        // What was changed on another machine is read there, or at the computer.
+        if far::is_far(&session) {
+            return Box::pin(async { None });
+        }
         Box::pin(ask(&self.0, json!({ "what": "changes", "session": session })))
     }
 
     fn diff(&self, session: String, file: String) -> Later<'_, Option<String>> {
+        if far::is_far(&session) {
+            return Box::pin(async { None });
+        }
         Box::pin(ask(&self.0, json!({ "what": "diff", "session": session, "file": file })))
     }
 
     fn picture(&self, session: String, id: String) -> Later<'_, Option<Vec<u8>>> {
-        let read = tauri::async_runtime::spawn_blocking(move || made::now(&session, &id));
+        let read = tauri::async_runtime::spawn_blocking(move || made::now(&Here::named(session)?, &id));
         Box::pin(async move { read.await.ok().flatten().filter(|bytes| picture_head::passes(bytes).is_ok()) })
     }
 
@@ -255,8 +272,8 @@ impl Bench for App {
         let taken = tell::untell(session, id);
         if taken {
             // A picture is sent anew with it.
-            if let Some(files) = enclosed::taken_back(&self.0, session, id) {
-                files.into_iter().for_each(|id| enclosed::session_files_drop(self.0.clone(), session.into(), id));
+            if let Some((files, here)) = enclosed::taken_back(&self.0, session, id).zip(Here::named(session)) {
+                files.into_iter().for_each(|id| enclosed::session_files_drop(self.0.clone(), here.clone(), id));
             }
             self.emit(&json!({ "what": "held", "session": session, "id": id }));
         }
@@ -277,7 +294,7 @@ impl Bench for App {
 
     fn tree(&self, folder: String, habits: Vec<(String, Habit)>) -> Later<'_, Option<bool>> {
         Box::pin(async move {
-            let place = worktrees::launch_place(folder).await?;
+            let place = place_of(&folder).await?;
             Some(!habit(&habits, &place.home).is_some_and(|habit| habit.here))
         })
     }
@@ -330,7 +347,7 @@ mod tests {
             Did::Started { wish, name: "Codex".into() },
         ];
         tell::heard("bench-1", "Qwen", "PreToolUse", true);
-        tell::works_in("bench-1", if cfg!(windows) { "C:\\w\\api" } else { "/w/api" });
+        tell::works_in(&"bench-1".into(), &(if cfg!(windows) { "C:\\w\\api" } else { "/w/api" }).into());
         let entries: Vec<Entry> = all.iter().map(entry_of).collect();
         for entry in &entries {
             assert_eq!((entry.by.as_str(), entry.decision.as_str()), ("phone", audit::FROM_PHONE));

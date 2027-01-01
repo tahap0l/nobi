@@ -26,6 +26,7 @@ import { BELL } from "./cards/day-line";
 import { LINE_ICONS } from "./cards/shared";
 import { calmLine } from "./dock";
 import { h, icon } from "./dom";
+import { farIcon } from "./far-mark";
 import { plainly } from "./island-reveal";
 import { limitChip } from "./limit-text";
 import { isStale, mini } from "./minis";
@@ -309,7 +310,8 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       const next = row_.map((s) => s.id).join("|");
       if (next !== shown) {
         shown = next;
-        row.replaceChildren(...row_.map((s) => mini(s, 16)));
+        const far = said.news ? said.who?.far : null;
+        row.replaceChildren(...row_.map((s) => mini(s, 16)), ...(far ? [farIcon(far, 12)] : []));
       }
       row.hidden = !row_.length;
       const extra = said.news ? 0 : State.sessions.length - row_.length;

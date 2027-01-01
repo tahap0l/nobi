@@ -637,5 +637,6 @@
   "{name} asks something.": "{name}의 질문.",
   "{name} has failed.": "{name} 오류.",
   "{name} is done.": "{name} 끝남.",
-  "{name} has ended.": "{name} 종료됨."
+  "{name} has ended.": "{name} 종료됨.",
+  "Takes Nobi's place": "Nobi를 대신함"
 }

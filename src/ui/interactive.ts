@@ -6,6 +6,7 @@
 // innerHTML.
 
 import { IslandBridge } from "../core/bridge";
+import { farOf } from "../core/far";
 import type { ReviewNote } from "../core/review";
 import type { Edit, FileChange } from "../core/state";
 import { colon } from "../i18n/core";
@@ -48,13 +49,13 @@ export function changeList(changes: FileChange[], open: Set<string>, toggle: (fi
       c.removed ? h("span", { class: "change-del", text: `−${c.removed}` }) : null,
     );
     row.addEventListener("click", () => toggle(c.file));
-    // Open the file itself in the editor: a separate button, not part of the row.
-    const open_ = h(
+    // Open the file itself in the editor: a separate button, not part of the row. One on another machine no editor here has.
+    const open_ = farOf(c.file) ? null : h(
       "button",
       { class: "change-open", type: "button", title: t("ch.openFile"), "aria-label": t("ch.openFile") + colon() + lastPathComponent(c.file) },
       icon(OUT, 13),
     );
-    open_.addEventListener("click", (ev) => {
+    open_?.addEventListener("click", (ev) => {
       ev.stopPropagation();
       void IslandBridge.openChangedFile(c.file);
     });

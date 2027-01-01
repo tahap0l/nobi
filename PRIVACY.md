@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](#nobi-gizlilik-politikası)
 
-**Last updated: January 1, 2027**
+**Last updated: January 2, 2027**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and prepare messages
 for AI agents, with a mascot that lends a hand with the rest of the day. It runs on your computer and does
@@ -74,6 +74,9 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   the time, or the session it waits for, by its id and name. If it couldn't start, why; of the last run its time, its folder,
   its session's id and how it ended, in one word. What the agent said as it ended is shown and not kept. What was to start
   once goes as it starts; the rest when you delete it in **Settings → Agents → Scheduled**.
+- **Your other machines** (`far.json`), if you add any: the name, whether it is a container, its number and the account
+  there, whether it is switched on, which agents are connected and the relay's version, and when one last refused you.
+  **Remove** in **Settings → Agents → Machines** takes it off the list.
 - **What an agent's turn began and ended with** (`turns`), in a git repository: the files as git keeps them, beside your
   repository and never in it, so that you see what the turn changed and can take it back. While the page of a result is
   open, the project's other worktrees, your own folder among them, are taken the same way, to find what clashes. Files
@@ -382,6 +385,26 @@ minutes at most.
 Nothing of yours goes along but the key. As with any request, these services see your connection's IP address.
 Of the answers, the island remembers how full a plan is for its next start; the amounts are kept in memory only.
 
+## Agents on other machines
+
+Nothing of this happens before you add a machine or a container in **Settings → Agents → Machines**. While you choose one,
+Nobi reads the names in your `~/.ssh/config`, and asks the Docker on this computer which containers are running.
+
+From then on Nobi connects to it with your own `ssh`, as you do, or with `docker exec`. That machine sees what it sees of any
+sign-in of yours. Nobi doesn't get to see your keys and passwords. While Nobi runs and one of its agents is connected,
+the connection stays open.
+
+- **What goes there:** once you approve it, the small relay and the lines in the agent's settings; then your answers to its
+  requests, and the messages you write to it.
+- **What comes back:** what the agents there do and ask, as it does from those on this computer: what you wrote to them, the
+  commands, the lines they changed, how their turn ended. When you look at a machine, also the settings files of its agents,
+  which Nobi keeps in memory only.
+- **Where it stays:** on this computer, treated like everything else here. Requests are in the history, under the machine's
+  name. To your phone goes what goes there for an agent on this computer, if you switched that on.
+
+On that machine lie the relay (`~/.local/share/nobi/far`), the lines in the agents' settings and their dated copies. **Remove**
+takes out all but the copies.
+
 ## Optional package check
 
 Off until you switch it on in **Settings → Safety**. When an agent asks to install packages from npm,
@@ -632,7 +655,7 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 [English](#nobi-privacy-policy) · **Türkçe**
 
-**Son güncelleme: 1 Ocak 2027**
+**Son güncelleme: 2 Ocak 2027**
 
 Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin mesajları
 hazırlamana yardımcı olan bir masaüstü uygulamasıdır; maskotu da günün geri kalanında el uzatır.
@@ -704,6 +727,9 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   bitmesini beklediği oturumun kimliği ve adı. Başlayamadıysa nedeni; son çalışmanın saati, klasörü, oturumunun kimliği ve
   tek sözcükle nasıl bittiği. Ajanın bitirirken ne dediği gösterilir, saklanmaz. Bir kez başlayacak olan başlayınca,
   ötekiler sen **Ayarlar → Ajanlar → Zamanlanmış**'ta silince gider.
+- **Öteki makinelerin** (`far.json`), eklersen: adı, konteyner olup olmadığı, konteynerin numarası ve oradaki hesap, açık
+  olup olmadığı, hangi ajanların bağlı olduğu, relay'in sürümü ve en son ne zaman girişini reddettiği. **Ayarlar →
+  Ajanlar → Makineler**'deki **Kaldır** onu listeden çıkarır.
 - **Bir ajanın turunun başındaki ve sonundaki hâl** (`turns`), bir git deposunda: dosyalar, git'in sakladığı biçimde,
   deponun içinde değil yanında; turun neyi değiştirdiğini görebilesin ve geri alabilesin diye. Bir sonucun sayfası
   açıkken projenin öteki worktree'leri de, senin klasörün aralarında, çakışanı bulmak için aynı biçimde alınır. 5 MB'tan
@@ -1005,6 +1031,26 @@ planında ya da hesabında ne kaldığını sorar: açtığın anda ve bir ajan�
 
 Anahtardan başka sana ait hiçbir şey gitmez. Her istekte olduğu gibi bu servisler bağlantının IP adresini görür.
 Cevaplardan yalnızca bir planın ne kadar dolduğunu ada sonraki açılışı için hatırlar; tutarlar yalnızca bellekte kalır.
+
+## Başka makinelerdeki ajanlar
+
+Sen **Ayarlar → Ajanlar → Makineler**'de bir makine ya da konteyner ekleyene kadar bunların hiçbiri olmaz. Seçerken Nobi
+`~/.ssh/config`'indeki adları okur, bu bilgisayardaki Docker'a da hangi konteynerlerin çalıştığını sorar.
+
+Ondan sonra Nobi oraya senin yaptığın gibi, senin kendi `ssh`'ınla ya da `docker exec` ile bağlanır. O makine, her girişinde
+ne görüyorsa onu görür. Nobi anahtarlarını ve parolalarını görmez. Nobi çalıştığı ve orada bağlı bir ajan olduğu sürece
+bağlantı açık kalır.
+
+- **Oraya giden:** sen onaylayınca küçük relay ve ajanın ayarlarındaki satırlar; sonra isteklerine verdiğin cevaplar ve ona
+  yazdığın mesajlar.
+- **Oradan gelen:** oradaki ajanların yaptıkları ve sordukları, bu bilgisayardakilerden ne geliyorsa o: onlara yazdıkların,
+  komutlar, değiştirdikleri satırlar, turlarının nasıl bittiği. Bir makineye baktığında ajanlarının ayar dosyaları da gelir;
+  Nobi onları yalnızca bellekte tutar.
+- **Kaldığı yer:** bu bilgisayar; buradaki her şeyle aynı kurallara tabidir. İstekler geçmişte makinenin adıyla durur.
+  Telefonu açtıysan, oraya bu bilgisayardaki bir ajan için ne gidiyorsa bunlar için de o gider.
+
+O makinede relay (`~/.local/share/nobi/far`), ajanların ayarlarındaki satırlar ve bunların tarihli kopyaları durur. **Kaldır**,
+kopyalar dışında hepsini çıkarır.
 
 ## İsteğe bağlı paket denetimi
 

@@ -333,7 +333,12 @@ fn risky_in_powershell(word: &str) -> bool {
 
 /// The most that anything in the plan would ask for; None: that can't be told for sure, or it asks for leave of its own
 /// (`allowedPrompts`: commands that won't be asked about).
+///
+/// Of one that an agent on another machine has made nobody can tell here: what it says is read by this computer's folders.
 pub fn level_of(input: &Value, cwd: &str) -> Option<Level> {
+    if crate::far::is_far(cwd) {
+        return None;
+    }
     let plan = input["plan"].as_str()?;
     let asks = match &input["allowedPrompts"] {
         Value::Null => false,
@@ -467,6 +472,9 @@ mod tests {
 
     #[test]
     fn one_that_asks_for_leave_of_its_own_or_says_too_much_is_for_the_computer() {
+        let small = json!({ "plan": "Run `npm test`" });
+        assert!(level_of(&small, "/home/dev/shop").is_some());
+        assert_eq!(level_of(&small, "ssh://prod/home/dev/shop"), None, "nobody can tell of one on another machine");
         let of = |input: Value| level_of(&input, "/home/dev/shop");
         assert_eq!(
             of(json!({ "plan": "Do it", "allowedPrompts": [{ "tool": "Bash", "prompt": "run anything" }] })),

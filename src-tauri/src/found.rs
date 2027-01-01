@@ -213,6 +213,15 @@ fn known(agent: &str) -> (&'static [&'static str], &'static str, &'static [&'sta
     }
 }
 
+/// An agent's folder below the home folder on Linux, whatever Nobi runs on: for another machine (far/setup.rs).
+pub fn folder_on_linux(agent: &str) -> &'static str {
+    if agent == "goose" {
+        ".config/goose"
+    } else {
+        known(agent).1
+    }
+}
+
 /// Whether an agent runs by this name. Cursor is an editor as well, which has agents only now and then,
 /// and so are Qoder, Kiro and Trae.
 pub fn is_agent(program: &str) -> bool {

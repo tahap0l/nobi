@@ -42,6 +42,8 @@ const PROMPT: &str = "NOBI_PROMPT";
 const TREE: &str = "NOBI_TREE";
 /// The number of a session of before. It comes out of the agent's own files.
 const SESSION: &str = "NOBI_SESSION";
+/// The name of a machine of the user's.
+const MACHINE: &str = "NOBI_MACHINE";
 const PICTURES: [&str; files::MOST] = [
     "NOBI_PICTURE_1",
     "NOBI_PICTURE_2",
@@ -622,6 +624,28 @@ pub fn launch_look() -> Vec<Offered> {
 #[tauri::command(async)]
 pub fn launch_get(agent: String) -> bool {
     who::page(&agent).is_some_and(crate::sys::open_url)
+}
+
+/// Opens the user's terminal with their ssh in it, on the way to the machine they call `name` (`far`). It asks them there
+/// what Nobi lets it ask nobody: whether that is the right machine, and for what it needs to get in.
+pub fn to_machine(name: &str) -> bool {
+    let started = start(&to(name));
+    if let Err(why) = &started {
+        crate::log::line(format!("launch: no ssh: {}", why.log_text()));
+    }
+    started.is_ok()
+}
+
+fn to(name: &str) -> Line {
+    let home = crate::sys::home().to_string_lossy().into_owned();
+    Line {
+        agent: &who::SSH,
+        folder: home.clone(),
+        window: home,
+        message: String::new(),
+        first: vec![Word::Own("--"), Word::Given(MACHINE, name.to_string())],
+        last: Vec::new(),
+    }
 }
 
 /// What came of it.

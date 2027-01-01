@@ -327,6 +327,8 @@ fn rule(category: &'static str, level: Level, (label_tr, label_en): Label, tag: 
 
 // Labels a pattern and a reading of the command share, so the card shows one
 // finding however it was found.
+/// Its relay on a machine it is called from elsewhere (hook/src/far): whoever starts that answers every agent there.
+const L_STANDS_IN: Label = ("Nobi'nin yerine geçiyor", "Takes Nobi's place");
 const L_SELF: Label = ("Nobi'nin kendi dosyalarını değiştiriyor", "Changes Nobi's own files");
 const L_DOWNLOAD_EXEC: Label =
     ("İnternetten indirilen kodu doğrudan çalıştırıyor", "Runs code downloaded from the internet");
@@ -1412,6 +1414,7 @@ const DETECTORS: &[Detector] = &[
     // The uninstaller's command, run — not mentioned: it takes Nobi out of
     // Claude Code's, Codex's and Cursor's hooks without a preview.
     detector("nobi_unhook", Critical, L_UNHOOK, shell::unhooks),
+    detector("nobi_self", Critical, L_STANDS_IN, shell::stands_in_for_nobi),
     // xdotool, ydotool, xte, `xinput float`, XTest or uinput in a script: they
     // can click Nobi's Allow or type into the terminal.
     detector("synthetic_input", High, L_FAKE_INPUT, shell::fakes_input),
@@ -2350,7 +2353,7 @@ fn split_root(path: &str) -> (&str, &str) {
     let b = path.as_bytes();
     let var_end =
         |from: usize| path[from..].find(|c: char| !(c.is_alphanumeric() || c == '_')).map_or(path.len(), |i| from + i);
-    let end = if path.starts_with("\\\\") || (SHARE_SLASHES && path.starts_with("//")) {
+    let end = if path.starts_with("\\\\") || (share_slashes() && path.starts_with("//")) {
         2
     } else if matches!(b.first(), Some(b'/' | b'\\')) {
         1
@@ -2375,7 +2378,9 @@ fn split_root(path: &str) -> (&str, &str) {
 /// Whether two forward slashes start a network share (`//server/share`), as
 /// on Windows. On Linux and macOS they are the root folder:
 /// `echo x > //etc/cron.d/x` writes /etc/cron.d/x.
-const SHARE_SLASHES: bool = cfg!(windows);
+fn share_slashes() -> bool {
+    crate::whose::is_windows()
+}
 
 /// Whether a path starts from a root of its own (`split_root`): where it leads
 /// does not depend on the folder it is read in.
@@ -2452,7 +2457,7 @@ fn push_parts<'a>(parts: &mut Vec<&'a str>, rest: &'a str, fixed: bool, system_r
             }
             _ => {
                 parts.push(c);
-                if system_root && !SHARE_SLASHES && is_process_root(parts) {
+                if system_root && !share_slashes() && is_process_root(parts) {
                     parts.clear();
                 }
             }
@@ -4851,7 +4856,11 @@ pub(crate) fn assess_here(
 ) -> Assessment {
     let mut a = assess_at(tool, input, cwd, truncated, off, folders);
     let serious = || a.findings.iter().filter(|f| f.level >= High);
-    if a.level == High && !a.manual_review && serious().all(|f| f.category == "recursive_delete") {
+    if !crate::whose::is_far()
+        && a.level == High
+        && !a.manual_review
+        && serious().all(|f| f.category == "recursive_delete")
+    {
         let dialect = match tool.to_ascii_lowercase().as_str() {
             "bash" => shell::Dialect::Posix,
             "powershell" => shell::Dialect::PowerShell,
@@ -4963,10 +4972,14 @@ fn home_dir() -> String {
 
 /// The folders a request is scored against: this user's home ("" when
 /// unknown) and Claude Code's configuration folder when $CLAUDE_CONFIG_DIR
-/// moves it out of ~/.claude. Read here, then handed in (`assess_at`), so
-/// tests never depend on the environment they run in.
+/// moves it out of ~/.claude, or those of the machine this is about (`whose`).
+/// Read here, then handed in (`assess_at`), so tests never depend on the
+/// environment they run in.
 pub(crate) fn user_folders() -> (String, Option<String>) {
-    (home_dir(), claude_config_dir())
+    match crate::whose::far() {
+        Some(machine) => (machine.home.clone(), machine.claude.clone()),
+        None => (home_dir(), claude_config_dir()),
+    }
 }
 
 /// Scores one permission request, skipping the categories in `off`.

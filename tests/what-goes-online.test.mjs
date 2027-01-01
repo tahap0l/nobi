@@ -44,6 +44,13 @@ const codeOf = (file) =>
     .filter((line) => !/^\s*(?:\/\/|\/?\*)/.test(line))
     .join("\n");
 
+/** The two halves of a policy: each language says all of it. */
+const halves = (file) => {
+  const both = text(file).split(file.endsWith(".md") ? /^# Nobi Gizlilik Politikası\r?$/m : /<article class="policy-content" lang="en"/);
+  assert.equal(both.length, 2, `${file} has two halves`);
+  return both;
+};
+
 test("every host Nobi speaks to stands in both halves of the privacy policy", () => {
   const [english, turkish] = text("PRIVACY.md").split(/^# Nobi Gizlilik Politikası\r?$/m);
   assert.ok(turkish, "the policy has two halves");
@@ -73,6 +80,20 @@ test("what git and gh are asked of a server for the user stands in both halves",
     for (const what of ["finish.json", "GH_TELEMETRY", "`gh`", "`git`"]) assert.ok(half.includes(what), what);
   }
   assert.ok(codeOf("finish/forge.rs").includes('"GH_TELEMETRY", "false"'));
+});
+
+test("other machines are reached by the user's own ssh and docker, and by nothing else", () => {
+  // far/ways.rs finds the programs. Nothing there opens a connection or listens for one itself: another way to a machine, or
+  // another program, goes into the part on agents on other machines first.
+  const far = rust.filter((file) => file.startsWith("far/") || file === "far.rs");
+  assert.ok(far.length > 12, `only ${far.length} files: the code has moved`);
+  const code = far.map(codeOf).join("\n");
+  assert.deepEqual([...code.matchAll(/found::program\("([^"]+)"\)/g)].map(([, name]) => name).sort(), ["docker", "ssh"]);
+  assert.doesNotMatch(code, /\b(?:Tcp|Udp|Unix)(?:Stream|Listener|Socket)\b|reqwest|https?:\/\//);
+  // Nobody is asked for a password, and nothing but the relay's lines goes through the connection.
+  for (const option of ["BatchMode=yes", "ClearAllForwardings=yes", "Tunnel=no", "PermitLocalCommand=no"]) assert.ok(codeOf("far/ssh.rs").includes(`"${option}"`), option);
+  for (const text of [...halves("PRIVACY.md"), ...halves("website/privacy.html")]) for (const what of ["far.json", "docker exec", ".ssh/config", "share/nobi/far"]) assert.ok(text.includes(what), what);
+  for (const what of ["BatchMode", "docker exec", "src-tauri/src/far.rs"]) assert.ok(text("SECURITY.md").includes(what), what);
 });
 
 test("no page asks the network by itself", () => {

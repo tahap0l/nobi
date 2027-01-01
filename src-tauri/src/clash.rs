@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 
+use crate::far::Here;
 use crate::snap;
 use crate::worktree::Tree;
 use crate::worktrees::git::{Git, Trouble};
@@ -145,7 +146,7 @@ fn clashes(cwd: &Path, take: &Take) -> Clashes {
 
 /// The project's other work trees, and whether what is in them goes together with what is in this one.
 #[tauri::command]
-pub async fn tree_clashes(cwd: String) -> Clashes {
+pub async fn tree_clashes(cwd: Here) -> Clashes {
     let look = move || clashes(Path::new(&cwd), &snap::tree_of);
     // Not on one of the few threads that answer the agents.
     tauri::async_runtime::spawn_blocking(look).await.unwrap_or_default()

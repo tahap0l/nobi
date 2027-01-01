@@ -778,7 +778,9 @@ impl Inner {
     async fn pick(self: &Arc<Self>, to: &Arc<Paired>, then: Then) {
         let Some(mut known) = self.known(to).await else { return };
         let can = |one: &Session| match then {
-            Then::Show | Then::Changes => true,
+            Then::Show => true,
+            // What was changed on another machine isn't read from here.
+            Then::Changes => !crate::far::is_far(&one.id),
             Then::Stop => one.stops,
             Then::Tell(_) => self.work.bench.can_be_held(&one.agent),
         };
@@ -837,7 +839,10 @@ impl Inner {
             let here = pick("What you write now goes here.", "Şimdi yazdıkların buraya gider.");
             text.put("\n\n").put(&if reaches { here.to_string() } else { not_now(&name_of(one)) });
         }
-        let mut keys: Vec<Key> = vec![(pick("What has changed", "Neler değişti").into(), "c".into())];
+        let mut keys: Vec<Key> = Vec::new();
+        if !crate::far::is_far(session) {
+            keys.push((pick("What has changed", "Neler değişti").into(), "c".into()));
+        }
         if !one.pictures.is_empty() {
             keys.push((format!("{} ({})", pick("Pictures", "Resimler"), one.pictures.len()), "i".into()));
         }

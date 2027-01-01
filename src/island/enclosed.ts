@@ -19,7 +19,7 @@ const sources = new Map<string, { img: HTMLImageElement; marks: Marks }>();
 const thumbs = new Thumbs(96, 96);
 
 /** Whether its page has a place for pictures and files. */
-export const canTake = (s: Session): boolean => canTell(s) && takesFiles(s.agent);
+export const canTake = (s: Session): boolean => !s.far && canTell(s) && takesFiles(s.agent);
 
 /** What lies in its box and is on its way with no message. */
 export const lying = (s: Session): Enclosed[] => s.files.filter(({ id }) => !s.going.includes(id));

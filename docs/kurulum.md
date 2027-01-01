@@ -319,6 +319,13 @@ bulursun.
 Bir betiğin adaya bildirim bırakması ya da sana bir şey sorması için: [kendi betiklerinden bildirim ve
 soru](kullanim.md#kendi-betiklerinden-bildirim-ve-soru).
 
+### Başka bir makine ya da konteyner
+
+SSH ile çalıştığın ve bu bilgisayardaki bir konteynerde duran ajanlar **Ayarlar → Ajanlar → Makineler**'den, aynı
+incelenmiş farkla bağlanır. Orada x86-64 ya da ARM64 işlemcili bir Linux, burada da sana hiçbir şey sormadan içeri giren
+bir `ssh prod` gerekir; konteyner için konteynerin çalışıyor, Docker'ın bu bilgisayarda olması yeter.
+[Nasıl çalıştığı](kullanim.md#başka-makinelerde-ve-konteynerlerde-çalışan-ajanlar).
+
 ## 6. Çalıştığını deneme
 
 1. Yeni bir Claude Code oturumu başlat. Ada kısa süreliğine "oturum başladı" der; fareyi ekranın üst
@@ -459,6 +466,11 @@ kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile sil,
 Her değişikliği incelemek istersen önce bağlantıları **Ayarlar → Ajanlar**'da, her ajanın kartındaki
 **Ayrıntılar → Bağlantıyı kaldır…** ile kaldır.
 
+Kaldırıcı [öteki makineleri ve konteynerleri](kullanim.md#başka-makinelerde-ve-konteynerlerde-çalışan-ajanlar) aramaz.
+Nobi'yi oradan önce, **Ayarlar → Ajanlar → Makineler**'deki **Kaldır** ile çıkar. Kalan bir şey zarar vermez: oradaki
+relay kimseyi bulamaz ve hemen çıkar. Elle yaparsan, o ajanın ayarlarındaki `nobi-hook` geçen satırları, ardından
+`~/.local/share/nobi/far` klasörünü sil.
+
 ChatGPT Web köprüsünü kurduysan eklentisini de `chrome://extensions` ya da `edge://extensions`
 sayfasından kaldır. [Nobi'nin MCP sunucusunu](kullanim.md#kendi-betiklerinden-bildirim-ve-soru) verdiğin bir
 ajanda kaydı sen oradan çıkarana kadar kalır: `claude mcp remove --scope user nobi`, `codex mcp remove nobi`.
@@ -476,6 +488,7 @@ ajanda kaydı sen oradan çıkarana kadar kalır: `claude mcp remove --scope use
 | Adanın rafındaki dosyaların yerleri | `%LOCALAPPDATA%\Nobi\shelf.json` |
 | Nobi'nin ajanlar için açtığı worktree'ler ve bir ajan için yapıştırdıkların, bir gün | `%LOCALAPPDATA%\Nobi\worktrees.json`, `launch` |
 | Sonra ya da düzenli olarak başlayacak ajanlar | `%LOCALAPPDATA%\Nobi\planned.json` |
+| Öteki makinelerin ve konteynerlerin (orada: relay `~/.local/share/nobi/far` içinde, yedekler ajanların dosyalarının yanında) | `%LOCALAPPDATA%\Nobi\far.json` |
 | Öteki takvimlerin ve her birinin son kopyası | `%APPDATA%\Nobi\calendars.json`, `%APPDATA%\Nobi\calendars` |
 | Video penceresinin durduğu yer | `%LOCALAPPDATA%\Nobi\cinema.json` |
 | Diskinde ne kadar yer olduğu, 30 gün boyunca günde bir sayı | `%LOCALAPPDATA%\Nobi\machine.json` |
@@ -637,6 +650,30 @@ sürümünde varsa, kendi `codex queue` komutuyla alır. Öteki ajanlara çalı�
 
 Bu, ajan çalışırken oluyorsa hook'ları yerinde değildir: **Ayarlar → Ajanlar**'a bak ve oturumu yeniden
 başlat. Nobi açıldığından beri sesi çıkmamış bir ajana bir sonraki adımından itibaren yazabilirsin.
+
+### Bir makine ya da konteyner bağlanmıyor
+
+Nedeni **Ayarlar → Ajanlar → Makineler**'deki satırında yazar. Nobi'nin ilk yaptığı, bir terminalde `ssh prod true`
+yazmaktan farksızdır (`prod` yerine makinenin adı): bunun bir şey sormadan ve hatasız bitmesi gerekir.
+
+| Yazan | Anlamı ve ne yapılacağı |
+| --- | --- |
+| **Ulaşılamıyor** | O adla cevap veren yok: makine ya da VPN'in kapalı. Nobi giderek seyrekleşerek aramayı sürdürür, sayfayı açtığında ise hemen arar. |
+| **Kimliği tanınmıyor** | ssh'ın oraya hiç bağlanmamış. **Terminalde aç** ile sorar; evet demeden önce parmak izini karşılaştır. |
+| **Kimliği değişmiş** | Hep gösterdiğinden başka bir anahtar gösteriyor. Ya yeniden kuruldu ya da yerine başkası cevap veriyor. Eski anahtarı `ssh-keygen -R` ile silmeden önce hangisi olduğunu öğren. |
+| **Giriş reddedildi** | Anahtarlarından hiçbirini kabul etmiyor. Nobi senin yerine parola ya da kod yazamaz: anahtarını oraya koy, parolalı bir anahtarı da ajanına ekle (`ssh-add`). `ControlMaster`'ının açık tuttuğu bir bağlantı varsa Nobi onu da kullanır. |
+| **Yanıt yok** | İçeri alınıyorsun ama ses gelmiyor: anahtarın dokunmanı bekliyor ya da oradaki kabuk başka bir şey başlatıyor. |
+| **ssh ayarı hatalı** | ssh kendi ayarlarını anlamıyor. `ssh prod` hangi satır olduğunu söyler. |
+| **Relay yok** | Nobi'de o işlemci için relay yok ya da oradaki ev klasöründen program başlatılamıyor. |
+| **Relay eski** | Onu daha eski bir Nobi koymuş. **Relay'i güncelle** yenisini yerine koyar. |
+| **Başka bir Nobi'de** | O zamandan beri başka bir bilgisayarın onu aramış. Burada kapatıp açarsan geri gelir. |
+| **Kendi Nobi'si var** | Orada bir Nobi çalışıyor ve ajanlarını kendisi gösteriyor. |
+| **Çok yoğun** | Ajanların gönderdiğinden çok fazlasını, çok uzun süre gönderdi; Nobi hattı kapattı. Yeniden aramak için kapatıp aç. |
+| **Çalışmıyor**, **Docker yok** | Konteyner durmuş ya da bu bilgisayarda cevap veren bir Docker yok. |
+| **Linux değil** | O sistem için henüz relay yok. |
+
+"O dosya bu bilgisayarın dosyası", ajanının ayar klasörünü bu bilgisayardan alan bir konteynerde çıkar. Orada
+bağlansaydı, buradaki ajanların da yalnızca konteynerde olan bir relay'i arardı.
 
 ### Claude masaüstü uygulamasında komutlar adayı bekliyor
 
@@ -951,6 +988,7 @@ kabuk ve MCP komutunu engeller.
 | Adanın rafındaki dosyaların yerleri | aynı klasörde `shelf.json` |
 | Nobi'nin ajanlar için açtığı worktree'ler ve bir ajan için yapıştırdıkların, bir gün | aynı klasörde `worktrees.json` ve `launch` |
 | Sonra ya da düzenli olarak başlayacak ajanlar | aynı klasörde `planned.json` |
+| Öteki makinelerin ve konteynerlerin | aynı klasörde `far.json` |
 | Öteki takvimlerin ve her birinin son kopyası | aynı klasörde `calendars.json` ve `calendars` |
 | Video penceresinin durduğu yer | aynı klasörde `cinema.json` |
 | Diskinde ne kadar yer olduğu, 30 gün boyunca günde bir sayı | aynı klasörde `machine.json` |
@@ -1181,7 +1219,7 @@ silinince ise Claude Code her adımda hook hatası bildirir, Cursor her kabuk ve
 | | |
 | --- | --- |
 | Ayarlar (ve içe aktarmadan ya da sıfırlamadan önce alınan kopyaları: `settings.bak-*.json`), gün kartının notları (`agenda.json`), maskotun senin hakkında bildikleri (`me.json`), öteki takvimlerin ve her birinin son kopyası (`calendars.json`, `calendars`), ChatGPT'de kimin oturum açtığı (`chatgpt.json`) ve kendi seslerin (`sounds`) | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
-| Geçmiş, günlük, relay, Claude Code'un bekleyen oturuma mesaj için yüklediği eklenti (`claude-mod`), bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), Nobi'nin ajanlar için açtığı worktree'ler (`worktrees.json`), bir ajan için yapıştırdıkların, bir gün (`launch`), sonra başlayacak ajanlar (`planned.json`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
+| Geçmiş, günlük, relay, Claude Code'un bekleyen oturuma mesaj için yüklediği eklenti (`claude-mod`), bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), Nobi'nin ajanlar için açtığı worktree'ler (`worktrees.json`), bir ajan için yapıştırdıkların, bir gün (`launch`), sonra başlayacak ajanlar (`planned.json`), öteki makinelerin ve konteynerlerin (`far.json`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
 | Pencerelerin WebView verisi ve önbelleği; adanın en son bildiği oturumlar ve plan limitleri de burada | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |

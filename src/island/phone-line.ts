@@ -4,6 +4,7 @@
 
 import { asksYou } from "../core/attention";
 import { IslandBridge } from "../core/bridge";
+import { inWords } from "../core/far";
 import { treeAt } from "../core/race";
 import { ownOf, verdictOf } from "../core/result";
 import { State, type Session } from "../core/state";
@@ -14,6 +15,7 @@ import { agentName } from "../ui/tell";
 /** The folder's own name. What the session is called may be a summary of what its user wrote. */
 export function projectOf(s: Session): string {
   const at = s.root || s.cwd;
+  if (s.far) return inWords(at);
   return (treeAt(at)?.home ?? at).split(/[\\/]/).filter(Boolean).pop() ?? "Nobi";
 }
 

@@ -1777,7 +1777,7 @@ export class Island {
     const s = State.session(id);
     if (!s) return;
     const fallback = () => {
-      if (s.cwd) void Bridge.openFolder(s.cwd);
+      if (s.cwd && !s.far) void Bridge.openFolder(s.cwd);
     };
     if (!s.parents.length) {
       fallback();

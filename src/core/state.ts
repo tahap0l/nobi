@@ -15,6 +15,7 @@ import type { HandBackPlace } from "../i18n/island";
 import type {
   CompactWay, DeletedFiles, HookConnections, HotkeyStatus, KeptNote, Left, OutOfReach, QuietReason, RiskAssessment, RiskLevel,
 } from "./bridge";
+import { farOf, type Far } from "./far";
 import { First } from "./first";
 import type { Hands } from "./hands";
 import type { Source } from "./heard-from";
@@ -199,6 +200,8 @@ export interface Session {
   branch: string;
   /** The worktree it works in, beside its project's own folder; null in that. */
   tree: TreeName | null;
+  /** The other machine it runs on, by its `id` (far.ts); null for this computer. */
+  far: Far | null;
   /** Its agent's hooks take what the user tells it from here (tell.rs). */
   hears: boolean;
   /** What the user wrote to it and it hasn't read yet, oldest first. `files`: what goes along, by name; `after`: for the end of its turn. */
@@ -259,8 +262,12 @@ function withoutTree(name: string, tree?: TreeName | null): string {
 /** A session's name without what tells it from its namesakes: the number, and the worktree it works in. */
 export function plainName(s: Session): string {
   const tail = ` (${s.no})`;
-  return withoutTree(s.no > 1 && s.name.endsWith(tail) ? s.name.slice(0, -tail.length) : s.name, s.tree);
+  return withoutFar(withoutTree(s.no > 1 && s.name.endsWith(tail) ? s.name.slice(0, -tail.length) : s.name, s.tree), s.far);
 }
+
+/** One on another machine is called after that first, wherever there is only its name to go by. Beside the machine's own sign it isn't. */
+const ofFar = (far: Far | null | undefined, name: string): string => (far ? `${far.name} · ${name}` : name);
+const withoutFar = (name: string, far: Far | null): string => (far && name.startsWith(ofFar(far, "")) ? name.slice(ofFar(far, "").length) : name);
 
 /** What identifies the tool call behind a request, to recognise the event that resolves it. */
 export interface CallSignature {
@@ -445,11 +452,12 @@ export function isPlainLow(a: Approval): boolean {
  * Whether one batch click may allow a waiting request: low in every sense, and
  * shown whole in the batch row. A file write is not — its row would show the
  * path, never what goes into the file — so it is answered on its own card,
- * which shows the content (Rust checks the same, `pipe::Waiting::batchable`).
+ * which shows the content, and nor is one from another machine, whose card
+ * says so (Rust checks the same, `pipe::Waiting::batchable`).
  * The allow hotkey still covers it: it answers the card on screen.
  */
 export function isBatchable(a: Approval): boolean {
-  return isPlainLow(a) && a.risk.kind !== "write";
+  return isPlainLow(a) && a.risk.kind !== "write" && !farOf(a.sessionId);
 }
 
 /**
@@ -492,6 +500,8 @@ export interface NameSource {
   /** An agent other than Claude Code. */
   agent?: string;
   tree?: TreeName | null;
+  /** The other machine it runs on. */
+  far?: Far | null;
 }
 
 /**
@@ -501,9 +511,9 @@ export interface NameSource {
  */
 export function sessionName(from: NameSource, generic: string): string {
   const title = from.title?.trim();
-  if (title) return title;
+  if (title) return ofFar(from.far, title);
   const folder = from.tree ? `${from.tree.of} · ${from.tree.name}` : lastPathComponent(from.root || from.cwd || "") || generic;
-  return from.agent ? `${from.agent} · ${folder}` : folder;
+  return ofFar(from.far, from.agent ? `${from.agent} · ${folder}` : folder);
 }
 
 /** So long may a name be when it is said: what happened comes after it. */
@@ -513,8 +523,8 @@ const SAID_NAME = 60;
  * What a session is called in the hearing of others: by its project, never by a title, nor by a worktree, which is
  * called after what its agent was asked.
  */
-export function aloud(s: Pick<Session, "title" | "cwd" | "name"> & { tree?: TreeName | null }): string {
-  const name = (s.title && (s.tree?.of ?? lastPathComponent(s.cwd))) || withoutTree(s.name.replace(s.tree ? / \(\d+\)$/ : "", ""), s.tree);
+export function aloud(s: Pick<Session, "title" | "cwd" | "name"> & { tree?: TreeName | null; far?: Far | null }): string {
+  const name = (s.title && ofFar(s.far, s.tree?.of ?? lastPathComponent(s.cwd))) || withoutTree(s.name.replace(s.tree ? / \(\d+\)$/ : "", ""), s.tree);
   return Array.from(name).slice(0, SAID_NAME).join("");
 }
 
@@ -723,6 +733,7 @@ class AppState {
         asked: null,
         branch: "",
         tree: null,
+        far: farOf(id),
         hears: false,
         told: [],
         draft: "",

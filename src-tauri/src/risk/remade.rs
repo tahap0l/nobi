@@ -440,6 +440,10 @@ fn stays_in(path: &str, within: &Path) -> bool {
 
 /// Whether `path` is something in a folder for temporary files.
 pub(super) fn in_temp(path: &str) -> bool {
+    // A link may lie there, and nobody can look.
+    if crate::whose::is_far() {
+        return false;
+    }
     let own = std::env::temp_dir();
     let folders = ["/tmp", "/private/tmp", "/var/tmp"].iter().map(PathBuf::from).chain([own]);
     folders.into_iter().any(|folder| {

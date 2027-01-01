@@ -506,7 +506,7 @@ fn it_waits_for_whoever_works_in_it() {
     let inside = desk.back(&made, None);
     assert_eq!(inside, Ok(Back::Waits { who: "sleep".into() }));
     let leaves = own(&made.path).unwrap().leaves.expect("it goes later");
-    worktree_keep(made.path.to_string_lossy().into_owned());
+    worktree_keep((&*made.path.to_string_lossy()).into());
     assert_eq!(own(&made.path).unwrap().leaves, None);
     child.kill().unwrap();
     child.wait().unwrap();
