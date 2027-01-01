@@ -2,7 +2,8 @@
 // (src/core/until.ts, src-tauri/src/until.rs).
 
 import { Bridge, IS_TAURI } from "../core/bridge";
-import { FULL, Untils, type Awaited, type Came, type Until, type What } from "../core/until";
+import { FULL, type Awaited, type Came, type Until, type What } from "../core/until";
+import { Untils } from "../core/untils";
 import { fold } from "../core/when";
 import { capital } from "../core/when-said";
 import { getLang } from "../i18n/core";
@@ -43,10 +44,22 @@ async function look(name: string): Promise<void> {
   runs.set(name, IS_TAURI ? !!(await Bridge.untilRuns(name)) : true);
 }
 
+const isSame = (a: What, b: What) => JSON.stringify(a, Object.keys(a).sort()) === JSON.stringify(b, Object.keys(b).sort());
+
+/** Waits for it; rejects with `until_already`, `until_none` or `until_full`. */
+export async function waitFor(what: What): Promise<Until | null> {
+  const before = Math.max(0, ...Untils.all().map((one) => one.id));
+  Untils.heard(IS_TAURI ? await Bridge.untilSet(what) : [...Untils.all().filter((one) => !isSame(one.what, what)), { id: before + 1, what, since: Date.now() }]);
+  return Untils.all().find((one) => one.id > before) ?? null;
+}
+export async function stopWaiting(id: number): Promise<void> {
+  Untils.heard(IS_TAURI ? await Bridge.untilStop(id) : Untils.all().filter((one) => one.id !== id));
+}
+
 /** One line for what is waited for; its cross ends that, and so does "That's not what I meant". */
 function row(one: Until, gone: () => void): HTMLElement {
   const stop = wayBack(h("button", { type: "button", title: k("k.cancel"), "aria-label": k("k.cancel") }, icon(ICONS.close, 13)));
-  stop.addEventListener("click", () => { void Untils.stop(one.id); gone(); });
+  stop.addEventListener("click", () => { void stopWaiting(one.id); gone(); });
   return h("div", { class: "until" }, icon(ICONS.bell, 16), h("span", { text: capital(untilName(one.what)) }), stop);
 }
 
@@ -56,7 +69,7 @@ export async function waitsFor(awaited: Awaited): Promise<HTMLElement> {
   const what = meantBy(awaited) ?? (awaited.of === "end" ? (await look(awaited.name), meantBy(awaited)) : null);
   if (!what) return say(k("k.until.none"));
   try {
-    const one = await Untils.set(what);
+    const one = await waitFor(what);
     if (!one) return say(k("k.failed"), "answer failed");
     const el: HTMLElement = h("div", { class: "turn-body" }, row(one, () => el.replaceChildren(say(k("k.undone"), "answer dim"))));
     return el;

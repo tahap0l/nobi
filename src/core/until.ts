@@ -3,7 +3,6 @@
 // asks for, by the words of until-words.ts alone, and who shows what is waited for.
 
 import type { Lang } from "../i18n/core";
-import { Bridge, IS_TAURI, onEvent } from "./bridge";
 import { AGENTS, UNTIL_WORDS } from "./until-words";
 import { dense, fold } from "./when";
 
@@ -119,41 +118,3 @@ function nameOf(text: string, lang: Lang): string {
   if (lang === "ko") return name.replace(/(?:이|가|은|는)$/u, "").trim();
   return name.replace(/^(?:the|my|der|die|das|mein|meine|el|la|los|las|mi|le|les|l['’]|mon|ma|il|lo|i|gli|mio|mia|o|a|os|as|meu|minha|de|het|mijn)\s+/iu, "").trim();
 }
-
-// ── What is waited for ───────────────────────────────────────────────────────
-
-let all: Until[] = [];
-let loaded = false;
-const listeners = new Set<() => void>();
-function heard(next: Until[] | null): Until[] {
-  if (next) {
-    all = next;
-    for (const fn of listeners) fn();
-  }
-  return all;
-}
-const isSame = (a: What, b: What) => JSON.stringify(a, Object.keys(a).sort()) === JSON.stringify(b, Object.keys(b).sort());
-
-export const Untils = {
-  load() {
-    if (loaded) return;
-    loaded = true;
-    if (!IS_TAURI) return;
-    void Bridge.untils().then(heard);
-    void onEvent<Until[]>("untils-changed", heard);
-  },
-  all: (): readonly Until[] => all,
-  /** Waits for it; rejects with `until_already`, `until_none` or `until_full`. */
-  async set(what: What): Promise<Until | null> {
-    const before = Math.max(0, ...all.map((one) => one.id));
-    heard(IS_TAURI ? await Bridge.untilSet(what) : [...all.filter((one) => !isSame(one.what, what)), { id: before + 1, what, since: Date.now() }]);
-    return all.find((one) => one.id > before) ?? null;
-  },
-  async stop(id: number) {
-    heard(IS_TAURI ? await Bridge.untilStop(id) : all.filter((one) => one.id !== id));
-  },
-  subscribe(fn: () => void) {
-    listeners.add(fn);
-    return () => listeners.delete(fn);
-  },
-};

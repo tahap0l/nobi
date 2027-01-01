@@ -33,7 +33,7 @@ import { tellMe } from "../core/me-tell";
 import { State, type Settings } from "../core/state";
 import { readSteps } from "../core/steps";
 import { Timers } from "../core/timers";
-import { Untils } from "../core/until";
+import { Untils } from "../core/untils";
 import { capital, dayName, spanName } from "../core/when-said";
 import { guardWebview } from "../core/webview";
 import { thingOf, understand, type Own, type Wish } from "../core/wish";

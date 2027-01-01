@@ -71,6 +71,8 @@ const LONGEST: usize = 60;
 const PAUSE: Duration = Duration::from_secs(2);
 /// A battery is as good as full there: some never say 100.
 const FULL: u8 = 99;
+/// And low from here on down.
+const LOW: u8 = 20;
 
 static ALL: Mutex<Option<Vec<Until>>> = Mutex::new(None);
 static CHANGED: Condvar = Condvar::new();
@@ -221,7 +223,8 @@ fn begin(
         What::Battery { level } => {
             let stands = world.battery().ok_or("until_none")?;
             *level = (*level).clamp(1, FULL);
-            one.rises = stands < *level;
+            // "When it is full" is so at 100, too, and "when it is low" at less than that: neither waits for a turn.
+            one.rises = *level > LOW && (stands < *level || *level >= FULL);
         }
         What::Download => {
             one.its =
@@ -481,6 +484,9 @@ mod tests {
         let low = set(What::Battery { level: 20 }, &at(60)).unwrap();
         assert_eq!((came(&low, &at(21)), came(&low, &at(20)).is_some()), (None, true));
         assert_eq!(set(What::Battery { level: 100 }, &at(100)), Err("until_already"));
+        assert_eq!(set(What::Battery { level: 20 }, &at(15)), Err("until_already"));
+        let eighty = set(What::Battery { level: 80 }, &at(60)).unwrap();
+        assert_eq!((came(&eighty, &at(79)), came(&eighty, &at(80)).is_some()), (None, true));
         assert_eq!(set(What::Battery { level: 100 }, &Pretend::default()), Err("until_none"));
     }
 

@@ -7,14 +7,15 @@ import { fire } from "./fake-dom.mjs";
 
 globalThis.location ??= { search: "" };
 window.addEventListener ??= () => {};
-const { awaitedIn, FULL, LOW, Untils } = await import("../src/core/until.ts");
+const { awaitedIn, FULL, LOW } = await import("../src/core/until.ts");
+const { Untils } = await import("../src/core/untils.ts");
 const { UNTIL_WORDS } = await import("../src/core/until-words.ts");
 const { understand } = await import("../src/core/wish.ts");
 const { Bridge } = await import("../src/core/bridge.ts");
 const { isOver } = await import("../src/island/untils.ts");
 const { LANGS, setLang } = await import("../src/i18n/core.ts");
 const { pretendFacts } = await import("../src/talk/chat.ts");
-const { forgetPrograms, hasCome, meantBy, untilRows, waitsFor } = await import("../src/talk/until.ts");
+const { forgetPrograms, hasCome, meantBy, stopWaiting, untilRows, waitsFor } = await import("../src/talk/until.ts");
 
 const NOW = new Date(2026, 11, 29, 15, 0);
 const OPENS = { of: "port", port: 3000, opens: true };
@@ -68,7 +69,7 @@ test("as people type it", () => {
 
 beforeEach(async () => {
   await setLang("en");
-  for (const { id } of [...Untils.all()]) await Untils.stop(id);
+  for (const { id } of [...Untils.all()]) await stopWaiting(id);
   pretendFacts({ works: ["Shop-Web"] });
   forgetPrograms();
 });

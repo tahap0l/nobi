@@ -3,7 +3,8 @@
 
 import { Bridge } from "../core/bridge";
 import { State, type Session } from "../core/state";
-import { Untils, type Until } from "../core/until";
+import type { Until } from "../core/until";
+import { Untils } from "../core/untils";
 
 const HOW: Partial<Record<Session["state"], string>> = { finished: "", question: "asks", elsewhere: "asks", error: "failed" };
 
