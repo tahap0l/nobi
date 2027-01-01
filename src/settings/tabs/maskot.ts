@@ -3,16 +3,18 @@
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
+import { canBeRound } from "../../clay/index";
 import { beLively, LIVELY, livelyOf } from "../../core/lively";
 import type { MascotTheme } from "../../core/mascot-theme";
 import { Me } from "../../core/me";
 import { tellMe } from "../../core/me-tell";
 import { onReducedMotion, prefersReducedMotion } from "../../core/motion";
 import { wornNow } from "../../core/outfit";
-import { SEARCHES, TALK_LEVELS, type Settings } from "../../core/settings-model";
+import { MASCOT_SHAPE, SEARCHES, TALK_LEVELS, type Settings } from "../../core/settings-model";
 import { dateFormat, getLang, quoted } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
+import { dress } from "../../ui/tone";
 import { api, errText } from "../api";
 import { t, tn, type MsgKey } from "../i18n";
 import { mascotPicker } from "../mascot-picker";
@@ -125,6 +127,13 @@ function stageCard(s: Settings): HTMLElement {
     ),
     picker,
     clothes,
+    canBeRound()
+      ? row(t("genel.shape"), null, segmented(MASCOT_SHAPE.map((shape) => [shape, t(`genel.shape.${shape}`)] as const), s.mascotShape, (shape) => {
+          update((x) => (x.mascotShape = shape));
+          dress(settings());
+          rerender("maskot");
+        }, { label: t("genel.shape"), fk: "mascotShape" }))
+      : null,
   );
 }
 

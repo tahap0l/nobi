@@ -574,6 +574,8 @@ function mulberry32(seed: number): () => number {
 export const HALF_RATE_MS = 25;
 /** Every frame, but no more than a hundred a second: a display may show 144 or 240, and each of them a whole drawing. */
 const EVERY_FRAME_MS = 14;
+/** The shortest pause without a graphics card, for a figure in the round. */
+const BARE_PAUSE_MS = 42;
 /** The longest, for a mascot that only breathes: a big one, and one as small as the pill's. */
 const LONG_PAUSE_MS = [50, 110] as const;
 /** So far (px) may the quickest part of it go between two drawings: nobody sees that much, and in the pill less. */
@@ -941,6 +943,8 @@ export class OwlEngine {
   private drawn = 0;
   /** What it is in the round, where there is one of it (src/clay). */
   private figure: Figure | null = figureOf("owl");
+  /** Whether it was in the round when it last learnt what to do with itself. */
+  private round = false;
   private drawnTall = 0;
 
   // Per-frame derived values shared by the draw helpers.
@@ -1009,7 +1013,7 @@ export class OwlEngine {
   /** Which mascot to draw. Movement, moods and emotes are the same for all of them. */
   setSkin(theme: MascotTheme): void {
     const who = Object.prototype.hasOwnProperty.call(CAST, theme) ? CAST[theme] : CAST.owl;
-    if (who === this.who) return;
+    if (who === this.who && this.inRound === this.round) return;
     this.who = who;
     this.signs = { ...SIGN_AT, ...who.signs };
     this.inks = {};
@@ -1035,7 +1039,8 @@ export class OwlEngine {
   /** What this one does between its numbers: everybody's small things, its own more often, and the tiny ones. */
   private learn(): void {
     const { everybodys, own } = smallThings(this.theme);
-    const round = this.inRound ? ROUND_SMALL : [];
+    this.round = this.inRound;
+    const round = this.round ? ROUND_SMALL : [];
     this.small = [...everybodys, ...own, ...round];
     this.choices = [
       ...TINY.filter(({ name }) => name !== "tail" || this.who.hasTail),
@@ -1744,6 +1749,12 @@ export class OwlEngine {
    * a second, and in the pill by 1; hands at work, a blink or a look want more.
    */
   pause(w: number): number {
+    const pause = this.pauseFor(w);
+    // Where the processor does a graphics card's work it has every third frame to do it in.
+    return w >= TRICK_SIZE && this.figure && lit()?.bare ? Math.max(pause, BARE_PAUSE_MS) : pause;
+  }
+
+  private pauseFor(w: number): number {
     const small = w < TRICK_SIZE ? 1 : 0;
     if (this.brisk) return small ? HALF_RATE_MS : EVERY_FRAME_MS;
     // What stands over its head, or in its dream: every other frame while it comes and goes.
