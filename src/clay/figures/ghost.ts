@@ -25,7 +25,8 @@ const whole = cut(4, meet(3, drape, (x, y, z) => (y - hem(x, z)) * 0.7), ball([0
 const WAIST = 15;
 // The two overlap, where the lower one is not thin yet: no seam shows.
 // Cut off square, both of them: an end that is rounded off would show as a groove round its waist.
-const above: Solid = (x, y, z) => Math.max(whole(x, y, z), y - WAIST - 3.5);
+// The upper part goes on a little way under the hem's top, a hair's breadth inside it: no gap between the two, and no flicker.
+const above: Solid = (x, y, z) => Math.max(whole(x, y, z) + 0.45 * soft(y, WAIST - 1, WAIST + 3), y - WAIST - 4.5);
 const below: Solid = (x, y, z) => Math.max(whole(x, y, z), WAIST + 1.5 - y);
 
 const linen: Paint = (() => {
@@ -102,7 +103,7 @@ const arm: Part = {
 
 export const ghost: Figure = {
   parts: [
-    { on: "head", form: { solid: above, beside: whole, under: below, from: [-42, -43, -36], to: [42, 31.5, 36], fine: 2.6, paint: linen }, stuff: LINEN },
+    { on: "head", form: { solid: above, beside: whole, from: [-42, -43, -36], to: [42, 31.5, 36], fine: 2.6, paint: linen }, stuff: LINEN },
     curl, arm, patch, glow, skirt,
   ],
   head: whole,
