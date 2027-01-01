@@ -1558,7 +1558,7 @@ code.path,
 /* How loud the microphone hears while it is tried. */
 .level { flex: none; width: 92px; height: 8px; overflow: hidden; border-radius: var(--r-full); background: var(--raised); opacity: 0; transition: opacity var(--d-state); }
 .level.on { opacity: 1; }
-.level span { display: block; width: 0; height: 100%; border-radius: inherit; background: rgb(var(--hear-rgb)); transition: width 70ms linear; }
+.level span { display: block; width: 0; height: 100%; border-radius: inherit; background: rgb(var(--hear-rgb)); transition: width var(--d-fast) linear; }
 .select.device { display: inline-flex; align-items: center; width: 230px; max-width: 100%; text-align: left; cursor: pointer; }
 .device-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device-wrong .notice { margin: 0 0 12px; }

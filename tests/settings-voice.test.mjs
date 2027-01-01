@@ -50,22 +50,24 @@ after(() => headShown(false));
 const wait = (ms = 0) => new Promise((done) => setTimeout(done, ms));
 const text = (el) => el.textContent;
 const byFk = (el, fk) => [...el.descendants()].find((e) => e.getAttribute("data-fk") === fk);
-const head = (says = {}) => voiceHead(settings(), { hear: null, who: "ChatGPT Plus", ...says });
+const head = (says = {}) => voiceHead(settings(), { hear: null, ...says });
 
-test("the head begins a talk, and says who takes it", () => {
+test("the head begins a talk, and has something one might say", () => {
   const el = head();
   const button = byFk(el, "live:begin");
   assert.equal(text(button), "Talk");
-  assert.equal(text(el.byClass("voice-state")[0]), "ChatGPT Plus");
+  const [state, example] = el.byClass("voice-state");
+  assert.deepEqual([state.hidden, example.hidden, text(example)], [true, false, "For example: What's on tomorrow?"]);
   fire(button, "click");
   assert.deepEqual(asked, ["begin"]);
 });
 
 test("while a talk is on the head shows that, and its button ends it", () => {
   const el = head();
-  const [button, state] = [byFk(el, "live:begin"), el.byClass("voice-state")[0]];
+  const [button, state, example] = [byFk(el, "live:begin"), ...el.byClass("voice-state")];
   tells.live({ id: 3, state: "opens", works: false, why: "" });
   assert.deepEqual([text(button), text(state), el.classList.contains("on")], ["End", "Connecting…", true]);
+  assert.equal(example.hidden, true, "one is talking already");
   tells.live({ id: 3, state: "on", works: false, why: "" });
   assert.equal(text(state), "Listening");
   tells.live({ id: 3, state: "on", works: true, why: "" });
@@ -78,7 +80,7 @@ test("while a talk is on the head shows that, and its button ends it", () => {
   fire(button, "click");
   assert.deepEqual(asked, ["end 3 user"], "it ends that one, and begins no other");
   tells.live({ id: 3, state: "over", works: false, why: "user" });
-  assert.deepEqual([text(button), text(state), el.classList.contains("on")], ["Talk", "ChatGPT Plus", false]);
+  assert.deepEqual([text(button), text(state), example.hidden, el.classList.contains("on")], ["Talk", "", false, false]);
 });
 
 test("the head opens no microphone: it is told how loud the two are, and only while it is looked at", () => {
@@ -115,13 +117,14 @@ test("where nobody can talk the head reads a sentence out instead, and has nothi
   delete globalThis.RTCPeerConnection;
   try {
     let heard = 0;
-    let el = head({ hear: () => heard++, who: "" });
+    let el = head({ hear: () => heard++ });
     const button = byFk(el, "live:begin");
     assert.equal(text(button), "Listen");
     fire(button, "click");
     assert.deepEqual([heard, asked], [1, []], "no talk is begun");
+    assert.equal(el.byClass("voice-state")[1].hidden, true, "nothing is said to it there");
     assert.equal(byFk(el, "talkKey"), undefined, "no key for what isn't there");
-    el = head({ hear: null, who: "" });
+    el = head({ hear: null });
     assert.equal(byFk(el, "live:begin").hidden, true);
     assert.equal(liveCard(settings()), null, "and no card for it");
   } finally {

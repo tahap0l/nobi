@@ -4,8 +4,10 @@
 
 import { mountMascot, type EmbeddedMascot } from "../baykus/embed";
 import type { Levels, LiveNews } from "../core/live";
+import { prefersReducedMotion } from "../core/motion";
 import { wornNow } from "../core/outfit";
 import type { Settings } from "../core/settings-model";
+import { D, EASE_OUT } from "../core/tempo";
 import { k } from "../i18n/talk";
 import { canTalk } from "../talk/live-line";
 import { WaveView } from "../talk/live-wave";
@@ -24,14 +26,20 @@ let levels = SILENT;
 /** The mascot of the head; kept across redraws, stopped when the page is left. */
 let stage: { host: HTMLElement; mascot: EmbeddedMascot | null } | null = null;
 let wave: WaveView | null = null;
+/** What one might say, one after the other, while nobody talks: the bubble's own examples (`k.try.line`). */
+const SAYS = ["k.try.day", "k.try.note", "k.try.timer", "k.try.measure"] as const;
+const EACH_MS = 6_000;
+let nth = 0;
+let turns: number | undefined;
+/** Puts the next of them on the head that stands on the page. */
+let next: (() => void) | null = null;
+
 /** Draws the head that stands on the page anew, in place: a redraw of the page would take a slider out of a hand. */
 let paint: (() => void) | null = null;
 
 /** What the page has to say where nobody can talk: reads a sentence out; null where there is no voice for that either. */
 export interface HeadSays {
   hear: (() => void) | null;
-  /** Who takes a call, in a word ("ChatGPT Plus"); "" where nobody does yet. */
-  who: string;
 }
 
 function liveStage(s: Settings): HTMLElement {
@@ -79,7 +87,12 @@ export async function followTalk(): Promise<void> {
 /** The page is on show, or no more: only while it is does Rust tell it how loud a talk is. */
 export function headShown(on: boolean): void {
   void api.liveWatch(on);
-  if (on) return;
+  window.clearInterval(turns);
+  if (on) {
+    turns = window.setInterval(() => next?.(), EACH_MS);
+    return;
+  }
+  next = null;
   wave?.stop();
   stage?.mascot?.destroy();
   stage = null;
@@ -103,6 +116,15 @@ export function voiceHead(s: Settings, says: HeadSays): HTMLElement {
   wave ??= new WaveView(() => levels);
   const rest = h("div", { class: "voice-rest", "aria-hidden": "true" });
   const state = h("span", { class: "voice-state", role: "status" });
+  const example = h("span", { class: "voice-state", "aria-hidden": "true" });
+  const gives = () => { example.textContent = k("k.try.line", { line: k(SAYS[nth % SAYS.length]) }); };
+  next = () => {
+    if (example.hidden || document.hidden) return;
+    nth += 1;
+    gives();
+    if (!prefersReducedMotion()) example.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: D.light, easing: EASE_OUT });
+  };
+  gives();
   const label = h("span");
   const art = h("span", { class: "voice-art" });
   const does = h("button", { type: "button", class: "btn btn-primary voice-do", "data-fk": "live:begin" }, art, label);
@@ -120,7 +142,8 @@ export function voiceHead(s: Settings, says: HeadSays): HTMLElement {
     wave!.el.hidden = !on;
     if (on && !muted) wave!.start();
     else wave!.stop();
-    state.textContent = !talk ? says.who : k(muted ? "k.live.muted" : talk.state === "opens" ? "k.live.opens" : talk.works ? "k.live.works" : "k.live.on");
+    example.hidden = on || !canTalk();
+    state.textContent = !talk ? "" : k(muted ? "k.live.muted" : talk.state === "opens" ? "k.live.opens" : talk.works ? "k.live.works" : "k.live.on");
     state.hidden = !state.textContent;
     const how = !canTalk() ? (["play", t("speech.try")] as const) : on ? (["close", t("voice.end")] as const) : (["wave", k("k.live.start")] as const);
     art.replaceChildren(icon(how[0], 20));
@@ -134,7 +157,7 @@ export function voiceHead(s: Settings, says: HeadSays): HTMLElement {
     { class: "card voice-head", "data-title": t("voice.title") },
     h("div", { class: "voice-light", "aria-hidden": "true" }),
     liveStage(s),
-    h("div", { class: "voice-mid" }, h("div", { class: "voice-wave" }, rest, wave.el), state),
+    h("div", { class: "voice-mid" }, h("div", { class: "voice-wave" }, rest, wave.el), state, example),
     h("div", { class: "voice-does" }, does, canTalk() ? keyChip(s, "talk") : null),
   );
   paint();

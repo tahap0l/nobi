@@ -142,12 +142,6 @@ function langRow(s: Settings): HTMLElement {
   );
 }
 
-/** Who takes a call, in a word, for the page's head; "" while nobody does or nobody knows. */
-export function whoTakes(): string {
-  if (!standing?.way) return "";
-  return standing.way === "codex" ? `ChatGPT ${PLANS[standing.plan] ?? ""}`.trim() : t("live.key");
-}
-
 const flip = (on: boolean, label: string, fk: string, change: (s: Settings, on: boolean) => void) =>
   row(label, null, toggle(on, (v) => update((x) => change(x, v)), { label, fk }));
 

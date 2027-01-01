@@ -5,7 +5,7 @@ import { h } from "../../ui/dom";
 import { devicesHidden } from "../devices";
 import { dictateCard } from "../dictate-card";
 import { t } from "../i18n";
-import { liveCard, loadLive, whoTakes } from "../live";
+import { liveCard, loadLive } from "../live";
 import type { Tab } from "../nav";
 import { canSpeak, hearSample, speechCard } from "../speech-card";
 import { settings } from "../store";
@@ -18,7 +18,7 @@ function hear(): void {
 
 function render(): HTMLElement {
   const s = settings();
-  return h("div", { class: "tab-body" }, voiceHead(s, { hear: canSpeak() ? hear : null, who: whoTakes() }), liveCard(s), speechCard(s, hear), dictateCard(s));
+  return h("div", { class: "tab-body" }, voiceHead(s, { hear: canSpeak() ? hear : null }), liveCard(s), speechCard(s, hear), dictateCard(s));
 }
 
 export const sesliTab: Tab = {

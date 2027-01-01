@@ -16,7 +16,6 @@ import { settings } from "./store";
 /** What it does on a page, in the mascot's own ways. A page without a word here has it look on. */
 const DOES: Partial<Record<TabId, Activity | OwlMood>> = {
   yapayzeka: "thinking",
-  sesli: "listening",
   kisayollar: "write",
   ajanlar: "agents",
   guvenlik: "search",
@@ -83,8 +82,8 @@ export function buildLamp(): Lamp {
       const [turns, woken] = [next !== page, sleeps && !quiet];
       const before = page;
       [page, sleeps] = [next, quiet];
-      // On these two the same mascot is on the page already.
-      el.hidden = next === "genel" || next === "maskot";
+      // On these three the same mascot is on the page already.
+      el.hidden = next === "genel" || next === "maskot" || next === "sesli";
       el.parentElement?.classList.toggle("lamp-away", el.hidden);
       dress();
       if (el.hidden || !mascot) return;
