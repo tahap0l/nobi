@@ -36,6 +36,7 @@ mod contract;
 mod controls;
 mod desk;
 mod display;
+mod finish;
 mod fling;
 mod focus;
 mod found;

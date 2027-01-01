@@ -356,6 +356,14 @@ pub fn name_for(wanted: &Wanted) -> Result<String, Cannot> {
     Ok(free(&Git::at(&tree.root)?, &home, wanted)?.0)
 }
 
+/// A branch for work that was begun without one, called after it, as one of Nobi's work trees would have it.
+pub fn branch_for(folder: &Path, task: &str, agent: &str) -> Option<String> {
+    let tree = checkout(folder)?;
+    let home = tree.main().unwrap_or_else(|| tree.root.clone());
+    let wanted = Wanted { folder, task, agent, kind: NOBI, along: Along::default() };
+    Some(free(&Git::at(&tree.root).ok()?, &home, &wanted).ok()?.1)
+}
+
 /// Where a file from elsewhere may be copied to for an agent that starts in `folder`: into Nobi's own folder there, which
 /// git passes over. None without a repository. `own`: it goes again with the work tree that Nobi has made; elsewhere
 /// what came along lies in a folder by its time, and goes after a week.
@@ -859,8 +867,16 @@ fn held(git: &Git, own: &Own) -> Result<Holds, Cannot> {
 }
 
 /// The branch it is on, "" for none.
-fn stands(git: &Git) -> Result<String, Trouble> {
+pub(crate) fn stands(git: &Git) -> Result<String, Trouble> {
     match git.say(&["symbolic-ref", "--quiet", "--short", "HEAD"]) {
+        Err(Trouble::Said(words)) if words.is_empty() => Ok(String::new()),
+        said => said,
+    }
+}
+
+/// The commit it stands on, "" before the first one.
+pub(crate) fn head_of(git: &Git) -> Result<String, Trouble> {
+    match git.say(&["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]) {
         Err(Trouble::Said(words)) if words.is_empty() => Ok(String::new()),
         said => said,
     }
@@ -1235,7 +1251,7 @@ fn nothing_came(git: &Git, own: &Own) -> Option<Holds> {
 }
 
 /// git stopped in the middle of something here (`git rebase`, a merge), and somebody is to go on with it.
-fn is_under_way(path: &Path) -> bool {
+pub(crate) fn is_under_way(path: &Path) -> bool {
     let marks = ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_LOG", "rebase-merge", "rebase-apply"];
     Tree::around(path).is_none_or(|tree| marks.iter().any(|mark| tree.git_folder().join(mark).exists()))
 }
