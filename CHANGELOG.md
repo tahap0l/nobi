@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.9.2] - 2027-01-02
+
 ### Fixed
 
 - On Windows a turn with some hundreds of new files was too much to look at, and its page had neither its files nor **Commit**: the
@@ -142,8 +144,8 @@ search in old sessions, work from your phone, agents on your servers and in cont
   when it walked to the right, and a laptop was small under a long snout.
 - A call of OpenCode 2 that waited on the island and that nobody answered was refused, though OpenCode 2 can ask about it in its own
   window. It asks there now.
-- After a turn that made thousands of files on Windows, Nobi gave up looking at the folder: Git for Windows has each of its copies
-  written through to the disk by itself. Nobi's own copies, which go with the session, no longer wait for that.
+- On Windows, Nobi's own copies of a folder, which go with the session, are no longer written through to the disk one by one. A turn
+  with hundreds of new files was too much there all the same, until 4.9.2.
 - Anybody can write to a Telegram bot, and enough very long messages could keep Nobi from reading the presses behind them. It now
   reads them in smaller portions.
 
@@ -1109,7 +1111,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.9.1...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.9.2...HEAD
+[4.9.2]: https://github.com/tahap0l/nobi/compare/v4.9.1...v4.9.2
 [4.9.1]: https://github.com/tahap0l/nobi/compare/v4.9.0...v4.9.1
 [4.9.0]: https://github.com/tahap0l/nobi/compare/v4.8.0...v4.9.0
 [4.8.0]: https://github.com/tahap0l/nobi/compare/v4.7.0...v4.8.0
