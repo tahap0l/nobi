@@ -7,5 +7,6 @@
 "NSAppleEventsUsageDescription" = "Nobi muestra y controla la canción que suena en Spotify o Música. También abre la pestaña de una sesión en Terminal o iTerm2.";
 "NSDesktopFolderUsageDescription" = "Nobi guarda los archivos que un agente borra aquí para que puedas restaurarlos.";
 "NSDocumentsFolderUsageDescription" = "Nobi guarda los archivos que un agente borra aquí para que puedas restaurarlos.";
-"NSDownloadsFolderUsageDescription" = "Nobi guarda los archivos que un agente borra aquí para que puedas restaurarlos.";
-"NSMicrophoneUsageDescription" = "Nobi escucha por aquí solo mientras hablas con él.";
+"NSDownloadsFolderUsageDescription" = "Nobi guarda los archivos que un agente borra aquí para que puedas restaurarlos. Y, si se lo pides, te avisa cuando termina una descarga.";
+"NSMicrophoneUsageDescription" = "Nobi escucha por aquí solo mientras hablas con él, le dictas o pruebas el micrófono.";
+"NSLocalNetworkUsageDescription" = "Nobi llega a las máquinas que añades en sus ajustes con tu propio ssh.";

@@ -10,6 +10,7 @@ import { asksYou, byNeed, needsUser, rests } from "../core/attention";
 import {
   IslandBridge, type Anchor, type DecisionOptions, type InteractiveResponse, type RiskAssessment, type RiskLevel,
 } from "../core/bridge";
+import { farOf, isDown, type Far } from "../core/far";
 import { findOverlap } from "../core/file-overlap";
 import { First } from "../core/first";
 import { handsOn } from "../core/hands";
@@ -43,7 +44,9 @@ import { buildAsked, saidBy, type AskedActions } from "./asked";
 import { SPARK_ICON, buildAssistant } from "./assistant";
 import { buildDock } from "./dock";
 import { h, icon, refocus } from "./dom";
+import { buildFarMark, type FarMark } from "./far-mark";
 import { FAREWELL_MS, type Farewell } from "./farewell";
+import { buildFinish } from "./finish";
 import { buildFirst } from "./first-view";
 import { gauges } from "./gauges";
 import { heardRow } from "./heard-row";
@@ -57,8 +60,12 @@ import { limitSummary, stopText } from "./limit-text";
 import { headPicker } from "./heads";
 import { isStale, mini } from "./minis";
 import { buildNews } from "./news-view";
+import type { EnclosedActions } from "./enclosed";
+import { buildMade, buildMadeView, buildTinyMade, type MadeActions } from "./made";
+import { buildPicture, type PictureActions } from "./picture";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
+import { buildPlannedRows, type PlannedActions } from "./planned-rows";
 import { buildSaidRows } from "./said-rows";
 import { stepList } from "./session-steps";
 import { buildResultCard } from "./result-card";
@@ -87,7 +94,7 @@ export interface ViewHost {
   left?(): void;
 }
 
-export interface ViewActions extends LeftActions, AskedActions {
+export interface ViewActions extends LeftActions, AskedActions, PictureActions, EnclosedActions, MadeActions, PlannedActions {
   /** `allow_confirmed` is only ever sent after a completed hold. */
   decide(requestId: string, decision: "allow" | "allow_confirmed" | "deny", opts?: DecisionOptions): void;
   /** A press on a button that allows. False: nobody but this page saw it, so it allows nothing; the next one is seen. */
@@ -106,8 +113,8 @@ export interface ViewActions extends LeftActions, AskedActions {
   forgetSession(id: string): void;
   /** Puts back what a command of the session deleted. */
   takeBack(sessionId: string, id: string): void;
-  /** Hands a message to the session's agent; false when it went nowhere. */
-  tell(sessionId: string, text: string): Promise<boolean>;
+  /** Hands a message to the session's agent, with these files of what lies in its box, `after`: once its turn is over; false when it went nowhere. */
+  tell(sessionId: string, text: string, files?: string[], after?: boolean): Promise<boolean>;
   /** Takes back a message its agent hasn't read yet. */
   untell(sessionId: string, id: number): void;
   looksForTheWay(sessionId: string): void;
@@ -143,13 +150,15 @@ export interface ViewActions extends LeftActions, AskedActions {
   holds(done: number | null, what: HTMLElement): void;
   /** Asks Rust whether it is quiet now (quiet hours, do-not-disturb, a full-screen app). */
   refreshQuiet(): Promise<void>;
+  /** A word to the user about what they have done, read wherever the island is. */
+  says(text: string, tone: FlashTone): void;
   /** Saves the weekly recap as a picture; the card holds what `model` says and nothing else. */
   saveRecap(model: CardModel, week: string): void;
 }
 
 // ── Labels ────────────────────────────────────────────────────────────────────
 
-function stateLabel(s: Session): string {
+export function stateLabel(s: Session): string {
   if (s.limit) return t(s.limit.wantsEnter ? "limit.enterLabel" : "limit.reached");
   if (s.state === "elsewhere") return placed("state.elsewhere", handBackTo(s));
   if (asksYou(s)) return t("state.asks");
@@ -295,7 +304,7 @@ function buildHeader(actions: ViewActions): ViewHost {
       const heldAsk = State.cardHeld && !held ? State.waitingAsk : null;
       const heldFor = held ? (State.session(held.sessionId)?.name ?? "") : heldAsk ? saidBy(heldAsk) : "";
       const quiet = State.settings.dnd ? "dnd" : State.quiet;
-      const limit = limitSummary(State.plans);
+      const limit = limitSummary(State.plans, Date.now(), State.purses);
       // A passing message (a session finished, failed or waits, a rate limit, a
       // rule's deny) is the pill's to show: while the island is open, the header
       // says it in place of the counts until it passes (the flash timer's
@@ -418,6 +427,7 @@ function nameTip(s: Session): string {
 function sessionLabel(session: Session, now: number): string {
   // Paused, nothing is being watched: what a row last said may no longer hold.
   if (State.paused) return t("ov.notWatched");
+  if (isDown(session.far)) return t("far.away");
   if (isStale(session, now)) return t("ov.noRecentEvents");
   if (session.stopping && canStopNow(session)) return t("stop.going");
   const on = handsOn(session, now);
@@ -448,6 +458,7 @@ interface SessionRow {
   head: HTMLElement;
   /** What it was at the last look. */
   was?: Session["state"];
+  far: FarMark;
   name: HTMLElement;
   no: HTMLElement;
   tree: HTMLElement;
@@ -464,6 +475,8 @@ interface SessionRow {
   stop: HTMLElement;
   /** The box under what it asks. */
   answer: ReturnType<typeof buildAnswer>;
+  /** The last picture it has made. */
+  made: ReturnType<typeof buildTinyMade>;
 }
 
 /** How long "Stop all" waits for the press that means it. */
@@ -526,10 +539,11 @@ function buildOverview(actions: ViewActions): ViewHost {
   const moreCue = h("button", { class: "sessions-more", type: "button", tabindex: -1 }, moreText, icon(ICON.chevron, 11));
   const moreRow = h("div", { class: "sessions-more-row", hidden: true }, moreCue);
   const said = buildSaidRows(actions);
+  const planned = buildPlannedRows(actions, false);
   const dock = buildDock("overview", {
     openSettings: actions.openSettings, showSession: actions.showSession, react: actions.react, checkQuiet: () => actions.refreshQuiet(),
   }, [find]);
-  const el = h("div", { class: "view view-overview" }, pausedNote, list, moreRow, said.el, dock.el);
+  const el = h("div", { class: "view view-overview" }, pausedNote, list, moreRow, planned.el, said.el, dock.el);
   const rows = new Map<string, SessionRow>();
   const empty = h("p", { class: "more", role: "status" });
   let results: Session[] = [];
@@ -538,8 +552,8 @@ function buildOverview(actions: ViewActions): ViewHost {
 
   /** Whole rows only: as many as the panel leaves room for over the cards; past that the list scrolls and the "+N more" line shows. */
   const layout = () => {
-    const says = said.el.offsetHeight;
-    const fixed = HEADER_H + list.offsetTop + LIST_PAD + (says && says + SAID_GAP) + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
+    const says = [planned.el, said.el].map((rows) => rows.offsetHeight).reduce((all, one) => all + (one && one + SAID_GAP), 0);
+    const fixed = HEADER_H + list.offsetTop + LIST_PAD + says + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
     const heights = results.length ? results.map((s) => sizes.get(s.id) ?? ROW_H) : [ROW_H];
     return { fixed, ...fitRows(heights, CARD_H - fixed, ROW_GAP, MORE_ROW_H) };
   };
@@ -622,6 +636,7 @@ function buildOverview(actions: ViewActions): ViewHost {
   // One element per session, updated in place: a click whose press and release
   // straddle a hook event still lands on the row it began on.
   const makeRow = (s: Session): SessionRow => {
+    const far = buildFarMark();
     const name = h("span", { class: "session-name" });
     const no = h("span", { class: "session-no", hidden: true });
     const tree = h("span", { class: "branch tree", hidden: true });
@@ -640,7 +655,7 @@ function buildOverview(actions: ViewActions): ViewHost {
       "button",
       { class: "session", type: "button", "data-session-id": s.id, title: t("ov.details"), onclick: () => actions.showSession(s.id) },
       head,
-      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, no, tree, state), h("span", { class: "session-step" }, branch, flag, step)),
+      h("span", { class: "session-main" }, h("span", { class: "session-top" }, far.el, name, no, tree, state), h("span", { class: "session-step" }, branch, flag, step)),
       h("span", { class: "session-side" }, added, removed, context, age),
     );
     const tool = (path: string, label: string, cls: string, press: () => void) =>
@@ -654,8 +669,9 @@ function buildOverview(actions: ViewActions): ViewHost {
     } });
     // Where its agent can be written to, its question is answered in its place.
     const answer = buildAnswer(actions, s);
-    const row = h("div", { class: "session-row" }, button, act, h("span", { class: "row-tools" }, go, stop), answer.el);
-    return { el: row, button, session: s, head, name, no, tree, state, added, removed, context, age, branch, flag, step, act, go, stop, answer };
+    const made = buildTinyMade(s, actions);
+    const row = h("div", { class: "session-row" }, button, act, made.el, h("span", { class: "row-tools" }, go, stop), answer.el);
+    return { el: row, button, session: s, head, far, name, no, tree, state, added, removed, context, age, branch, flag, step, act, go, stop, answer, made };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
@@ -673,6 +689,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     const cls = `session state-${s.state}${State.paused ? " paused" : stale ? " stale" : ""}${s.fresh ? " fresh" : ""}${small ? " rests" : ""}${s.tree ? " in-tree" : ""}`;
     if (r.button.className !== cls) r.button.className = cls;
     r.el.classList.toggle("needs", wants);
+    r.far.paint(s.far, isDown(s.far));
     paintName(r.name, r.no, s);
     // A request says how bad it is; that it waits, its place at the top says.
     const label = card && !State.paused && card.kind === "permission" ? levelWord(card.risk.level) : sessionLabel(s, now);
@@ -733,6 +750,8 @@ function buildOverview(actions: ViewActions): ViewHost {
     r.go.hidden = !s.parents.length || !!act;
     r.stop.hidden = !canStopNow(s) || s.stopping;
     r.el.classList.toggle("has-tools", !r.go.hidden || !r.stop.hidden);
+    r.made.sync(!wants);
+    r.el.classList.toggle("has-made", !r.made.el.hidden);
     // With its hands on the mouse, the way to stop it is in sight without one.
     r.el.classList.toggle("hands", !r.stop.hidden && !State.paused && !!handsOn(s, now));
   };
@@ -774,6 +793,7 @@ function buildOverview(actions: ViewActions): ViewHost {
       find.hidden = State.sessions.length < SEARCH_FROM && !searching;
       dock.refresh();
       said.sync();
+      planned.sync();
       const raw = search.value.trim();
       const query = searchForms(raw);
       results = State.sessions
@@ -828,6 +848,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     tick() {
       dock.refresh();
       said.sync();
+      planned.sync();
       const now = (lookedAt = Date.now());
       lookAtList();
       for (const r of rows.values()) paintRow(r, now);
@@ -857,6 +878,7 @@ function buildSession(actions: ViewActions): ViewHost {
     if (s) heads.toggle(s);
     State.notify();
   });
+  const farMark = buildFarMark(12);
   const name = h("span", { class: "detail-name" });
   const no = h("span", { class: "session-no", hidden: true });
   const state = h("span", { class: "session-state" });
@@ -872,8 +894,8 @@ function buildSession(actions: ViewActions): ViewHost {
   const paintTree = (s: Session) => {
     paintBranch(tree, s.tree?.name ?? "", s.cwd);
     paintBranch(branch, ownBranch(s));
-    // Asked anew as each turn ends: something may have come of it.
-    const now = s.tree && s.over && !needsUser(s) ? `${s.cwd}|${s.lastEventAt}` : "";
+    // Asked anew as each turn ends: something may have come of it. Once its work is merged it goes where the rest is tidied up.
+    const now = s.tree && !s.far && s.over && !needsUser(s) && !finish.tidies ? `${s.cwd}|${s.lastEventAt}` : "";
     if (now === treeOf) return;
     treeOf = now;
     if (!now) return treeLine.show(null);
@@ -883,6 +905,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const answerSlot = h("div", { class: "detail-answer", hidden: true });
   const gaugeSlot = h("div", { class: "detail-gauges" });
   const result = buildResultCard(duration, (s) => actions.handOver(s.id), (id) => actions.showSession(id));
+  const finish = buildFinish(actions, () => intoSight(() => finish.el));
   const reviewSlot = h("div", { class: "detail-review" });
   const changesSlot = h("div", { class: "detail-changes" });
   const deletesSlot = h("div", { class: "detail-deletes" });
@@ -915,6 +938,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const stopWord = h("span");
   const stopBtn = h("button", { class: "btn btn-small btn-stop", type: "button" }, icon(ICON.stop, 11), stopWord);
   const tell = buildTell(actions);
+  const made = buildMade(actions);
   const alerts = buildAlerts(actions);
   const left = buildLeftList(actions, duration);
   // It stands still until somebody answers it, here or in a window of its own, or a plan's limit is over: what it is, and the way there.
@@ -932,6 +956,7 @@ function buildSession(actions: ViewActions): ViewHost {
       { class: "detail-head" },
       h("button", { class: "icon-btn", title: t("sd.back"), onclick: () => actions.back() }, icon(ICON.back)),
       owlSlot,
+      farMark.el,
       name,
       no,
       state,
@@ -949,8 +974,10 @@ function buildSession(actions: ViewActions): ViewHost {
     alerts.el,
     nowSlot,
     answerSlot,
+    made.el,
     reviewSlot,
     result.el,
+    finish.el,
     treeLine.el,
     tell.el,
     left.el,
@@ -980,7 +1007,7 @@ function buildSession(actions: ViewActions): ViewHost {
     const label = s.state === "finished" && !State.paused && !isStale(s, now) ? t("state.finished") : sessionLabel(s, now);
     if (state.textContent !== label) state.textContent = label;
     // Not watched, or long silent: the colour of what it last did would say more than is known.
-    const cls = `session-state ${State.paused || isStale(s, now) ? "st-unknown" : `st-${s.state}`}`;
+    const cls = `session-state ${State.paused || isStale(s, now) || isDown(s.far) ? "st-unknown" : `st-${s.state}`}`;
     if (state.className !== cls) state.className = cls;
   };
   let shownId = "";
@@ -1103,12 +1130,13 @@ function buildSession(actions: ViewActions): ViewHost {
       else owlSlot.setAttribute("aria-label", t("sd.head"));
       owlSlot.setAttribute("aria-expanded", String(heads.open));
       if (owlSlot.disabled && heads.open) heads.shut();
+      farMark.paint(s.far, isDown(s.far));
       paintName(name, no, s);
       // Short enough to stand whole, and to take no more room than it needs.
       name.classList.toggle("short", plainName(s).length < 7);
       paintState(s);
       goBtn.style.display = s.parents.length ? "" : "none";
-      newBtn.style.display = s.cwd && startable(s.agent) ? "" : "none";
+      newBtn.style.display = s.cwd && !s.far && startable(s.agent) ? "" : "none";
       paintAnswer(s);
       paintStop(s);
       const asked = State.paused ? null : asksYou(s);
@@ -1134,13 +1162,16 @@ function buildSession(actions: ViewActions): ViewHost {
       if (asks && !asked) goBtn.style.display = "none";
       alerts.sync(s);
       const card = result.sync(s) ? s.result!.turned! : null;
+      finish.sync(s);
       tell.sync(s);
+      made.sync(s);
       left.sync(s.id, leftOf(s));
       paintTree(s);
       goBtn.title = s.terminal ? t("sd.gotoTitle", { terminal: s.terminal }) : t("sd.gotoTitleAny");
       folderBtn.title = s.cwd || t("sd.folder");
-      folderBtn.style.display = s.cwd ? "" : "none";
-      const where = folderName(atHome(s.cwd));
+      folderBtn.style.display = s.cwd && !s.far ? "" : "none";
+      // Of one on another machine the whole of it: a folder here may be called the same.
+      const where = s.far ? s.cwd : folderName(atHome(s.cwd));
       folder.textContent = where;
       folder.title = s.cwd;
       // A session that goes by its folder's name says so already ("Codex · shop").
@@ -1202,6 +1233,7 @@ function buildSession(actions: ViewActions): ViewHost {
       left.tick(Date.now());
       result.tick();
       if (!result.el.hidden) lookAtResult(session);
+      finish.tick();
       lookAtPage(session);
       // The time it speaks of may have come.
       const what = session.limit && !State.paused ? stopText(session.limit, Date.now()) : null;
@@ -1315,12 +1347,14 @@ function buildEmpty(actions: ViewActions): ViewHost {
   );
   const status = h("div", { class: "empty-status" }, title, h("div", { class: "empty-line" }, hint, setup, resume, start), drill);
   const said = buildSaidRows(actions);
-  const el = h("div", { class: "view view-empty" }, status, said.el, dock.el);
+  const planned = buildPlannedRows(actions, false);
+  const el = h("div", { class: "view view-empty" }, status, planned.el, said.el, dock.el);
   // In the mascot's own words, once they are read.
   learnLines(() => sync());
   function sync() {
     dock.refresh();
     said.sync();
+    planned.sync();
     const { hooked, outOfReach, paused, settings } = State;
     title.textContent = outOfReach?.says ?? (paused ? t("cp.paused") : quip("head", settings.mascotTheme) || t("empty.title"));
     // Whoever has Nobi for the day and not for agents isn't asked for one.
@@ -1341,6 +1375,7 @@ function buildEmpty(actions: ViewActions): ViewHost {
     tick() {
       dock.refresh();
       said.sync();
+      planned.sync();
     },
     sync,
   };
@@ -1429,7 +1464,8 @@ const REFUSALS = ["fl.holdRequired", "fl.hotkeyLowOnly", "fl.noHotkey", "fl.answ
 
 /** Agents that go on after a deny, whatever it says (agents.rs `can_stop`). */
 export const GO_ON = [
-  "Codex", "Cursor", "Qwen", "CodeBuddy", "ZCode", "Kimi", "Vibe", "Command Code", "Goose", "Qoder", "Kiro", "Devin", "Droid", "Auggie",
+  "Codex", "Cursor", "Qwen", "Hermes", "Cline", "CodeBuddy", "ZCode", "Kimi", "Vibe", "Command Code", "Goose", "MiniMax", "Deep Agents", "Qoder",
+  "Kiro", "Devin", "Droid", "Auggie", "Crush", "Junie", "Trae",
 ];
 
 /** Whether "Deny and stop" can stop the agent that asked. */
@@ -1468,6 +1504,10 @@ function bringToFront(id: string) {
   State.notify();
 }
 
+/** What a button says that lets something run on another machine: on which. A long name is cut, never the word before it. */
+const sayOn = (says: HTMLElement, text: string, far: Far | null): void =>
+  says.replaceChildren(text, ...(far ? [h("span", { class: "on-far", text: ` · ${far.name}` })] : []));
+
 /**
  * A box that scrolls fades out at its end while part of it is below, and an arrow stands in the fade: nothing to press,
  * so nothing it could lie on. Not where another one stands in that spot (`covered`): of a box inside the card's body
@@ -1500,13 +1540,15 @@ function buildApproval(actions: ViewActions): ViewHost {
   const whoName = h("span", { class: "appr-name" });
   const whoTool = h("span", { class: "appr-tool" });
   const who = h("span", { class: "appr-who" }, whoName, whoTool);
+  /** Where it would run, if not here. */
+  const where = buildFarMark(12);
   const prevBtn = h("button", { class: "pager-btn", type: "button", title: t("ap.prev"), "aria-label": t("ap.prev") }, icon(ICON.back, 12));
   const nextBtn = h("button", { class: "pager-btn", type: "button", title: t("ap.next"), "aria-label": t("ap.next") }, icon(ICON.forward, 12));
   const pagePos = h("span", { class: "pager-pos" });
   const pager = h("span", { class: "appr-pager" }, prevBtn, pagePos, nextBtn);
   const timeLeft = h("span");
   const timer = h("span", { class: "appr-timer" }, h("span", { class: "timer-ring", "aria-hidden": "true" }), timeLeft);
-  const head = h("div", { class: "appr-head", tabindex: -1, "data-keys-first": "" }, chip, who, pager, timer);
+  const head = h("div", { class: "appr-head", tabindex: -1, "data-keys-first": "" }, chip, where.el, who, pager, timer);
   // A riskier request waits behind this card: said in words, with one button
   // that opens it. It only turns the page — nothing is answered by it.
   const jumpText = h("span", { class: "appr-jump-text" });
@@ -1653,7 +1695,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   // ── The decisions ────────────────────────────────────────────────────────────
   const holdFill = h("span", { class: "hold-fill" });
   const holdEdge = h("i", { class: "hold-edge" });
-  const allowLabel = h("span", { class: "hold-label" });
+  const allowLabel = h("span", { class: "hold-label btn-says" });
   const allowBtn = h("button", { class: "btn btn-allow", type: "button", "data-decision": "allow" }, holdFill, holdEdge, allowLabel);
   /** What a yes says of itself, over the button it was given with. */
   const done = h("span", { class: "answer-done" });
@@ -1671,9 +1713,11 @@ function buildApproval(actions: ViewActions): ViewHost {
   const termIcon = h("span", { class: "btn-icon" });
   const termLabel = h("span");
   const termBtn = h("button", { class: "btn btn-ghost", type: "button", "data-decision": "deny" }, termIcon, termLabel);
-  const sendBtn = h("button", { class: "btn btn-allow", type: "button", text: t("q.send"), "data-decision": "allow" });
+  const sendSays = h("span", { class: "btn-says" });
+  const sendBtn = h("button", { class: "btn btn-allow", type: "button", "data-decision": "allow" }, sendSays);
   const reviseBtn = h("button", { class: "btn btn-deny btn-back", type: "button", text: t("plan.revise"), "data-decision": "deny" });
-  const approvePlanBtn = h("button", { class: "btn btn-allow", type: "button", text: t("plan.approve"), "data-decision": "allow" });
+  const planSays = h("span", { class: "btn-says" });
+  const approvePlanBtn = h("button", { class: "btn btn-allow", type: "button", "data-decision": "allow" }, planSays);
   const feedback = h("textarea", {
     class: "plan-feedback",
     rows: 2,
@@ -2758,7 +2802,12 @@ function buildApproval(actions: ViewActions): ViewHost {
     // Nothing comes of it when its time is up.
     timer.hidden = !!a.practice;
     const session = State.session(a.sessionId);
-    whoName.textContent = session?.name ?? t("ap.session");
+    const far = farOf(a.sessionId);
+    where.paint(far);
+    el.classList.toggle("is-far", !!far);
+    whoName.textContent = session ? (far ? plainName(session) : session.name) : t("ap.session");
+    sayOn(planSays, t("plan.approve"), far);
+    sayOn(sendSays, t("q.send"), far);
     // A session from the Claude desktop app asks in its own window, not a
     // terminal: its button says so, with the app's icon rather than a prompt.
     // So does Cursor, which shows its own prompt when Nobi hands a request
@@ -2889,7 +2938,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
 
     const hold = needsHold(r.level);
-    allowLabel.textContent = hold ? t("ap.holdAllow") : t("ap.allow");
+    sayOn(allowLabel, hold ? t("ap.holdAllow") : t("ap.allow"), far);
     // Asked nowhere else, and not to be allowed here: the button is there, and says why once it is pressed.
     const never = handOffOnly && place === "nowhere";
     if (never) allowLabel.textContent = t("ap.allow");
@@ -3259,6 +3308,8 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["overview", buildOverview(actions)],
       ["session", buildSession(actions)],
       ["empty", buildEmpty(actions)],
+      ["picture", buildPicture(actions)],
+      ["made", buildMadeView(actions)],
       ["recap", buildRecap(actions)],
       ["news", buildNews(actions)],
       ["first", buildFirst(actions)],
@@ -3270,6 +3321,7 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
           back: () => actions.back(),
           collapse: () => actions.collapse(),
           openAssistant: () => actions.openAssistant(),
+          showSession: (id) => actions.showSession(id),
           togglePause: () => actions.togglePause(),
           toggleDnd: () => actions.toggleDnd(),
           openSettings: (tab) => actions.openSettings(tab),

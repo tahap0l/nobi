@@ -6,6 +6,7 @@ import { Bridge, IslandBridge, type Anchor } from "../core/bridge";
 import { newProof, noteCall, type Counts, type Given, type Ran, type TurnResult } from "../core/result";
 import { State, type Session } from "../core/state";
 import { boundsCrossed } from "./bounds";
+import { lookForPictures } from "./made";
 import { tellPhone } from "./phone-line";
 
 /** Between two looks at a page that is open; where a look takes long, so many times that. */
@@ -27,12 +28,15 @@ const looks = new WeakMap<TurnResult, Look>();
 /** The turn begins. `late`: with a call that is already on its way, and may change something before anybody has looked. */
 export function turnBegins(s: Session, late = false): void {
   s.result = null;
+  s.pictures = [];
   const proof = (s.proof = newProof());
+  // Nobody here can look into a folder on another machine, neither now nor as the turn ends.
+  if (s.far) return void (proof.start = "none");
   proof.start = "taking";
   s.costFrom = s.usage?.costUsd ?? null;
   const folders = [...new Set([s.cwd, s.root].filter(Boolean))];
   const take = async () => {
-    for (const cwd of folders) if (await IslandBridge.turnBegins(s.id, cwd)) return true;
+    for (const cwd of folders) if (await IslandBridge.turnBegins(s.id, cwd, late)) return true;
     return false;
   };
   void take().then((taken) => {
@@ -68,6 +72,7 @@ export function callOver(s: Session, { tool, input, failed, counts, changed }: O
 
 /** The turn is over: what it changed is looked at once. */
 export function turnEnds(s: Session): void {
+  if (s.far) return tellPhone(s);
   const result: TurnResult = {
     goal: s.prompt, agent: s.agent, model: s.usage?.model ?? "", ms: s.prompt ? Math.max(0, Date.now() - s.turn.at) : null,
     proof: s.proof, turned: null, now: null, checks: null, ran: [], running: null, costFrom: s.costFrom, given: new Set(), parts: new Map(), brought: false, clashes: null, wary: s.traps.length > 0, outside: [],
@@ -82,6 +87,7 @@ export function turnEnds(s: Session): void {
     }
     result.turned = turned ?? { root: "", files: [], more: 0, print: null, why: "failed", shared: false, large: 0, missed: 0 };
     void boundsCrossed(s, result);
+    lookForPictures(s);
     tellPhone(s);
     State.notify();
   });
@@ -90,7 +96,7 @@ export function turnEnds(s: Session): void {
 /** Nobody will ask for it again. */
 export function turnGone(s: Session): void {
   s.result = null;
-  void IslandBridge.turnForget(s.id);
+  if (!s.far) void IslandBridge.turnForget(s.id);
 }
 
 /** Whether there is anything to show of it. */

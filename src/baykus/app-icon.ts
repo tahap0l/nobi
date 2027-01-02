@@ -8,8 +8,8 @@
 // Each size is drawn on its own. From 64 px up the owl stands before the moon;
 // below that it comes closer, until at 16 px there is hardly more than its eyes.
 
-import { make } from "../clay/figure";
-import { figureOf, inTheRound } from "../clay/index";
+import { make, ROUGH } from "../clay/figure";
+import { figureOf, inTheRound, relight } from "../clay/index";
 import { linear, moon, moonlit, radial, stars } from "./night";
 import { OwlEngine } from "./owl";
 
@@ -47,6 +47,45 @@ function awake(eyes: number): OwlEngine {
   return engine;
 }
 
+/**
+ * Light in the eyes of the figure on `ctx`, as an icon wants them and a desktop doesn't: their highlights white, their
+ * pupils as dark as the drawing's, and their amber lighter below, where light falls into an eye. The eyes are found by
+ * their colour, one to each side of the middle.
+ */
+function brighten(ctx: CanvasRenderingContext2D): void {
+  const { width, height } = ctx.canvas;
+  const picture = ctx.getImageData(0, 0, width, height);
+  const d = picture.data;
+  const amber = (i: number): boolean => d[i + 3]! > 200 && d[i]! > 150 && d[i + 1]! > 0.55 * d[i]! && d[i + 1]! < 0.9 * d[i]! && d[i]! - d[i + 2]! > 110;
+  for (const side of [-1, 1]) {
+    const [xs, ys]: [number[], number[]] = [[], []];
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      // Not the beak, which is in the middle and as warm.
+      if (side * (x - width / 2) < 0.045 * width || !amber(4 * (y * width + x))) continue;
+      xs.push(x);
+      ys.push(y);
+    }
+    if (xs.length < 40) continue;
+    const span = (all: number[]): [number, number] => { all.sort((a, b) => a - b); return [all[Math.floor(0.02 * all.length)]!, all[Math.floor(0.98 * all.length)]!]; };
+    const [[x0, x1], [y0, y1]] = [span(xs), span(ys)];
+    const [cx, cy, r] = [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0) / 2];
+    const soft = (v: number, a: number, b: number): number => { const u = Math.min(1, Math.max(0, (v - a) / (b - a))); return u * u * (3 - 2 * u); };
+    for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(height - 1, cy + r); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(width - 1, cx + r); x++) {
+      if (Math.hypot(x - cx, y - cy) > 0.97 * r) continue;
+      const i = 4 * (y * width + x);
+      const [red, green, blue] = [d[i]!, d[i + 1]!, d[i + 2]!];
+      const [most, least] = [Math.max(red, green, blue), Math.min(red, green, blue)];
+      const light = (0.3 * red + 0.59 * green + 0.11 * blue) / 255;
+      const grey = 1 - (most - least) / Math.max(1, most);
+      const to = (c: readonly [number, number, number], k: number): void => { for (let j = 0; j < 3; j++) d[i + j] = Math.round(d[i + j]! + (c[j]! - d[i + j]!) * k); };
+      if (grey > 0.72 && light > 0.42) to([255, 255, 255], soft(light, 0.42, 0.62));
+      else if (light < 0.34) to([13, 9, 8], 0.9 * (1 - soft(light, 0.2, 0.34)));
+      else if (amber(i)) to([255, 226, 122], 0.42 * soft(y, cy - 0.15 * r, cy + 0.95 * r));
+    }
+  }
+  ctx.putImageData(picture, 0, 0);
+}
+
 function blank(size: number): CanvasRenderingContext2D {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
@@ -56,7 +95,7 @@ function blank(size: number): CanvasRenderingContext2D {
 }
 
 /** `whole`: up to the corners, for a home screen that rounds them itself. */
-function drawAppIcon(ctx: CanvasRenderingContext2D, size: number, mac: boolean, whole = false): void {
+function drawAppIcon(ctx: CanvasRenderingContext2D, size: number, mac: boolean, whole = false, round = false): void {
   const c = size / 2;
   // Even, so that the straight edges fall on whole pixels.
   const half = mac ? Math.ceil((size * MAC_BODY) / 2) : c;
@@ -97,6 +136,8 @@ function drawAppIcon(ctx: CanvasRenderingContext2D, size: number, mac: boolean, 
   }
 
   const eyes = 2 * half <= 24 ? 1.32 : 2 * half <= 40 ? 1.24 : 1.14;
+  // So small, it is the drawing: a few clear shapes, where the figure in the round would be a blur of its shading.
+  inTheRound(round && !near);
   const engine = awake(eyes);
   if (near) {
     // A canvas of its own, so that the owl casts one shade and not one per feather.
@@ -110,9 +151,14 @@ function drawAppIcon(ctx: CanvasRenderingContext2D, size: number, mac: boolean, 
     ctx.restore();
   } else {
     const w = 2 * half * 0.93;
+    // A canvas of its own, for the light in its eyes.
+    const owl = blank(size);
+    owl.translate(c - w / 2, c - w / 2 + 0.25 * half);
+    engine.draw(owl, w, w * 1.3);
+    if (round) brighten(owl);
     moonlit(ctx, 0.82 * half, (o) => {
-      o.translate(c - w / 2, c - w / 2 + 0.25 * half);
-      engine.draw(o, w, w * 1.3);
+      o.setTransform(1, 0, 0, 1, 0, 0);
+      o.drawImage(owl.canvas, 0, 0);
     });
     // Night gathers at its feet.
     ctx.fillStyle = linear(ctx, 0, at(0.8), 0, at(1), [[0, "rgba(21, 12, 56, 0)"], [1, "rgba(21, 12, 56, 0.45)"]]);
@@ -207,25 +253,38 @@ function pixels(ctx: CanvasRenderingContext2D): string {
  * are the website's.
  */
 export function renderAppIcons(): void {
-  // The icon is the drawing, as it has been from the first: at 16 px it is hardly more than two eyes.
-  inTheRound(false);
+  // As on a computer with a graphics card, which the one that runs this may not have.
+  const real = WebGLRenderingContext.prototype.getParameter;
+  WebGLRenderingContext.prototype.getParameter = function (what: number) {
+    return what === 0x9246 ? "a card" : what === this.ALIASED_LINE_WIDTH_RANGE ? new Float32Array([1, 1]) : real.call(this, what);
+  };
+  // The icon is the owl as it sits on the island, in the round; `&flat` has the drawing it was before, to hold beside it.
+  const round = !new URLSearchParams(location.search).has("flat");
+  inTheRound(round);
+  // The page has opened its studio before it came here, and took this computer for one without a card.
+  relight();
+  // Cast here and now, as fine as a large picture and a small one take it: nobody waits for this page.
+  if (round) for (const grain of [1, ROUGH]) make(figureOf("owl")!, grain);
   const art: Record<string, string> = {};
+  /** The icon at one size. In the round it is drawn twice as large and made smaller, where it is no drawing: the edge of a figure of clay is all small steps. */
+  const icon = (ctx: CanvasRenderingContext2D, size: number, mac: boolean, whole = false) => {
+    if (!round || (mac ? size * MAC_BODY : size) < 60) return drawAppIcon(ctx, size, mac, whole, round);
+    const large = blank(2 * size);
+    drawAppIcon(large, 2 * size, mac, whole, round);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(large.canvas, 0, 0, size, size);
+  };
   const draw = (name: string, size: number, paint: (ctx: CanvasRenderingContext2D) => void) => {
     const ctx = blank(size);
     paint(ctx);
     art[`${name}-${size}`] = base64(ctx);
     if (size < 256) art[`${name}-${size}-raw`] = pixels(ctx);
   };
-  for (const size of [16, 20, 24, 32, 40, 48, 64, 128, 192, 256]) draw("win", size, (ctx) => drawAppIcon(ctx, size, false));
-  for (const size of [16, 32, 64, 128, 256, 512, 1024]) draw("mac", size, (ctx) => drawAppIcon(ctx, size, true));
+  for (const size of [16, 20, 24, 32, 40, 48, 64, 128, 192, 256, 512]) draw("win", size, (ctx) => icon(ctx, size, false));
+  for (const size of [16, 32, 64, 128, 256, 512, 1024]) draw("mac", size, (ctx) => icon(ctx, size, true));
   draw("glyph", 36, (ctx) => drawGlyph(ctx, 36));
-  draw("whole", 180, (ctx) => drawAppIcon(ctx, 180, false, true));
+  draw("whole", 180, (ctx) => icon(ctx, 180, false, true));
   inTheRound(true);
-  // As on a computer with a graphics card, which the one that runs this may not have.
-  const real = WebGLRenderingContext.prototype.getParameter;
-  WebGLRenderingContext.prototype.getParameter = function (what: number) {
-    return what === 0x9246 ? "a card" : what === this.ALIASED_LINE_WIDTH_RANGE ? new Float32Array([1, 1]) : real.call(this, what);
-  };
   art.keeper = keeper();
   const pre = document.createElement("pre");
   pre.id = "art";

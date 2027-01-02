@@ -1,4 +1,5 @@
-// What a mascot wears, in the round: the eight pieces of src/core/outfit.ts and the hats it knits itself. They are
+// What a mascot wears on its head, in the round: the first eight pieces of src/core/outfit.ts and the hats it knits
+// itself (those that came after them are in hats.ts, and what is worn on the body in garments.ts). They are
 // the pieces the drawn mascots have (src/baykus/clothes.ts says what is on, how far, and in which colours); here each
 // is a small thing of clay that sits on the head it is put on, goes with it a beat late, and throws its shadow.
 //
@@ -8,7 +9,7 @@
 import { clamp, lerp, seg } from "../../core/anim";
 import type { Outfit } from "../../core/outfit";
 import type { Character } from "../../baykus/cast";
-import { ASIDE, CLOTH, CONE, FELT, GOLD, HALF, HIGH, PAPER, PETALS, PUSHED, RIM, SILK, STONES, WOOL as YARN, bigger, give, lensOf, seatOf, type Seat, type Silk } from "../../baykus/clothes";
+import { ASIDE, CLOTH, CONE, COVERS, FELT, GOLD, HALF, HIGH, PAPER, PETALS, PUSHED, RIM, SILK, STONES, WOOL as YARN, bigger, give, lensOf, seatOf, type Seat, type Silk } from "../../baykus/clothes";
 import { YARNS } from "../../baykus/pastimes";
 import { shape, sym } from "../../baykus/stage";
 import { fading, mixed, rgb, soft, type Form, type Paint, type Rgb } from "../cast";
@@ -17,7 +18,9 @@ import { field, profile } from "../relief";
 import { solidOf } from "../reach";
 import { ball, blown, both, cut, front, join, limb, rope, type Solid, type V3 } from "../solids";
 import type { M4, Stuff } from "../studio";
+import { laterHat, laterHats } from "./hats";
 import { dyed, FLUFF, GLAZE, MATT, METAL, tintOf, VINYL, WOOL, type Bit, type Shown, type Tint } from "./kit";
+import { spectacles } from "./props";
 import { crownOf, eyeFront, looking, ringOn, spotOn, under, wide } from "./seat";
 
 const { atan2, cos, sin, hypot, abs, max, min, PI } = Math;
@@ -372,10 +375,16 @@ export interface Worn {
   on: number;
   sway: number;
   brow: number;
+  /** Reading glasses: how far down its nose they have slid. A rain hat: how far through its fall a drop is; −1: none falls. */
+  slid: number;
+  drip: number;
 }
 
 /** How far the front edge of each hat hangs below its middle at most: it is worn on a forehead. A crown and a paper cone stand upright. */
-const SAG: Partial<Record<Outfit, number>> = { beanie: 5.4, party: 1.2, crown: 1.6, cap: 4.6, beret: 4 };
+const SAG: Partial<Record<Outfit, number>> = {
+  beanie: 5.4, party: 1.2, crown: 1.6, cap: 4.6, beret: 4,
+  fes: 1.6, kalpak: 5, yazma: 5.4, toque: 2.4, mortar: 2.4, wreath: 3, nightcap: 5, helmet: 4, rainhat: 4.4,
+};
 
 /** Where a piece sits on a figure: its seat on the head, and what the drawn one says of colour and side. */
 interface Place {
@@ -388,14 +397,17 @@ interface Place {
 }
 
 /** How high each hat stands over its lower edge as the studio shows it: from a little above, its far rim is in sight too. */
-const STANDS: Partial<Record<Outfit, number>> = { beanie: 28.4, party: 29, crown: 21.6, cap: 20, beret: 23 };
+const STANDS: Partial<Record<Outfit, number>> = {
+  beanie: 28.4, party: 29, crown: 21.6, cap: 20, beret: 23,
+  fes: 20.5, kalpak: 22.5, yazma: 18.5, toque: 28, mortar: 14, wreath: 9, nightcap: 26, helmet: 19.5, rainhat: 18.6,
+};
 /** And so much less room than the drawn one has it is given: what is near is a little larger, and a breath lifts it. */
 const NEARER = -2;
 
 const places = new WeakMap<Figure, Map<string, Place>>();
 
 const plain = (piece: Outfit): Seat => ({
-  x: piece === "crown" ? 4 : 0, y: 0, tilt: piece === "crown" ? 0.14 : piece === "bow" ? 0.3 : 0, size: 1, sag: 3, dye: 0, side: 1, neck: false, stays: false, far: 0,
+  x: piece === "crown" ? 4 : piece === "fes" ? 2 : 0, y: 0, tilt: piece === "crown" ? 0.14 : piece === "bow" ? 0.3 : piece === "fes" ? 0.1 : 0, size: 1, sag: 3, dye: 0, side: 1, neck: false, stays: false, far: 0,
   high: HIGH[piece]?.[0] ?? 0, broad: HIGH[piece]?.[1] ?? 0,
 });
 
@@ -453,7 +465,11 @@ export function wearing(shown: Shown, f: Figure, p: Pose, who: Character | null,
   const { head, body } = shown.bones;
   const place = placeOf(f, who, piece);
   const { flat } = place;
-  if (piece === "shades") return dark(shown, f, p, who, worn, fade);
+  // A face that is drawn in has put its glasses away.
+  const bare = fade * (1 - clamp(1.6 * (f.tucked?.(p) ?? 0), 0, 1));
+  if (piece === "shades") return bare < 0.01 ? undefined : dark(shown, f, p, who, worn, bare);
+  // Reading glasses are the ones it reads with anyway, a little way down its nose by the time it has read for a while.
+  if (piece === "specs") return bare < 0.01 ? undefined : spectacles(shown, f, p, g.still ? 1 : clamp(worn.on, 0, 1), who?.frames ?? "#2B2F42", worn.slid, bare);
   // A head by itself has no neck for a bow.
   if (piece === "bow" && flat.neck && g.alone) return;
   if (piece === "bow" && flat.neck) {
@@ -501,6 +517,7 @@ export function wearing(shown: Shown, f: Figure, p: Pose, who: Character | null,
     shown.bit(it.visor, aside, fade);
   } else if (piece === "beret") shown.bit(beret(flat.dye), flat.side < 0 ? chain(bone, size(-1, 1, 1)) : bone, fade);
   else if (piece === "flower") shown.bit(flower(flat.dye), bone, fade);
+  else if (laterHat(piece, shown, bone, fade, { g, late, drip: g.still ? -1 : worn.drip })) return;
   else {
     const it = bow(SILK[flat.dye]);
     shown.bit(it.loops, bone, fade);
@@ -511,7 +528,7 @@ export function wearing(shown: Shown, f: Figure, p: Pose, who: Character | null,
 /** Dark glasses: before the eyes, or pushed up on the head while the eyes have something to say. */
 function dark(shown: Shown, f: Figure, p: Pose, who: Character | null, worn: Worn, fade: number): void {
   const { g } = p;
-  const { head } = shown.bones;
+  const head = f.face ? moved(shown.bones.head, f.face(p)) : shown.bones.head;
   const flat = who ? seatOf(who, "shades") : plain("shades");
   const e = f.eye;
   const it = shades(who?.frames ?? RIM);
@@ -567,11 +584,11 @@ function dark(shown: Shown, f: Figure, p: Pose, who: Character | null, worn: Wor
 /** Every piece there is, by its name: for a sheet of them, and for whoever counts their corners. */
 export const wardrobe = (): Record<string, Bit[]> => ({
   beanie: Object.values(beanie(0, null)), party: Object.values(party(0)), crown: [crown], cap: Object.values(cap(0)), beret: [beret(0)],
-  flower: [flower(0)], bow: Object.values(bow(SILK[0])), shades: Object.values(shades(RIM)),
+  flower: [flower(0)], bow: Object.values(bow(SILK[0])), shades: Object.values(shades(RIM)), ...laterHats(),
 });
 
 /** How far a hat covers the top of the head: what grows there lies down under it (`Stage.hat`). */
-export const covers = (worn: Worn | null, p: Pose): number => (worn && (worn.piece === "beanie" || worn.piece === "cap" || worn.piece === "beret") ? seen(p, worn.on) : 0);
+export const covers = (worn: Worn | null, p: Pose): number => (worn && COVERS.has(worn.piece) ? seen(p, worn.on) : 0);
 
 export type { Tint, Rgb };
 export { under };

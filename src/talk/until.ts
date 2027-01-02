@@ -46,7 +46,7 @@ async function look(name: string): Promise<void> {
 
 const isSame = (a: What, b: What) => JSON.stringify(a, Object.keys(a).sort()) === JSON.stringify(b, Object.keys(b).sort());
 
-/** Waits for it; rejects with `until_already`, `until_none` or `until_full`. */
+/** Waits for it; rejects with `until_already`, `until_none`, `until_denied` or `until_full`. */
 export async function waitFor(what: What): Promise<Until | null> {
   const before = Math.max(0, ...Untils.all().map((one) => one.id));
   Untils.heard(IS_TAURI ? await Bridge.untilSet(what) : [...Untils.all().filter((one) => !isSame(one.what, what)), { id: before + 1, what, since: Date.now() }]);
@@ -77,6 +77,7 @@ export async function waitsFor(awaited: Awaited): Promise<HTMLElement> {
     const why = String(err instanceof Error ? err.message : err).replace(/^Error:\s*/, "");
     if (why === "until_already") return say(k("k.until.already"));
     if (why === "until_none") return say(k("k.until.none"));
+    if (why === "until_denied") return say(k("k.until.denied"));
     return why === "until_full" ? say(k("k.until.most")) : trouble(err);
   }
 }

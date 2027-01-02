@@ -59,7 +59,7 @@ test("a turn is taken at both ends, and its card says what git says", async () =
   const s = State.touch("one", "/w/src", "w");
   s.root = "/w";
   await begin(s);
-  assert.deepEqual(asked, [["turnBegins", "one", "/w/src"]]);
+  assert.deepEqual(asked, [["turnBegins", "one", "/w/src", false]]);
   assert.equal(s.proof.start, "taken");
   s.lastTurn = { ms: 1, files: 0, added: 0, removed: 0, tools: 1, approved: 0, denied: 0, automatic: 0, unasked: 0, deleted: 0 };
   callOver(s, ran("sed -i s/a/b/ src/a.ts"));

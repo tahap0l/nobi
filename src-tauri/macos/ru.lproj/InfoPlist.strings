@@ -7,5 +7,6 @@
 "NSAppleEventsUsageDescription" = "Nobi показывает песню, которая играет в Spotify или «Музыке», и управляет ею. Также Nobi открывает вкладку сеанса в «Терминале» или iTerm2.";
 "NSDesktopFolderUsageDescription" = "Nobi хранит файлы, которые агент удаляет здесь, чтобы вы могли их восстановить.";
 "NSDocumentsFolderUsageDescription" = "Nobi хранит файлы, которые агент удаляет здесь, чтобы вы могли их восстановить.";
-"NSDownloadsFolderUsageDescription" = "Nobi хранит файлы, которые агент удаляет здесь, чтобы вы могли их восстановить.";
-"NSMicrophoneUsageDescription" = "Nobi слушает здесь, только пока вы разговариваете с ним.";
+"NSDownloadsFolderUsageDescription" = "Nobi хранит файлы, которые агент удаляет здесь, чтобы вы могли их восстановить. А если попросите, скажет, когда загрузка завершится.";
+"NSMicrophoneUsageDescription" = "Nobi слушает здесь, только пока вы разговариваете с ним, диктуете ему или проверяете микрофон.";
+"NSLocalNetworkUsageDescription" = "Nobi подключается к машинам, которые вы добавите в его настройках, через ваш собственный ssh.";

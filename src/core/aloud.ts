@@ -34,8 +34,9 @@ const CLICKS = ["stop", "stopAll", "deny", "allow", "pause", "resume", "write"] 
 /** Whether it is done as soon as it is said. If not, it lies ready as a button. */
 export function atOnce(wish: PlainWish): boolean {
   switch (wish.do) {
-    // What it is called is a setting, and nothing heard wrongly is to change one.
-    case "site": case "search": case "called": return false;
+    // What it is called is a setting, and nothing heard wrongly is to change one. And what was said to an agent is for the
+    // user to read: whoever speaks here hears of it no more than that there is a button.
+    case "site": case "search": case "called": case "past": return false;
     // The bubble has to be gone for that, and with it the talk.
     case "deed": return wish.deed !== "shot";
     case "own": return wish.what !== "settings";

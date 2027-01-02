@@ -2,6 +2,7 @@
 // whatever it is sent and hands back what it kept.
 
 import type { LangPref } from "../i18n/core";
+import type { PlanSource } from "./plans";
 
 export type RuleMode = "contains" | "prefix" | "exact" | "glob" | "regex";
 export type RuleAction = "allow" | "deny" | "ask" | "low" | "medium" | "high" | "critical";
@@ -47,6 +48,8 @@ export interface Hotkeys {
   look: string;
   /** Begin a talk with the mascot out loud, or end it. */
   talk: string;
+  /** Speak instead of typing, for as long as it is held. */
+  dictate: string;
   /** Stop every agent that is working. */
   stop: string;
   /** Send the desktop mascot away, or call it back. */
@@ -60,6 +63,22 @@ export const UNDO_DAYS = [0, 1, 7, 30] as const;
 
 /** After how many seconds of silence a talk with the mascot may end (settings.rs TALK_SILENCE). */
 export const TALK_SILENCE = [30, 60, 180, 300] as const;
+
+/** The news that can be said in words (settings.rs SPEAK_NEWS); the first four were always said. */
+export const SPEAK_NEWS = ["request", "question", "done", "failed", "timer", "meeting", "morning"] as const;
+export type SpeakNews = (typeof SPEAK_NEWS)[number];
+/** How fast it is said, as a factor of the voice's own pace (settings.rs SPEAK_RATE). */
+export const SPEAK_RATE = { min: 0.5, max: 2 } as const;
+/** How it sounds: as high and as fast as the mascot is, or as the voice is (settings.rs SPEAK_TONES). */
+export const SPEAK_TONES = ["mascot", "plain"] as const;
+/** Who listens when somebody speaks instead of typing (settings.rs DICTATE_BY). */
+export const DICTATE_BY = ["system", "openai"] as const;
+
+/** A microphone or a speaker the user has chosen: by the web view's id for it, and by its name for the day that id has changed. Both empty: the system's own. */
+export interface AudioDevice {
+  id: string;
+  name: string;
+}
 
 /** Where the brake may stand, strictest first (settings.rs BRAKE). */
 export const BRAKE = ["high", "critical", "off"] as const;
@@ -117,8 +136,10 @@ export interface Settings {
   /** "auto" follows the system's language, as far as Nobi speaks it. */
   language: LangPref;
   mascotTheme: import("./mascot-theme").MascotTheme;
-  /** What it wears: nothing, what the season asks for, or one piece (settings.rs OUTFITS). */
+  /** What it wears on its head: nothing, what the season asks for, or one piece (settings.rs OUTFITS and HATS). */
   mascotOutfit: import("./outfit").OutfitPref;
+  /** And on its body: nothing, or one piece (settings.rs GARMENTS). */
+  mascotGarment: import("./outfit").GarmentPref;
   /** What it is called (called.ts); "" is Nobi. */
   mascotName: string;
   /** What it knitted while the user focused, which it wears for the day (knitted.rs). */
@@ -240,6 +261,8 @@ export interface Settings {
   hookEvents: string[];
   /** Tools with Claude Code's hooks that Nobi has no name for (agent_hooks.rs `Tool`). */
   otherAgents: OtherAgent[];
+  /** Who is asked what is left of a plan or on an account (plans.rs). */
+  limitsFrom: PlanSource[];
   /** Answer Claude's questions and approve its plans on the island. */
   islandQuestions: boolean;
   // Safety
@@ -256,6 +279,8 @@ export interface Settings {
   undoDays: number;
   /** What the user wants remembered of a project may be kept (project_notes.rs). */
   projectNotes: boolean;
+  /** The files in which the agents keep their sessions may be looked through when the user asks (past.rs). */
+  pastSessions: boolean;
   /**
    * Approvals must come from a physical mouse click: clicks synthesised by another
    * program (SendInput, UI Automation) are refused. Off only for accessibility tools.
@@ -271,6 +296,8 @@ export interface Settings {
   phoneAfterSecs: number;
   /** How an agent's turn has ended goes there as well. */
   phoneDone: boolean;
+  /** Its user works from there, too: sees the sessions, writes to them, starts one (island/phone.ts). Off at first. */
+  phoneWork: boolean;
   autoAllowMax: "none" | "low" | "medium";
   disabledCategories: string[];
   rules: UserRule[];
@@ -290,6 +317,25 @@ export interface Settings {
   talkSilence: number;
   /** Its voice then, by OpenAI's name for it, where that can be chosen; "" = the mascot's own. */
   talkVoice: string;
+  /** The microphone it hears the user through, and the speaker it is heard from; empty: the system's. */
+  talkMic: AudioDevice;
+  talkSpeaker: AudioDevice;
+  /** The language it talks in; "" = the one Nobi speaks. */
+  talkLang: string;
+  /** It stops when the user begins to speak. Off, it hears nothing while it speaks itself. */
+  talkOver: boolean;
+  /** What the two say stands in the bubble as text. */
+  talkText: boolean;
+  /** The news that is said in words (SPEAK_NEWS). */
+  speakNews: string[];
+  /** How fast, as a factor of the voice's own pace (SPEAK_RATE). */
+  speakRate: number;
+  /** How loud, 0 to 1: its own loudness, beside the tones'. */
+  speakVolume: number;
+  /** How it sounds (SPEAK_TONES). */
+  speakTone: (typeof SPEAK_TONES)[number];
+  /** Who listens when somebody speaks instead of typing (DICTATE_BY). */
+  dictateBy: (typeof DICTATE_BY)[number];
   toastEnabled: boolean;
   /** approval | finished | error | waiting */
   toastEvents: string[];
@@ -365,6 +411,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
   mascotOutfit: "season",
+  mascotGarment: "none",
   mascotName: "",
   knitted: { hats: 0, month: 0, yarn: 0, day: 0 },
   tone: "system",
@@ -432,6 +479,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hooksInstalled: false,
   hookEvents: [...DEFAULT_EVENTS],
   otherAgents: [],
+  limitsFrom: [],
   islandQuestions: true,
   holdMs: 1200,
   holdCriticalMs: 2400,
@@ -439,12 +487,14 @@ export const DEFAULT_SETTINGS: Settings = {
   brakeBypass: "critical",
   undoDays: 7,
   projectNotes: true,
+  pastSessions: false,
   inputGuard: true,
   updateNotify: false,
   packageCheck: false,
   phoneApprovals: false,
   phoneAfterSecs: 20,
   phoneDone: false,
+  phoneWork: false,
   autoAllowMax: "low",
   disabledCategories: [],
   rules: [],
@@ -458,6 +508,16 @@ export const DEFAULT_SETTINGS: Settings = {
   speakVoice: "",
   talkSilence: 60,
   talkVoice: "",
+  talkMic: { id: "", name: "" },
+  talkSpeaker: { id: "", name: "" },
+  talkLang: "",
+  talkOver: true,
+  talkText: true,
+  speakNews: ["request", "question", "done", "failed"],
+  speakRate: 1,
+  speakVolume: 0.65,
+  speakTone: "mascot",
+  dictateBy: "system",
   toastEnabled: true,
   toastEvents: ["approval", "error", "waiting"],
   toastOnlyWhenHidden: true,
@@ -468,7 +528,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietTo: "08:00",
   quietFullscreen: true,
   quietCall: true,
-  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
+  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", talk: "", dictate: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
   auditEnabled: true,
   auditMaxMb: 10,
   recapEnabled: true,

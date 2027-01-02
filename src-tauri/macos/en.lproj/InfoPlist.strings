@@ -7,5 +7,6 @@
 "NSAppleEventsUsageDescription" = "Nobi shows and controls the song playing in Spotify or Music. It also opens a session's own tab in Terminal or iTerm2.";
 "NSDesktopFolderUsageDescription" = "Nobi keeps the files an agent deletes here, so that you can restore them.";
 "NSDocumentsFolderUsageDescription" = "Nobi keeps the files an agent deletes here, so that you can restore them.";
-"NSDownloadsFolderUsageDescription" = "Nobi keeps the files an agent deletes here, so that you can restore them.";
-"NSMicrophoneUsageDescription" = "Nobi listens here only while you talk with it.";
+"NSDownloadsFolderUsageDescription" = "Nobi keeps the files an agent deletes here, so that you can restore them. And when you ask for it, it tells you when a download is done.";
+"NSMicrophoneUsageDescription" = "Nobi listens here only while you talk with it, dictate to it or try the microphone.";
+"NSLocalNetworkUsageDescription" = "Nobi reaches the machines you add in its settings, through your own ssh.";

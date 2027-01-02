@@ -208,7 +208,6 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "approval_respond",
     "approval_shown",
     "alive",
-    "session_untell",
     // Small preferences, and facts already in memory.
     "hotkeys_status",
     "island_paused",
@@ -276,6 +275,42 @@ fn nothing_that_may_take_a_while_runs_on_the_main_thread() {
     found.sort();
     named.sort();
     assert_eq!(found, named);
+}
+
+/// Commands that take a session or a folder, whosever it may be. Every other asks for one of this computer (`far::Here`):
+/// a page has sessions of other machines in front of it, too, and their folders may be called like one from here.
+const WHOSEVER: &[&str] = &[
+    // What the agent hears with its next hook, and what goes before the user's eyes.
+    "session_show",
+    "session_stop",
+    "session_tell",
+    "session_untell",
+    // How its turn ended, for the phone.
+    "phone_done",
+    // A trial in the settings: nobody looks there.
+    "rules_test",
+];
+
+/// A new command says whose session or folder it takes.
+#[test]
+fn what_touches_this_computer_for_a_session_takes_no_other_machine_s() {
+    let head = Regex::new(r"(?ms)^#\[tauri::command(?:\(async\))?\]\n(?:#\[[^\n]*\]\n)*(?:pub(?:\([a-z]+\))? )?(?:async )?fn (\w+)(?:<[^>]*>)?\((.*?)\)(?: ->[^{]*)? \{$").unwrap();
+    let names =
+        Regex::new(r"(?m)\b(?:session|cwd|folder|root|project|tree|path): (?:Option<|Vec<)?((?:\w+::)*\w+)\b").unwrap();
+    let (mut loose, mut asked) = (BTreeSet::new(), 0);
+    for path in files("src-tauri/src", ".rs") {
+        for command in head.captures_iter(&read(&path)) {
+            for taken in names.captures_iter(&command[2]) {
+                if taken[1].ends_with("Here") {
+                    asked += 1;
+                } else {
+                    loose.insert(command[1].to_string());
+                }
+            }
+        }
+    }
+    assert_eq!(loose, WHOSEVER.iter().map(|name| name.to_string()).collect(), "say whose it is: `far::Here`");
+    assert!(asked > 50, "only {asked} were found: this test reads commands no more");
 }
 
 /// How what may take a while is called. The parsed history is locked for as long as somebody reads the files.
@@ -885,6 +920,12 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(go_on, rust_go_on, "views.ts GO_ON");
     let longest = number(&ts_value(&read("src/ui/tell.ts"), "MAX_TOLD", &none));
     assert_eq!(longest, crate::tell::MAX_TEXT as f64, "tell.ts MAX_TOLD");
+    // The agents that can be told of a file (launch/who.rs), by the names of their sessions.
+    let takes = strings(&ts_value(&read("src/core/enclosed.ts"), "TAKES_FILES", &none));
+    let knows = |name: &&str| crate::launch::who::by_id(&crate::agents::connection_of(name)).is_some();
+    let rust_takes: Vec<&str> = crate::agents::names().filter(knows).collect();
+    assert_eq!(takes, rust_takes, "enclosed.ts TAKES_FILES");
+    assert_eq!(takes.len(), crate::launch::who::AGENTS.len(), "each of them, and nobody else");
     // The agents that can be connected, and how many tools of the user's own.
     let agents = strings(&ts_value(&read("src/settings/agent-state.ts"), "AGENT_PROVIDERS", &none));
     let rust_agents: Vec<&str> = crate::agent_hooks::Provider::all().map(|provider| provider.name()).collect();
@@ -918,6 +959,16 @@ fn the_lists_both_sides_keep_are_the_same() {
     let silence = ts_value(&read("src/core/settings-model.ts"), "TALK_SILENCE", &none);
     let rust_silence: Vec<f64> = settings::TALK_SILENCE.iter().map(|s| f64::from(*s)).collect();
     assert_eq!(silence, serde_json::json!(rust_silence), "settings-model.ts TALK_SILENCE");
+    // What is said in words, and how.
+    assert_eq!(strings(&ts_value(&model, "SPEAK_NEWS", &none)), settings::SPEAK_NEWS, "settings-model.ts SPEAK_NEWS");
+    assert_eq!(
+        strings(&ts_value(&model, "SPEAK_TONES", &none)),
+        settings::SPEAK_TONES,
+        "settings-model.ts SPEAK_TONES"
+    );
+    assert_eq!(strings(&ts_value(&model, "DICTATE_BY", &none)), settings::DICTATE_BY, "settings-model.ts DICTATE_BY");
+    let rate = ts_value(&model, "SPEAK_RATE", &none);
+    assert_eq!((number(&rate["min"]), number(&rate["max"])), settings::SPEAK_RATE, "settings-model.ts SPEAK_RATE");
     // What a day of the user's may be, and how many of their words are kept of it.
     let occasion = read("src/core/occasion.ts");
     assert_eq!(strings(&ts_value(&occasion, "KINDS", &none)), crate::occasion::KINDS, "occasion.ts KINDS");
@@ -926,8 +977,26 @@ fn the_lists_both_sides_keep_are_the_same() {
         crate::occasion::LONGEST,
         "occasion.ts LONGEST"
     );
+    // What starts later, why it can't, and how a run has ended.
+    let planned = read("src/core/planned.ts");
+    let (why_not, most, ..) = crate::planned::known_to_the_pages();
+    assert_eq!(strings(&ts_value(&planned, "NOT_PLANNED", &none)), why_not, "planned.ts NOT_PLANNED");
+    assert_eq!(number(&ts_value(&planned, "MOST_PLANNED", &none)) as usize, most, "planned.ts MOST_PLANNED");
+    assert_eq!(
+        strings(&ts_value(&read("src/core/letter.ts"), "SEALS", &none)),
+        crate::letter::SEALS,
+        "letter.ts SEALS"
+    );
     let longest = ts_value(&read("src/core/called.ts"), "LONGEST_NAME", &none);
     assert_eq!(number(&longest) as usize, settings::LONGEST_NAME, "called.ts LONGEST_NAME");
+    // What a mascot wears: the first eight, what came after them for its head, and what is for its body.
+    let wardrobe = read("src/core/outfit.ts");
+    let pieces = |name: &str| strings(&ts_value(&wardrobe, name, &none));
+    let first: Vec<&str> = settings::OUTFITS.iter().copied().filter(|p| !["none", "season"].contains(p)).collect();
+    assert_eq!(pieces("OUTFITS"), first, "outfit.ts OUTFITS");
+    assert_eq!(pieces("HATS"), settings::HATS, "outfit.ts HATS");
+    assert_eq!(pieces("GARMENTS"), settings::GARMENTS[1..], "outfit.ts GARMENTS");
+    assert_eq!(settings::GARMENTS[0], "none", "and nothing, which comes first as in GARMENT_PREFS");
     // The mascots.
     let mascots = object_keys(&ts_value(&read("src/core/mascot-theme.ts"), "MASCOT_THEMES", &none));
     let rust_mascots: BTreeSet<String> = settings::MASCOT_THEMES.iter().map(|m| m.to_string()).collect();
@@ -981,6 +1050,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         (rust_fields(&settings::UserRule::default()), "export interface UserRule"),
         (rust_fields(&settings::ProjectPolicy::default()), "export interface ProjectPolicy"),
         (rust_fields(&crate::agent_hooks::Tool::default()), "export interface OtherAgent"),
+        (rust_fields(&settings::AudioDevice::default()), "export interface AudioDevice"),
     ] {
         assert_eq!(rust, ts_fields(&model, ts), "settings-model.ts `{ts}`");
     }
@@ -989,6 +1059,11 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     let tile = crate::shelf::Tile { id: String::new(), name: String::new(), inside: String::new(), folder: false };
     let tiles = ts_fields(&read("src/core/shelf.ts"), "export interface Tile");
     assert_eq!(rust_fields(&tile), tiles, "shelf.ts `Tile`");
+
+    let (.., one, run) = crate::planned::known_to_the_pages();
+    let planned = read("src/core/planned.ts");
+    assert_eq!(rust_fields(&one), ts_fields(&planned, "export interface Planned"), "planned.ts `Planned`");
+    assert_eq!(rust_fields(&run), ts_fields(&planned, "export interface Run"), "planned.ts `Run`");
 
     // A fresh install's settings, as the browser preview shows them.
     let reasons = ts_value(&model, "DEFAULT_DENY_REASONS", &none);
@@ -1037,6 +1112,23 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     page_fields.extend(ts_fields(&read("src/settings/api.ts"), "export type BootInfo ="));
     assert_eq!(rust_fields(&info), page_fields, "bridge.ts and settings/api.ts `BootInfo`");
     assert_eq!(rust_fields(&info.hooks), ts_fields(&bridge, "export interface HookConnections"), "HookConnections");
+}
+
+/// What lies in a session's box, and what its agent has painted: nothing the page has of one says where it lies.
+#[test]
+fn the_page_knows_a_picture_by_its_number() {
+    let lies = crate::launch::files::new(repo(), false).expect("the repository is there");
+    let lies = rust_fields(&crate::launch::files::Shown::of(&lies));
+    let launcher = read("src/core/launcher.ts");
+    assert_eq!(lies, ts_fields(&launcher, "export interface LaunchFile"), "launcher.ts `LaunchFile`");
+    let page = read("src/core/made.ts");
+    let made = rust_fields(&crate::made::Told::default());
+    assert_eq!(made, ts_fields(&page, "export interface Made"), "made.ts `Made`");
+    assert!(!lies.contains("path") && !made.contains("path"));
+    // And why it gets none.
+    use crate::picture_head::No;
+    let why = [No::Gone, No::Large, No::Broken].map(|no| serde_json::to_value(no).expect("a word"));
+    assert_eq!(ts_value(&page, "NOT_SHOWN", &BTreeMap::new()), Value::from(why.to_vec()), "made.ts NOT_SHOWN");
 }
 
 #[test]
@@ -1131,7 +1223,9 @@ fn the_pages_know_every_error_code_rust_answers_with() {
         crate::settings::parse_rules_import(b"[]").expect_err("an array is not a rule set"),
         crate::undo::GONE.to_string(),
     ]
-    .into();
+    .into_iter()
+    .chain(crate::far::SORRY.map(str::to_string))
+    .collect();
     let api = read("src/settings/api.ts");
     let page: BTreeSet<String> = match ts_value(&api, "CODES", &BTreeMap::new()) {
         Value::Array(codes) => codes.iter().map(|c| c.as_str().expect("a code").to_string()).collect(),
@@ -1144,6 +1238,52 @@ fn the_pages_know_every_error_code_rust_answers_with() {
     let island = read("src/ui/cards/day.ts") + &read("src/core/agenda.ts");
     for code in [crate::agenda::FULL, crate::agenda::UNREADABLE] {
         assert!(island.contains(&format!("\"{code}\"")), "the island never checks for `{code}`");
+    }
+}
+
+/// How a machine stands, and why it isn't there: the page has a word for each (src/settings/machines.ts).
+#[test]
+fn the_page_knows_every_way_a_machine_can_stand() {
+    let api = read("src/settings/api.ts");
+    let listed = |name: &str| -> Vec<String> {
+        serde_json::from_value(ts_value(&api, name, &BTreeMap::new())).unwrap_or_else(|err| panic!("{name}: {err}"))
+    };
+    let (line, why) = crate::far::ways_to_stand();
+    assert_eq!((listed("FAR_LINE"), listed("FAR_WHY")), (line, why));
+}
+
+/// What finish.rs says to the card that finishes the work: each of its shapes, its limits, and every word for a refusal,
+/// for which the card has a sentence.
+#[test]
+fn the_card_knows_what_rust_says_when_the_work_is_finished() {
+    let (page, turn) = (read("src/core/finish.ts"), read("src/core/result.ts"));
+    for (name, value) in crate::finish::shapes() {
+        let mut fields = ts_fields(&page, &format!("export interface {name}"));
+        if name == "WorkFile" {
+            fields.extend(ts_fields(&turn, "export interface TurnFile"));
+        }
+        assert_eq!(fields, object_keys(&value), "src/core/finish.ts {name}");
+    }
+    for (name, rust) in crate::finish::LIMITS {
+        assert_eq!(number(&ts_value(&page, name, &BTreeMap::new())), rust as f64, "src/core/finish.ts {name}");
+    }
+    assert!(
+        read("src/island/island.ts").contains(&format!("\"{}\"", crate::finish::EVENT)),
+        "nobody hears how the checks came out"
+    );
+
+    let desk = read("src/ui/finish-desk.ts");
+    let known: BTreeSet<&str> = crate::finish::WHY.into();
+    let sentences = object_keys(&ts_value(&desk, "WHY", &BTreeMap::new()));
+    assert_eq!(sentences.iter().map(String::as_str).collect::<BTreeSet<_>>(), known, "src/ui/finish-desk.ts WHY");
+    // And none is made up on the way.
+    let word = Regex::new(r#"word\("([a-z]+)"\)|=> "([a-z]+)"|=>\s+\{\s+"([a-z]+)"|Err\("([a-z]+)"\)"#).unwrap();
+    for file in ["finish.rs", "finish/commit.rs", "finish/push.rs", "snap.rs"] {
+        let src = read(&format!("src-tauri/src/{file}"));
+        for found in word.captures_iter(src.split("mod tests").next().unwrap_or_default()) {
+            let word = found.iter().skip(1).flatten().next().expect("one of them").as_str();
+            assert!(known.contains(word), "{file} says {word:?}, which isn't in `WHY`");
+        }
     }
 }
 

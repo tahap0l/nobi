@@ -50,7 +50,10 @@
 // __mockRemoveHooks() removes every hook connection behind the window's back.
 
 import { aims } from "../baykus/aim-link";
+import { pretendSessions } from "../demo-past";
 import { born, dayName, dayNumber, type Became } from "../core/muse-self";
+import { Plans } from "../core/planned";
+import { pretendPlanned } from "../demo-planned";
 import type { MuseBook } from "../core/bridge";
 import type {
   AuditFilter,
@@ -100,7 +103,9 @@ import type {
 } from "./api";
 import { validDayStarts } from "./days";
 import { mockLive } from "./mock-live";
+import { mockMachines } from "./mock-machines";
 import { mockMind } from "./mock-mind";
+import { PLAN_SOURCES, type PlanReading, type PlanSource } from "../core/plans";
 
 type Group = CategoryInfo["group"];
 type Tag = "" | "secret" | "exfil";
@@ -1455,6 +1460,10 @@ function makeHistory(s: Settings, lang: Lang): MockEntry[] {
       categories: ["git_destructive"],
     }),
     push({ ts: ago(28, 5), id: "req-0130", decision: "ran", by: "bypass" }),
+    push({
+      ts: ago(5, 20), id: "req-0131", decision: "phone", by: "phone", level: "low", labels: [], categories: undefined, kind: "", agent: "Claude Code",
+      tool: ofRust("Mesaj", "Message", lang), target: ofRust("Önce testleri çalıştır, sonra devam et.", "Run the tests first, then go on.", lang),
+    }),
   );
   out.sort((x, y) => x.ts - y.ts);
   return out;
@@ -1577,6 +1586,7 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
       s.ran++;
       continue;
     }
+    if (e.decision === "phone") continue;
     s.total++;
     if (e.stoppedIn) s.stopped++;
     if (e.decision === "allow") {
@@ -1703,6 +1713,7 @@ export async function createMockApi(): Promise<Api> {
   // window starts in — like a real user's would be.
   const lang0: Lang = pref === "auto" ? systemLang : pref;
   await readRustTexts(lang0);
+  const past = pretendSessions(lang0);
   const U = (p: Pair) => ofRust(p[0], p[1], lang0);
   // Failure switches (see the header).
   const relayMissing = q.get("relay") === "missing";
@@ -1842,13 +1853,13 @@ export async function createMockApi(): Promise<Api> {
         { id: "c", name: "deniz@example.com", color: 1, host: "outlook.live.com", early: 15, read: Date.now() - 9 * 60_000, trouble: null, ahead: 1 },
       ]
     : [];
-  /** ?phone=on: a phone is connected; ?phone=pairing: it waits for the code; ?phone=blocked…: something is wrong. */
+  /** ?phone=on: a phone is connected; ?phone=work: and worked from; ?phone=pairing: it waits for the code; ?phone=blocked…: something is wrong. */
   const phoneParam = q.get("phone");
   const mockPhone: PhoneStatus = {
     bot: phoneParam && phoneParam !== "pairing" ? "my_nobi_bot" : null,
     name: phoneParam && phoneParam !== "pairing" ? "Deniz" : null,
     pairing: phoneParam === "pairing" ? { bot: "my_nobi_bot", code: "482913", seconds: 300 } : null,
-    trouble: phoneParam && !["on", "pairing"].includes(phoneParam) ? phoneParam : null,
+    trouble: phoneParam && !["on", "work", "pairing"].includes(phoneParam) ? phoneParam : null,
   };
   /** ?gpt=on: signed in to ChatGPT; ?gpt=signing: the user is in the browser; ?gpt=out: signed out again. */
   const gptParam = q.get("gpt");
@@ -1885,6 +1896,27 @@ export async function createMockApi(): Promise<Api> {
     devin: "AppData\\Roaming\\devin\\config.json",
     droid: ".factory\\settings.json",
     auggie: ".augment\\settings.json",
+    omp: ".omp\\agent\\extensions\\nobi.js",
+    dsh: ".dsh\\cordis.patch.yml",
+    hermes: ".hermes\\config.yaml",
+    cline: ".cline\\plugins\\nobi.js",
+    minimax: ".minimax\\hooks.json",
+    deepagents: ".deepagents\\hooks.json",
+    crush: ".config\\crush\\crush.json",
+    junie: ".junie\\config.json",
+    trae: ".trae\\hooks.json",
+  };
+  /** What each says that can be asked what is left. ?plans=kimi,deepseek: these are switched on. */
+  const inHours = (hours: number) => Date.now() + hours * 3_600_000;
+  const planReadings: Record<PlanSource, PlanReading> = {
+    kimi: {
+      who: "kimi", money: [], trouble: null,
+      windows: [{ key: "fiveHour", used: 41.5, resetsAt: inHours(2) }, { key: "sevenDay", used: 63, resetsAt: inHours(70) }, { key: "month", used: 38, resetsAt: inHours(400) }],
+    },
+    grok: { who: "grok", windows: [], money: [], trouble: "signedOut" },
+    openrouter: { who: "openrouter", windows: [{ key: "month", used: 25, resetsAt: inHours(400) }], money: [{ amount: 15, currency: "USD", left: true }], trouble: null },
+    deepseek: { who: "deepseek", windows: [], money: [{ amount: 110, currency: "CNY", left: true }], trouble: null },
+    moonshot: { who: "moonshot", windows: [], money: [{ amount: 49.5, currency: "USD", left: true }], trouble: null },
   };
   const agentFile = (provider: AgentProvider) =>
     settings.otherAgents.find(({ name }) => `other:${name}` === provider)?.file ?? `${HOME}\\${AGENT_FILES[provider] ?? `.${provider}\\hooks.json`}`;
@@ -1979,7 +2011,7 @@ export async function createMockApi(): Promise<Api> {
     ],
   };
   /** Connected through a file that is Nobi's alone. */
-  const OWNED: AgentProvider[] = ["copilot", "amp", "opencode", "kilo", "mimo", "pi", "grok", "goose", "kiro"];
+  const OWNED: AgentProvider[] = ["copilot", "amp", "opencode", "kilo", "mimo", "pi", "omp", "cline", "grok", "goose", "kiro"];
   /** What connecting (or removing) an agent would change in its hooks file. */
   const agentDiff = (provider: AgentProvider, install: boolean): string => {
     const status = agentStatus(provider);
@@ -2023,7 +2055,9 @@ export async function createMockApi(): Promise<Api> {
     // `?tone=day|night|clock`: otherwise the browser's own light or dark (sanitize drops anything else).
     tone: (q.get("tone") ?? "system") as Settings["tone"],
     onboarded: q.get("fresh") !== "1",
+    limitsFrom: PLAN_SOURCES.filter((who) => (q.get("plans") ?? "").split(",").includes(who)),
     phoneApprovals: phoneParam !== null && phoneParam !== "pairing",
+    phoneWork: phoneParam === "work",
     hooksInstalled: true,
     denyReasons: DENY_REASONS[lang0 === "tr" ? "tr" : "en"],
     rules: [
@@ -2104,7 +2138,7 @@ export async function createMockApi(): Promise<Api> {
       { path: P.nobi, mode: "trusted", note: U(["Kendi projem", "My own project"]) },
       { path: P.infra, mode: "strict", note: U(["Üretim betikleri", "Production scripts"]) },
     ],
-    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", look: "", talk: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
+    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", look: "", talk: q.get("talkKey") ?? "", dictate: "", stop: "", mascot: "", launch: "Ctrl+Alt+Shift+Space" },
     disabledCategories: ["network", "file_delete"],
   });
   let history = makeHistory(settings, lang0);
@@ -2264,8 +2298,12 @@ export async function createMockApi(): Promise<Api> {
     aims().begin({ aim: "company", minutes: 30, act: "nod" }, "thought");
   } else localStorage.removeItem("nobi.became");
 
+  const src = "C:\\Users\\dev\\src";
   const api: Api = {
     mock: true,
+    // ?planned=1|asks|one: what starts later, and again (demo-planned.ts).
+    ...pretendPlanned(q, { web: `${src}\\shop-web`, ml: `${src}\\ml-pipeline`, app: `${src}\\nobi` }, Plans.heard),
+    plannedShow: async () => null,
     undoList: async () => {
       await delay(30);
       return clone(deletes);
@@ -2291,6 +2329,19 @@ export async function createMockApi(): Promise<Api> {
     misreadCount: async () => 2,
     misreadExport: async () => "/home/you/nobi-misread.json",
     misreadForget: async () => {},
+    pastAgents: async () => past.agents,
+    pastSearch: (words) => past.search(words),
+    pastMore: (id) => past.more(id),
+    pastOpen: (id) => past.open(id),
+    pastStop: async () => null,
+    plans: async () => Object.values(planReadings).filter((one) => settings.limitsFrom.includes(one.who)),
+    planLook: async (who) => (await delay(700), planReadings[who]),
+    planKeySave: async (who, key) => {
+      await delay(700);
+      if (key.trim().length < 8) throw { text: L(["Bu bir anahtar değil.", "That isn't a key."]), help: "" };
+      return key.includes("wrong") ? { ...planReadings[who], money: [], trouble: "wrongKey" } : planReadings[who];
+    },
+    planForget: async () => null,
     projectNotesCount: async () => 3,
     projectNotesForget: async () => {},
     undoForget: async (id: string | null) => {
@@ -2515,6 +2566,7 @@ export async function createMockApi(): Promise<Api> {
     },
     ...mind.api,
     ...mockLive(q, emit),
+    ...mockMachines(q, emit),
     phoneStatus: async () => ({ ...mockPhone }),
     phoneConnect: async (token: string) => {
       await delay(400);

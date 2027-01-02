@@ -82,6 +82,8 @@ fn all(entries: &[Entry], settings: &Settings, now: u64, unwanted: &[String]) ->
         e.ts >= since
             && matches!(e.by.as_str(), "user" | "hotkey" | "batch" | "phone")
             && matches!(e.decision.as_str(), "allow" | "deny")
+            // What holds here, a rule says. Whoever owns another machine could ask until there is one.
+            && !crate::far::is_far(&e.session)
     };
     let mut groups: BTreeMap<Shape, Vec<&Entry>> = BTreeMap::new();
     for entry in entries.iter().filter(by_hand) {

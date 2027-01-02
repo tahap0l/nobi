@@ -5636,6 +5636,14 @@ fn agent_cli<'a>(c: &'a Cmd) -> Option<(&'static str, &'a [String])> {
         // Made from OpenCode, with its options.
         "kilo" | "kilocode" | "@kilocode/cli" | "mimo" | "@mimo-ai/cli" => Some("opencode"),
         "grok" | "@xai-official/grok" => Some("grok"),
+        "omp" | "@oh-my-pi/pi-coding-agent" => Some("omp"),
+        "hermes" => Some("hermes"),
+        "cline" => Some("cline"),
+        "crush" | "@charmland/crush" => Some("crush"),
+        "mcode" | "@minimax-ai/code" => Some("minimax"),
+        "dcode" | "deepagents-code" => Some("deepagents"),
+        "dsh" | "@deepseek-ai/dsh" => Some("dsh"),
+        "junie" => Some("junie"),
         _ => None,
     };
     if let Some(a) = agent(name) {
@@ -5780,6 +5788,27 @@ fn agent_unguarded(agent: &str, args: &[String]) -> bool {
             has("--always-approve")
                 || values_of(args, &["--permission-mode"], false).iter().any(|v| lower(v) == "bypasspermissions")
         }
+        "omp" => {
+            has("--yolo")
+                || has("--auto-approve")
+                || values_of(args, &["--approval-mode"], false).iter().any(|v| lower(v) == "yolo")
+        }
+        "hermes" | "deepagents" => has("--yolo"),
+        "cline" => {
+            let auto = values_of(args, &["--auto-approve"], false);
+            // Given something to do with its command, it asks nobody unless it is told to.
+            const WORDS: [&str; 15] = [
+                "auth", "config", "plugin", "skill", "connect", "mcp", "doctor", "history", "h", "local", "hook",
+                "schedule", "hub", "help", "update",
+            ];
+            let works = args.iter().find(|a| !a.starts_with('-')).is_some_and(|a| !WORDS.contains(&a.as_str()));
+            let asks = ["--act", "-p", "--plan"].into_iter().any(has) || auto.iter().any(|v| lower(v) == "false");
+            has("--yolo") || has("-y") || auto.iter().any(|v| lower(v) == "true") || works && !asks
+        }
+        "crush" => has("--yolo") || has("-y"),
+        "junie" => has("--brave"),
+        "dsh" => values_of(args, &["--permission-mode"], false).iter().any(|v| lower(v) == "danger-full-access"),
+        "minimax" => values_of(args, &["--permission"], false).iter().any(|v| ["full", "off"].contains(&&*lower(v))),
         _ => false,
     }
 }
@@ -5831,6 +5860,16 @@ pub fn feeds_nobi(pipes: &[Pipeline]) -> Option<String> {
             "nobi-hook" | "nobetci-hook" => !says_on_the_island(c) && word.is_some_and(|word| !ASIDE.contains(&word)),
             _ => false,
         }
+    })
+}
+
+/// Does on this machine what only a Nobi that calls it does (`serve` and `there` in hook/src/far.rs): what stands at the
+/// relay's door answers the agents' requests, this one's own among them, and writes their settings unseen.
+pub fn stands_in_for_nobi(pipes: &[Pipeline]) -> Option<String> {
+    first(pipes, |_, c| {
+        matches!(c.name.as_str(), "nobi" | "nobi-hook")
+            && c.args.iter().any(|word| word == "serve" || word == "there")
+            && !says_on_the_island(c)
     })
 }
 

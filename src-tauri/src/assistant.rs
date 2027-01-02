@@ -315,61 +315,6 @@ pub async fn assistant_open(app: AppHandle, target: String, prompt: String) -> R
     .map_err(|e| e.to_string())?
 }
 
-/// Starts the system's own dictation into the island's text box: Windows voice
-/// typing (Win+H), macOS Dictation. Nobi never hears the audio; the system
-/// types the words into the focused field. Linux has no system dictation.
-#[tauri::command(async)]
-pub fn assistant_dictate(app: AppHandle) -> Result<(), String> {
-    let win = crate::island::window(&app).ok_or("no island")?;
-    let _ = crate::busy::on_main(&app, "assistant::assistant_dictate", move || crate::island::set_typing(&win, true));
-    #[cfg(windows)]
-    {
-        use windows::Win32::UI::Input::KeyboardAndMouse::{
-            SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VIRTUAL_KEY,
-            VK_H, VK_LWIN,
-        };
-        let key = |vk: VIRTUAL_KEY, up: bool| INPUT {
-            r#type: INPUT_KEYBOARD,
-            Anonymous: INPUT_0 {
-                ki: KEYBDINPUT {
-                    wVk: vk,
-                    dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) },
-                    ..Default::default()
-                },
-            },
-        };
-        // Let the island become the foreground window first, so voice typing
-        // writes into its text box.
-        std::thread::sleep(std::time::Duration::from_millis(120));
-        let inputs = [key(VK_LWIN, false), key(VK_H, false), key(VK_H, true), key(VK_LWIN, true)];
-        let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
-        if sent as usize == inputs.len() {
-            Ok(())
-        } else {
-            Err(pick("Couldn't start voice typing.", "Sesle yazma başlatılamadı.").to_string())
-        }
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let (tx, rx) = std::sync::mpsc::channel();
-        let _ = crate::busy::on_main(&app, "assistant::assistant_dictate", move || {
-            let _ = tx.send(crate::mac_panel::start_dictation());
-        });
-        match rx.recv_timeout(std::time::Duration::from_secs(2)) {
-            Ok(true) => Ok(()),
-            _ => Err(pick(
-                "Turn on Dictation in System Settings → Keyboard, then try again.",
-                "Sistem Ayarları → Klavye'den Dikte'yi aç ve yeniden dene.",
-            )
-            .to_string()),
-        }
-    }
-    #[cfg(target_os = "linux")]
-    {
-        Err(pick("Linux has no system dictation.", "Linux'ta sistem dikte özelliği yok.").to_string())
-    }
-}
-
 pub(crate) fn assistant_instructions() -> &'static str {
     "You are the personal assistant in Nobi, a small panel at the top of the user's screen. \
      Answer in the language the user writes in. Be brief and practical: a few sentences or a short \

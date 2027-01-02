@@ -15,7 +15,10 @@ import { cache, checked, outOfReach } from "../data";
 import { wholeWay } from "../health";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
+import { forgetMachines, machinesCard, machinesShown } from "../machines";
 import { app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
+import { plannedCard, plannedShown } from "../planned";
+import { forgetPlans, plansFold, plansShown } from "../plans";
 import { reviewDialog } from "../review";
 import { scriptsFold, scriptsShown } from "../scripts";
 import { flush, settings, update } from "../store";
@@ -73,9 +76,9 @@ const NOTE: Partial<Record<AgentProvider, MsgKey>> = { codex: "agents.codexTrust
 
 /** Where each one's own questions are answered (hook/src/table.rs `answer`), where that isn't the island. */
 const ELSEWHERE: Partial<Record<AgentProvider, Answered>> = {
-  antigravity: "showOnly", amp: "showOnly",
   gemini: "ownWindow", grok: "ownWindow", kimi: "ownWindow", vibe: "ownWindow", commandcode: "ownWindow", goose: "ownWindow",
-  droid: "ownWindow", auggie: "ownWindow",
+  droid: "ownWindow", auggie: "ownWindow", antigravity: "ownWindow", amp: "ownWindow", hermes: "ownWindow", cline: "ownWindow",
+  minimax: "ownWindow", crush: "ownWindow", junie: "ownWindow", trae: "ownWindow",
 };
 const answered = (provider: AgentProvider): Answered => (toolName(provider) ? "showOnly" : ELSEWHERE[provider] ?? "island");
 
@@ -246,13 +249,18 @@ const MARK: Partial<Record<AgentProvider, string>> = {
   codex: "Cx", copilot: "Co", kilo: "Kl", kiro: "Kr", kimi: "Km", codebuddy: "Cb", commandcode: "Cc", zcode: "Zc", droid: "Dr", vibe: "Vi",
 };
 
+const markOf = (provider: AgentProvider): string => MARK[provider] ?? providerTitle(provider).replace(/^./, (first) => first.toUpperCase()).slice(0, 2);
+
+/** Of an agent on another machine: what it is called, and its mark. */
+const calledSo = (id: KnownAgent | "claude") => (id === "claude" ? { id, title: t("claude.title"), mark: "Cl" } : { id, title: providerTitle(id), mark: markOf(id) });
+
 function faceOf(state: ProviderState): AgentFace {
   const { provider, status } = state;
   const note = NOTE[provider];
   return {
     id: provider,
     title: providerTitle(provider),
-    mark: MARK[provider] ?? providerTitle(provider).replace(/^./, (first) => first.toUpperCase()).slice(0, 2),
+    mark: markOf(provider),
     loaded: state.loaded,
     status,
     answered: answered(provider),
@@ -426,13 +434,16 @@ function render(): HTMLElement {
     { class: "tab-body" },
     nobody ? stateNotice("error", nobody) : null,
     h("div", { class: "agent-grid" }, claudeCard(), ...cards.map((s) => agentCard(faceOf(s)))),
+    plannedCard(),
     here.length ? card({ title: t("agents.here") }, h("div", { class: "agent-list" }, ...here.map(line))) : null,
+    machinesCard(calledSo),
     card(
       { cls: "folds" },
       chatGptWeb(),
       rest.length
         ? fold("elsewhere", t("agents.pill.nowhere"), rest.map((s) => providerTitle(s.provider)).join(", "), h("div", { class: "agent-list two" }, ...rest.map(line)))
         : null,
+      plansFold(),
       otherTool(),
       scriptsFold(),
       abilities(),
@@ -450,12 +461,17 @@ export const ajanlarTab: Tab = {
     claudeShown();
     void reread(agents());
     void scriptsShown();
+    plannedShown();
+    void plansShown();
+    void machinesShown();
   },
   // What a button came to, an hour ago or yesterday, is no news.
   onAway: () => {
     const had = agents().filter((s) => s.message || s.health || s.healthFailed);
     for (const s of had) [s.message, s.health, s.healthFailed] = [null, null, false];
-    return forgetClaude() || had.length > 0;
+    const typed = forgetPlans();
+    const said = forgetMachines();
+    return forgetClaude() || typed || said || had.length > 0;
   },
   // The checklists are drawn from the reports in the current language; only Rust's own
   // words (a report's error line, an error message) stay in the old one.

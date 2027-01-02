@@ -21,6 +21,9 @@ pub const DESKTOP: &str = "claude-desktop";
 /// Qwen Code gives up on a hook after 60 s, whatever the hook's timeout: a little
 /// under what the relay waits there (`QWEN_BUDGET` in hook/src/main.rs).
 const QWEN: Duration = Duration::from_secs(55);
+/// Oh My Pi and Hermes give up on a plugin after 30 s, and refuse the call then. The island's time, what the relay
+/// waits beyond it (`HOLD_SLACK` in pipe.rs) and its start have to fit in there.
+const PLUGIN: Duration = Duration::from_secs(20);
 /// A hook with less than this isn't one to wait for a person in: a connection made
 /// before Nobi asked anything there.
 const WORTH_IT: Duration = Duration::from_secs(30);
@@ -42,6 +45,10 @@ pub enum Asks {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Way {
     Itself,
+    /// It asks itself where its plugin says that it can, and its request comes here; else the island holds the call.
+    ItselfElseHere,
+    /// It asks itself but in the mode that asks nobody, where the island holds the call.
+    ItselfUnlessNever,
     InItsWindow,
     /// The island holds the call, else the agent asks in its own window.
     HereElseItself,
@@ -108,13 +115,20 @@ const ROWS: &[Row] = &[
     row("Gemini", Provider::Gemini, Way::InItsWindow, false, EVERYWHERE),
     row("Qwen", Provider::Qwen, Way::HereElseItself, true, Stops { after: true, ..NOWHERE }),
     row("Copilot", Provider::Copilot, Way::Here, false, Stops { after: false, ..EVERYWHERE }).tells(Tells::Notice),
-    row("Antigravity", Provider::Antigravity, Way::No, false, Stops { answered: true, ..NOWHERE }),
-    row("Amp", Provider::Amp, Way::No, false, Stops { answered: true, ..NOWHERE }),
+    // By their makers' documents.
+    row("Antigravity", Provider::Antigravity, Way::InItsWindow, false, Stops { before: false, ..EVERYWHERE }),
+    row("Amp", Provider::Amp, Way::Here, false, EVERYWHERE),
     row("OpenCode", Provider::Opencode, Way::Here, false, EVERYWHERE),
     row("Kilo", Provider::Kilo, Way::Here, false, EVERYWHERE),
     row("MiMo", Provider::Mimo, Way::Here, false, EVERYWHERE),
     // It asks about nothing by itself.
     row("Pi", Provider::Pi, Way::Here, false, EVERYWHERE),
+    row("Oh My Pi", Provider::Omp, Way::ItselfElseHere, false, EVERYWHERE),
+    row("DeepSeek Harness", Provider::Dsh, Way::ItselfElseHere, false, EVERYWHERE),
+    // Its own questions are told, and left to it.
+    row("Hermes", Provider::Hermes, Way::HereWhereItDoesnt, false, NOWHERE),
+    // It gives its plugin three seconds, and doesn't say whether it asks.
+    row("Cline", Provider::Cline, Way::No, false, Stops { answered: false, ..EVERYWHERE }).tells(Tells::Nothing),
     row("Grok", Provider::Grok, Way::InItsWindow, true, EVERYWHERE).tells(Tells::Notice),
     // Its own dialog runs no hook, but it can be had to show it.
     row("CodeBuddy", Provider::Codebuddy, Way::HereElseItself, true, Stops { before: true, ..NOWHERE })
@@ -125,12 +139,48 @@ const ROWS: &[Row] = &[
     row("Command Code", Provider::Commandcode, Way::HereWhereItDoesnt, false, Stops { after: true, ..NOWHERE })
         .tells(Tells::Nothing),
     row("Goose", Provider::Goose, Way::HereWhereItDoesnt, false, NOWHERE).tells(Tells::Nothing),
+    // It gives a hook ten seconds, which is no time for a person.
+    row("MiniMax", Provider::Minimax, Way::InItsWindow, false, Stops { answered: false, ..EVERYWHERE }),
+    row("Deep Agents", Provider::Deepagents, Way::ItselfUnlessNever, false, NOWHERE),
     // By their makers' documents.
     row("Qoder", Provider::Qoder, Way::HereElseItself, true, NOWHERE),
     row("Kiro", Provider::Kiro, Way::No, true, NOWHERE),
     row("Devin", Provider::Devin, Way::No, true, NOWHERE),
     row("Droid", Provider::Droid, Way::HereWhereItDoesnt, false, NOWHERE).tells(Tells::Nothing),
     row("Auggie", Provider::Auggie, Way::No, false, NOWHERE).tells(Tells::Nothing),
+    // Its requests are told and take no answer, but a yes before the call spares it its question.
+    row("Crush", Provider::Crush, Way::Here, false, Stops { answered: false, ..EVERYWHERE }),
+    row("Junie", Provider::Junie, Way::HereElseItself, true, Stops { before: true, ..NOWHERE }).tells(Tells::Nothing),
+    row("Trae", Provider::Trae, Way::HereElseItself, true, Stops { answered: false, ..EVERYWHERE })
+        .tells(Tells::Notice),
+];
+
+/// Those of whom it is known that no HIGH or CRITICAL call runs on a word from the phone alone (`can_be_held`). Out are, beside
+/// those with no way to be asked:
+/// - Amp, whose plugin from before 4.9.1 tells of a call once it is over;
+/// - Hermes, which set to "smart" has a model answer what it is told to ask its user;
+/// - MiniMax Code, whose hook has ten seconds: it is told to ask, and nobody has seen it do so in each of its modes;
+/// - Deep Agents Code, of which the same goes for the modes between asking and never asking;
+/// - Antigravity, Crush, Droid, Junie, Qoder and Trae, known from their makers' documents alone.
+const HELD: [&str; 18] = [
+    "",
+    "Codex",
+    "Gemini",
+    "Qwen",
+    "Copilot",
+    "OpenCode",
+    "Kilo",
+    "MiMo",
+    "Pi",
+    "Oh My Pi",
+    "DeepSeek Harness",
+    "Grok",
+    "CodeBuddy",
+    "ZCode",
+    "Kimi",
+    "Vibe",
+    "Command Code",
+    "Goose",
 ];
 
 /// The names the agents' sessions carry.
@@ -168,8 +218,9 @@ pub fn tells(agent: &str) -> Tells {
 /// needs a platform that vouches for one: on Linux what is HIGH is decided by the
 /// agent's own question, or, where it has none, not at all.
 ///
-/// `can_ask`: its plugin says that it can be made to ask itself (OpenCode 2). `bound`: the call crosses a bound its user
-/// has given the task, of which the agent knows nothing: the island asks, though it may ask about the same call itself.
+/// `can_ask`: its plugin says that it can be made to ask itself (OpenCode 2, Oh My Pi with a window to ask in). `bound`: the
+/// call crosses a bound its user has given the task, of which the agent knows nothing: the island asks, though it may ask
+/// about the same call itself.
 pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level, can_ask: bool, bound: bool) -> Asks {
     let Some(row) = known(agent) else { return Asks::No };
     if agent.is_empty() && entrypoint == DESKTOP {
@@ -181,17 +232,37 @@ pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level, can_ask: bo
         Some(of @ (Provider::Qwen | Provider::Codex)) => agent_hooks::patience(of, "PreToolUse") >= WORTH_IT,
         _ => true,
     };
-    let time = if agent == "Qwen" { QWEN } else { DECISION_TIMEOUT };
+    let time = match row.provider {
+        Some(Provider::Qwen) => QWEN,
+        Some(Provider::Omp | Provider::Hermes) => PLUGIN,
+        _ => DECISION_TIMEOUT,
+    };
     match row.way {
         Way::Itself => Asks::Itself,
+        Way::ItselfElseHere if can_ask => Asks::Itself,
+        Way::ItselfUnlessNever if mode != Mode::Never => Asks::Itself,
         Way::InItsWindow => Asks::InItsWindow,
         Way::HereElseItself if here && patient() => Asks::Here(time),
         Way::HereElseItself => Asks::InItsWindow,
         Way::HereWhereItDoesnt if here && (bound || mode != Mode::Asks) && patient() => Asks::Here(time),
-        Way::Here if here => Asks::Here(time),
+        Way::HereWhereItDoesnt if can_ask && (bound || mode != Mode::Asks) => Asks::InItsWindow,
+        Way::Here | Way::ItselfElseHere | Way::ItselfUnlessNever if here => Asks::Here(time),
         Way::Here if can_ask => Asks::InItsWindow,
-        Way::Here | Way::HereWhereItDoesnt | Way::No => Asks::No,
+        Way::Here | Way::ItselfElseHere | Way::ItselfUnlessNever | Way::HereWhereItDoesnt | Way::No => Asks::No,
     }
+}
+
+/// Whether a request of `agent` in `mode` asks nobody anything: Deep Agents Code runs its hooks for one where it was told to
+/// allow everything, too, and allows it.
+pub fn is_no_question(agent: &str, mode: Mode) -> bool {
+    mode == Mode::Never && known(agent).is_some_and(|row| row.way == Way::ItselfUnlessNever)
+}
+
+/// Whether every HIGH or CRITICAL call of this agent's is asked about at the computer or refused, whatever its mode: by the
+/// name its sessions have, or the one the user knows. Of any other nothing that was set going from the phone could be held
+/// (`phone/work.rs`). Who is new is out until somebody has looked (`HELD`).
+pub fn can_be_held(agent: &str) -> bool {
+    known(if agent == "Claude Code" { "" } else { agent }).is_some_and(|row| HELD.contains(&row.name))
 }
 
 /// Whether nobody hears of such a call of `agent` before it is made, so that it can only be told of. Cursor asks about each
@@ -199,6 +270,12 @@ pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level, can_ask: bo
 pub fn is_never_asked(agent: &str, tool: &str) -> bool {
     let requests = agent == "Cursor" && (tool == "Bash" || tool.starts_with("mcp__"));
     !requests && known(agent).is_some_and(|row| row.way == Way::No)
+}
+
+/// The same of an event that nobody waits for a word on. Amp's plugin from before 4.9.1 stays until its user renews the
+/// connection, and tells of a call only once it is over.
+pub fn is_told_afterwards(agent: &str, tool: &str) -> bool {
+    is_never_asked(agent, tool) || agent == "Amp"
 }
 
 /// How long a request of `agent` may wait for a person. None where its hook has no
@@ -328,8 +405,10 @@ mod tests {
         for level in [Level::Medium, Level::High, Level::Critical] {
             assert_eq!(asks("", "cli", Mode::Auto, level, false, false), Asks::Itself);
             assert_eq!(asks("", DESKTOP, Mode::Auto, level, false, false), Asks::Here(DECISION_TIMEOUT));
-            assert_eq!(asks("Gemini", "", Mode::Asks, level, false, false), Asks::InItsWindow);
-            for none in ["Cursor", "Amp", "Antigravity", "aider"] {
+            for window in ["Gemini", "Antigravity", "MiniMax"] {
+                assert_eq!(asks(window, "", Mode::Asks, level, false, false), Asks::InItsWindow, "{window}");
+            }
+            for none in ["Cursor", "Kiro", "aider"] {
                 assert_eq!(asks(none, "", Mode::Asks, level, false, false), Asks::No, "{none}");
             }
             assert_eq!(
@@ -340,7 +419,7 @@ mod tests {
         }
         // What needs a hold is asked on the island only where a hold can be told
         // from a program's click.
-        for agent in ["Copilot", "OpenCode"] {
+        for agent in ["Copilot", "OpenCode", "Amp", "Crush"] {
             assert_eq!(
                 asks(agent, "", Mode::Asks, Level::Medium, false, false),
                 Asks::Here(DECISION_TIMEOUT),
@@ -352,27 +431,69 @@ mod tests {
         // OpenCode 2 asks itself where the island can't.
         let itself = if inputguard::vouches_for_holds() { Asks::Here(DECISION_TIMEOUT) } else { Asks::InItsWindow };
         assert_eq!(asks("OpenCode", "", Mode::Asks, Level::Critical, true, false), itself);
-        assert_eq!(asks("Amp", "", Mode::Asks, Level::High, true, false), Asks::No);
+        assert_eq!(asks("Kiro", "", Mode::Asks, Level::High, true, false), Asks::No);
         // A bound of the task's is nothing they know of: the island asks in every mode, where it can.
         for agent in ["Vibe", "Goose", "Kimi", "Droid"] {
             assert_eq!(asks(agent, "", Mode::Asks, Level::Low, false, true), Asks::Here(DECISION_TIMEOUT), "{agent}");
             assert_eq!(asks(agent, "", Mode::Asks, Level::Low, false, false), Asks::No, "{agent}");
             assert!(!is_never_asked(agent, "Edit"), "{agent}");
         }
-        for agent in ["Amp", "Cursor", "Kiro"] {
+        for agent in ["Devin", "Cursor", "Kiro"] {
             assert_eq!(asks(agent, "", Mode::Asks, Level::Low, false, true), Asks::No, "{agent}");
             assert!(is_never_asked(agent, "Edit"), "{agent}");
         }
         assert!(!is_never_asked("Cursor", "Bash") && !is_never_asked("Cursor", "mcp__db__query"), "its own requests");
-        assert!(is_never_asked("Amp", "Bash"));
+        assert!(is_never_asked("Devin", "Bash") && !is_never_asked("Amp", "Bash"));
+        // An older plugin of Amp's tells of it afterwards, and nobody else's.
+        assert!(is_told_afterwards("Amp", "Bash") && is_told_afterwards("Kiro", "Bash"));
+        assert!(!is_told_afterwards("Oh My Pi", "Bash") && !is_told_afterwards("Cursor", "Bash"));
+    }
+
+    /// Whoever can be told something from the phone has a hook that can refuse a call.
+    #[test]
+    fn who_can_t_be_held_is_only_shown_on_the_phone() {
+        for agent in ["", "Claude Code", "Codex", "Gemini", "OpenCode", "Goose", "Grok"] {
+            assert!(can_be_held(agent), "{agent}");
+        }
+        for agent in ["Cursor", "Amp", "Antigravity", "Kiro", "Devin", "Auggie", "aider", "Claude"] {
+            assert!(!can_be_held(agent), "{agent}");
+        }
+    }
+
+    /// A word from the phone goes only to an agent whose every HIGH and CRITICAL call waits for somebody here, or is refused.
+    #[test]
+    fn only_who_is_held_for_sure_hears_from_the_phone() {
+        for agent in ["Oh My Pi", "DeepSeek Harness"] {
+            assert!(can_be_held(agent), "{agent}");
+        }
+        let papers = ["Crush", "Junie", "Trae", "Qoder", "Droid", "Antigravity"];
+        for agent in ["Hermes", "Cline", "MiniMax", "Deep Agents", "Amp"].into_iter().chain(papers) {
+            assert!(!can_be_held(agent), "{agent}");
+        }
+        let vouched = inputguard::vouches_for_holds();
+        for row in ROWS.iter().filter(|row| HELD.contains(&row.name)) {
+            // With a bound crossed, as such a call does, there is somebody to ask in every mode. Where nobody vouches for a
+            // hold here it is refused (`refused_for_the_phone` in pipe.rs), or the agent asks in its own window.
+            for mode in [Mode::Asks, Mode::Auto, Mode::Never] {
+                let asked = asks(row.name, "cli", mode, Level::Critical, false, true);
+                let needs_time = matches!(row.provider, Some(Provider::Qwen | Provider::Codex));
+                assert!(asked != Asks::No || !vouched || needs_time, "{} {mode:?}", row.name);
+            }
+            assert!(row.way != Way::No && !is_never_asked(row.name, "Bash"), "{}", row.name);
+            assert!(!is_told_afterwards(row.name, "Bash"), "{}", row.name);
+        }
+        assert!(HELD.iter().all(|name| known(name).is_some()), "by the names their sessions carry");
+        // Who is new is out until somebody has looked.
+        let (held, all) = (ROWS.iter().filter(|row| can_be_held(row.name)).count(), ROWS.len());
+        assert_eq!((held, all), (HELD.len(), 33), "a new agent: can every HIGH call of it be asked about or refused?");
     }
 
     #[test]
     fn what_an_agent_asks_by_itself_is_not_always_heard_of() {
-        for notice in ["Copilot", "Grok", "CodeBuddy", "Vibe"] {
+        for notice in ["Copilot", "Grok", "CodeBuddy", "Vibe", "Trae"] {
             assert!(tells(notice) == Tells::Notice, "{notice}");
         }
-        for silent in ["Command Code", "Goose", "Droid", "Auggie"] {
+        for silent in ["Command Code", "Goose", "Droid", "Auggie", "Junie"] {
             assert!(tells(silent) == Tells::Nothing, "{silent}");
         }
         for request in
@@ -414,6 +535,57 @@ mod tests {
             assert!(ROWS.iter().any(|row| row.provider == Some(provider)), "{provider:?}");
         }
         assert!(who_asks("ZCode", "terminal").contains("ZCode") && !who_asks("ZCode", "terminal").contains("terminal"));
+    }
+
+    /// Nobi's own plugins for these say of each call whether the agent can be had to ask.
+    #[test]
+    fn a_plugin_has_its_agent_ask_where_it_can() {
+        let vouched = inputguard::vouches_for_holds();
+        let of = |agent: &str, mode, can_ask| asks(agent, "", mode, Level::High, can_ask, false);
+        for (agent, time) in [("Oh My Pi", PLUGIN), ("DeepSeek Harness", DECISION_TIMEOUT)] {
+            // In its window and on the island at once, for as long as somebody takes, on Linux too.
+            assert_eq!(of(agent, Mode::Asks, true), Asks::Itself, "{agent}");
+            // With nobody to ask there, the island holds it for the time the plugin has.
+            assert_eq!(of(agent, Mode::Asks, false), if vouched { Asks::Here(time) } else { Asks::No }, "{agent}");
+            assert_eq!(asks(agent, "", Mode::Asks, Level::Medium, false, false), Asks::Here(time), "{agent}");
+            assert!(can_stop(agent) && stops(agent).before && stops(agent).after, "{agent}");
+        }
+        // Hermes asks by itself about some calls: one question for one call.
+        assert_eq!(of("Hermes", Mode::Asks, true), Asks::No);
+        for mode in [Mode::Auto, Mode::Never] {
+            let itself = if vouched { Asks::Here(PLUGIN) } else { Asks::InItsWindow };
+            assert_eq!(of("Hermes", mode, true), itself, "{mode:?}");
+            assert_eq!(of("Hermes", mode, false), if vouched { Asks::Here(PLUGIN) } else { Asks::No }, "{mode:?}");
+        }
+        assert!(!can_stop("Hermes") && tells("Hermes") == Tells::Request);
+        // The relay waits a little longer than the island, and both end before the plugin's time does.
+        assert!(PLUGIN + Duration::from_secs(5 + 2) < Duration::from_secs(30));
+    }
+
+    #[test]
+    fn the_agents_of_4_9_1_are_asked_in_the_way_each_of_them_has() {
+        let vouched = inputguard::vouches_for_holds();
+        let held = if vouched { Asks::Here(DECISION_TIMEOUT) } else { Asks::No };
+        let of = |agent: &str, mode| asks(agent, "", mode, Level::High, false, false);
+        for mode in [Mode::Asks, Mode::Auto, Mode::Never] {
+            assert_eq!(of("Crush", mode), held);
+            for agent in ["Junie", "Trae"] {
+                assert_eq!(of(agent, mode), if vouched { held } else { Asks::InItsWindow }, "{agent}");
+            }
+            // Told to allow everything it asks nobody, and runs its hooks for a request all the same.
+            assert_eq!(of("Deep Agents", mode), if mode == Mode::Never { held } else { Asks::Itself }, "{mode:?}");
+            assert_eq!(is_no_question("Deep Agents", mode), mode == Mode::Never);
+            assert!(!is_no_question("", mode) && !is_no_question("Qwen", mode));
+        }
+        assert!(asks_when_left("Junie") && asks_when_left("Trae") && !asks_when_left("Crush"));
+        for agent in ["MiniMax", "Deep Agents", "Crush", "Junie", "Trae"] {
+            assert!(!can_stop(agent), "{agent}: a request of its is not answered with an end of the turn");
+        }
+        assert!(stops("MiniMax").before && stops("Crush").after && stops("Junie").before && !stops("Junie").after);
+        assert!(stops("Antigravity").after && !stops("Antigravity").before && stops("Amp").before);
+        // Cline's plugin has three seconds: nobody can be asked in them, and its turn ends all the same.
+        assert!(of("Cline", Mode::Asks) == Asks::No && is_never_asked("Cline", "Bash") && !can_stop("Cline"));
+        assert!(stops("Cline").before && stops("Cline").after);
     }
 
     #[test]

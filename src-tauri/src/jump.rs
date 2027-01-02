@@ -26,6 +26,7 @@ use std::process::Command;
 use std::sync::{LazyLock, Mutex, PoisonError};
 use std::time::Duration;
 
+use crate::far::Here;
 use serde_json::Value;
 
 /// A socket's address and the id of a pane or window behind it.
@@ -53,10 +54,10 @@ fn places() -> std::sync::MutexGuard<'static, HashMap<String, Place>> {
 
 /// Remembers where the session of an event runs. An event that says nothing
 /// about it changes nothing.
-pub fn note(session: &str, place: Option<&Value>) {
+pub fn note(session: &Here, place: Option<&Value>) {
     let Some(place) = place.filter(|p| p.is_object()).map(read).filter(|_| !session.is_empty()) else { return };
     let mut places = places();
-    if places.len() >= MOST && !places.contains_key(session) {
+    if places.len() >= MOST && !places.contains_key(&**session) {
         let any = places.keys().next().cloned();
         any.and_then(|key| places.remove(&key));
     }
@@ -419,15 +420,15 @@ mod tests {
 
     #[test]
     fn a_session_s_place_follows_it_and_goes_with_it() {
-        note("jump-1", Some(&json!({ "WEZTERM_PANE": "7" })));
-        note("jump-1", None);
+        note(&"jump-1".into(), Some(&json!({ "WEZTERM_PANE": "7" })));
+        note(&"jump-1".into(), None);
         assert_eq!(places().get("jump-1").unwrap().wezterm, Some((String::new(), "7".into())));
         // It went on in another terminal.
-        note("jump-1", Some(&json!({ "WEZTERM_PANE": "9" })));
+        note(&"jump-1".into(), Some(&json!({ "WEZTERM_PANE": "9" })));
         assert_eq!(places().get("jump-1").unwrap().wezterm.as_ref().unwrap().1, "9");
         forget("jump-1");
         assert!(places().get("jump-1").is_none());
-        note("", Some(&json!({ "WEZTERM_PANE": "7" })));
+        note(&"".into(), Some(&json!({ "WEZTERM_PANE": "7" })));
         assert!(places().get("").is_none());
     }
 

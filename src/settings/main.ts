@@ -5,6 +5,7 @@
 import "../tones.css";
 import "../ui/who.css";
 import "../ui/drill.css";
+import "../ui/far-mark.css";
 import "./settings.css";
 import { setPageShown } from "../baykus/embed";
 import { IS_TAURI, type HotkeyStatus, type OutOfReach, type QuietReason } from "../core/bridge";
@@ -19,6 +20,7 @@ import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSugg
 import { loadDeletes } from "./deletes";
 import { drillWaits } from "./drill";
 import { loadCalendars } from "./calendars";
+import { leavePast } from "./past";
 import { loadPhone } from "./phone";
 import { t, tn } from "./i18n";
 import { mindChanged } from "./mind";
@@ -26,6 +28,7 @@ import { appIcon, icon } from "./icons";
 import { buildLamp } from "./lamp";
 import { applyLanguage, initLanguage } from "./lang";
 import { followLive } from "./live";
+import { followTalk } from "./voice-head";
 import { foldedPages } from "../core/purpose";
 import { TAB_GROUPS, TAB_IDS, WIZARD_ID, app, placeOf, rerenderSoon, setNav, type Place, type Tab, type TabId } from "./nav";
 import { SEARCH_INDEX, searchSettings, type Hit, type Named, type TabText } from "./search";
@@ -983,7 +986,10 @@ async function start() {
   await api.onEvent<boolean>("settings-visible", (visible) => {
     told = true;
     // Rust says so of a window that was closed, never of one that is only minimised.
-    if (!visible) wizardLeft();
+    if (!visible) {
+      wizardLeft();
+      if (leavePast() && active === "gecmis") rerenderActive();
+    }
     setShown(visible);
   });
   const visible = await api.settingsVisible();
@@ -1092,6 +1098,7 @@ async function start() {
   void api.onEvent<boolean>("request-waits", drillWaits);
   void api.onEvent<boolean>("paused", watchChanged);
   void followLive();
+  void followTalk();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
   void api.onEvent<null>("calendars-changed", () => void loadCalendars());
   void api.onEvent<null>("chatgpt-changed", () => otherMind());

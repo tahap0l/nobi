@@ -122,9 +122,9 @@ export function buildResultCard(clock: (ms: number) => string, goOn: (s: Session
 
   // ── Which checks the project has ──
   const chips = h("div", { class: "res-chips" });
-  const other = h("input", { class: "res-line", type: "text", spellcheck: "false", autocomplete: "off", placeholder: t("res.linePlace"), "aria-label": t("res.linePlace") });
+  const other = h("input", { class: "res-line", type: "text", "data-typing": "", spellcheck: "false", autocomplete: "off", placeholder: t("res.linePlace"), "aria-label": t("res.linePlace") });
   const addBtn = h("button", { class: "btn btn-small btn-ghost", type: "submit", text: t("res.add") });
-  const form = h("form", { class: "res-form" }, other, addBtn);
+  const form = h("form", { class: "res-form", "data-typing": "" }, other, addBtn);
   const chooser = h("div", { class: "res-chooser", hidden: true }, chips, form);
 
   const detailsBtn = h("button", { class: "res-fold", type: "button", "aria-expanded": "false" }, icon(CHEVRON, 11), h("span", { text: t("res.details") }));

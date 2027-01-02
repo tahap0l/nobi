@@ -12,7 +12,7 @@
 //! three, and the page compares them with what is there now.
 
 use std::collections::{BTreeMap, HashMap};
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 use crate::audit::now_ms;
+use crate::far::Here;
 use crate::noted::print_of;
 use crate::worktree::Tree;
 use crate::{found, inputguard, settings, snap};
@@ -340,22 +341,39 @@ fn offers(root: &Path) -> Vec<String> {
 
 // ── It runs ───────────────────────────────────────────────────────────────────
 
-/// A check that runs, by the session it runs for.
+/// A program that runs for the user and that they can end: a check, or a step of `finish.rs`.
 #[derive(Default)]
-struct Running {
+pub struct Running {
     child: Mutex<Option<Child>>,
     stopped: AtomicBool,
 }
 
+/// The checks that run, by the session each runs for.
 static RUNNING: LazyLock<Mutex<HashMap<String, Arc<Running>>>> = LazyLock::new(Mutex::default);
 
 impl Running {
-    fn stop(&self) {
+    pub fn stop(&self) {
         self.stopped.store(true, Ordering::SeqCst);
         if let Some(child) = held(&self.child).as_mut() {
             end(child);
         }
     }
+
+    pub fn is_stopped(&self) -> bool {
+        self.stopped.load(Ordering::SeqCst)
+    }
+}
+
+/// How a program came to its end.
+pub struct Ended {
+    /// None: nobody knows, or it wouldn't end.
+    pub status: Option<std::process::ExitStatus>,
+    /// Its time was over.
+    pub late: bool,
+    /// What it said, on either way, and what of that it was asked for.
+    pub text: String,
+    pub out: String,
+    pub ms: u64,
 }
 
 /// Ends it and what it has started. What doesn't go when it is told to is ended a moment later: the child is still held
@@ -372,7 +390,7 @@ fn end(child: &mut Child) {
     }
 }
 
-/// What a check needn't know of whoever started Nobi: an agent that runs in it would take itself for a part of that one.
+/// What such a program needn't know of whoever started Nobi: an agent that runs in it would take itself for a part of that one.
 const NOT_FOR_IT: [&str; 5] =
     ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID", "NOBI_HOOK_SOCKET"];
 
@@ -385,57 +403,21 @@ fn run(line: &str, at: &Path, root: &Path, running: &Running, patience: Duration
     command.args(&words[1..]).current_dir(root).env("PATH", found::path_for(&program));
     // No watching, no questions, no colours: what a runner does where nobody sits before it.
     command.env("CI", "1").env("NO_COLOR", "1").env("FORCE_COLOR", "0").env("TERM", "dumb");
-    for name in NOT_FOR_IT {
-        command.env_remove(name);
-    }
-    let began = Instant::now();
-    // The first of its group: with it ends whatever it has started (`end`).
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut command, 0);
-    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut child = match crate::quiet_spawn(&mut command).spawn() {
-        Ok(child) => child,
+    let ended = match to_its_end(command, None, running, patience) {
+        Ok(ended) => ended,
         Err(why) => {
             ran.said = why.to_string();
             return ran;
         }
     };
-    let said = Arc::new(Mutex::new(Vec::new()));
-    let readers = [reader(child.stdout.take(), said.clone()), reader(child.stderr.take(), said.clone())];
-    *held(&running.child) = Some(child);
-    if running.stopped.load(Ordering::SeqCst) {
-        running.stop();
-    }
-    let status = loop {
-        let status = held(&running.child).as_mut().map(Child::try_wait);
-        match status {
-            Some(Ok(None)) if began.elapsed() < patience => std::thread::sleep(Duration::from_millis(50)),
-            Some(Ok(None)) => {
-                ran.outcome = "late";
-                held(&running.child).as_mut().map(end);
-                break held(&running.child).as_mut().and_then(|child| child.wait().ok());
-            }
-            Some(Ok(status)) => break status,
-            Some(Err(_)) | None => break None,
-        }
-    };
-    ran.ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
-    // Something it started may still hold the pipe: what has come by now has to do.
-    let until = Instant::now() + Duration::from_secs(2);
-    while readers.iter().any(|reader| !reader.is_finished()) && Instant::now() < until {
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    *held(&running.child) = None;
-    let text = String::from_utf8_lossy(&held(&said)).into_owned();
-    let counts = counted::read(&text);
+    ran.ms = ended.ms;
+    let counts = counted::read(&ended.text);
     ran.counts = counts.map(|n| (n.passed, n.failed, n.skipped));
-    ran.said = last_lines(&text);
-    ran.code = status.and_then(|status| status.code());
-    if ran.outcome == "late" {
-        return ran;
-    }
-    ran.outcome = match status {
-        _ if running.stopped.load(Ordering::SeqCst) => "stopped",
+    ran.said = last_lines(&ended.text);
+    ran.code = ended.status.and_then(|status| status.code());
+    ran.outcome = match ended.status {
+        _ if ended.late => "late",
+        _ if running.is_stopped() => "stopped",
         // One that ran nothing has shown nothing, whatever it says of itself.
         Some(status) if status.success() && counts.is_some_and(|n| n.passed + n.failed == 0) => "empty",
         Some(status) if status.success() && counts.is_none_or(|n| n.failed == 0) => "passed",
@@ -445,24 +427,86 @@ fn run(line: &str, at: &Path, root: &Path, running: &Running, patience: Duration
     ran
 }
 
+/// Runs a program to its end, with `input` for it to read. Nobody sits before it: what asks something in a terminal gets
+/// no answer, and doesn't wait for one.
+pub fn to_its_end(
+    mut command: std::process::Command,
+    input: Option<Vec<u8>>,
+    running: &Running,
+    patience: Duration,
+) -> std::io::Result<Ended> {
+    for name in NOT_FOR_IT {
+        command.env_remove(name);
+    }
+    let began = Instant::now();
+    // The first of its group, in a session of its own, where there is no terminal: with it ends whatever it has started
+    // (`end`).
+    // SAFETY: setsid may be called between fork and exec, and touches no memory.
+    #[cfg(unix)]
+    unsafe {
+        std::os::unix::process::CommandExt::pre_exec(&mut command, || {
+            libc::setsid();
+            Ok(())
+        });
+    }
+    command.stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() });
+    command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = crate::quiet_spawn(&mut command).spawn()?;
+    if let Some((mut to, input)) = child.stdin.take().zip(input) {
+        std::thread::spawn(move || to.write_all(&input));
+    }
+    let (said, out) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(Vec::new())));
+    let readers =
+        [reader(child.stdout.take(), vec![said.clone(), out.clone()]), reader(child.stderr.take(), vec![said.clone()])];
+    *held(&running.child) = Some(child);
+    if running.is_stopped() {
+        running.stop();
+    }
+    let mut late = false;
+    let status = loop {
+        let status = held(&running.child).as_mut().map(Child::try_wait);
+        match status {
+            Some(Ok(None)) if began.elapsed() < patience => std::thread::sleep(Duration::from_millis(50)),
+            Some(Ok(None)) => {
+                late = true;
+                held(&running.child).as_mut().map(end);
+                break held(&running.child).as_mut().and_then(|child| child.wait().ok());
+            }
+            Some(Ok(status)) => break status,
+            Some(Err(_)) | None => break None,
+        }
+    };
+    let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
+    // Something it started may still hold the pipe: what has come by now has to do.
+    let until = Instant::now() + Duration::from_secs(2);
+    while readers.iter().any(|reader| !reader.is_finished()) && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    *held(&running.child) = None;
+    let text = |of: &Mutex<Vec<u8>>| String::from_utf8_lossy(&held(of)).into_owned();
+    Ok(Ended { status, late, text: text(&said), out: text(&out), ms })
+}
+
 /// Reads on to the end, and keeps the end.
-fn reader(pipe: Option<impl Read + Send + 'static>, into: Arc<Mutex<Vec<u8>>>) -> std::thread::JoinHandle<()> {
+fn reader(pipe: Option<impl Read + Send + 'static>, into: Vec<Arc<Mutex<Vec<u8>>>>) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
         let Some(mut pipe) = pipe else { return };
         let mut some = [0; 16 * 1024];
         while let Ok(n @ 1..) = pipe.read(&mut some) {
-            let mut into = held(&into);
-            into.extend_from_slice(&some[..n]);
-            if into.len() > 2 * END {
-                let from = into.len() - END;
-                into.drain(..from);
+            for into in &into {
+                let mut into = held(into);
+                into.extend_from_slice(&some[..n]);
+                if into.len() > 2 * END {
+                    let from = into.len() - END;
+                    into.drain(..from);
+                }
             }
         }
     })
 }
 
 /// The end of what it said: without what colours it, no line wider than one can read, and no secret in it.
-fn last_lines(text: &str) -> String {
+pub fn last_lines(text: &str) -> String {
     let plain: String = {
         let mut out = String::with_capacity(text.len());
         let mut chars = text.chars();
@@ -501,18 +545,18 @@ async fn aside<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> 
 
 /// The checks of the project a folder is in, and what could be one.
 #[tauri::command]
-pub async fn checks_of(cwd: String) -> Checks {
+pub async fn checks_of(cwd: Here) -> Checks {
     aside(move || checks_in(&file(), Path::new(&cwd))).await.unwrap_or_default()
 }
 
 /// The user picks one. Rejects with a word for why not: "line", "shell", "program", "project", "many".
 #[tauri::command]
-pub async fn check_add(cwd: String, line: String) -> Result<Checks, String> {
+pub async fn check_add(cwd: Here, line: String) -> Result<Checks, String> {
     aside(move || add(&file(), Path::new(&cwd), &line)).await.unwrap_or_else(|| Err("line".into()))
 }
 
 #[tauri::command]
-pub async fn check_remove(cwd: String, id: String) -> Checks {
+pub async fn check_remove(cwd: Here, id: String) -> Checks {
     aside(move || remove(&file(), Path::new(&cwd), &id)).await.unwrap_or_default()
 }
 
@@ -563,6 +607,11 @@ const ORDERS: [&str; 30] = [
     "Package.swift",
 ];
 
+/// Whether a runner of some kind takes its orders from files of this name.
+pub fn gives_orders(name: &str) -> bool {
+    ORDERS.contains(&name) || name.contains(".config.") || name.starts_with(".mocharc")
+}
+
 /// Whether the turn has changed what `line` itself does: its program, a script it is told to run, or the file its runner
 /// takes its orders from. Of a `package.json` only the scripts count.
 fn rewritten(line: &str, changed: &[String], scripts: &dyn Fn(&str) -> bool) -> bool {
@@ -570,11 +619,7 @@ fn rewritten(line: &str, changed: &[String], scripts: &dyn Fn(&str) -> bool) -> 
     let named = |file: &String| words.iter().any(|word| word.trim_start_matches("./").replace('\\', "/") == *file);
     changed.iter().any(|file| {
         let name = file.rsplit('/').next().unwrap_or_default();
-        named(file)
-            || ORDERS.contains(&name)
-            || name.contains(".config.")
-            || name.starts_with(".mocharc")
-            || name == "package.json" && scripts(file)
+        named(file) || gives_orders(name) || name == "package.json" && scripts(file)
     })
 }
 
@@ -584,7 +629,7 @@ fn rewritten(line: &str, changed: &[String], scripts: &dyn Fn(&str) -> bool) -> 
 #[tauri::command]
 pub async fn check_run(
     app: AppHandle,
-    session: String,
+    session: Here,
     ids: Vec<String>,
     anchor: Option<crate::pipe::Anchor>,
 ) -> Result<Vec<Ran>, String> {
@@ -597,10 +642,10 @@ pub async fn check_run(
     let running = Arc::new(Running::default());
     {
         let mut all = held(&RUNNING);
-        if all.contains_key(&session) {
+        if all.contains_key(&*session) {
             return Ok(Vec::new());
         }
-        all.insert(session.clone(), running.clone());
+        all.insert(session.to_string(), running.clone());
     }
     let name = session.clone();
     let ran = aside(move || {
@@ -617,7 +662,7 @@ pub async fn check_run(
         }
         let mut all = Vec::new();
         for check in checks {
-            if running.stopped.load(Ordering::SeqCst) {
+            if running.is_stopped() {
                 break;
             }
             // Each on what is there as it begins: the one before may have written something.
@@ -636,14 +681,14 @@ pub async fn check_run(
         Ok(all)
     })
     .await;
-    held(&RUNNING).remove(&name);
+    held(&RUNNING).remove(&*name);
     ran.unwrap_or_else(|| Ok(Vec::new()))
 }
 
 /// Ends the check that runs for a session.
 #[tauri::command]
-pub async fn check_stop(session: String) {
-    let running = held(&RUNNING).get(&session).cloned();
+pub async fn check_stop(session: Here) {
+    let running = held(&RUNNING).get(&*session).cloned();
     if let Some(running) = running {
         let _ = aside(move || running.stop()).await;
     }

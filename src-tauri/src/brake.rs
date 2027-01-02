@@ -298,10 +298,16 @@ pub fn starts(id: &str, agent: &str, req: &rules::Request, eval: &Evaluation, mo
         asked: false,
         allowed: false,
     };
-    let mut calls = calls();
-    calls.retain(|c| call.id.is_empty() || c.id != call.id);
-    if calls.len() >= MOST {
-        calls.pop_front();
+    remember(&mut calls(), call);
+}
+
+/// A machine's calls are its own: none of another one's is taken for one from here, or pushes one out.
+fn remember(calls: &mut VecDeque<Call>, call: Call) {
+    let alike = |c: &Call| crate::far::are_alike(&c.session, &call.session);
+    calls.retain(|c| call.id.is_empty() || c.id != call.id || !alike(c));
+    if calls.iter().filter(|c| alike(c)).count() >= MOST {
+        let oldest = calls.iter().position(alike);
+        oldest.and_then(|at| calls.remove(at));
     }
     calls.push_back(call);
 }
@@ -422,7 +428,7 @@ pub fn asks_itself(session: &str, asks: bool) {
     let mut askers = askers();
     if !asks {
         askers.remove(session);
-    } else if askers.len() < MOST {
+    } else if askers.iter().filter(|other| crate::far::are_alike(other, session)).count() < MOST {
         askers.insert(session.to_string());
     }
 }
@@ -786,6 +792,39 @@ mod tests {
         // What runs on past the end of the turn is still to be heard of.
         assert!(over_id(session, "p2").is_some());
         forget_session(session);
+    }
+
+    #[test]
+    fn another_machine_pushes_out_no_call_from_here() {
+        let call = |session: &str, id: &str| Call {
+            id: id.into(),
+            session: session.into(),
+            agent: String::new(),
+            tool: "Bash".into(),
+            print: 0,
+            core: 0,
+            mode: Mode::Asks,
+            level: Level::High,
+            engine_level: Level::High,
+            kind: Kind::Command,
+            target: String::new(),
+            says: None,
+            labels: Vec::new(),
+            categories: Vec::new(),
+            serious: true,
+            stopped: Stopped::Asked,
+            asked: false,
+            allowed: false,
+        };
+        let mut calls = VecDeque::new();
+        remember(&mut calls, call("s-1", "toolu_1"));
+        // By the same number, and then by their mass.
+        remember(&mut calls, call("ssh://prod#s-1", "toolu_1"));
+        (0..2 * MOST).for_each(|n| remember(&mut calls, call("ssh://prod#s-2", &format!("x{n}"))));
+        remember(&mut calls, call("ssh://test#s-1", "toolu_1"));
+        let of = |machine: &str| calls.iter().filter(|c| crate::far::are_alike(&c.session, machine)).count();
+        assert_eq!((of("s"), of("ssh://prod#"), of("ssh://test#")), (1, MOST, 1));
+        assert_eq!(calls[0].id, "toolu_1");
     }
 
     #[test]

@@ -4,8 +4,16 @@
 import { stopSays } from "../core/plan-stop";
 import type { PlanStop } from "../core/state";
 import { PILL_FROM, nearestOf, tone, type LimitWindow, type PlanName, type Plans, type WindowKey } from "../core/limits";
+import { PLAN_SOURCES, type Money, type PlanSource } from "../core/plans";
 import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
+
+/** What each of them is called beside its limit; Claude's plan stands without a name. */
+export const PLAN_TITLES: Record<Exclude<PlanName, "claude"> | PlanSource, string> = {
+  codex: "Codex", kimi: "Kimi", grok: "Grok", openrouter: "OpenRouter", deepseek: "DeepSeek", moonshot: "Kimi API",
+};
+const SHORT = { fiveHour: "use.shortFive", day: "use.shortDay", sevenDay: "use.shortWeek", month: "use.shortMonth", budget: "use.shortBudget" } as const;
+const CHIP = { fiveHour: "use.chipFive", day: "use.chipDay", sevenDay: "use.chipWeek", month: "use.chipMonth", budget: "use.chipBudget" } as const;
 
 export function hm(ms: number): string {
   const d = new Date(ms);
@@ -28,10 +36,21 @@ export function resetNote(ms: number, now = new Date()): string {
   return t("use.resetsOn", { day, at });
 }
 
-/** "5-hour limit 82%"; Codex's plan by its name, Claude's without. */
+/** The amounts that were told, by whose they are. */
+export type Purses = Partial<Record<PlanSource, Money[]>>;
+
+/** "5-hour limit 82%"; the others' plans by their names, Claude's without. */
 export function limitText({ plan, key, window }: { plan: PlanName; key: WindowKey; window: LimitWindow }): string {
-  const text = t(key === "fiveHour" ? "use.shortFive" : "use.shortWeek", { pct: Math.round(window.used) });
-  return plan === "codex" ? `Codex · ${text}` : text;
+  const text = windowText(key, window.used);
+  return plan === "claude" ? text : `${PLAN_TITLES[plan]} · ${text}`;
+}
+
+export const windowText = (key: WindowKey, used: number): string => t(SHORT[key], { pct: Math.round(used) });
+
+/** "$4.20 left", or what was spent this month, in the currency its maker names. */
+export function moneyText({ amount, currency, left }: Money): string {
+  const sum = new Intl.NumberFormat(getLang(), { style: "currency", currency }).format(amount);
+  return t(left ? "use.left" : "use.spent", { sum });
 }
 
 /**
@@ -39,21 +58,24 @@ export function limitText({ plan, key, window }: { plan: PlanName; key: WindowKe
  * day and the time, in every language: "Week 92% · Sun 06:11".
  */
 export function limitLine({ plan, key, window }: { plan: PlanName; key: WindowKey; window: LimitWindow }, now = new Date()): string {
-  const chip = t(key === "fiveHour" ? "use.chipFive" : "use.chipWeek", { pct: Math.round(window.used) });
+  const chip = t(CHIP[key], { pct: Math.round(window.used) });
   const [first] = chip;
   const line = first.toLocaleUpperCase(getLang()) + chip.slice(first.length);
   const at = window.resetsAt;
   const day = at && new Date(at).toDateString() !== now.toDateString() ? `${dateFormat({ weekday: "short" }, getLang()).format(at)} ` : "";
-  return [plan === "codex" ? "Codex" : "", line, at ? day + hm(at) : ""].filter(Boolean).join(" · ");
+  return [plan === "claude" ? "" : PLAN_TITLES[plan], line, at ? day + hm(at) : ""].filter(Boolean).join(" · ");
 }
 
 /**
  * The header's short form: the running window nearest its cap, named — a week
- * at 92 % says more than a fresh 5-hour window at 10 %.
+ * at 92 % says more than a fresh 5-hour window at 10 %. Without any, the first
+ * of the amounts the user wants to see.
  */
-export function limitSummary(plans: Plans, now = Date.now()): string {
+export function limitSummary(plans: Plans, now = Date.now(), money: Purses = {}): string {
   const near = nearestOf(plans, now);
-  return near ? limitText(near) : "";
+  if (near) return limitText(near);
+  const who = PLAN_SOURCES.find((one) => money[one]?.length);
+  return who ? `${PLAN_TITLES[who]} · ${money[who]!.map(moneyText).join(" · ")}` : "";
 }
 
 /**
@@ -67,7 +89,7 @@ export function limitChip(plans: Plans, now = Date.now()): { text: string; lines
   const reset = near.window.resetsAt ? resetNote(near.window.resetsAt) : "";
   const named = limitText(near);
   return {
-    text: t(near.key === "fiveHour" ? "use.chipFive" : "use.chipWeek", { pct }),
+    text: t(CHIP[near.key], { pct }),
     lines: [limitLine(near, new Date(now)), named],
     title: reset ? `${named} · ${reset}` : named,
     tone: tone(pct),

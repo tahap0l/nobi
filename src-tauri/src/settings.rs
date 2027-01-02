@@ -122,6 +122,8 @@ pub struct Hotkeys {
     pub look: String,
     /// Begin a talk with the mascot out loud, or end it (`live`).
     pub talk: String,
+    /// Speak instead of typing, for as long as it is held (`dictate`).
+    pub dictate: String,
     /// Stop every agent that is working.
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
@@ -141,6 +143,7 @@ impl Default for Hotkeys {
             assistant: "Ctrl+Alt+Space".into(),
             look: String::new(),
             talk: String::new(),
+            dictate: String::new(),
             stop: String::new(),
             mascot: String::new(),
             launch: "Ctrl+Alt+Shift+Space".into(),
@@ -159,6 +162,11 @@ pub const PURPOSES: [&str; 3] = ["minimal", "personal", "developer"];
 
 /// What the mascot wears (`src/core/outfit.ts` OUTFIT_PREFS): nothing, what the season asks for, or one piece.
 pub const OUTFITS: &[&str] = &["none", "season", "beanie", "party", "crown", "cap", "beret", "flower", "bow", "shades"];
+/// What came after those for its head (`HATS` there): `mascot_outfit` is one of both lists.
+pub const HATS: &[&str] =
+    &["fes", "kalpak", "yazma", "toque", "mortar", "wreath", "nightcap", "helmet", "rainhat", "specs"];
+/// What it wears on its body beside that (`GARMENT_PREFS` there): nothing, or one piece.
+pub const GARMENTS: &[&str] = &["none", "scarf", "bowtie", "cape", "backpack", "watch", "phones", "patik"];
 
 /// Most tools the user can add on the page Agents.
 pub const OTHER_AGENTS: usize = 12;
@@ -168,6 +176,37 @@ pub const OTHER_AGENTS: usize = 12;
 pub const FOCUS_MINUTES: (u32, u32) = (5, 180);
 /// After how many seconds of silence a talk with the mascot may end (settings-model.ts TALK_SILENCE).
 pub const TALK_SILENCE: &[u32] = &[30, 60, 180, 300];
+/// The news that can be said in words (settings-model.ts SPEAK_NEWS); the first four were always said.
+pub const SPEAK_NEWS: &[&str] = &["request", "question", "done", "failed", "timer", "meeting", "morning"];
+/// How fast it is said, as a factor of the voice's own pace, lowest and highest (settings-model.ts SPEAK_RATE).
+pub const SPEAK_RATE: (f64, f64) = (0.5, 2.0);
+/// How it sounds: as high and as fast as the mascot is, or as the voice is (settings-model.ts SPEAK_TONES).
+pub const SPEAK_TONES: &[&str] = &["mascot", "plain"];
+/// Who listens when somebody speaks instead of typing (`dictate`; settings-model.ts DICTATE_BY).
+pub const DICTATE_BY: &[&str] = &["system", "openai"];
+/// A device's id or name isn't longer than this: the web view's ids are 64 letters.
+const DEVICE_LETTERS: usize = 200;
+
+/// A microphone or a speaker the user has chosen, as the web view knows it: by its id there, and by its name for
+/// the day the id has changed. Both empty: the system's own choice.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AudioDevice {
+    pub id: String,
+    pub name: String,
+}
+
+impl AudioDevice {
+    /// One line each, of a length a device can have. A name without an id is still a choice; an id without a
+    /// name would be shown as nothing.
+    fn cleaned(self) -> Self {
+        let plain =
+            |text: String| -> String { text.trim().chars().filter(|c| !c.is_control()).take(DEVICE_LETTERS).collect() };
+        let name = plain(self.name);
+        let id = if name.is_empty() { String::new() } else { plain(self.id) };
+        Self { id, name }
+    }
+}
 /// The desktop mascot's size, percent of the default, lowest and highest: the
 /// settings slider and Ctrl + wheel on the mascot keep to it.
 pub const BUDDY_SIZE: (u32, u32) = (60, 200);
@@ -244,8 +283,10 @@ pub struct Settings {
     /// "auto" follows the system's language; one of `i18n::codes` forces it.
     pub language: String,
     pub mascot_theme: String,
-    /// What it wears (`OUTFITS`).
+    /// What it wears on its head (`OUTFITS`, `HATS`).
     pub mascot_outfit: String,
+    /// And on its body (`GARMENTS`).
+    pub mascot_garment: String,
     /// What the mascot is called (src/core/called.ts); "" is Nobi.
     pub mascot_name: String,
     /// What it knitted, which it wears for the day.
@@ -399,6 +440,9 @@ pub struct Settings {
     /// Tools with Claude Code's hooks that Nobi has no name for: the user's name for each,
     /// and its settings file.
     pub other_agents: Vec<crate::agent_hooks::Tool>,
+    /// Who is asked what is left of a plan or on an account (`plans.rs`), by their words there. Nobody unless the user
+    /// says so.
+    pub limits_from: Vec<String>,
 
     // ── Safety ────────────────────────────────────────────────────────────────
     /// How long Allow must be held for a high-risk request, ms.
@@ -416,6 +460,9 @@ pub struct Settings {
     pub undo_days: u32,
     /// What the user wants remembered of a project may be kept (`project_notes`).
     pub project_notes: bool,
+    /// The files in which the agents keep their sessions may be looked through when the user asks (`past`). Off until
+    /// they switch it on: nobody else reads them.
+    pub past_sessions: bool,
     /// Approvals must come from a physical mouse click; synthesised input
     /// (SendInput, UI Automation) is refused. Off only for accessibility tools.
     pub input_guard: bool,
@@ -433,6 +480,9 @@ pub struct Settings {
     pub phone_after_secs: u32,
     /// How an agent's turn has ended goes there as well, in one line.
     pub phone_done: bool,
+    /// Its user works from there, too: sees the sessions, writes to them, starts one (`phone/work.rs`). Off with every
+    /// phone that is connected, until they switch it on.
+    pub phone_work: bool,
     /// Highest level a rule or a trusted project may approve on its own:
     /// "none", "low" or "medium". High and critical never are.
     pub auto_allow_max: String,
@@ -458,6 +508,25 @@ pub struct Settings {
     pub talk_silence: u32,
     /// Its voice then, by OpenAI's name for it, where that can be chosen; "" = the mascot's own.
     pub talk_voice: String,
+    /// The microphone it hears the user through, and the speaker it is heard from; empty: the system's.
+    pub talk_mic: AudioDevice,
+    pub talk_speaker: AudioDevice,
+    /// The language it talks in; "" = the one Nobi speaks.
+    pub talk_lang: String,
+    /// It stops when the user begins to speak. Off, it hears nothing while it speaks itself.
+    pub talk_over: bool,
+    /// What the two say stands in the bubble as text.
+    pub talk_text: bool,
+    /// The news that is said in words (`SPEAK_NEWS`).
+    pub speak_news: Vec<String>,
+    /// How fast, as a factor of the voice's own pace (`SPEAK_RATE`).
+    pub speak_rate: f64,
+    /// How loud, 0 to 1: its own loudness, beside the tones'.
+    pub speak_volume: f64,
+    /// How it sounds (`SPEAK_TONES`).
+    pub speak_tone: String,
+    /// Who listens when somebody speaks instead of typing (`DICTATE_BY`).
+    pub dictate_by: String,
     pub toast_enabled: bool,
     /// Which moments raise a desktop notification: approval, finished, error, waiting.
     pub toast_events: Vec<String>,
@@ -503,6 +572,7 @@ impl Default for Settings {
             language: "auto".into(),
             mascot_theme: "owl".into(),
             mascot_outfit: "season".into(),
+            mascot_garment: "none".into(),
             mascot_name: String::new(),
             knitted: Default::default(),
             tone: "system".into(),
@@ -572,6 +642,7 @@ impl Default for Settings {
             hooks_installed: false,
             hook_events: default_events(),
             other_agents: Vec::new(),
+            limits_from: Vec::new(),
             island_questions: true,
 
             hold_ms: 1200,
@@ -580,12 +651,14 @@ impl Default for Settings {
             brake_bypass: "critical".into(),
             undo_days: 7,
             project_notes: true,
+            past_sessions: false,
             input_guard: true,
             update_notify: false,
             package_check: false,
             phone_approvals: false,
             phone_after_secs: 20,
             phone_done: false,
+            phone_work: false,
             auto_allow_max: "low".into(),
             disabled_categories: Vec::new(),
             rules: Vec::new(),
@@ -600,6 +673,17 @@ impl Default for Settings {
             speak_voice: String::new(),
             talk_silence: 60,
             talk_voice: String::new(),
+            talk_mic: AudioDevice::default(),
+            talk_speaker: AudioDevice::default(),
+            talk_lang: String::new(),
+            talk_over: true,
+            talk_text: true,
+            speak_news: SPEAK_NEWS[..4].iter().map(|news| news.to_string()).collect(),
+            speak_rate: 1.0,
+            // What it was while it went by the tones' loudness, at the loudness those have at first.
+            speak_volume: 0.65,
+            speak_tone: "mascot".into(),
+            dictate_by: "system".into(),
             toast_enabled: true,
             toast_events: vec!["approval".into(), "error".into(), "waiting".into()],
             toast_only_when_hidden: true,
@@ -715,6 +799,26 @@ impl Settings {
         if !TALK_SILENCE.contains(&self.talk_silence) {
             self.talk_silence = 60;
         }
+        self.talk_mic = std::mem::take(&mut self.talk_mic).cleaned();
+        self.talk_speaker = std::mem::take(&mut self.talk_speaker).cleaned();
+        if !crate::i18n::codes().any(|code| code == self.talk_lang) {
+            self.talk_lang.clear();
+        }
+        // In the order of the list, each once: what this version doesn't know is said by none.
+        self.speak_news = SPEAK_NEWS
+            .iter()
+            .filter(|news| self.speak_news.iter().any(|on| on == *news))
+            .map(|news| news.to_string())
+            .collect();
+        self.speak_rate =
+            if self.speak_rate.is_finite() { self.speak_rate.clamp(SPEAK_RATE.0, SPEAK_RATE.1) } else { 1.0 };
+        self.speak_volume = if self.speak_volume.is_finite() { self.speak_volume.clamp(0.0, 1.0) } else { 0.65 };
+        if !SPEAK_TONES.contains(&self.speak_tone.as_str()) {
+            self.speak_tone = SPEAK_TONES[0].into();
+        }
+        if !DICTATE_BY.contains(&self.dictate_by.as_str()) {
+            self.dictate_by = DICTATE_BY[0].into();
+        }
         self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);
         // Agenda and calendar are one card since 4.6: away only for who had put both away.
         let away = |card: &str| self.island_hidden.iter().any(|page| page == card);
@@ -762,8 +866,11 @@ impl Settings {
         if !MASCOT_THEMES.contains(&self.mascot_theme.as_str()) {
             self.mascot_theme = d.mascot_theme;
         }
-        if !OUTFITS.contains(&self.mascot_outfit.as_str()) {
+        if !OUTFITS.iter().chain(HATS).any(|piece| *piece == self.mascot_outfit) {
             self.mascot_outfit = d.mascot_outfit;
+        }
+        if !GARMENTS.contains(&self.mascot_garment.as_str()) {
+            self.mascot_garment = d.mascot_garment;
         }
         self.mascot_name = as_name(&self.mascot_name);
         if !PURPOSES.contains(&self.purpose.as_str()) {
@@ -836,6 +943,7 @@ impl Settings {
         let mut named = std::collections::HashSet::new();
         self.other_agents.retain(|tool| tool.is_sound() && named.insert(tool.name.clone()));
         self.other_agents.truncate(OTHER_AGENTS);
+        self.limits_from = crate::plans::known_of(&self.limits_from);
         // Folders compare as written: a quoted or padded one (an import, a
         // hand-edited file, a path pasted from a terminal) would match nothing.
         for project in &mut self.projects {
@@ -1543,7 +1651,7 @@ pub fn keep_copy() -> Option<PathBuf> {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Looser {
     /// "brake", "bypass", "guard", "hold", "ceiling", "categories", "rules", "lost", "trusted", "strict",
-    /// "undo", "allowKey", "packages", "phone", "events" or "history".
+    /// "undo", "allowKey", "packages", "phone", "phoneWork", "events" or "history".
     pub what: &'static str,
     /// Which ones: the categories, the rules, the folders, the events; the new ceiling, the days,
     /// the shortcut. Nothing where the word says it all.
@@ -1677,6 +1785,10 @@ pub fn looser(now: &Settings, next: &Settings) -> (Vec<Looser>, Settings) {
     if !now.phone_approvals && next.phone_approvals {
         say("phone", Vec::new());
         kept.phone_approvals = false;
+    }
+    if !now.phone_work && next.phone_work {
+        say("phoneWork", Vec::new());
+        kept.phone_work = false;
     }
     // Without these two, the next update of the hooks leaves the island and the brake deaf.
     let has = |s: &Settings, event: &str| s.hook_events.iter().any(|e| e == event);
@@ -2104,12 +2216,16 @@ mod tests {
         }
         // What has come since the file was written, as on a new install.
         file["otherAgents"] = serde_json::json!([]);
+        file["limitsFrom"] = serde_json::json!([]);
         file["projectNotes"] = true.into();
+        file["pastSessions"] = false.into();
         file["purpose"] = "".into();
         file["phoneDone"] = false.into();
+        file["phoneWork"] = false.into();
         file["talkLevel"] = "normal".into();
         file["saysDays"] = true.into();
         file["mascotName"] = "".into();
+        file["mascotGarment"] = "none".into();
         file["muse"] = false.into();
         file["museOften"] = "normal".into();
         file["museKeeps"] = true.into();
@@ -2117,6 +2233,23 @@ mod tests {
         file["projectHeads"] = false.into();
         file["buddySatchel"] = true.into();
         file["hotkeys"]["launch"] = Settings::default().hotkeys.launch.into();
+        // The page Voice: a talk's devices, language and turns, which news is said and how, and who is dictated to.
+        let new = serde_json::to_value(Settings::default()).unwrap();
+        for field in [
+            "talkMic",
+            "talkSpeaker",
+            "talkLang",
+            "talkOver",
+            "talkText",
+            "speakNews",
+            "speakRate",
+            "speakVolume",
+            "speakTone",
+            "dictateBy",
+        ] {
+            file[field] = new[field].clone();
+        }
+        file["hotkeys"]["dictate"] = "".into();
         let kept = |settings: &Settings| serde_json::to_value(settings).unwrap();
         let loaded = load_text("gone-fields", OLD);
         assert_eq!(loaded.problem, None);
@@ -2154,6 +2287,40 @@ mod tests {
         assert_eq!(s.position, "center");
         assert_eq!(s.edge, "top");
         assert_eq!(s.hook_events, vec!["Stop".to_string()]);
+    }
+
+    #[test]
+    fn what_is_spoken_keeps_to_what_there_is() {
+        let s = Settings {
+            talk_lang: "klingon".into(),
+            talk_mic: AudioDevice { id: "a1".into(), name: " Desk\u{7} mic ".into() },
+            talk_speaker: AudioDevice { id: "b2".into(), name: String::new() },
+            speak_news: vec!["morning".into(), "done".into(), "done".into(), "gossip".into()],
+            speak_rate: 9.0,
+            speak_volume: f64::NAN,
+            speak_tone: "opera".into(),
+            dictate_by: "anybody".into(),
+            ..Settings::default()
+        }
+        .sanitized();
+        assert_eq!(s.talk_lang, "", "a language Nobi doesn't speak is Nobi's own");
+        assert_eq!(s.talk_mic, AudioDevice { id: "a1".into(), name: "Desk mic".into() });
+        assert_eq!(s.talk_speaker, AudioDevice::default(), "nobody could be shown what that is");
+        assert_eq!(s.speak_news, ["done", "morning"], "in the list's order, each once, none that isn't there");
+        assert_eq!((s.speak_rate, s.speak_volume), (2.0, 0.65));
+        assert_eq!(
+            (s.speak_tone.as_str(), s.dictate_by.as_str()),
+            ("mascot", "system"),
+            "nobody listens whom nobody chose"
+        );
+        let long = AudioDevice { id: "i".repeat(999), name: "n".repeat(999) }.cleaned();
+        assert_eq!((long.id.len(), long.name.len()), (DEVICE_LETTERS, DEVICE_LETTERS));
+        // What was said before there was a choice is what is said at first.
+        let first = Settings::default();
+        assert_eq!(first.speak_news, ["request", "question", "done", "failed"]);
+        assert!(first.talk_over && first.talk_text && !first.speak);
+        let kept = Settings { talk_lang: "de".into(), speak_rate: 0.7, ..Settings::default() }.sanitized();
+        assert_eq!((kept.talk_lang.as_str(), kept.speak_rate), ("de", 0.7));
     }
 
     /// The window's sliders reach these ends (HOLD_MAX_MS and

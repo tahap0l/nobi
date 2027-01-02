@@ -180,18 +180,28 @@ what the agent lets a hook do:
 | Grok Build CLI | In its own window | Grok asks, in its own window | Yes | 1.0.116 |
 | Command Code | In its own window | The island asks, where it was told never to | Yes | 1.100.3 |
 | Mistral Vibe | In its own window | The island asks, where it was told never to | Yes; it ends its turn itself | 3.2.9 |
-| Kimi Code | In its own window | The island asks, where it was told never to | A message as its turn ends; it ends its turn itself | 2.11.0 |
+| Kimi Code | In its own window | The island asks, where it was told never to | Yes; it ends its turn itself | 2.12.0 |
 | Goose | In its own window | The island asks, where it was told never to | A message as its turn ends; it ends its turn itself | 1.64.0 |
+| Oh My Pi | On the island and in its own window | Oh My Pi asks, in both places | Yes | 19.9.1 |
+| DeepSeek Harness | On the island and in its own window | DeepSeek Harness asks, in both places | Yes | 0.4.0-rc.2 |
+| Hermes | In its own window | The island asks for 20 seconds, where Hermes decides by itself | Yes; it ends its turn itself | 0.19.0 |
+| Cline | In its own window | — | A message after a call; Stop ends its turn | 3.0.77 |
+| MiniMax Code | In its own window | MiniMax Code asks, in its own window | Yes | 0.9.4 |
+| Deep Agents Code | On the island and in its own window | Deep Agents Code asks; told never to, the island | Yes; it ends its turn itself | 0.1.88 |
 | Qoder | On the island | The island asks | Yes; it ends its turn itself | By its documents; not tried |
 | Devin CLI | On the island | — | Yes; it ends its turn itself | By its documents; not tried |
 | Kiro | On the island | — | Yes; it ends its turn itself | By its documents; not tried |
 | Factory Droid | In its own window | The island asks, where it was told never to | Yes; it ends its turn itself | By its documents; not tried |
 | Auggie | In its own window | — | A message after a call; it ends its turn itself | By its documents; not tried |
-| Antigravity, Amp | In their own window | — | On the clipboard; no Stop | Not yet |
+| Crush | In its own window | The island asks | A message after a call; Stop ends its turn | By its documents; not tried |
+| Junie | In its own window | The island asks | Yes; it ends its turn itself | By its documents; not tried |
+| Trae | In its own window | The island asks | Yes | By its documents; not tried |
+| Antigravity | In its own window | Antigravity asks, in its own window | Yes | By its documents; not tried |
+| Amp | In its own window | The island asks | Yes | By its documents; not tried |
 
 They were tried on Linux. There the island may not approve HIGH and CRITICAL, so for those Qwen Code, CodeBuddy
-Code and OpenCode 2 ask in their own window, and whoever has no such question decides by itself. A rule that
-denies holds with all but Antigravity and Amp, and with Kiro in what it asks about.
+Code, Hermes, Junie, Trae and OpenCode 2 ask in their own window, and whoever has no such question decides by
+itself. A rule that denies holds with all of them, and with Kiro in what it asks about.
 
 - **Codex and ChatGPT Work:** **Settings → Agents → Codex → Connect…** writes Nobi's hooks into Codex's
   `hooks.json` (in `$CODEX_HOME`, or `~/.codex`) after the same kind of reviewed diff. Then review and trust
@@ -219,7 +229,8 @@ denies holds with all but Antigravity and Amp, and with Kiro in what it asks abo
   folder `QWEN_HOME` names when it is set to an absolute path). Its requests come to the card. Qwen waits
   a minute for a hook and no longer, so after 55 seconds the card goes and Qwen asks in its own window. If
   hooks are switched off in Qwen Code (its `disableAllHooks` setting), nothing reaches the island.
-- **Copilot CLI:** from the same page; Nobi writes a file of its own, `~/.copilot/hooks/nobi.json`. Copilot
+- **Copilot CLI:** from the same page; Nobi writes a file of its own, `~/.copilot/hooks/nobi.json`. By GitHub's
+  and Microsoft's documents the GitHub Copilot app and Copilot in VS Code run it, too. Copilot
   doesn't say in advance which calls it would ask about, so you answer a session's first question in its
   own window. From then on Nobi knows that it asks, and its file changes and everything from MEDIUM up come
   to the card first; without your answer there, Copilot asks in its window. LOW commands it always asks
@@ -232,6 +243,21 @@ denies holds with all but Antigravity and Amp, and with Kiro in what it asks abo
   under `$XDG_CONFIG_HOME` or `~/.config`, or in `$MIMOCODE_HOME/config`; Pi's in `~/.pi/agent/extensions`, or in
   `$PI_CODING_AGENT_DIR`). Restart them after connecting. Pi has no permission requests of its own: what the
   brake stops is all you are asked about there.
+- **Oh My Pi:** made from Pi, and it asks. A small plugin in `~/.omp/agent/extensions` (or in
+  `$PI_CODING_AGENT_DIR`). What it asks shows in its window and on the island, and the first answer counts. As it
+  comes it asks about nothing (`yolo`), so the brake is what brings its HIGH and CRITICAL calls to you.
+- **DeepSeek Harness and Hermes:** each loads a small plugin of Nobi's by one line in its own settings, which is
+  what the diff shows: `~/.dsh/cordis.patch.yml` (or in `$DSH_HOME`) and `~/.hermes/config.yaml` (or in
+  `$HERMES_HOME`). The plugin comes and goes with the line; Hermes' lies in `~/.hermes/plugins/nobi`, the other in
+  Nobi's data folder. Restart them after connecting. Hermes gives a plugin half a minute and refuses the call
+  then, so the island asks for 20 seconds and leaves the rest to Hermes' own window.
+- **Cline:** a small plugin, `~/.cline/plugins/nobi.js` (or in `$CLINE_DIR`). Restart it after connecting. Cline gives
+  a plugin three seconds, which is no time for an answer of yours: what your rules refuse is refused, and what Cline
+  asks about it asks in its own window. Given its task on the command line, or with *Auto-approve all* on, it asks
+  about nothing.
+- **MiniMax Code and Deep Agents Code:** `~/.minimax/hooks.json` (or in `$MINIMAX_DATA_DIR`) and
+  `~/.deepagents/hooks.json`. MiniMax Code's hooks are off until the file says otherwise, so the diff has that
+  line as well. It gives a hook ten seconds, which is no time for an answer of yours.
 - **Grok Build CLI:** xAI's `grok`. Nobi writes a file of its own, `~/.grok/hooks/nobi.json` (or in
   `$GROK_HOME`). Grok also runs the hooks in Claude Code's `settings.json` by itself: with only Claude Code
   connected its sessions show already, as Grok, and with both connected nothing comes twice.
@@ -244,18 +270,22 @@ denies holds with all but Antigravity and Amp, and with Kiro in what it asks abo
 - **Goose:** a plugin folder of Nobi's, `~/.agents/plugins/nobi`. As it comes, Goose asks about nothing
   (`GOOSE_MODE` is `auto`), so the brake is what brings its HIGH and CRITICAL calls to you.
 - **Kiro and Devin CLI:** a file of Nobi's in `~/.kiro/hooks`, for the CLI from 3.4 and the editor from 1.4.236; and
-  `~/.config/devin/config.json`, or `%APPDATA%\devin\config.json`. Devin, too, runs the hooks in Claude Code's
-  `settings.json` by itself, and shows as Devin.
-- **Antigravity and Amp:** only shown. Nobi writes an entry named `nobi` in Antigravity's
-  `~/.gemini/config/hooks.json`, and a plugin for Amp, `amp/plugins/nobi.ts` under `$XDG_CONFIG_HOME` or
-  `~/.config`. These two follow each tool's documentation and have not been run against a live install yet, so
-  an event may be missing or named differently. They report no end of a session; like any quiet session, their
-  rows leave the island after the time set in **Settings → Island → Take idle sessions off the list** (45
-  minutes unless you change it).
+  `~/.config/devin/config.json`, or `%APPDATA%\devin\config.json`. Devin Desktop runs the same hooks for the Devin
+  that works on your computer. Devin, too, runs the hooks in Claude Code's `settings.json` by itself, and shows as Devin.
+- **Crush, Junie and Trae:** `~/.config/crush/crush.json` (or under `$XDG_CONFIG_HOME`), `~/.junie/config.json`, and
+  `~/.trae/hooks.json`, or `~/.trae-cn/hooks.json` where the Chinese edition has its folder. Trae runs the hooks in
+  Claude Code's `settings.json` as well, and shows as Trae.
+- **Antigravity and Amp:** Nobi writes an entry named `nobi` in Antigravity's `~/.gemini/config/hooks.json`, and a
+  plugin for Amp, `amp/plugins/nobi.ts` under `$XDG_CONFIG_HOME` or `~/.config`. They report no end of a session;
+  like any quiet session, their rows leave the island after the time set in **Settings → Island → Take idle
+  sessions off the list** (45 minutes unless you change it).
+
+Whoever stands in the table *by its documents* hasn't been run against a live install yet, as that takes an account: an
+event may be missing there, or named differently.
 
 When the brake held a call on the island and you don't answer within 108 seconds, an agent that would have made
-it without a word is refused it and told to ask you first; Qwen Code, CodeBuddy Code and Qoder ask in their own
-window. With Nobi closed or paused nothing is held.
+it without a word is refused it and told to ask you first; Qwen Code, CodeBuddy Code, Hermes, Qoder, Junie and Trae
+ask in their own window. With Nobi closed or paused nothing is held.
 
 ### Any other tool
 
@@ -281,6 +311,13 @@ echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserProm
 
 To have a script put a notice on the island or ask you something, see [notices and questions from your
 scripts](using.md#notices-and-questions-from-your-scripts).
+
+### Another machine, or a container
+
+Agents you work with over SSH, and those in a container on this computer, are connected under **Settings → Agents →
+Machines**, with the same reviewed diff. What it takes: Linux there, on x86-64 or ARM64, and an `ssh prod` that gets in
+without asking you anything; for a container, a running one and Docker on this computer.
+[How it works](using.md#agents-on-other-machines-and-in-containers).
 
 ## 6. Try it
 
@@ -415,10 +452,15 @@ up to 1 GB), and nothing clears them once Nobi is gone: take back what you need 
 left. The API keys you saved, the sign-in to ChatGPT, the token of your phone's bot and the addresses of your
 calendars stay in Windows Credential Manager (`Nobi`) either way: before you uninstall, remove them with
 **Remove** and **Sign out** in **Settings → AI**, **Disconnect** in **Settings → Safety** and **Remove** in
-**Settings → Cards → Day**.
+**Settings → Cards → Day**, and switch the balances off in **Settings → Agents**.
 
 To review each change instead, remove the connections first: **Settings → Agents**, and **Details → Remove
 connection…** on each agent's card.
+
+[Other machines and containers](using.md#agents-on-other-machines-and-in-containers) aren't called by the uninstaller.
+Take Nobi out there first, with **Remove** in **Settings → Agents → Machines**. What stays does nothing: the relay there
+finds nobody and ends at once. By hand it is the lines with `nobi-hook` in that agent's settings, and then the folder
+`~/.local/share/nobi/far`.
 
 If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensions` or
 `edge://extensions` too. An agent that you gave [Nobi's MCP
@@ -437,6 +479,8 @@ remove --scope user nobi`, `codex mcp remove nobi`.
 | What the mascot knows about you | `%APPDATA%\Nobi\me.json` |
 | Where the files on the island's shelf lie | `%LOCALAPPDATA%\Nobi\shelf.json` |
 | The worktrees Nobi made for agents, and what you pasted for one, for a day | `%LOCALAPPDATA%\Nobi\worktrees.json`, `launch` |
+| The agents that start later, or again and again | `%LOCALAPPDATA%\Nobi\planned.json` |
+| Your other machines and containers (there: the relay in `~/.local/share/nobi/far`, backups beside the agents' files) | `%LOCALAPPDATA%\Nobi\far.json` |
 | Your other calendars and the last copy of each | `%APPDATA%\Nobi\calendars.json`, `%APPDATA%\Nobi\calendars` |
 | Where the window for videos stood | `%LOCALAPPDATA%\Nobi\cinema.json` |
 | How much room your disk had, one number a day for 30 days | `%LOCALAPPDATA%\Nobi\machine.json` |
@@ -598,6 +642,30 @@ empty and on the screen: it would rather not type than type into the wrong place
 
 If this happens while the agent works, its hooks aren't there: look at **Settings → Agents**, and restart the
 session. An agent Nobi has not heard from since it started can be written to from its next step on.
+
+### A machine, or a container, isn't connected
+
+Its line in **Settings → Agents → Machines** says why. `ssh prod true` in a terminal, with your machine's name for
+`prod`, is what Nobi does at first, too: it has to end without asking and without an error.
+
+| It says | What it means, and what helps |
+| --- | --- |
+| **Out of reach** | Nobody answers under that name: it is switched off, or your VPN is. Nobi goes on calling, less and less often, and at once when you open the page. |
+| **Identity unknown** | Your ssh has never been there. **Open in a terminal** lets it ask; compare the fingerprint before you say yes. |
+| **Identity changed** | It shows another key than it always did. It was set up anew, or somebody else answers in its place. Find out which before you take the old key out with `ssh-keygen -R`. |
+| **Login refused** | It takes none of your keys. Nobi can't type a password or a code for you: put your key there, and one with a passphrase into your agent (`ssh-add`). A connection that your `ControlMaster` keeps open lends its way, too. |
+| **No answer** | You are let in, and nothing comes: your key waits for a touch, or the shell there starts something else. |
+| **Error in the ssh config** | ssh doesn't understand its own settings. `ssh prod` names the line. |
+| **No relay** | Nobi has none for its processor, or no program may be started from the home folder there. |
+| **Old relay** | An older Nobi put it there. **Update the relay** puts the new one in its place. |
+| **With another Nobi** | Another computer of yours has called it since. Switch it off and on here, and it comes back. |
+| **Has a Nobi of its own** | One runs there, and shows its agents itself. |
+| **Too busy** | It sent more than agents do, for longer than they do, so Nobi hung up. Switch it off and on to call it again. |
+| **Not running**, **No Docker** | The container has stopped, or there is no Docker on this computer that answers. |
+| **Not Linux** | There is no relay for that system yet. |
+
+"That file is one of this computer's" stands under a container that has an agent's settings folder from this computer.
+Connected there, your agents here would look for a relay that is only in the container.
 
 ### In the Claude desktop app, commands wait for the island
 
@@ -896,7 +964,8 @@ fail-closed — blocks every shell and MCP command.
    through, some 300 MB, and nothing clears them once Nobi is gone. The API keys you saved, the sign-in to
    ChatGPT, the token of your phone's bot and the addresses of your calendars stay in the keychain (`Nobi`)
    unless you remove them first, with **Remove** and **Sign out** in **Settings → AI**, **Disconnect** in
-   **Settings → Safety** and **Remove** in **Settings → Cards → Day**.
+   **Settings → Safety** and **Remove** in **Settings → Cards → Day**, and switch
+   the balances off in **Settings → Agents**.
 
 ### Where things live
 
@@ -908,6 +977,8 @@ fail-closed — blocks every shell and MCP command.
 | What the mascot knows about you | `me.json` in the same folder |
 | Where the files on the island's shelf lie | `shelf.json` in the same folder |
 | The worktrees Nobi made for agents, and what you pasted for one, for a day | `worktrees.json` and `launch` in the same folder |
+| The agents that start later, or again and again | `planned.json` in the same folder |
+| Your other machines and containers | `far.json` in the same folder |
 | Your other calendars and the last copy of each | `calendars.json` and `calendars` in the same folder |
 | Where the window for videos stood | `cinema.json` in the same folder |
 | How much room your disk had, one number a day for 30 days | `machine.json` in the same folder |
@@ -1044,7 +1115,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   brightness on a laptop's own screen. What your desktop doesn't offer has no button.
 - **What slows it down.** Under Wayland Nobi can't see the windows of programs that draw through it: such a
   program is named, and has no **Show** or **Quit**. The name of a Wi-Fi comes from NetworkManager.
-- **No dictation.** Linux has none of its own, so the assistant has no 🎙 button there.
+- **No dictation.** Linux has none of its own, and the web view records nothing: Nobi's boxes have no
+  microphone there, and **Settings → Voice** no card for it.
 - **Notifications** show a command as plain text, even where the notification server reads
   markup: nothing in it can turn into a link.
 - **Secrets** (API keys, the sign-in to ChatGPT, the token of your phone's bot, your calendars' addresses) go
@@ -1130,14 +1202,15 @@ and MCP command.
    keeps are in `~/.local/share/nobi/undo`, up to 1 GB, and nothing clears them once Nobi is gone. The API
    keys you saved, the sign-in to ChatGPT, the token of your phone's bot and the addresses of your calendars
    stay in the Secret Service (`Nobi`) unless you remove them first, with **Remove** and **Sign out** in
-   **Settings → AI**, **Disconnect** in **Settings → Safety** and **Remove** in **Settings → Cards → Day**.
+   **Settings → AI**, **Disconnect** in **Settings → Safety** and **Remove** in **Settings → Cards → Day**, and switch
+   the balances off in **Settings → Agents**.
 
 ### Where things live
 
 | | |
 | --- | --- |
 | Settings (and copies of them made before an import or a reset: `settings.bak-*.json`), the day card's notes (`agenda.json`), what the mascot knows about you (`me.json`), your other calendars and the last copy of each (`calendars.json`, `calendars`), who is signed in to ChatGPT (`chatgpt.json`) and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), the worktrees Nobi made for agents (`worktrees.json`), what you pasted for one, for a day (`launch`), where the window for videos stood (`cinema.json`), and how much room your disk had, one number a day (`machine.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay, the plugin Claude Code loads for messages to a session that waits (`claude-mod`), what a Codex writes down while it runs for Nobi (`codex-notes`, until it ends), the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`), of sessions that read orders (`wary-sessions.json`), of rules you turned down (`unwanted-rules.json`) and of what each project starts by itself (`self-starts.json`), when Nobi last looked for a new version (`update.json`) and when it last ended by accident (`accident.txt`), what agents deleted, kept to be restored (`undo`), the timers that run (`timers.json`), where the files on the island's shelf lie (`shelf.json`), the worktrees Nobi made for agents (`worktrees.json`), what you pasted for one, for a day (`launch`), the agents that start later (`planned.json`), your other machines and containers (`far.json`), where the window for videos stood (`cinema.json`), and how much room your disk had, one number a day (`machine.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The windows' WebView data and cache, with the list of sessions and the plan limits the island had last | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |

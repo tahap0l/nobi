@@ -35,7 +35,11 @@ mod command;
 mod contract;
 mod controls;
 mod desk;
+mod dictate;
 mod display;
+mod enclosed;
+mod far;
+mod finish;
 mod fling;
 mod focus;
 mod found;
@@ -73,6 +77,7 @@ pub mod mac_panel;
 #[cfg(target_os = "macos")]
 mod mac_track;
 mod machine;
+mod made;
 mod mascot_menu;
 mod mcp;
 mod me;
@@ -89,11 +94,15 @@ mod nudge;
 mod occasion;
 mod open;
 mod packages;
+mod past;
 mod perch;
 mod phone;
 mod picker;
+mod picture_head;
 mod pipe;
 mod place;
+mod planned;
+mod plans;
 mod point;
 mod post;
 mod practice;
@@ -137,6 +146,7 @@ mod undo;
 mod until;
 mod update;
 mod way;
+mod whose;
 mod widgets;
 #[cfg(windows)]
 mod win_user;
@@ -161,6 +171,7 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_notification::NotificationExt;
 
+use far::Here;
 use hooks::{HookPreview, HookStatus};
 use hotkeys::HotkeyStatus;
 use i18n::{is_tr, pick, say};
@@ -502,6 +513,10 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if prev.awake_agents != next.awake_agents {
         awake::look_again();
     }
+    let of_the_phone = |s: &Settings| (s.phone_approvals && s.phone_work, s.language.clone());
+    if of_the_phone(&prev) != of_the_phone(&next) {
+        phone::settle(app);
+    }
     if prev.not_shared != next.not_shared {
         for label in [island::WINDOW_LABEL, buddy::LABEL, talk::LABEL] {
             if let Some(win) = app.get_webview_window(label) {
@@ -824,7 +839,7 @@ fn reposition(app: AppHandle) {
 /// Opens a session's working folder in VS Code when it is installed, and in
 /// Explorer / Finder otherwise.
 #[tauri::command(async)]
-fn open_folder(path: Option<String>) -> bool {
+fn open_folder(path: Option<Here>) -> bool {
     // No shell anywhere near this. The path is a project folder chosen by whoever
     // is using Claude Code, and cmd would happily read `&`, `^` and `%` in a
     // folder name as syntax. Finding the launcher ourselves and handing the path
@@ -900,7 +915,7 @@ fn on_local_disk(_: &std::path::Path) -> bool {
 /// "open" on the file itself, which would run a script or an installer. The
 /// path is absolute, so it can never be read as an option.
 #[tauri::command(async)]
-fn open_changed_file(path: String) -> bool {
+fn open_changed_file(path: Here) -> bool {
     openable_file(&path) && open_file_in_editor(&path)
 }
 
@@ -944,62 +959,139 @@ fn open_file_in_editor(p: &str) -> bool {
 /// that terminal's window, or the editor's (`jump`, `focus`). Beside the main
 /// thread: a terminal takes a moment to answer.
 #[tauri::command(async)]
-fn focus_session(session: String, pids: Vec<u32>) -> bool {
+fn focus_session(session: Here, pids: Vec<u32>) -> bool {
     jump::go(&session, &pids)
 }
 
 /// How a message written on the island went.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Told {
+pub(crate) struct Told {
     /// "typed" into the session's terminal and sent there, "queued" for its agent's
-    /// next result, or "filled" into its box, where the user has to send it.
-    way: &'static str,
-    /// The queued message's, to take it back with.
-    id: Option<u64>,
+    /// next result, "filled" into its box, where the user has to send it, or, where
+    /// files go along that the page can't name, "copies": `text` is the user's to paste.
+    pub(crate) way: &'static str,
+    /// The queued or copied message's, to take it back with.
+    pub(crate) id: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    text: Option<String>,
+    /// It stands where the agent's user types (`enclosed::Letter::told`).
+    #[serde(skip)]
+    pub(crate) in_its_box: bool,
 }
 
-/// Hands the user's message to a session's agent: typed where they would type it,
+impl Told {
+    fn new(way: &'static str) -> Self {
+        Self { way, id: None, text: None, in_its_box: false }
+    }
+}
+
+/// Hands a message to a session's agent: typed where its user would type it,
 /// if Claude Code's terminal lets Nobi do that (`typing`), else with the next thing
 /// the agent's hooks are asked (`tell`). A session that waits runs no hooks: a Codex has
 /// a command for it (`codex::queue`), a Claude Code the mod it has loaded (`post`).
+/// `files`: of what lies in the session's box, what goes along (`enclosed`). `after`: for when the turn that runs is
+/// over (`tell::tell_after`). Gives the letter back with what came of it: what is left to do with one that nobody takes
+/// is for whoever wrote it.
+pub(crate) async fn on_its_way(
+    session: String,
+    text: String,
+    files: Vec<String>,
+    after: bool,
+) -> Result<(enclosed::Letter, Result<Told, &'static str>), &'static str> {
+    // A terminal takes a moment to answer, and so may the drive a file is on: nobody's events are to wait for that.
+    let begun = tauri::async_runtime::spawn_blocking(move || {
+        let letter = enclosed::Letter::new(&session, &text, &files)?;
+        its_window::wrote(&letter.session);
+        let waits = after.then(|| told_after(&letter)).flatten();
+        let told = waits.unwrap_or_else(|| told_at_once(&letter));
+        Ok::<_, &'static str>((letter, told))
+    });
+    let (letter, told) = begun.await.map_err(|_| "not_listening")??;
+    let told = match told {
+        Err("not_listening") => told_by_its_mod(&letter).await,
+        told => told,
+    };
+    Ok((letter, told))
+}
+
+/// Whether a message would get to this session's agent just now, as far as that can be told without one: the ways of
+/// `on_its_way`. For whoever isn't here to see what came of it (`phone/work.rs`).
+pub(crate) fn is_within_reach(session: &str) -> bool {
+    let types = || tell::agent_of(session).as_deref() == Some("") && typing::can(session);
+    tell::listens(session) || post::hears(session) || codex::takes(session) || types()
+}
+
+/// What its user has written to a session on the island.
 #[tauri::command]
-async fn session_tell(session: String, text: String) -> Result<Told, String> {
-    let text = tell::clean(&text);
-    if text.is_empty() {
-        return Err("empty".into());
-    }
-    its_window::wrote(&session);
-    let (to, what) = (session.clone(), text.clone());
-    // A terminal takes a moment to answer, and nobody's events are to wait for that.
-    let told = tauri::async_runtime::spawn_blocking(move || told_at_once(&to, &what)).await;
-    match told.unwrap_or(Err("not_listening")) {
-        Err("not_listening") => {}
+async fn session_tell(
+    app: AppHandle,
+    session: String,
+    text: String,
+    files: Vec<String>,
+    after: bool,
+) -> Result<Told, String> {
+    let (letter, told) = on_its_way(session, text, files, after).await?;
+    let (told, by_hand) = match told {
+        // The page knows no more than what was written: with files the text for the clipboard comes from here.
+        Err("not_listening" | "unsure") if letter.has_files() => {
+            let (id, text) = (Some(tell::number()), Some(letter.told(true)));
+            (Told { id, text, in_its_box: true, ..Told::new("copies") }, true)
+        }
         // It may be in the terminal by now: nobody says it a second time.
         Err("unsure") => return Err("not_listening".into()),
-        told => return told.map_err(String::from),
-    }
-    match post::say(&session, &text).await {
-        post::Came::Took => Ok(Told { way: "typed", id: None }),
-        post::Came::Filled => Ok(Told { way: "filled", id: None }),
+        told => (told?, false),
+    };
+    letter.went(&app, told.id.unwrap_or_else(tell::number), told.in_its_box, by_hand);
+    Ok(told)
+}
+
+async fn told_by_its_mod(letter: &enclosed::Letter) -> Result<Told, &'static str> {
+    match post::say(&letter.session, &letter.told(false)).await {
+        post::Came::Took => Ok(Told::new("typed")),
+        post::Came::Filled => Ok(Told::new("filled")),
         // It is at work after all: its hooks will be asked.
         post::Came::Busy => {
-            tell::at_work(&session);
-            queued(&session, &text).map_err(String::from)
+            tell::at_work(&letter.session);
+            queued(letter)
         }
-        post::Came::Unsaid | post::Came::Nobody => Err("not_listening".into()),
+        post::Came::Unsaid | post::Came::Nobody => Err("not_listening"),
     }
 }
 
-fn queued(session: &str, text: &str) -> Result<Told, &'static str> {
-    tell::tell(session, text).map(|note| Told { way: "queued", id: Some(note.id) })
+/// Leaves it for when the session's turn is over, whatever could be typed meanwhile. None when no turn runs: then it
+/// goes as any other does.
+fn told_after(letter: &enclosed::Letter) -> Option<Result<Told, &'static str>> {
+    let session = &letter.session;
+    if tell::agent_of(session).is_none_or(|agent| agent.is_empty()) {
+        // Claude Code's own word goes before its events: Escape ends a turn, and Nobi may have come in the middle of one.
+        match pulse::says(session) {
+            Some(pulse::Says::Idle) => tell::rests(session),
+            Some(pulse::Says::Busy | pulse::Says::Waiting) => tell::at_work(session),
+            _ => {}
+        }
+    }
+    match tell::tell_after(session, &letter.wrote, &letter.words(false)) {
+        Ok(note) => Some(Ok(Told { id: Some(note.id), ..Told::new("queued") })),
+        // At work, and its hooks take no word: typed now it would be read too soon.
+        Err("not_listening") if tell::busy().iter().any(|busy| busy == &**session) => Some(Err("unsure")),
+        Err("not_listening") => None,
+        Err(why) => Some(Err(why)),
+    }
 }
 
-fn told_at_once(session: &str, text: &str) -> Result<Told, &'static str> {
+fn queued(letter: &enclosed::Letter) -> Result<Told, &'static str> {
+    let note = tell::tell(&letter.session, &letter.wrote, &letter.words(false))?;
+    Ok(Told { id: Some(note.id), ..Told::new("queued") })
+}
+
+fn told_at_once(letter: &enclosed::Letter) -> Result<Told, &'static str> {
+    // An agent on another machine hears it with the next word its hooks get there, and in no other way.
+    let Some(session) = &Here::named(&*letter.session) else { return queued(letter) };
     let agent = tell::agent_of(session);
     if agent.as_deref() == Some("") {
-        match typing::send(session, text) {
-            typing::Typed::Sent => return Ok(Told { way: "typed", id: None }),
+        match typing::send(session, &letter.told(true)) {
+            typing::Typed::Sent => return Ok(Told { in_its_box: true, ..Told::new("typed") }),
             typing::Typed::Unsure => return Err("unsure"),
             typing::Typed::Nothing => {}
         }
@@ -1008,9 +1100,12 @@ fn told_at_once(session: &str, text: &str) -> Result<Told, &'static str> {
             tell::rests(session);
         }
     }
-    let told = queued(session, text);
-    if agent.as_deref() == Some("Codex") && matches!(told, Err("not_listening")) && codex::queue(session, text) {
-        return Ok(Told { way: "typed", id: None });
+    let told = queued(letter);
+    if agent.as_deref() == Some("Codex")
+        && matches!(told, Err("not_listening"))
+        && codex::queue(session, &letter.told(false))
+    {
+        return Ok(Told::new("typed"));
     }
     told
 }
@@ -1018,14 +1113,14 @@ fn told_at_once(session: &str, text: &str) -> Result<Told, &'static str> {
 /// What has to happen for a message to go straight into a Claude Code session that waits
 /// (`claude_mod::why_not`); null when it does, or when there is nothing the user could do.
 #[tauri::command(async)]
-fn session_shut(session: String) -> Option<&'static str> {
+fn session_shut(session: Here) -> Option<&'static str> {
     (!post::hears(&session) && !typing::can(&session)).then(|| claude_mod::why_not(&session)).flatten()
 }
 
 /// Which way a "Compact" pressed on a session's page would go: Claude Code does it at once ("asks") or has it typed
 /// into its terminal ("types"); else the user pastes it there ("copies").
 #[tauri::command(async)]
-fn session_compacts(session: String) -> &'static str {
+fn session_compacts(session: Here) -> &'static str {
     if post::runs_errands(&session) {
         "asks"
     } else if typing::can(&session) {
@@ -1038,7 +1133,7 @@ fn session_compacts(session: String) -> &'static str {
 /// Has a session that waits compact its conversation: "began", or "stands" when the command may stand in the terminal's
 /// box and nobody has sent it, or "no" when it is the user's to type.
 #[tauri::command]
-async fn session_compact(session: String) -> &'static str {
+async fn session_compact(session: Here) -> &'static str {
     const COMMAND: &str = "/compact";
     match post::ask(&session, post::Errand::Compact).await {
         post::Came::Took => return "began",
@@ -1053,10 +1148,11 @@ async fn session_compact(session: String) -> &'static str {
     }
 }
 
-/// Takes a message back that its agent hasn't read; false when it has.
-#[tauri::command]
-fn session_untell(session: String, id: u64) -> bool {
-    tell::untell(&session, id)
+/// Takes a message back that its agent hasn't read; false when it has. What went along with it lies in the box again.
+#[tauri::command(async)]
+fn session_untell(app: AppHandle, session: String, id: u64) -> bool {
+    let taken = tell::untell(&session, id);
+    enclosed::came_back(&app, &session, id, taken) || taken
 }
 
 /// The user looked at a text that gives agents orders, and it is fine: no session is
@@ -1146,6 +1242,7 @@ fn open_location(what: String) -> bool {
         "source" => return sys::open_url(SOURCE),
         "privacy" => return sys::open_url(&format!("{SOURCE}/blob/main/PRIVACY.md")),
         "microphone" => return sys::microphone_settings(),
+        "speech" => return sys::speech_settings(),
         "notifications" => return sys::notification_settings(),
         // How Nobi is taken off again: on macOS and Linux that begins with its hooks.
         "remove" => return sys::open_url(&format!("{}#{}", install_guide(is_tr()), uninstall_part(is_tr()))),
@@ -1869,12 +1966,13 @@ fn reset_settings(onboarded: bool, hooks_installed: bool, system_lang: &str) -> 
 
 /// Whether a desktop notification of `kind` may show now. Claude's session
 /// events (approval, finished, error, waiting) follow the chosen event list;
-/// `focus`, the end of the island's own focus timer, and `agenda`, a reminder
-/// (`agenda.rs`), are the user's own timers and need no entry there. Never
-/// while notifications are off or it is quiet, nor while the open island
-/// already shows it if the settings say so.
+/// `focus`, the end of the island's own focus timer, `agenda`, a reminder
+/// (`agenda.rs`), and `planned`, what starts later (`planned.rs`), are the
+/// user's own timers and need no entry there. Never while notifications are
+/// off or it is quiet, nor while the open island already shows it if the
+/// settings say so.
 fn notification_wanted(s: &Settings, kind: &str, island_visible: bool, quiet: bool) -> bool {
-    let listed = matches!(kind, "focus" | "agenda") || s.toast_events.iter().any(|event| event == kind);
+    let listed = matches!(kind, "focus" | "agenda" | "planned") || s.toast_events.iter().any(|event| event == kind);
     s.toast_enabled && listed && !quiet && !(s.toast_only_when_hidden && island_visible)
 }
 
@@ -2017,6 +2115,9 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
         .build()
         .inspect_err(|err| log::line(format!("settings window failed: {err}")))?;
     revive::guard(&win);
+    // The yes to a try of the microphone is for that try.
+    #[cfg(windows)]
+    live::keep_no_answer(&win);
     let hidden = win.clone();
     let handle = app.clone();
     win.on_window_event(move |event| match event {
@@ -2228,6 +2329,7 @@ fn close_settings_window(app: AppHandle) {
 /// Nobody sees the settings window any more.
 fn settings_are_closed(app: &AppHandle) {
     let _ = app.emit_to("settings", "settings-visible", false);
+    live::watched(false);
     presence::welcome(app, false);
     hotkeys::end_rest(app);
     // The History tab is the only reader of the parsed history. Beside the main thread: whoever reads a long one just
@@ -2408,6 +2510,28 @@ pub fn run() {
             launch::files::launch_files_pick,
             launch::files::launch_files_paste,
             launch::files::launch_files_drop,
+            planned::planned,
+            planned::planned_put,
+            planned::planned_files,
+            planned::planned_drop,
+            planned::planned_pause,
+            planned::planned_start,
+            planned::planned_show,
+            planned::planned_heard,
+            planned::planned_over,
+            planned::planned_after,
+            planned::planned_limit,
+            enclosed::session_files,
+            enclosed::session_files_pick,
+            enclosed::session_files_paste,
+            enclosed::session_files_drop,
+            enclosed::session_files_mark,
+            enclosed::session_files_picture,
+            enclosed::session_given,
+            look::session_look,
+            made::turn_pictures,
+            made::turn_picture,
+            made::turn_picture_show,
             worktrees::launch_place,
             worktrees::worktree_of,
             worktrees::worktree_look,
@@ -2524,6 +2648,7 @@ pub fn run() {
             phone::phone_disconnect,
             phone::phone_test,
             phone::phone_done,
+            phone::phone_tells,
             assistant::assistant_open,
             assistant::assistant_ask,
             assistant::assistant_apps,
@@ -2544,7 +2669,6 @@ pub fn run() {
             agenda::calendars::calendar_days,
             agenda::calendars::event_join,
             agenda::calendars::event_over,
-            assistant::assistant_dictate,
             assistant::island_keyboard,
             pipe::press_begins,
             assistant::set_assistant_target,
@@ -2591,6 +2715,31 @@ pub fn run() {
             checks::check_run,
             checks::check_stop,
             clash::tree_clashes,
+            far::far_list,
+            far::far_offered,
+            far::far_look,
+            far::far_preview,
+            far::far_apply,
+            far::far_update,
+            far::far_switch,
+            far::far_forget,
+            far::far_terminal,
+            finish::finish_look,
+            finish::finish_files,
+            finish::finish_close,
+            finish::finish_waits,
+            finish::finish_commit,
+            finish::finish_words,
+            finish::finish_line,
+            finish::finish_target,
+            finish::finish_push,
+            finish::finish_open,
+            finish::finish_pull,
+            finish::finish_page,
+            finish::finish_address,
+            finish::finish_forget,
+            finish::finish_tidy,
+            finish::finish_stop,
             snap::turn_begins,
             snap::turn_ends,
             snap::turn_now,
@@ -2610,6 +2759,11 @@ pub fn run() {
             project_notes::project_notes_export,
             project_notes::project_notes_count,
             project_notes::project_notes_forget,
+            past::past_search,
+            past::past_more,
+            past::past_open,
+            past::past_stop,
+            past::past_agents,
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
@@ -2643,12 +2797,22 @@ pub fn run() {
             mind::keys::key_save,
             mind::keys::key_forget,
             mind::keys::key_there,
+            plans::plans,
+            plans::plan_look,
+            plans::plan_key_save,
+            plans::plan_forget,
             live::live_open,
             live::live_call,
             live::live_stands,
             live::live_loud,
             live::live_end,
             live::live_begin,
+            live::live_try,
+            live::live_watch,
+            dictate::dictate_begin,
+            dictate::dictate_end,
+            dictate::dictate_heard,
+            dictate::dictate_at,
             live::signin::live_sign_in,
             live::signin::live_sign_in_stop,
             live::signin::live_signing,
@@ -2764,6 +2928,7 @@ pub fn run() {
                 live::fetch::tidy();
                 live::notes::tidy();
                 mind::tidy();
+                enclosed::tidy(&relay);
             });
             inputguard::start(&handle);
             pipe::start(handle.clone());
@@ -2772,12 +2937,18 @@ pub fn run() {
             until::spawn(handle.clone());
             desk::watch(&handle);
             awake::spawn(handle.clone());
+            planned::spawn(handle.clone());
+            if loaded.phone_approvals && loaded.phone_work {
+                phone::settle(&handle);
+            }
             machine::spawn(handle.clone());
             call::begin(handle.clone());
             update::start(&handle);
             undo::start(&handle);
             snap::start();
             worktrees::start(&handle);
+            finish::start(&handle);
+            far::start(&handle);
             #[cfg(feature = "cinema-test")]
             cinema::trial::begin(&handle);
             #[cfg(feature = "call-test")]
@@ -2854,6 +3025,7 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     // What was changed or said last is on the disk before Nobi ends.
     if let tauri::RunEvent::Exit = event {
         checks::stop_all();
+        finish::stop_all();
         snap::end();
         let phone = phone::finish(app);
         pipe::left_behind(app);
@@ -2975,7 +3147,8 @@ mod tests {
         Some(match command {
             "boot" | "me_read" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
-            "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
+            // The island says its news in words, Settings tries the voice, and the bubble says good morning.
+            "speech_voices" | "speech_say" => &["island", "settings", "talk"],
             "settings_soon" | "machine_low" => ISLAND,
             // The first start's request; the mascot keeps away until that is over, the setup included.
             "first_request" | "first_seen" => ISLAND,
@@ -2995,8 +3168,12 @@ mod tests {
             | "project_notes_export"
             | "bounds_of"
             | "bounds_crossed"
-            | "phone_done" => ISLAND,
+            | "phone_done"
+            | "phone_tells" => ISLAND,
             "misread_add" => TALK,
+            // The user's own past sessions, looked through where they asked for it.
+            "past_search" | "past_more" | "past_open" | "past_stop" => SETTINGS_AND_TALK,
+            "past_agents" => SETTINGS,
             "project_notes_count" | "project_notes_forget" | "misread_count" | "misread_export" | "misread_forget" => {
                 SETTINGS
             }
@@ -3005,9 +3182,20 @@ mod tests {
             // An agent the mascot is sent off for, once its user has pressed for that, and what a copy of the project begins with.
             "launch_note" => TALK,
             "launch_place" => ISLAND_AND_TALK,
+            // What starts later, as its user has planned it: at the launcher, or in a line to the mascot, who can take it
+            // back there. Settings has the list of it, and the island alone says what came of a run.
+            "planned" | "planned_start" | "planned_pause" => ISLAND_AND_SETTINGS,
+            "planned_put" => ISLAND_AND_TALK,
+            "planned_drop" => &["island", "settings", "talk"],
+            "planned_show" => SETTINGS,
+            "planned_files" | "planned_heard" | "planned_over" | "planned_after" | "planned_limit" => ISLAND,
             "turn_begins" | "turn_ends" | "turn_now" | "turn_mark" | "turn_restore" | "turn_restore_part"
             | "turn_forget" | "tree_bring" | "tree_clashes" | "checks_of" | "check_add" | "check_remove"
             | "checks_wait" | "check_run" | "check_stop" => ISLAND,
+            // What goes out of a repository goes by a press on the island, and from no other window.
+            "finish_look" | "finish_files" | "finish_close" | "finish_waits" | "finish_commit" | "finish_words"
+            | "finish_line" | "finish_target" | "finish_push" | "finish_open" | "finish_pull" | "finish_page"
+            | "finish_address" | "finish_forget" | "finish_tidy" | "finish_stop" => ISLAND,
             "sessions_standing"
             | "set_focus_minutes"
             | "set_island_card"
@@ -3041,6 +3229,16 @@ mod tests {
             | "launch_files_pick"
             | "launch_files_paste"
             | "launch_files_drop"
+            | "session_files"
+            | "session_files_pick"
+            | "session_files_paste"
+            | "session_files_drop"
+            | "session_files_mark"
+            | "session_files_picture"
+            | "session_look"
+            | "turn_pictures"
+            | "turn_picture"
+            | "turn_picture_show"
             | "worktree_of"
             | "worktree_look"
             | "worktree_give_back"
@@ -3072,7 +3270,6 @@ mod tests {
             | "assistant_open"
             | "assistant_ask"
             | "assistant_apps"
-            | "assistant_dictate"
             | "set_assistant_target"
             | "island_media_stop"
             | "shelf_tiles"
@@ -3120,7 +3317,11 @@ mod tests {
             // What the user gives the mascot, and what money is worth.
             "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_forget"
             | "rates" => TALK,
-            "look_now" | "look_picture" | "look_allow" | "look_away" | "point_at" | "point_away" => TALK,
+            "look_now" | "look_away" | "point_at" | "point_away" => TALK,
+            // The picture on the line goes into a session's box: the message itself only the island can send.
+            "session_given" => TALK,
+            // A picture of the screen is for a question to the mascot, or for the message to a session.
+            "look_picture" | "look_allow" => ISLAND_AND_TALK,
             // The ring says that it stands, and can do nothing else.
             "ring_ready" => &["ring"],
             // What became of a word of the mascot's own, and "Not this again".
@@ -3141,12 +3342,21 @@ mod tests {
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_account" | "chatgpt_usage" | "mind_choose"
             | "mind_ready" | "app_pictures" => SETTINGS_AND_TALK,
             "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget" | "key_there" => SETTINGS,
-            // Only the bubble can begin a talk; the island, which says that one is on, can end it.
+            "plans" | "plan_look" | "plan_key_save" | "plan_forget" => SETTINGS,
+            // Other machines are picked, looked at and connected there alone (far.rs).
+            "far_list" | "far_offered" | "far_look" | "far_preview" | "far_apply" | "far_update" | "far_switch"
+            | "far_forget" | "far_terminal" => SETTINGS,
+            // Only the bubble can begin a talk; the island and the page Voice, which say that one is on, can end it.
             "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
-            "live_end" => ISLAND_AND_TALK,
+            "live_end" => &["island", "settings", "talk"],
             // "Continue with ChatGPT", to talk: where it is needed, and on its page.
             "live_sign_in" | "live_sign_in_stop" | "live_signing" => SETTINGS_AND_TALK,
             "live_standing" | "live_forget" | "live_begin" => SETTINGS,
+            // The page Voice: it tries the microphone for a moment, and hears how loud a talk is while it is looked at.
+            "live_try" | "live_watch" => SETTINGS,
+            // Speaking instead of typing: asked for where the box is, recorded in the bubble alone.
+            "dictate_begin" | "dictate_end" | "dictate_at" => ISLAND_AND_TALK,
+            "dictate_heard" => TALK,
             "open_location" | "me_tell" | "me_ahead_forget" => SETTINGS_AND_TALK,
             // A day of the user's is only heard of where they talk with it.
             "me_ahead" => TALK,
@@ -3425,6 +3635,7 @@ mod tests {
         assert!(!notification_wanted(&s, "finished", false, false), "not in the default list");
         assert!(notification_wanted(&s, "focus", false, false), "the user's own timer");
         assert!(notification_wanted(&s, "agenda", false, false), "the user's own reminder");
+        assert!(notification_wanted(&s, "planned", false, false), "what the user has planned");
         assert!(!notification_wanted(&s, "unknown", false, false));
         for kind in ["approval", "focus", "agenda"] {
             assert!(!notification_wanted(&s, kind, false, true), "{kind}: quiet");

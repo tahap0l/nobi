@@ -9,16 +9,20 @@ import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/
 import { still } from "./baykus/still";
 import { Bridge, IslandBridge, type Cling, type KeptNote, type RiskAssessment, type RiskFinding, type RiskLevel, type Seat } from "./core/bridge";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
-import { OUTFITS, type Outfit } from "./core/outfit";
+import { GARMENTS, HATS, OUTFITS, type Garment, type Outfit } from "./core/outfit";
 import type { Pastime } from "./core/pastime";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { First } from "./core/first";
 import { Lows } from "./core/low";
 import { NEWS_OF, newsFor } from "./core/news";
+import { Plans } from "./core/planned";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
+import { pretendFar } from "./demo-far";
+import { pretendFinish } from "./demo-finish";
 import { pretendLaunch, sideBySide } from "./demo-launch";
 import { pretendMachine } from "./demo-machine";
+import { pretendPlanned } from "./demo-planned";
 import { Music } from "./core/readings";
 import { pretendWeather } from "./demo-weather";
 import { Shelf, type Tile } from "./core/shelf";
@@ -30,6 +34,7 @@ import { getLang, type Lang } from "./i18n/core";
 import { ofRust as L, readRustTexts } from "./i18n/of-rust";
 import { mascotName } from "./ui/labels";
 import { injectHook, onSelfStarts } from "./island/hooks";
+import { did as fromPhone } from "./island/phone";
 import type { Island } from "./island/island";
 import { COMPACT_H, PANEL_H, PANEL_W, seatOf } from "./island/layout";
 import type { Below } from "./island/way";
@@ -640,7 +645,14 @@ function workDone(island: Island) {
  */
 function outfitOnShow(i = 0): Outfit | null {
   const name = new URLSearchParams(location.search).get("outfit");
-  return name === "all" ? OUTFITS[i % OUTFITS.length] : OUTFITS.find((piece) => piece === name) ?? null;
+  const all: readonly Outfit[] = [...OUTFITS, ...HATS];
+  return name === "all" ? all[i % all.length] : all.find((piece) => piece === name) ?? null;
+}
+
+/** And on their bodies, with `&garment=<piece>`; `&garment=all` as above. */
+function garmentOnShow(i = 0): Garment | null {
+  const name = new URLSearchParams(location.search).get("garment");
+  return name === "all" ? GARMENTS[i % GARMENTS.length] : GARMENTS.find((piece) => piece === name) ?? null;
 }
 
 /** One mascot of a line-up, and how it got into its pose. */
@@ -699,6 +711,7 @@ function lineup(columns: number, poses: readonly Pose[], room = 1.16) {
     const engine = new OwlEngine(11);
     engine.setSkin(pose.theme);
     engine.setOutfit(outfitOnShow(i));
+    engine.setGarment(garmentOnShow(i));
     engine.setMood(pose.mood ?? "idle");
     engine.setActivity(pose.activity ?? null);
     engine.setPastime(pose.pastime ?? null);
@@ -885,6 +898,7 @@ export async function runDemo(island: Island, name: string) {
   }
   // Never the season's: a picture looks the same whenever it is taken.
   State.settings.mascotOutfit = outfitOnShow() ?? "none";
+  State.settings.mascotGarment = garmentOnShow() ?? "none";
   // &tone=day|night (or clock): otherwise the browser's own light or dark.
   const tone = params.get("tone") as ToneChoice | null;
   if (tone && TONES.includes(tone)) State.settings.tone = tone;
@@ -915,6 +929,16 @@ export async function runDemo(island: Island, name: string) {
   pretendControls(params);
   pretendMachine(params);
   pretendLaunch(params, P.web);
+  Object.assign(Bridge, pretendPlanned(params, P, (all) => {
+    Plans.heard(all);
+    State.notify();
+  }));
+  void Bridge.planned().then(Plans.heard);
+  // `&limit`: the limits of two plans are over in a while.
+  if (params.has("limit")) {
+    const spent = { used: 96, resetsAt: Date.now() + 2.4 * 3_600_000, at: Date.now() };
+    State.plans = { claude: { fiveHour: spent, sevenDay: null, at: spent.at }, codex: { fiveHour: { ...spent, used: 40 }, sevenDay: null, at: spent.at } };
+  }
   const lacks = params.get("low");
   if (lacks === "battery") window.setTimeout(() => Lows.heard({ battery: 12, disk: null, news: lacks }), 600);
   if (lacks === "disk") window.setTimeout(() => Lows.heard({ battery: null, disk: 3.1e9, news: lacks }), 600);
@@ -977,8 +1001,14 @@ export async function runDemo(island: Island, name: string) {
       if (params.has("many")) crowd(island, params.get("many") === "all");
       if (params.has("left")) leftRunning("c");
       if (params.has("question")) endsAsking(island);
+      // `&made`: the one that is done has made pictures.
+      if (params.has("made")) await (await import("./island/made-demo")).makes("c", 3);
       handsOn();
       island.setView("overview");
+      break;
+    case "far":
+      // Sessions on another machine and in a container (demo-far.ts): `&asks`, `&page`, `&down`, `&pill`.
+      pretendFar(island, params, P.web);
       break;
     case "shelf": {
       // `&n=<how many>`; `&near`: a file is held over the island; `&folded`: seen on the pill; `&alone`: without sessions.
@@ -1197,11 +1227,16 @@ export async function runDemo(island: Island, name: string) {
       if (params.has("failed")) {
         injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "StopFailure", error: "server_error", last_assistant_message: "API Error: 529 Overloaded. This is a server-side issue, usually temporary. Try again in a moment." });
       }
-      // `&told` leaves a message waiting for its next step.
+      // `&told` leaves a message waiting for its next step, `&told=after` one for the end of its turn.
       if (params.has("told")) {
         const s = State.session("a");
         s?.told.push({ id: 1, text: L("npm yerine pnpm kullan", "use pnpm instead of npm") });
+        if (params.get("told") === "after") s?.told.push({ id: 2, text: L("sonra testleri çalıştır", "then run the tests"), after: true });
       }
+      // `&made=<how many>` has it make pictures, two of them in the place of others.
+      if (params.has("made")) await (await import("./island/made-demo")).makes("a", Number(params.get("made")) || 10);
+      // `&files` lays pictures and a file into its box, `&look=<one|two|permission|refused>` gives its + a pretend screen.
+      if (params.has("files") || params.has("look")) await (await import("./island/enclosed-demo")).lays(params);
       // `&shut=<renew|reload|restart>` had a message of the user's stay outside.
       if (params.has("shut")) {
         const s = State.session("a");
@@ -1232,6 +1267,8 @@ export async function runDemo(island: Island, name: string) {
       }
       // `&result=<verdict>` says what came of the turn; `&open` with its details, `&choose` with the checks to choose from.
       if (params.has("result")) resultOf(params.get("result") ?? "", params);
+      // `&finish=<commit|held|pull|new|checks|failed|merged|tree>`: how far its work has come from there (demo-finish.ts).
+      if (params.has("finish")) pretendFinish(params.get("finish") ?? "", params, P.app);
       handsOn();
       island.showSession("a");
       if (params.has("diff")) {
@@ -1300,8 +1337,15 @@ export async function runDemo(island: Island, name: string) {
       approval(island, "r1", "a", "mcp__claude-in-chrome__computer", sends(), brakeNote());
       break;
     case "phone":
-      // Answered on the phone a moment later: the card goes, the timeline says so.
       sessions(island);
+      // `&told`: its user works from there (`=off`: and too much of it was wrong).
+      if (params.has("told")) {
+        const host = { flash: (...news: Parameters<Island["flash"]>) => island.flash(...news), halts: () => [] };
+        const text = L("Önce testleri çalıştır, sonra devam et.", "Run the tests first, then go on.");
+        window.setTimeout(() => fromPhone(host, params.get("told") === "off" ? { what: "flood" } : { what: "told", session: "a", text, picture: false, id: 1 }), 800);
+        break;
+      }
+      // Answered on the phone a moment later: the card goes, the timeline says so.
       approval(island, "r1", "a", "Bash", medium());
       window.setTimeout(() => {
         island.answeredOnPhone("r1", false);

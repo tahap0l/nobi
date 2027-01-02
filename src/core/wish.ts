@@ -17,6 +17,7 @@ import { ME_WORDS } from "./me-words";
 import { neverIn } from "./never";
 import { saysNot, withoutForget } from "./not";
 import PHRASES from "./own-phrases.json";
+import { pastIn, type Past } from "./past";
 import { rather } from "./rather";
 import { workOut, type Worked } from "./sum";
 import { CODE_WORKS, TOLD_WORDS } from "./told-words";
@@ -69,6 +70,8 @@ export type Wish =
   | { do: "me"; what: "name" | "birthday"; value: string }
   /** To be told of something once it is so (until.ts). */
   | { do: "until"; what: Awaited }
+  /** Where something was done with an agent before (past.ts). */
+  | ({ do: "past" } & Past)
   /** The one thing that today is for (one.ts): that is it, what it was, or that it is done. */
   | { do: "one"; said: OneSaid }
   /** What the mascot is called from now on (called.ts); "" is its own name again. */
@@ -458,6 +461,9 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   if (me) return me === "asked" ? [ask] : me.doubt ? [ask, me.wish] : [me.wish];
   const computer = aboutComputer(plain, folded, lang);
   if (computer) return [{ do: "computer", what: computer }];
+  // "Where did we fix the login test last week": the time in it is a part of it.
+  const past = pastIn(plain, lang);
+  if (past) return [{ do: "past", ...past }, ask];
 
   const when = readWhen(plain, now, lang);
   // "Stay awake for two hours": the words of a deed, and how long.

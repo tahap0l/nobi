@@ -19,10 +19,10 @@
 </p>
 
 <p align="center">
-  <a href="https://tahap0l.github.io/nobi/demo/"><b>Tarayıcında dene</b></a> · <a href="https://tahap0l.github.io/nobi/">Web sitesi</a> · <a href="docs/kurulum.md">Kurulum</a> · <a href="docs/kullanim.md">Kılavuz</a> · <a href="CHANGELOG.md">4.9.0</a> · <a href="README.md">English</a> · <b>Türkçe</b>
+  <a href="https://tahap0l.github.io/nobi/demo/"><b>Tarayıcında dene</b></a> · <a href="https://tahap0l.github.io/nobi/">Web sitesi</a> · <a href="docs/kurulum.md">Kurulum</a> · <a href="docs/kullanim.md">Kılavuz</a> · <a href="CHANGELOG.md">4.9.1</a> · <a href="README.md">English</a> · <b>Türkçe</b>
 </p>
 
-<p align="center"><sub>Ücretsiz, MIT · hesap yok, telemetri yok · Windows, macOS, Linux · Claude Code, Codex, Cursor ve 21 ajan daha · 17 dil</sub></p>
+<p align="center"><sub>Ücretsiz, MIT · hesap yok, telemetri yok · Windows, macOS, Linux · Claude Code, Codex, Cursor ve 30 ajan daha · 17 dil</sub></p>
 
 ## Ne yapar
 
@@ -37,9 +37,10 @@ da maskotu durur. Ücretsiz ve açık kaynaklıdır, Windows'ta, macOS'ta ve Lin
    işlemler senin onayını bekler. Bir komutun sildiği dosyaların çoğunu geri getirebilirsin.
 2. **Bütün ajanlarını tek yerde gösterir, yenisini de başlatır.** Sana ihtiyacı olan en üsttedir. Doğru terminali
    aramadan sorusunu cevapla, planını onayla, ona yaz ya da onu durdur. Adadan bir ajanı ya da aynı iş için birkaçını
-   başlat; her biri [projenin kendine ait bir kopyasında](docs/kullanim.md#ajan-başlatma-ve-yapay-zekâya-sorma) çalışır.
-   Biri bittiğini söyleyince ada [bunun doğru olup olmadığını](docs/kullanim.md#bir-turdan-ne-çıktı) söyler: testlerin,
-   gerçekten değişen dosyalar ve her biri için geri dönüş.
+   başlat; her biri [projenin kendine ait bir kopyasında](docs/kullanim.md#ajan-başlatma-ve-yapay-zekâya-sorma) çalışır,
+   şimdi ya da gece 3'te. Biri bittiğini söyleyince ada [bunun doğru olup
+   olmadığını](docs/kullanim.md#bir-turdan-ne-çıktı) söyler: testlerin, gerçekten değişen dosyalar ve her biri için geri
+   dönüş. Oradan commit'e, PR'a ve denetimlerine birer tıkla gidersin.
 3. **Maskotu günün geri kalanında da yanında.** Onunla laflayabilirsin; üstüne bir dosya bırak (fatura, PDF, fotoğraf),
    ekranını göster; Windows'ta ve macOS'ta onunla konuş. Notu, sayacı, hesabı kendisi halleder. Kalanını senin
    ChatGPT'ne, Claude Code'una ya da Codex'ine sorar, istersen bir API anahtarını kullanır.
@@ -71,7 +72,9 @@ adayı tarayıcında açar, bir şey kurman gerekmez.
    gösterir ve ancak sen tıklayınca yazar. Sonra açık oturumları yeniden başlat.
 
 Kurulum kılavuzu her adımı [Windows](docs/kurulum.md#3-kurulum), [macOS](docs/kurulum.md#macos) ve
-[Linux](docs/kurulum.md#linux) için anlatır. WSL ya da bir konteyner içindeki ajan desteklenmez.
+[Linux](docs/kurulum.md#linux) için anlatır. Sunucundaki ve
+konteynerdeki ajanlar [kendi SSH'ınla ve Docker'ınla bağlanır](docs/kullanim.md#başka-makinelerde-ve-konteynerlerde-çalışan-ajanlar);
+WSL içindeki ajan desteklenmez.
 
 > [!IMPORTANT]
 > **Linux'ta YÜKSEK ve KRİTİK istekler terminalde onaylanır:** Nobi orada senin tıklamanı bir programın sahte
@@ -79,21 +82,21 @@ Kurulum kılavuzu her adımı [Windows](docs/kurulum.md#3-kurulum), [macOS](docs
 
 ## Ajanlar
 
-Yirmi dört ajanın oturumları adada görünür. On üçünü oradan cevaplarsın, altısında ada yalnızca Nobi'nin durdurduğunu
-sorar, beşi kendi penceresinde sorar.
+Otuz üç ajanın oturumları adada görünür. On altısını oradan cevaplarsın, on birinde ada yalnızca Nobi'nin durdurduğunu
+sorar, altısı kendi penceresinde sorar.
 
 | Ajan | Adada görünen | Adadan cevaplanan |
 | --- | --- | --- |
 | **Claude Code** | Oturumlar, mesajlar ve araç etkinliği | İzin istekleri, sorular ve planlar; tam risk incelemesiyle |
 | **Codex** | Oturumlar, mesajlar ve araç çağrıları | Hook'larının desteklediği izin istekleri |
 | **Cursor** (ajanının adı artık Grok Build) | Oturumlar ve mesajlar | Kabuk ve MCP istekleri |
-| **Qwen Code**, **Copilot CLI**, **OpenCode**, **Kilo Code**, **MiMo Code**, **ZCode**, **CodeBuddy Code**, **Qoder**, **Kiro**, **Devin CLI** | Oturumlar, mesajlar ve araç çağrıları | İzin istekleri |
-| **Pi**, **Kimi Code**, **Mistral Vibe**, **Command Code**, **Goose**, **Factory Droid** | Oturumlar, mesajlar ve araç çağrıları | Nobi'nin çalışmadan durdurdukları |
-| **Gemini CLI**, **Grok Build CLI**, **Auggie**, **Antigravity**, **Amp** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi penceresinde sorar |
+| **Qwen Code**, **Copilot CLI**, **OpenCode**, **Kilo Code**, **MiMo Code**, **ZCode**, **CodeBuddy Code**, **Oh My Pi**, **DeepSeek Harness**, **Deep Agents Code**, **Qoder**, **Kiro**, **Devin CLI** | Oturumlar, mesajlar ve araç çağrıları | İzin istekleri |
+| **Pi**, **Kimi Code**, **Mistral Vibe**, **Command Code**, **Goose**, **Hermes**, **Factory Droid**, **Crush**, **Junie**, **Trae**, **Amp** | Oturumlar, mesajlar ve araç çağrıları | Nobi'nin çalışmadan durdurdukları |
+| **Gemini CLI**, **Grok Build CLI**, **MiniMax Code**, **Cline**, **Auggie**, **Antigravity** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi penceresinde sorar |
 
-Cursor, Antigravity ve Amp dışındakiler, çalışırken adadan yazdıklarını okur ve oradan durdurulabilir. Çoğu gerçek
-programla denendi; en son gelen Qoder, Kiro, Devin CLI, Factory Droid ve Auggie ise yapımcılarının belgelerine göre
-yazıldı. [Hangisinden ne bekleyeceğin](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) ve [başka bir
+Cursor dışındakilerin hepsi adadan yazdıklarını okur, çoğu daha çalışırken; oradan durdurulabilirler de. Çoğu gerçek
+programla denendi; Qoder, Kiro, Devin CLI, Factory Droid, Auggie, Crush, Junie, Trae, Antigravity ve Amp ise
+yapımcılarının belgelerine göre yazıldı. [Hangisinden ne bekleyeceğin](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) ve [başka bir
 aracın](docs/kurulum.md#başka-bir-araç) oturumlarının adada nasıl görüneceği kılavuzda yazıyor.
 
 ## Maskotlar

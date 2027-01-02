@@ -10,7 +10,7 @@ const said = (tr: string, en: string) => (getLang() === "tr" ? tr : en);
 const [WIDE, TALL] = [1920, 1080];
 
 /** A contract, a build that failed, and a message in front of them. */
-function desktop(): Promise<Blob> {
+export function desktop(): Promise<Blob> {
   const canvas = document.createElement("canvas");
   [canvas.width, canvas.height] = [WIDE, TALL];
   const ctx = canvas.getContext("2d")!;

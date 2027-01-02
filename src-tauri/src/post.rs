@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 use tokio::sync::{mpsc, oneshot, Semaphore};
 
+use crate::far::Here;
 use crate::pipe::{self, Conn};
 use crate::{programs, pulse, tell};
 
@@ -295,10 +296,10 @@ pub fn ask_for_figures<'a>(sessions: impl Iterator<Item = &'a str>) {
 }
 
 /// The session was asked `prompt`. If that is what the user has just written here, it has arrived.
-pub fn asked(session: &str, prompt: &str) {
+pub fn asked(session: &Here, prompt: &str) {
     in_line().retain(|(_, its, text)| its != session || !is_same(text, prompt));
     let mut all = sent();
-    let is_it = |sent: &Sent| sent.session == session && sent.text.as_ref().is_some_and(|text| is_same(text, prompt));
+    let is_it = |sent: &Sent| sent.session == *session && sent.text.as_ref().is_some_and(|text| is_same(text, prompt));
     let number = all.iter().find(|(_, sent)| is_it(sent)).map(|(n, _)| *n);
     if let Some(sent) = number.and_then(|number| all.remove(&number)) {
         let _ = sent.came.send(Came::Took);
@@ -380,10 +381,10 @@ mod tests {
         // The session's own event is as good, for that text and that session alone.
         let said = tokio::spawn(say(s, "and test it"));
         line(&mut relay).await;
-        asked("post-other", "and test it");
-        asked(s, "something else");
+        asked(&"post-other".into(), "and test it");
+        asked(&s.into(), "something else");
         assert!(!said.is_finished());
-        asked(s, "and test it\n");
+        asked(&s.into(), "and test it\n");
         assert_eq!(said.await.unwrap(), Came::Took);
         assert!(sent().values().all(|sent| sent.session != s));
         // Its time was over with the message in Claude Code's queue: that counts as taken, until it is thrown out.
@@ -395,7 +396,7 @@ mod tests {
             report(s, 4_100_000_001, &got["id"], "took").await;
             assert_eq!(said.await.unwrap(), Came::Took);
             if heard_of {
-                asked(s, "late");
+                asked(&s.into(), "late");
             }
             assert_eq!((settled(number, "post-other", Came::Unsaid), lost(number), lost(number)), (None, back, None));
         }
@@ -425,7 +426,7 @@ mod tests {
                 let asked_for = tokio::spawn(async move { ask(s, errand).await });
                 let mut got = line(&mut new_one).await;
                 // A prompt that has no text is none of these.
-                asked(s, "");
+                asked(&s.into(), "");
                 assert!(!asked_for.is_finished());
                 report(s, 4_100_000_031, &got["id"], word).await;
                 assert_eq!(asked_for.await.unwrap(), came);

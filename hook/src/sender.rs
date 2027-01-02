@@ -28,7 +28,7 @@ const PASS_ON: [&str; 12] =
     ["sudo", "doas", "timeout", "gtimeout", "time", "xargs", "parallel", "flock", "env", "script", "nobi", "nobi-hook"];
 
 /// The agents whose program is called otherwise than Nobi calls them (`table::Row::tag`).
-const PROGRAMS: [(&str, &str); 7] = [
+const PROGRAMS: [(&str, &str); 10] = [
     ("cursor-agent", "cursor"),
     ("agy", "antigravity"),
     ("kilocode", "kilo"),
@@ -36,9 +36,12 @@ const PROGRAMS: [(&str, &str); 7] = [
     ("command-code", "commandcode"),
     ("qodercli", "qoder"),
     ("kiro-cli", "kiro"),
+    ("mcode", "minimax"),
+    ("dcode", "deepagents"),
+    ("deepagents-code", "deepagents"),
 ];
 /// These are editors, too: a terminal in one of them is its user's.
-const EDITORS: [&str; 4] = ["cursor", "qoder", "kiro", "zcode"];
+const EDITORS: [&str; 5] = ["cursor", "qoder", "kiro", "zcode", "trae"];
 
 /// The sender's name, or nothing where none can be told.
 pub fn name() -> String {

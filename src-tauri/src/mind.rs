@@ -193,6 +193,11 @@ fn agreed(s: &Settings, here: &Here, who: Who) -> bool {
     }
 }
 
+/// The same for whoever else would send it something: what is dictated (`dictate.rs`) goes to nobody without that yes.
+pub fn agreed_to(s: &Settings, who: Who) -> bool {
+    agreed(s, &Here::now(), who)
+}
+
 fn told(s: &Settings, who: Who) -> bool {
     s.mind_told.iter().any(|told| told == who.name())
 }
@@ -528,7 +533,7 @@ fn why(event: &Value) -> String {
 }
 
 /// Where it finds nothing of the user's, and as the first of its group (`end`).
-fn apart(command: &mut Command) -> std::io::Result<&mut Command> {
+pub(crate) fn apart(command: &mut Command) -> std::io::Result<&mut Command> {
     command.current_dir(nowhere()?);
     // Nobi may have been started from an agent's terminal: what tells its programs so is not for this one.
     for name in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID"] {

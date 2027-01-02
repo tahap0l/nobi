@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
+use crate::far::Here;
 use crate::log;
 
 #[cfg(target_os = "linux")]
@@ -402,7 +403,7 @@ pub fn agent_of(session: &str) -> Option<u32> {
 }
 
 /// A session was heard of; `above`: the processes above its hook.
-pub fn works_for(session: &str, above: &[(u32, String)]) {
+pub fn works_for(session: &Here, above: &[(u32, String)]) {
     if let Some(pid) = crate::awake::agent_among(above).filter(|_| !session.is_empty()) {
         runs_as(session, pid);
     }
@@ -1012,11 +1013,11 @@ mod tests {
     fn a_session_is_known_by_its_process_for_as_long_as_that_is_the_same() {
         let _alone = ONE_BY_ONE.blocking_lock();
         let session = "programs-test";
-        works_for(session, &[(4_000_000_001, "sh".into()), (4_000_000_002, "claude".into())]);
+        works_for(&session.into(), &[(4_000_000_001, "sh".into()), (4_000_000_002, "claude".into())]);
         let one = |began: u64| vec![Process { began, ..process(4_000_000_002, 1, tool("claude")) }];
         assert_eq!(agents_in(&one(5)).get(&4_000_000_002).map(String::as_str), Some(session));
         assert!(agents_in(&one(6)).is_empty(), "the number is somebody else's now");
-        works_for(session, &[(4_000_000_002, "claude".into())]);
+        works_for(&session.into(), &[(4_000_000_002, "claude".into())]);
         left(session);
         assert!(agents_in(&one(5)).is_empty());
     }

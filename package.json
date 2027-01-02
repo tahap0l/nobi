@@ -1,7 +1,7 @@
 {
   "name": "nobi",
   "private": true,
-  "version": "4.9.0",
+  "version": "4.9.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,9 +12,9 @@
     "prebuild": "node scripts/build-relay.mjs && node scripts/third-party-notices.mjs",
     "test": "cargo test --workspace",
     "test:ts": "node --import ./tests/setup.mjs --test \"tests/**/*.test.mjs\"",
-    "pack": "tauri build && node scripts/pack.mjs",
-    "pack:mac": "NOBI_RELAY=universal tauri build --target universal-apple-darwin && node scripts/pack.mjs",
-    "pack:linux": "tauri build && node scripts/pack.mjs",
+    "pack": "node scripts/far-relays.mjs tauri build && node scripts/pack.mjs",
+    "pack:mac": "NOBI_RELAY=universal node scripts/far-relays.mjs tauri build --target universal-apple-darwin && node scripts/pack.mjs",
+    "pack:linux": "node scripts/far-relays.mjs tauri build && node scripts/pack.mjs",
     "lint": "cargo clippy --workspace --all-targets -- -D warnings && tsc --noEmit",
     "fmt": "cargo fmt --all",
     "screenshots": "node scripts/screenshots.mjs",

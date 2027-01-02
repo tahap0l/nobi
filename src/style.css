@@ -486,6 +486,12 @@ button {
 .icon-btn:hover { background: var(--raised); color: var(--text); }
 .icon-btn:active { transform: scale(0.9); }
 .icon-btn.on { background: rgba(var(--medium-rgb), 0.18); color: var(--amber-ink); }
+/* A box's microphone (ui/dictate.ts): while somebody listens it has the colour of the open microphone. The assistant's own keeps its look. */
+.dictate:not(.asst-mic) { width: 26px; height: 26px; border-radius: 50%; }
+.dictate:not(.asst-mic).listening,
+.dictate:not(.asst-mic).listening:hover { background: rgba(var(--hear-rgb), 0.22); color: var(--hear-ink); }
+.tell-form .dictate { align-self: flex-end; margin-bottom: 2px; }
+.day-form .dictate { width: 24px; height: 24px; }
 /* The assistant's button while a request waits: it opens once the card is answered. */
 .icon-btn.deferred { opacity: 0.55; }
 
@@ -1442,6 +1448,12 @@ svg.filled { fill: currentColor; }
   min-width: 124px;
   justify-content: center;
 }
+
+/* The words of a yes, with the machine it is for behind them: the name alone gives way, before the word and before the
+   buttons beside it. */
+.btn-says { display: flex; min-width: 0; overflow: hidden; }
+.on-far { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.is-far .btn-allow { flex-shrink: 9999; }
 
 .btn-small { height: 32px; padding: 0 var(--s-3); }
 .btn-small.btn-ghost { margin-left: 0; }
@@ -3064,6 +3076,34 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .pic-ask b:nth-child(1) { left: calc(11% + 12px); animation: news-answers 7s var(--ease-out) 3 both; }
 .pic-ask b:nth-child(2) { right: calc(11% + 12px); }
 @keyframes news-answers { 0%, 44% { background: rgba(var(--said-rgb), 0); } 52%, 100% { background: rgb(var(--said-rgb)); } }
+/* Four stations, one after the other. */
+.pic-finish i { top: 50px; left: 17%; width: 66%; height: 4px; border-radius: var(--r-full); background: linear-gradient(90deg, rgb(var(--low-rgb)) 50%, rgba(var(--ink), 0.16) 50%) 100% 0 / 200% 100%; animation: news-goes-by 7s ease-in-out 3 both; }
+.pic-finish b { position: absolute; z-index: 1; top: 39px; left: calc(17% - 13px); width: 26px; height: 26px; border-radius: 50%; background: var(--panel); box-shadow: inset 0 0 0 2px rgba(var(--ink), 0.22); }
+.pic-finish b:nth-child(2) { left: calc(39% - 13px); --after: 1s; }
+.pic-finish b:nth-child(3) { left: calc(61% - 13px); --after: 2.1s; }
+.pic-finish b:nth-child(4) { left: calc(83% - 13px); --after: 3.1s; }
+.pic-finish b::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgb(var(--low-rgb)); animation: news-is-done 7s var(--ease-out) var(--after, 0s) 3 both; }
+.pic-finish b::after { content: ""; position: absolute; left: 10px; top: 6px; width: 5px; height: 10px; border: solid var(--panel); border-width: 0 2px 2px 0; transform: rotate(42deg); animation: news-is-done 7s var(--ease-out) var(--after, 0s) 3 both; }
+@keyframes news-goes-by { 0%, 8% { background-position: 100% 0; } 58%, 100% { background-position: 0 0; } }
+@keyframes news-is-done { 0%, 8% { opacity: 0; } 14%, 100% { opacity: 1; } }
+/* A clock goes round, and what waited for it begins. */
+.pic-later i { top: 25px; left: 9%; width: 54px; height: 54px; border-radius: 50%; background: var(--panel); box-shadow: inset 0 0 0 3px rgba(var(--ink), 0.16); }
+.pic-later i::before, .pic-later i::after { content: ""; position: absolute; left: calc(50% - 1.5px); bottom: 50%; width: 3px; height: 13px; border-radius: var(--r-full); background: rgba(var(--ink), 0.5); transform-origin: 50% 100%; transform: rotate(90deg); }
+.pic-later i::after { height: 18px; background: rgb(var(--accent-rgb)); animation: news-goes-round 7s ease-in-out 3 both; }
+.pic-later b { position: absolute; left: calc(9% + 66px); right: 9%; height: 27px; border-radius: var(--r-mark); background: rgba(var(--ink), 0.1); }
+.pic-later b:nth-child(1) { top: 22px; animation: news-begins 7s var(--ease-out) 3 both; }
+.pic-later b:nth-child(2) { top: 55px; }
+.pic-later b::before { content: ""; position: absolute; left: 11px; top: 11px; width: 52%; height: 5px; border-radius: var(--r-full); background: rgba(var(--ink), 0.36); }
+.pic-later b:nth-child(2)::before { width: 36%; }
+@keyframes news-goes-round { 0%, 8% { transform: none; } 46%, 100% { transform: rotate(360deg); } }
+@keyframes news-begins { 0%, 46% { background: rgba(var(--ink), 0.1); } 54%, 100% { background: rgba(var(--accent-rgb), 0.55); } }
+/* What is said there comes here. */
+.pic-phone i { top: 10px; left: calc(50% - 31px); width: 62px; height: 112px; border-radius: var(--r-card); background: var(--panel); box-shadow: inset 0 0 0 3px rgba(var(--ink), 0.2); }
+.pic-phone b { position: absolute; z-index: 1; height: 15px; border-radius: var(--r-full); }
+.pic-phone b:nth-child(1) { top: 26px; left: calc(50% - 22px); width: 30px; background: rgba(var(--ink), 0.16); }
+.pic-phone b:nth-child(2) { top: 47px; left: calc(50% - 12px); width: 35px; background: rgb(var(--accent-rgb)); animation: news-is-said 7s var(--ease-out) 3 both; }
+.pic-phone b:nth-child(3) { top: 68px; left: calc(50% - 22px); width: 25px; background: rgba(var(--ink), 0.16); animation: news-is-said 7s var(--ease-out) 420ms 3 both; }
+@keyframes news-is-said { 0%, 14% { opacity: 0; transform: translateY(8px); } 22%, 100% { opacity: 1; transform: none; } }
 /* What used to listen has gone quiet. */
 .pic-voice { display: flex; align-items: center; justify-content: center; gap: 7px; }
 .pic-voice b { width: 6px; height: 40px; border-radius: var(--r-full); background: rgb(var(--hear-rgb)); animation: news-quiet 3.5s ease-in-out both; }
@@ -3076,11 +3116,13 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   80%, 100% { transform: scaleY(0.1); background: rgba(var(--ink), 0.4); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .news-pic :is(b, i, i::after) { animation: none; }
+  .news-pic :is(b, i, i::after, b::before, b::after) { animation: none; }
   .pic-place i { top: 45px; left: calc(100% - 64px); border-radius: var(--r-mark) 0 0 var(--r-mark); }
   .pic-tabs i { width: 34px; height: 3px; left: calc(50% - 17px); background: rgb(var(--accent-rgb)); }
   .pic-ask b:nth-child(1) { background: rgb(var(--said-rgb)); }
   .pic-voice b { height: 4px; background: rgba(var(--ink), 0.4); }
+  .pic-finish i { background-position: 0 0; }
+  .pic-later b:nth-child(1) { background: rgba(var(--accent-rgb), 0.55); }
 }
 .news-renew { display: none; align-items: center; gap: var(--s-4); margin-top: 16px; padding: 12px 12px 12px 16px; border-radius: var(--r-card); background: var(--raised); }
 .asks .news-renew { display: flex; }

@@ -771,6 +771,13 @@ pub mod testing {
             self.git(&["add", "-A"]).unwrap();
             self.git(&["commit", "-q", "-m", "c"]).unwrap();
         }
+
+        /// The same where a hook, a filter or a signature would be in the way.
+        pub fn commit_quietly(&self) {
+            self.git(&["add", "-A"]).unwrap();
+            let quiet = ["-c", "core.hooksPath=/dev/null", "-c", "commit.gpgSign=false"];
+            self.git(&[&quiet[..], &["commit", "-q", "-m", "c"]].concat()).unwrap();
+        }
     }
 
     impl Drop for Repo {

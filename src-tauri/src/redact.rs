@@ -200,7 +200,10 @@ fn a_plain_word(value: &str) -> bool {
         && value.chars().count() <= 20
 }
 
-static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
+/// Keys that are known by their own looks, whatever stands beside them.
+static KEYS: LazyLock<Vec<Pattern>> = LazyLock::new(keys);
+
+fn keys() -> Vec<Pattern> {
     vec![
         // PEM and PGP private keys, whole block; a PuTTY key file's private
         // lines (its header, public lines and comment stay) — base64 lines
@@ -220,6 +223,11 @@ static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
         p(r"\b(?P<secret>[A-Za-z0-9]{14}\.atlasv1\.[A-Za-z0-9_=-]{40,})"),
         p(r"\b(?P<secret>pat[A-Za-z0-9]{14}\.[a-f0-9]{64})"),
         p(r"\b(?P<secret>\d{8,10}:AA[A-Za-z0-9_-]{33})"),
+    ]
+}
+
+static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
+    let named = vec![
         // JSON Web Tokens.
         p(r"(?:^|[^A-Za-z0-9])(?P<secret>eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})"),
         // Webhook addresses that are the credential themselves.
@@ -362,7 +370,8 @@ static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
         p(r"(?i)\b[a-z][a-z0-9+.-]*://[^\s/:@]*:(?P<secret>[^\s/@]{3,})@"),
         // What is left: a long word nobody wrote.
         checked(r"(?:^|[^A-Za-z0-9_.-])(?P<secret>[A-Za-z0-9_-]{32,})", |c| thrown_together(value_of(c))),
-    ]
+    ];
+    keys().into_iter().chain(named).collect()
 });
 
 /// Code that reads a value from somewhere else: `password = os.environ[…]`,
@@ -503,6 +512,23 @@ pub fn is_secret(text: &str) -> bool {
     redact(text) != text
 }
 
+/// Whether a line of a file has a key written out in it: one known by its own looks, or a value nobody would think of
+/// beside a name that says what it is. What is masked elsewhere to be on the safe side (`password: hunter2` in a test)
+/// is no reason to hold a file back; nor is an example, or the name of a variable.
+pub fn holds_a_key(line: &str) -> bool {
+    static NAMED: LazyLock<Pattern> = LazyLock::new(|| {
+        checked(&format!(r#"(?i){BEFORE}["']?{NAME}["']?\s*[:=]\s*["'](?P<secret>[^"'\s]{{12,}})["']"#), |c| {
+            const STANDS_FOR_ONE: [&str; 9] =
+                ["your", "change", "example", "test", "dummy", "fake", "placeholder", "xxx", "***"];
+            let value = value_of(c).to_ascii_lowercase();
+            let mixed = value.bytes().any(|b| b.is_ascii_digit()) && value.bytes().any(|b| b.is_ascii_alphabetic());
+            mixed && !is_reference(&value, false) && !STANDS_FOR_ONE.iter().any(|start| value.starts_with(start))
+        })
+    });
+    let is = |pattern: &Pattern| pattern.re.captures_iter(line).any(|c| pattern.check.is_none_or(|check| check(&c)));
+    KEYS.iter().any(is) || is(&NAMED)
+}
+
 /// Where bank cards' numbers stand in `text`, in groups or in one.
 fn cards(text: &str) -> Vec<Range<usize>> {
     let bytes = text.as_bytes();
@@ -620,13 +646,18 @@ pub fn redact_target(target: &str) -> String {
     }
 }
 
-/// `typed`: what is typed is a secret, by the agent's own words.
-fn mask_json(value: serde_json::Value, typed: bool, depth: usize) -> serde_json::Value {
-    use serde_json::Value;
+/// Whether what stands under this name in JSON is a secret, whatever it looks like: `password`, `api_key` …
+pub fn is_a_secrets_name(name: &str) -> bool {
     static SECRET_KEY: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(&format!(r"(?i)^(?:{NAME}|authorization|proxy-authorization|(?:set-)?cookie|credentials?)$"))
             .expect("bad pattern")
     });
+    SECRET_KEY.is_match(name)
+}
+
+/// `typed`: what is typed is a secret, by the agent's own words.
+fn mask_json(value: serde_json::Value, typed: bool, depth: usize) -> serde_json::Value {
+    use serde_json::Value;
     if depth > 32 {
         return value;
     }
@@ -637,7 +668,7 @@ fn mask_json(value: serde_json::Value, typed: bool, depth: usize) -> serde_json:
         Value::Object(map) => Value::Object(
             map.into_iter()
                 .map(|(k, v)| {
-                    let secret = (SECRET_KEY.is_match(&k) || typed && TYPED.contains(&k.as_str()))
+                    let secret = (is_a_secrets_name(&k) || typed && TYPED.contains(&k.as_str()))
                         && match &v {
                             Value::String(s) => !s.is_empty(),
                             Value::Number(_) => true,
@@ -711,6 +742,32 @@ mod tests {
             "git push https://•••@github.com/a/b"
         );
         assert!(!redact("aws s3 ls --key AKIAIOSFODNN7EXAMPLE").contains("IOSFODNN7"));
+    }
+
+    #[test]
+    fn a_line_with_a_key_in_it_is_told_from_one_that_speaks_of_keys() {
+        for line in [
+            "-----BEGIN OPENSSH PRIVATE KEY-----",
+            "const key = process.env.KEY ?? 'ghp_0123456789abcdefghijABCDEFGHIJ';",
+            "aws_access_key_id = AKIAIOSFODNN7EXAMPLE",
+            r#"  "clientSecret": "q7Zt1mVw93xKpL","#,
+            "password: 'correct7horse8battery'",
+        ] {
+            assert!(holds_a_key(line), "{line}");
+        }
+        for line in [
+            "",
+            "password: 'hunter2'",
+            r#""token": "Authentifizierungstoken","#,
+            "const token = process.env.GITHUB_TOKEN;",
+            r#"api_key = "${API_KEY_2026_FROM_VAULT}""#,
+            r#"API_KEY = "your-api-key-1234567""#,
+            "// The token is made anew every 15 minutes.",
+            "secret: 'test-secret-0123456789'",
+            "const id = '3f2b8c1e-9a47-4d1b-8f0e-2c5d7a9b1e34';",
+        ] {
+            assert!(!holds_a_key(line), "{line}");
+        }
     }
 
     /// Made-up tokens of the shapes in use in 2026, on their own and in code.

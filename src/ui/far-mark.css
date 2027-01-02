@@ -1,0 +1,22 @@
+/* Another machine, or a container, by its name (far-mark.ts). A frame of its own: nothing else on a row or a card has one,
+   so no name that a session gives itself looks like it. */
+.far-mark {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  flex: none;
+  gap: 4px;
+  max-width: 132px;
+  height: 18px;
+  padding: 0 6px 0 5px;
+  border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+  border-radius: var(--r-mark);
+  color: var(--text-2);
+  font-size: var(--t-small);
+  line-height: 1;
+}
+.far-mark[hidden] { display: none; }
+.far-mark svg { flex: none; opacity: 0.85; }
+.far-name { overflow: hidden; padding: 2px 0; text-overflow: ellipsis; white-space: nowrap; }
+/* The line to it is down: what its sessions do nobody knows. */
+.far-mark.is-down { border-style: dashed; opacity: 0.6; }

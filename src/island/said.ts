@@ -57,7 +57,8 @@ function tells(island: Island, s: Said, sound: boolean) {
 
 function say(cue: "hoot" | "reminder", line: string, urgent: boolean) {
   Sound.play(cue);
-  Speech.say(line, Sound.length(cue) + 0.15, urgent);
+  // A script's question waits for the user, its notice says that something is done.
+  Speech.say(line, Sound.length(cue) + 0.15, urgent, cue === "hoot" ? "question" : "done");
 }
 
 /** A desktop notification, where the user wants them; Rust masks what looks like a secret in it. */

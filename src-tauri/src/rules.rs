@@ -84,6 +84,9 @@ pub struct Evaluation {
     /// Which bound of the session's task it crosses, as a sentence (bounds.rs).
     #[serde(skip)]
     pub bound: Option<String>,
+    /// It is HIGH or CRITICAL, and the phone was the last to speak to its session: asked about here, or not run.
+    #[serde(skip)]
+    pub from_phone: bool,
 }
 
 /// "Don't ask again in this session", granted from the card. In memory only:
@@ -230,7 +233,7 @@ const EDITS: &str = "edits:";
 /// are off, or here everything counts one level riskier), and where the folder is no project
 /// but a whole home folder, or lies above one.
 pub fn may_edit(settings: &Settings, session: &str, cwd: &str) -> Option<String> {
-    if crate::trap::wary(session) {
+    if crate::far::is_far(session) || crate::trap::wary(session) {
         return None;
     }
     may_edit_at(settings, cwd, &risk::user_folders().0)
@@ -296,10 +299,6 @@ fn within(path: &str, folder: &str, home: &str) -> bool {
     !f.is_empty() && (p == f || p.starts_with(&format!("{f}/")))
 }
 
-/// Whether this system's folder names ignore letter case (Windows and macOS do,
-/// by default). On Linux /srv/App and /srv/app are two folders.
-const FOLDERS_FOLD_CASE: bool = !cfg!(target_os = "linux");
-
 /// `risk::norm` keeping the letter case, but for a drive letter's: enough to
 /// compare folders where case tells them apart.
 fn norm_cased(path: &str) -> String {
@@ -330,16 +329,25 @@ fn within_exact(path: &str, folder: &str, home: &str) -> bool {
     if whole_computer(folder, home) {
         return false;
     }
-    if FOLDERS_FOLD_CASE {
+    if crate::whose::folds_case() {
         return within(path, folder, home);
     }
     let (p, f) = (norm_cased(path), norm_cased(&expand_home(folder, home)));
     !f.is_empty() && (p == f || p.starts_with(&format!("{f}/")))
 }
 
+/// Whether what is said of `folder` holds for a session on another machine. A folder is one of this computer; what
+/// is said everywhere holds there, too, as long as it lets nothing through.
+fn holds_far(folder: &str, loosens: bool) -> bool {
+    !loosens && matches!(folder.trim(), "" | "/")
+}
+
 /// Whether what is written at `path` ends up in `folder`, with every link on the way followed: a project
 /// may have one that leads out of it. What isn't there yet leads nowhere else.
 fn ends_up_in(path: &str, folder: &str) -> bool {
+    if crate::whose::is_far() {
+        return false;
+    }
     let Ok(folder) = std::fs::canonicalize(folder) else { return false };
     for at in Path::new(path).ancestors() {
         match std::fs::canonicalize(at) {
@@ -381,8 +389,10 @@ pub fn policy_for<'a>(projects: &'a [ProjectPolicy], cwd: &str) -> Option<&'a Pr
 
 /// `policy_for` for a user whose home folder is `home`, so `~/x` names it.
 fn policy_for_at<'a>(projects: &'a [ProjectPolicy], cwd: &str, home: &str) -> Option<&'a ProjectPolicy> {
+    let is_far = crate::whose::is_far();
     projects
         .iter()
+        .filter(|p| !is_far || holds_far(&p.path, strictness(&p.mode) < 2))
         // Trust holds for the folder as named; strictness for any spelling.
         .filter(|p| if p.mode == "trusted" { within_exact(cwd, &p.path, home) } else { within(cwd, &p.path, home) })
         // The most specific folder wins. Of two entries for one folder (an
@@ -992,6 +1002,7 @@ fn rule_matches(rule: &UserRule, req: &Request, a: &Assessment, home: &str) -> b
     if !rule.enabled
         || !known_rule(rule)
         || !tool_matches(&rule.tool, req.tool)
+        || crate::whose::is_far() && !holds_far(&rule.project, loosens)
         || !(rule.project.trim().is_empty()
             || if loosens { within_exact(req.cwd, &rule.project, home) } else { within(req.cwd, &rule.project, home) })
         || !covers(rule, a, loosens)
@@ -1100,7 +1111,7 @@ fn evaluate_at(
 }
 
 /// The judgement, and the bounds the session's task was given: they add a question to what would have gone through,
-/// and take nothing away (bounds.rs).
+/// and take nothing away (bounds.rs). What a session does that was last spoken to from the phone has one of its own.
 fn judge(
     req: &Request,
     learned: &[risk::Finding],
@@ -1112,7 +1123,11 @@ fn judge(
     if eval.outcome == Outcome::Deny {
         return eval;
     }
-    if let Some(why) = crate::bounds::crossed(req.session, req.tool, req.input, &eval.assessment, req.cwd) {
+    eval.from_phone =
+        eval.assessment.level.max(eval.engine_level) >= Level::High && crate::bounds::is_from_phone(req.session);
+    let crossed = crate::bounds::crossed(req.session, req.tool, req.input, &eval.assessment, req.cwd);
+    let phone = eval.from_phone.then(|| crate::bounds::why_here().to_string());
+    if let Some(why) = crossed.or(phone) {
         // Whoever let it through hasn't: what they had to say about it would only puzzle.
         let said = eval.note.take().filter(|_| eval.outcome == Outcome::Ask);
         eval.note = Some(said.map_or_else(|| why.clone(), |note| format!("{why} {note}")));
@@ -1186,6 +1201,7 @@ fn judge_alone(
             always_ask: false,
             by_pattern: false,
             bound: None,
+            from_phone: false,
         }
     };
 

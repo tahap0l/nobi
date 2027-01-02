@@ -10,12 +10,14 @@ on:
     paths:
       - "**/Cargo.toml"
       - Cargo.lock
+      - .cargo/audit.toml
       - .github/workflows/audit.yml
   pull_request:
     branches: [main]
     paths:
       - "**/Cargo.toml"
       - Cargo.lock
+      - .cargo/audit.toml
       - .github/workflows/audit.yml
   schedule:
     - cron: "17 5 * * 1"
@@ -49,5 +51,9 @@ jobs:
       # crates are shown as warnings: so far they all come in through Tauri's
       # GTK 3 and D-Bus stacks (glib, zvariant, …), which this project cannot
       # swap on its own.
+      # What .cargo/audit.toml leaves out, with its reason there, is in no build.
+      - name: What is left out is built by nobody
+        run: node scripts/check-unbuilt.mjs
+
       - name: Audit Cargo.lock
         run: cargo audit --file Cargo.lock --deny yanked

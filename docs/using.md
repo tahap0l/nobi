@@ -7,20 +7,25 @@ What there is on the island, what a card asks of you, what the mascot can do, an
 ## Contents
 
 - [The island](#the-island): [where the island is](#where-the-island-is), [what the island shows of a
-  session](#what-the-island-shows-of-a-session), [what came of a turn](#what-came-of-a-turn)
+  session](#what-the-island-shows-of-a-session), [what came of a turn](#what-came-of-a-turn), [finishing the
+  work](#finishing-the-work)
 - [Requests](#requests): [the approval card](#the-approval-card), [questions, plans and
   batches](#questions-plans-and-batches), [risk levels](#risk-levels), [rules, project trust and the
   ceiling](#rules-project-trust-and-the-ceiling), [rules Nobi suggests](#rules-nobi-suggests), [approvals on
-  your phone](#approvals-on-your-phone), [history](#history)
+  your phone](#approvals-on-your-phone), [working from your phone](#working-from-your-phone), [history](#history)
 - [While agents work](#while-agents-work): [Claude Code in auto mode](#claude-code-in-auto-mode), [getting
-  back what an agent deleted](#getting-back-what-an-agent-deleted), [writing to an agent, and stopping
+  back what an agent deleted](#getting-back-what-an-agent-deleted), [finding a past
+  session](#finding-a-past-session), [writing to an agent, and stopping
   it](#writing-to-an-agent-and-stopping-it), [when something an agent read gives it
   orders](#when-something-an-agent-read-gives-it-orders), [when a project starts a program by
   itself](#when-a-project-starts-a-program-by-itself), [packages and MCP servers](#packages-and-mcp-servers),
-  [starting an agent, and asking an AI](#starting-an-agent-and-asking-an-ai), [notices and questions from your
+  [starting an agent, and asking an AI](#starting-an-agent-and-asking-an-ai), [an agent that starts later, or
+  again and again](#an-agent-that-starts-later-or-again-and-again), [agents on other machines, and in
+  containers](#agents-on-other-machines-and-in-containers), [notices and questions from your
   scripts](#notices-and-questions-from-your-scripts)
 - [The mascot](#the-mascot): [the mascot on your desktop](#the-mascot-on-your-desktop), [asking the
-  mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot)
+  mascot](#asking-the-mascot), [talking with the mascot](#talking-with-the-mascot), [news in
+  words](#news-in-words), [speaking instead of typing](#speaking-instead-of-typing)
 - [Your day and your computer](#your-day-and-your-computer): [the cards under the
   sessions](#the-cards-under-the-sessions), [what slows your computer down](#what-slows-your-computer-down),
   [your other calendars](#your-other-calendars), [keeping the computer awake while an agent
@@ -146,6 +151,11 @@ it says so, with **Stop** beside it.
   deleted, tools used, requests allowed, denied and decided automatically, what ran unasked, and how long it
   took. These are counts, never a file name or a command. Like the answer they are kept in memory, and are
   gone when Nobi closes. A turn that failed says why, and **Try again** tells the agent to.
+- **The pictures it made** in its last turn stand below that as small prints: charts, logos, screenshots of the page it
+  works on, and of one that it replaced, half of each. A click shows one large, with a slider between before and after
+  and a button for its folder. On the list a finished row has the last one at its end. Nobi knows of those the turn
+  left in the project, where it is a git repository, and of those an agent's own call names, as a browser tool's
+  screenshot in a temporary folder. What is broken, or larger than 20 MB or 50 million pixels, has a sign in its place.
 - **Look at this first** names what is worth a look: tests that are gone or switched off, checks that were
   silenced, new packages, a changed workflow, a key written into a file, a file more than a hundred lines
   shorter, work left unfinished. Nobi tells it from the diffs it has seen, and in a git repository from all that the
@@ -162,6 +172,13 @@ it says so, with **Stop** beside it.
   to paste it in. (An older Claude Code needs [its status line](install.md#5-connect-claude-code) for these
   figures.) The island's header names whichever limit is nearer its cap, the folded island shows it from 80 % on,
   and a word comes at 80 % and at 95 %. The last numbers outlive a restart of Nobi until they reset.
+- **Limits and balances of the others.** Codex says its own like Claude Code. Kimi Code, Grok Build CLI, OpenRouter,
+  DeepSeek and Kimi's API are asked what is left once you switch them on in **Settings → Agents → Limits and
+  balances**: as you do, and as a turn ends, every ten minutes at most. Kimi Code and Grok Build CLI answer through
+  their own programs; OpenRouter is asked with the key you have in **Settings → AI**, DeepSeek and Kimi's API with
+  one you give there for that alone. A plan stands on the page of its sessions and in the header like Claude
+  Code's, with a day or a month where that is how it runs; an amount (*DeepSeek · $4.20 left*) stands in the
+  header when no limit does. What one of them doesn't say isn't shown.
 - **A plan's limit.** When it stops a session, the page says until when. On a claude.ai plan Claude Code waits
   and goes on by itself, and Nobi says when: *Goes on by itself at 14:05*. If the computer slept through that,
   it waits for Enter in its window. Nobi sends nothing for you.
@@ -199,6 +216,44 @@ An agent that says it is done has said just that. Below its answer stands how su
 
 This needs git. What a turn began with is kept on your disk for it, until the session or Nobi ends (after a crash, until
 Nobi starts again); so it is off while **Settings → History → Deleted files** keeps none.
+
+### Finishing the work
+
+Below that, in a git repository with something to finish, stands how far the work has come: **Commit · PR · Checks · Tidy
+up**. What is done has its mark, what comes next is the button, and each opens in its place. Nothing of it happens
+without a press of yours.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/finish-day.webp"><img src="media/en/finish.webp" width="49%" alt="A session's page after its turn. Commit is open: the branch nobi/split-settings, the message, and the files with their lines added and removed; .env.local is marked secret and not ticked"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/checks-day.webp"><img src="media/en/checks.webp" width="49%" alt="The same page a while later: Commit and PR #128 have their mark, Checks is red. CI / test (windows) has failed, with Send to the agent beside it, and the others have passed"></picture>
+</p>
+
+- **Commit.** The files that this session has changed are ticked; the others are behind a press and are not. One that
+  holds a key, like `.env`, is named and not ticked. Press a file to see its changes. On the branch everybody works on a
+  new one is proposed, called after the task; press `main` to stay there. The message says what you asked for and what
+  the agent said first, until you change it. **Write it for me** has whoever answers your questions write it, from the
+  files' names and the number of their lines, and from the changes themselves only where you tick that.
+- **What is committed is what stands there.** A line that is written while you read stays a change, and what you have
+  staged yourself stays staged. Your name, your signature and your hooks are git's, as ever.
+- **Hooks.** A repository can have git run programs, and an agent can write them. Nobi looks at them as a session's
+  first turn begins, and again as you press. As long as they are what they were, they run as if you had typed
+  `git commit`, and the card names them. Where one of them may have been changed or taken away, or a file it takes its
+  orders from is another, nothing runs: **In the terminal** copies the command and brings your terminal up, **Have the
+  agent do it** puts it into the box as a message for you to send. Nobi never leaves a hook out without a word. A push
+  whose address is another one now is held the same way.
+- **PR.** Two presses. **Push** sends this one branch, under its own name; it is never forced, and never the branch
+  everybody works on. **Open the PR** opens a pull request with the title and the description that stand there, as a
+  draft unless you untick that; above them stands where it goes. Nobi has your own [`gh`](https://cli.github.com) do it,
+  with the sign-in it has. Without `gh`, and on GitLab, Bitbucket, Gitea or Codeberg, the page on which you open it
+  yourself comes up in the browser once the branch is there.
+- **Checks.** They stand there as long as the page is open. While they run, Nobi has `gh` look now and then, ever less
+  often and for a day at the most, and the island says once how they came out. One that failed leads to its page, and
+  **Send to the agent** puts its name and link into the box, for you to send.
+- **Tidy up.** Once it is merged, on GitHub's word or git's: an agent's worktree goes the way it always does, with a
+  question about what is in no commit, and its branch goes along. In the project's own folder you are back on `main`, and
+  the merged branch is deleted; only while nothing is uncommitted and no agent is at work there.
+
+Nobi merges nothing itself.
 
 ## Requests
 
@@ -333,7 +388,8 @@ redirect, `tee`, `cp`, `curl -o`, `sed -i`, a one-liner) is judged like a file w
   repository or making it public.
 - **What watches over your agents:** changing Claude Code's permission or hook settings, or the file or folder in
   which another agent has its hooks or plugins; changing Nobi's own files, programs or relay, whichever command does
-  the writing; removing Nobi's hooks (`nobi --remove-hooks`).
+  the writing; taking the relay's place on [another machine](#agents-on-other-machines-and-in-containers); removing Nobi's
+  hooks (`nobi --remove-hooks`).
 
 **Commands that are HIGH**
 
@@ -583,9 +639,10 @@ A request nobody answers at the computer can come to your phone, through a Teleg
 
 From then on a request goes there once it has waited 20 seconds; choose anything from 5 to 60. A request lives
 for 108 seconds in all, so that is what you have left to answer. LOW and MEDIUM can be allowed on the phone,
-HIGH and CRITICAL only denied, and a question or a plan is only announced. A request that doesn't fit the
-message, or that had a secret taken out, can only be denied there, too: the phone allows only what it shows
-whole. The card on the island stays, and whichever is answered first counts.
+HIGH and CRITICAL only denied, and a question or a plan is only announced, unless you [work from
+there](#working-from-your-phone). A request that doesn't fit the message, or that had a secret taken out, can only
+be denied there, too: the phone allows only what it shows whole. The card on the island stays, and whichever is
+answered first counts.
 
 - **Lock Telegram.** Anyone who can open it can answer for you. Give it a passcode and switch on its two-step
   verification.
@@ -597,6 +654,45 @@ whole. The card on the island stays, and whichever is answered first counts.
 - **Nothing arrives?** The computer has to be awake with Nobi running, and do not disturb and quiet hours hold
   for the phone too. The bot has to be Nobi's alone, as Telegram hands each message to one reader. **Send a
   test message** on the card says what is wrong.
+
+### Working from your phone
+
+**Work from your phone** on the same card (off at first) makes more of your bot: you can write to your agents from
+wherever you are. Its menu has what it understands:
+
+| You send | What comes of it |
+|---|---|
+| `/sessions` | Who is working, waiting or done. Press one to see what its agent said last; what you write from then on goes to it |
+| A message | Goes to the session you picked, or to the one whose message you reply to, as if you had written it on the island |
+| A picture | Goes along to that session, with the words under it |
+| A voice message | Is written down, if you let OpenAI do that for [your dictation](#speaking-instead-of-typing). You read it, and **Send** sends it |
+| `/new` and what it is to do | Choose the agent, the project and whether it gets a worktree, then press **Start**: once, and within two minutes |
+| `/stop` | Stops a session, or all of them |
+| `/changes` | The files a session has changed, with their lines counted. Press one and its diff comes as a file |
+| `/limits`, `/later` | What is left of your limits, and what you planned to start later |
+| `/close` | Switches all of this off |
+
+An agent's question comes with its choices as buttons, or you reply in your own words. So does a question it ends its
+turn with. A plan comes whole: reply with what should be different, or approve it, if all it asks for is LOW or
+MEDIUM and can be read for sure. Pictures an agent has made come when you press their names.
+
+**HIGH and CRITICAL stay at the computer.** Nothing you press or write on the phone allows them. While such a request
+of a session waits, what you write to that session is held back until you have answered on the island, and the bot
+tells you so. And a session you have written to from the phone, or started there, asks at the computer before every
+HIGH or CRITICAL call for as long as it lives, whatever mode its agent is in and whatever you set for the brake.
+
+- **Only you count.** What anybody else tells the bot does nothing, and neither does what is written in a group,
+  forwarded, edited or more than two minutes old. After ten wrong messages within a minute working from the phone
+  switches itself off. The island says so, and only the computer switches it on again.
+- **What you write stays words.** What begins with `/`, `!`, `&` or `#` isn't sent to an agent, and an `@` brings no
+  file along. An agent starts only in a project the launcher offers, never in a folder you type.
+- **An agent that waits** gets your message where it [would from the island](#writing-to-an-agent-and-stopping-it): in
+  Claude Code and in Codex. Any other is written to while it works. The bot says so when nothing can be sent.
+- **Some agents are only shown there:** Cursor, Amp, Antigravity, Kiro, Devin, Auggie, Qoder, Droid, Hermes, Cline, MiniMax
+  Code, Deep Agents Code, Crush, Junie and Trae. Of these it isn't known for sure that each risky step is asked about at the
+  computer first, so nothing can be written to them, and none of them is started from there.
+- **What you do there** shows on the island for a moment, and stands in the session's timeline and in the
+  [history](#history) as *From the phone*.
 
 ### History
 
@@ -672,8 +768,8 @@ yours stays on the list; **Put a copy beside it** brings it back under a name of
 
 - **How long:** 7 days; 1, 30 or **Off** if you choose so. All of it takes 1 GB at most, and when that is full
   the oldest go first.
-- **Whose:** every command of your agents but Antigravity's and Amp's; of Cursor's and Kiro's, those that Nobi is
-  asked about. Nobi has to be running; paused is fine.
+- **Whose:** every command of your agents; of Cursor's and Kiro's, those that Nobi is asked about. Nobi has to be
+  running; paused is fine.
 - **Not kept:** what is installed or built again (`node_modules`) and what lies in a temporary folder; what a
   script deletes on its own; a file the command names through a variable or another command's output; what
   goes on another computer (`ssh`); a dropped stash, a deleted branch, another repository inside the one
@@ -682,6 +778,27 @@ yours stays on the list; **Put a copy beside it** brings it back under a name of
   when it is only a part.
 - **A secret deleted for good reason?** It stays in Nobi's folder as well, where only your account can open
   it. **Delete for good**, beside it on the list, removes that one, and **Empty…** all of them.
+
+### Finding a past session
+
+“Where did we fix the login test?” Your agents keep every session on your computer, and Nobi looks through them for
+you. Switch it on in **Settings → History → Past sessions**. Then ask the mascot, or type the words there:
+
+- **You get** up to five sessions, the best first: what you had asked for, the project and the day. The open one shows two
+  lines of the place with your words marked, and the files that were changed. Press another to open it; a second press
+  shows more of the place.
+- **Open again** starts the agent with that session in your terminal, or brings its window forward if it still runs.
+  Claude Code and Codex can do that from here, while the session's folder is still there; for Gemini CLI and Qwen Code
+  **Copy command** has the line to type in that folder.
+- **Ask with this,** in the bubble, lays what you see beside your next question to whoever answers. Without that
+  press nobody hears of it.
+- **Your words** may be typed in any case, without accents and endings; of three words two are enough. Your own lines count
+  most, then the agent's, and what its tools printed least; between two that are alike the newer comes first.
+- **Whose sessions** are looked through is shown by the marks beside the switch: those of Claude Code, Codex, Gemini CLI and
+  Qwen Code that are on this computer. Claude Code and Gemini CLI delete theirs after 30 days unless you tell them
+  otherwise, and what is gone there can't be found.
+
+Nothing leaves your computer, and there is no index: the files are read while you wait, and a gigabyte of them takes a few seconds.
 
 ### Writing to an agent, and stopping it
 
@@ -693,8 +810,9 @@ Click a session's row on the island: under what the agent said last is a box for
 the top of the page.
 
 - **While it works,** the agent gets your message with the result of the step it is at, or as its turn would
-  have ended, and goes on with it. Until then it waits under the box, where one click takes it back. Two can
-  wait at a time, of 4,000 characters at most.
+  have ended, and goes on with it. The clock beside the arrow keeps one until the turn is over: *then run the
+  tests*. Until it is read a message waits under the box, where one click takes it back. Two can wait at a time,
+  of 4,000 characters at most.
 - **When its turn is over,** Claude Code takes your message at once, as if you had typed it there, whatever
   terminal it runs in; above it stands *Prompt from the nobi plugin*. A draft of yours in the terminal is left
   alone. That takes Claude Code 2.1.287 or newer and a connection that is up to date: a line under the box
@@ -705,6 +823,14 @@ the top of the page.
     Code's as well.
   - Codex gets the message by a command of its own, `codex queue`, whatever terminal it is in, if your version
     has that.
+- **A picture or a file goes along:** the **+** in the box has **Screenshot** and **File…**, and you can paste one
+  or drop it on the page. What is on your screen opens large first, without Nobi's own windows: drag a frame round
+  what you mean, or click on it, and only that goes. The pen draws on it, and **Undo** takes back the last thing
+  you did. In the box it stands small; a click opens it again, and it needs no word beside it.
+  - Any of the fifteen agents that [Nobi can start](#starting-an-agent-and-asking-an-ai) takes one; with another there is no **+**.
+  - Typed into Claude Code's own prompt, the picture itself arrives. Everywhere else the agent opens the file, and so
+    that it may, Nobi puts a copy into the project, in `.nobi/files`, which git passes over. In a folder without a
+    repository it may have to ask you first.
 - **Where none of this helps,** the message goes on the clipboard and the session's window comes to the front,
   for you to paste: with any other agent that waits, and in Claude Code with a message that begins with `/`,
   as a plugin may start no command.
@@ -715,8 +841,8 @@ the top of the page.
 - **To stop every agent** that is working, press the red button at the top of the island, and once more within
   three seconds. The tray menu has **Stop every agent**, and **Settings → Shortcuts** a shortcut for it, not
   set until you choose one.
-- **Cursor, Antigravity, Amp** and tools of your own don't listen while they work: there a message always goes
-  on the clipboard, and there is no **Stop**.
+- **Cursor** and tools of your own don't listen while they work: there a message always goes on the clipboard, and
+  there is no **Stop**.
 
 Now and then the island says that an agent **may be going in circles**: the same one to three steps four times
 over with the same results, one thing that failed five times, six failures in a row, or the same edit for the
@@ -849,9 +975,8 @@ before it is written down. A finished task can be added to them from its card.
   A name without a `/` is whatever is called so, wherever it lies, and `*` stands for any part of a name. The agent is
   told both.
 - **Asks before the network** and **Asks before a command**: your own checks of the project are let through, unless the
-  task has rewritten what they do. Amp can't be stopped before a call: with it chosen, the two say **Tells when
-  it uses the network** and **Tells when it runs a command**, and that is what the island does. Of a file that Cursor's
-  agent writes outside of its bounds the island tells afterwards, too.
+  task has rewritten what they do. Of a file that Cursor's agent writes outside of its bounds the island tells
+  afterwards.
 - **At most 15 minutes,** up to two hours: when they are over and it still works, the island says so. It isn't stopped.
 
 What crosses a bound is asked about, whoever would have let it through. That is only ever one question more: a rule that
@@ -864,10 +989,76 @@ the website, and your message is on the clipboard, too. Which of them get it at 
 you, stands in the [privacy policy](../PRIVACY.md#the-island-assistant).
 
 - **Ask here** is answered on the island by whoever you chose in **Settings → AI**.
-- **Prompt ideas** has about twenty prompts with blanks to fill in, and 🎙 starts your system's dictation
-  (Windows and macOS).
+- **Prompt ideas** has about twenty prompts with blanks to fill in, and 🎙 writes what you say into the box
+  (Windows and macOS; [speaking instead of typing](#speaking-instead-of-typing)).
 - `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev` and `/settings` control Nobi, and ↑ and ↓ bring
   back earlier messages. Esc or ✕ closes the box.
+
+### An agent that starts later, or again and again
+
+**Later.** The clock beside **Start** has an agent begin at a time (`3 am`, `tomorrow 9:30`, `in 2 hours`), when the
+limit resets (Claude Code and Codex, while Nobi knows when that is), or when another session is done. The mascot takes
+it in words: `codex: fix the login test, at 3 am`, `… when my limit resets`, `… when shop-web is done`. What waits stands
+in a quiet line under the sessions, and in **Settings → Agents → Scheduled**. A press opens it, to change it, to start it
+now or to delete it.
+
+- **At its time** your terminal opens with the agent as if you had just pressed Enter, and a notice says so. Nobi waits
+  for a pause in your typing first, and for the end of a call or of a film that fills the screen.
+- **Your computer slept then, or Nobi was closed?** It still starts if both are back within the hour. After that it asks
+  you.
+- **The agent, the folder or the terminal is gone by then?** The line says what is missing, and stays.
+- **The session it waits for breaks off, or you stop it?** Then it doesn't start, and the line asks you.
+- **Keep the computer awake** has the computer stay up for it, from a day before at most and while the agent works.
+
+**Again and again.** *Every day*, *weekdays* or *weekly*, or as you would say it:
+`every weekday at 9: look at last night's CI and tell me what broke`. Each of these has a name, and under
+**Scheduled** stands how its last run went: in one sentence, with the seal of the mascot's
+[letter](#the-mascot-on-your-desktop). There you pause it as well, or start it once in between. Every run is a session
+of its own, in a new worktree if you chose that. One that is still at work isn't started a second time, and three that
+failed in a row pause it; one that only looked and found the tests red has done its work. Four things to begin with
+stand in the launcher, and each is only a text for you to change: *Last night's CI*, *Dependencies*, *The week's log*
+and *New issues*.
+
+**What goes out is what you wrote,** word for word: Nobi fills nothing in later, from no file, no website and no agent's
+answer. What looks like a key is masked as you save it. The agent asks for its permissions like any other. What it asks in
+the night waits on the island, and in the morning the mascot says whose question it is. What it made waits for you, too:
+Nobi commits, pushes, merges and sends none of it. Ten can wait to start once, and ten can come again.
+
+### Agents on other machines, and in containers
+
+An agent on a server you work on over SSH, or in a container on this computer, shows on the island like one from here:
+what it does, what it asks, how its turn ended. **Settings → Agents → Machines → Add** lists the names in your
+`~/.ssh/config` and the containers that are running. Pick one, and Nobi looks which agents are there. **Connect** then
+shows what it would write into that agent's settings on that machine, and where its relay would go. Nothing is written
+before you approve it, and a dated backup stays there.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/far-day.webp"><img src="media/en/far.webp" width="49%" alt="Three sessions on the island: Codex · blog in the container blog-dev-1 is done, shop-web on this computer is thinking, and shop on the server prod runs journalctl. The container and the server have their names in a frame"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/far-asks-day.webp"><img src="media/en/far-asks.webp" width="49%" alt="A MEDIUM request from the server prod: Restarts a service, sudo systemctl restart worker in ssh://prod/srv/shop. The button says Allow · prod"></picture>
+</p>
+
+- **The machine's name stands on the card,** in a frame of its own beside the risk level, and on the button:
+  *Allow · prod*. Nobi puts it there. Whatever an agent calls itself, it can't change it.
+- **A request is judged as it would run there,** by the same engine and with that machine's folders. HIGH and CRITICAL
+  are held as ever. Of your rules, those that ask or deny everywhere hold there, too. Those that allow, and the projects
+  you trust, hold on this computer alone. **Don't ask again this session** works as it does here.
+- **You can write to it while it works,** and stop it. What needs the files or windows of this computer is missing on its
+  page: getting back what was deleted, worktrees, checks, pictures, finishing the work, **Go to window**.
+- **The way there is your own `ssh`,** with your settings, keys, agent and jump hosts. Nobi never gets to see a password
+  and opens no port, here or there. Where ssh has something to ask you, such as whether a new host is the right one,
+  the machine's line says so, and **Open in a terminal** lets it ask.
+- **When the line breaks, or Nobi is closed,** the agent there goes on as it would without Nobi and asks in its own
+  window. Nobi calls again by itself: after a few seconds at first, later every quarter of an hour, and at once when you
+  open the page. A machine that refused you isn't called again before you press **Look again**, or Nobi starts on another
+  day: some lock an account that knocks too often.
+- **A container** gets the relay into itself; its image stays as it is. When it is built anew, it has to be connected
+  again. One that shares an agent's settings file with this computer can't be connected.
+- **There it takes Linux** on an x86-64 or ARM64 processor, and nothing to install. DeepSeek Harness and Hermes can't be
+  connected there. Up to sixteen machines fit in the list. One where a Nobi of its own runs is left to that one.
+- **Remove** shows what of Nobi's is there, and after your yes takes it all out, the relay too.
+
+If a machine isn't connected, its line says why in a word or two:
+[what each means](install.md#a-machine-or-a-container-isnt-connected).
 
 ### Notices and questions from your scripts
 
@@ -998,7 +1189,11 @@ with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the wheel make it la
   later it looks whether you are there. *Calm* has none of that.
 - **It has manners.** It keeps still while you type and is gone while a film, a game or a presentation fills
   its screen. A click beside it goes to the window that lies there.
-- **It dresses** by the season, or as you choose, and is glad when you stroke it with the mouse.
+- **It dresses** by the season, or as you choose: one thing on its head and one on its body, in **Settings →
+  Mascot** or in its menu. What it has on does something: the long end of a scarf trails behind it when it runs,
+  a cape flies, a pocket watch swings on its chain, reading glasses slide down its nose while it reads until a
+  wing pushes them up, a rain hat lets go of a drop when it is shaken, and a miner's lamp burns at night. Left
+  to the season it has a scarf with its knitted hat. It is glad when you stroke it with the mouse.
 - **It says something by itself**, rarely: good morning, with your notes, your events and the weather if that
   is worth a word; what ended while you were away for twenty minutes or more; an agent that has been waiting
   for three; the weather half an hour before the times you go out.
@@ -1100,7 +1295,7 @@ What the mascot understands by itself, in all seventeen languages, it does at on
 | `call mum on Friday at 3`, `every day at 8 vitamins`, `remind me 10 minutes before the meeting at 3` | A note on the Day card, with a reminder, as early as you say |
 | `not at 3 but at 4 call Sam`, `not in 5 minutes, in 10 minutes remind me` | The time you mean: one that you take back for another is not counted |
 | `today: finish the offer`, `my one thing today is …` | The one thing that today is for: starred on the Day card, over the tiles of the empty bubble with a circle to tick, and on the folded island while that is out and nothing goes on, unless you have it show the time, the date, the weather or a limit. There is one: the next takes the star from it. `what was I going to do today?` shows it, `my one thing is done` ticks it |
-| `tell me when port 3000 opens`, `… when port 5173 is free`, `… when the battery is full`, `… when the download is done`, `… when shop-web is done`, `… when ffmpeg is done` | Waits for that and says so once: a port, the battery, a download, a session that finishes, asks or fails, a program that ends. What it has understood stands there with a cross, and over the empty bubble for as long as it waits: a day at most, ten things at a time. In quiet hours, a call or a film it keeps it until after. Downloads are told by the Downloads folder, on Windows and Linux. |
+| `tell me when port 3000 opens`, `… when port 5173 is free`, `… when the battery is full`, `… when the download is done`, `… when shop-web is done`, `… when ffmpeg is done` | Waits for that and says so once: a port, the battery, a download, a session that finishes, asks or fails, a program that ends. What it has understood stands there with a cross, and over the empty bubble for as long as it waits: a day at most, ten things at a time. In quiet hours, a call or a film it keeps it until after. Downloads are told by the Downloads folder; a Mac asks you first whether Nobi may look there. |
 | `cancel tomorrow's 3 o'clock meeting`, `cancel the 5 minute timer` | Looks in your notes and timers and shows what matches, each with its button. Nothing goes before you press that, and **Undo** brings it back; where nothing matches, it says so. |
 | `what's on tomorrow?`, `will it rain tomorrow?` | Shows your notes of that day; the weather in the town on the Weather card |
 | `pause`, `next song`, `what's playing` | Goes to your player, and shows it with its buttons. With several open that is the one you chose on the Media card, or else the one that began to play last; `pause` goes to the one you hear and never starts any. |
@@ -1109,6 +1304,7 @@ What the mascot understands by itself, in all seventeen languages, it does at on
 | `open spotify`, `example.com` | Opens the program, the page |
 | the link of a YouTube, Vimeo or Twitch video | *Watch it here* plays it [in a window of Nobi's](#the-cards-under-the-sessions), or it opens in your browser |
 | `codex: fix the login test, in shop-web`, `ask claude to fix the login test in shop-web` | [Sends it off](#starting-an-agent-and-asking-an-ai) to put that agent to work. Under the line stand the agent, the project and a worktree of its own or not, as you said it and else as the last time; press one to change it, and Enter starts it |
+| `where did we fix the login test?`, `which session did we change the payment page in?`, `search my sessions for redis` | [Looks through your past sessions](#finding-a-past-session) with your agents, once that is switched on |
 | `be quiet`, `don't disturb me for 10 minutes`, `who's waiting`, `go away`, `dance`, `open the settings` | Just that; quiet is for an hour where you don't say how long. A request can't be answered and an agent can't be stopped by typing here. |
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |
@@ -1169,6 +1365,10 @@ marked. Move on instead, and it is only carried. Over the bare desktop and the i
 Wayland session, nor on a Mac before you have let Nobi see the screen once. Whoever switches *A click on the mascot opens its
 bubble* off has switched this off, too.
 
+**Or have an agent see it:** *Send to shop-web* stands below the questions while that session is on the island. It lays
+what you see into the box on the session's page; with a line typed it goes at once, with the line. Where several run,
+their names stand below it to choose from. A picture you have given the mascot goes the same way.
+
 Nothing is sent before you ask. Look at the picture first, as you would before you send a photo: a chat that is
 open in the background is in it, too, unless you mark a part. The mascot clicks nothing, and may name a button
 that isn't there.
@@ -1219,6 +1419,10 @@ On Windows and macOS. Press the wave in the mascot's bubble, or choose **Talk to
 *Listening*, and speak. It answers out loud, in your language and in character, and lets itself be
 interrupted; what you both said stands in the bubble.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/settings-voice-day.webp"><img src="media/en/settings-voice.webp" width="640" alt="Settings, the page Voice: at its head the mascot, something one might say to it and the large button Talk; below it the card Talking with the account, the microphone and the speaker"></picture>
+</p>
+
 Ask for what you would type: “a timer for ten minutes, for the tea”, “what's on tomorrow”, “turn it down a
 little”, “open Spotify”. That is done at once and stands in the bubble, with a button to undo or stop it. What
 leads out of the computer, a web page above all, waits there for your press. What the voice can't tell by
@@ -1237,10 +1441,20 @@ The first time, the system asks whether Nobi may use the microphone. It is open 
 the bubble and the island say so all the while; the microphone button in the bubble closes it and opens it
 again.
 
-The card *Talking* in **Settings → Voice** says who takes your calls. There you also choose how long a silence
-may last and, when you talk with a key, which voice the mascot has; with ChatGPT it is the one you chose at
-ChatGPT. What was downloaded is deleted there. A shortcut that begins a talk and ends it is in **Settings →
-Shortcuts**, off until you set one.
+**Settings → Voice** begins a talk and ends it too, and shows it while it runs. Its card *Talking* says who
+takes your calls. There you also choose how long a silence may last and, when you talk with a key, which voice
+the mascot has; with ChatGPT it is the one you chose at ChatGPT. What was downloaded is deleted there. A
+shortcut that begins a talk and ends it is in **Settings → Shortcuts**, off until you set one.
+
+The same card has what a talk is held with:
+
+- **Microphone** and, on Windows, **Speaker:** the system's choice, or one you pick. **Try** shows for six
+  seconds how loud the microphone hears you, and plays two notes on the speaker. Your first look at the list
+  does the same, as the devices have names only while a microphone is open. One that is unplugged gives way
+  to the system's until it is back.
+- **Its language:** Nobi's, or another one for the talk alone.
+- **Stops when you speak:** switched off, the mascot finishes its sentence first, and hears nothing until then.
+- **What is said as text:** switched off, the bubble shows the wave and what was done, and no words.
 
 - **Hang up** with the same button, with Esc or by saying goodbye. After a minute of silence, when the screen
   is locked or the computer sleeps, and after an hour, the mascot hangs up by itself.
@@ -1248,6 +1462,47 @@ Shortcuts**, off until you set one.
 - **It doesn't work?** The bubble says why. What we need to help are the last lines in Nobi's log that begin
   with `live:` (**Settings → About**). They hold no word of what was said.
 - **No wave in the bubble?** On Linux the web view Nobi uses can't hold such a call.
+
+### News in words
+
+Nobi can say its news as well as sound a tone: “shop-web is waiting for you”, “Time's up!”. Switch it on in
+**Settings → Voice**, on the card *News in words*; **In words** under *How it tells you* in **Settings →
+Notifications** leads there.
+
+- **Which news:** a request, a question, a session that finished or failed, at first. Tick the timers and
+  reminders, the meetings that are about to begin and the good morning if you want those said as well.
+- **Voice, speed and loudness** are its own; the loudness is apart from that of the tones. *Like the mascot*
+  lets each character speak at its own pitch and pace, *Plain* leaves the voice as your system has it.
+  **Listen** says a sentence of a kind you ticked, another one with each press.
+- **No voice for your language?** The voices are your computer's own, and nothing goes online for them. **Add
+  a voice** opens the page of Windows or macOS where one is added; on Linux the two packages that bring one
+  stand there to copy.
+
+It keeps to [Quiet](#quiet) like every sound, and says nothing while the sounds are switched off.
+
+### Speaking instead of typing
+
+On Windows and macOS there is a microphone in Nobi's text boxes: the mascot's line, the message to an agent
+on a session's page, the box that starts an agent or asks an AI, and a note of your day. Press it and speak,
+and what you said stands in the box, where the cursor was. It is never sent by itself: read it, and press
+Enter as with anything you typed.
+
+Who listens is your choice on the card *Dictation* in **Settings → Voice**:
+
+- **Windows** or **macOS:** your system's own dictation, which Nobi only starts: voice typing on Windows,
+  Dictation on a Mac, where it has to be switched on in System Settings → Keyboard. It types the words
+  itself, and Nobi hears nothing of it.
+- **OpenAI,** with the key you saved in **Settings → AI**; without one, the choice leads there. The mascot's
+  bubble records while its bar says *Listening*. Press again when you have said it, or Esc to throw it away;
+  after 90 seconds it ends by itself. What was recorded is then written down by OpenAI, and billed to your
+  key.
+
+A shortcut for it is in **Settings → Shortcuts**, off until you set one. It writes into the box you are in,
+and into the mascot's line when that is none of Nobi's. With OpenAI, hold it while you speak and let go; a
+short press begins, and the next one ends.
+
+Nothing said this way is a command, and neither the recording nor the words are kept ([privacy
+policy](../PRIVACY.md#speaking-instead-of-typing)).
 
 ## Your day and your computer
 
@@ -1386,6 +1641,8 @@ meanwhile. A small cup on the folded island says that the computer is kept awake
 
 - **Stay awake**, under the mascot's [good night](#chatting-with-it), is for once: until those at work are done, on the battery
   too, and then it may sleep.
+- **Keep the computer awake**, beside a time at which [an agent starts later](#an-agent-that-starts-later-or-again-and-again),
+  is for that one. The cup lets go of it, too.
 - A question that waits for you keeps it awake for ten minutes, a command that runs without a word for two
   hours, one an agent left running in the back for half an hour. An agent that was closed doesn't count.
 - On its battery the computer may sleep all the same, and **While an agent works** isn't lit there. Press it,
@@ -1442,6 +1699,7 @@ They work from any window, and **Settings → Shortcuts** changes them. On a Mac
 | Ask the mascot | `Ctrl+Alt+Space` |
 | Look at my screen: ask the mascot about it | Not set |
 | Talk with the mascot, and hang up | Not set (Windows, macOS) |
+| Dictate: speak instead of typing | Not set (Windows, macOS) |
 | Hide/call the mascot | Not set |
 | Stop the agents | Not set |
 | Do not disturb on/off | Not set |
@@ -1491,6 +1749,10 @@ folder on macOS and in `~/.local/state/nobi` on Linux.
 
 The other agents use the same relay through their own hooks, some of them through a small plugin.
 
+On [another machine](#agents-on-other-machines-and-in-containers) a relay of its own does the same. It hands the events to
+the `ssh` that Nobi has started from here, over a socket that only your account there can open, and passes the answer
+back. For a container that is `docker exec`.
+
 ### When nobody answers
 
 Every wait has an end. After it, the agent asks in its own window or goes on, as it would without Nobi; where
@@ -1504,6 +1766,7 @@ that is different, the table says so.
 | It has run something, or its turn ends | The relay asks for a message from you, or a stop: a few milliseconds, **1.5 s** at most. |
 | Any other event | Connect, write, exit, within **2 s**. |
 | Nobi is frozen | The same ends hold, and a permission request waits the relay's full **113 s** before the terminal asks. |
+| The line to another machine is down | The relay there finds nobody and exits at once, and the agent asks as usual. When your computer falls asleep with the line open, that costs the agent there one call, for less than three seconds. |
 | The island can't show the card | It has **800 ms** to confirm that the card is on screen or queued. After that the request goes back to the terminal, and a card confirmed too late leaves the island. |
 | Nobody answers | Twenty seconds before the end the island says so once more. Nobi lets go after **108 s** and the relay after **113 s** (the hook is registered with 120 s). Claude Code then asks in the terminal. |
 | The request ends elsewhere | You answer in the terminal, interrupt the turn or close the session: the card leaves the island at once, and the history says **Answered elsewhere**. |
@@ -1547,6 +1810,10 @@ details.
 goes out is what you ask for or switch on: a question to whoever you chose to answer it, your voice to OpenAI
 while you talk with the mascot, the places of your weather card to Open-Meteo, a look for a new version to
 GitHub. The [privacy policy](../PRIVACY.md) names every address, when it is asked and what goes along.
+
+**Do my agents on a server or in a dev container show up, too?** Yes, once you have
+[added the machine](#agents-on-other-machines-and-in-containers). It takes nothing but the `ssh` you already use, or the
+running container.
 
 **Does it work with VS Code, Cursor, Windows Terminal, Terminal.app or iTerm2?** Yes. Nobi hooks into Claude
 Code itself, so it doesn't matter where a session runs. **Go to window** opens the session's own tab or pane

@@ -28,7 +28,7 @@ export function pretend(how: string, wishes: string | null): typeof connect {
         if (how === "opens") return;
         tells.message('{"type":"session.started"}');
         if (how === "silence") return void window.setTimeout(() => tells.lost("silence"), 200);
-        if (how === "muted") document.querySelector<HTMLElement>(".live-bar .tool")?.click();
+        if (how === "muted") document.querySelector<HTMLElement>(".live-bar:not(.dictate-bar) .tool")?.click();
         let at = 0;
         const talk = wishes ? wishes.split("|").map((line) => ["wish", line] as const) : getLang() === "tr" ? TR : EN;
         for (const [by, text] of talk) {

@@ -42,6 +42,8 @@ pub enum Ask {
     Claude,
     /// `decision: ask`, with the words its window shows.
     Gemini,
+    /// `decision`, with this word for it.
+    Decision(&'static str),
     Plugin,
 }
 
@@ -68,6 +70,8 @@ pub enum Allow {
     Copilot,
     /// `permissionDecision: allow`.
     Claude,
+    /// `decision: allow`.
+    Decision,
 }
 
 /// How the agent is told something beside a call's result.
@@ -80,6 +84,12 @@ pub enum Tell {
     Bare,
     /// The same as Claude Code's in Mistral Vibe's spelling.
     Vibe,
+    /// `context`.
+    Crush,
+    /// `appendToolOutput`: below what the agent reads of the call, and after one that worked only.
+    Kimi,
+    /// Not after a call but before the next question to the model, as a message of the user's.
+    Antigravity,
     Plugin,
 }
 
@@ -89,6 +99,8 @@ pub enum Halt {
     No,
     /// `continue: false`.
     Claude,
+    /// `terminationBehavior`, before the next question to the model.
+    Antigravity,
 }
 
 /// How the agent is made to go on as its turn ends.
@@ -236,8 +248,29 @@ pub const ROWS: &[Row] = &[
         failed: Failed::After(" completed with exit code "),
         ..SHOWN
     },
-    Row { tag: "antigravity", name: "Antigravity", read: agents::antigravity_event, braces: true, ..SHOWN },
-    Row { tag: "amp", name: "Amp", ..SHOWN },
+    Row {
+        tag: "antigravity",
+        name: "Antigravity",
+        read: agents::antigravity_event,
+        // By its documents: its own questions come to no hook, and what Nobi would have it ask it asks.
+        ask: Ask::Decision("force_ask"),
+        deny: Deny::Decision("deny"),
+        tell: Tell::Antigravity,
+        halt: Halt::Antigravity,
+        end: End::Decision("continue"),
+        braces: true,
+        ..SHOWN
+    },
+    // By its documents, through Nobi's plugin. It has no request of its own that comes here.
+    Row {
+        tag: "amp",
+        name: "Amp",
+        spells: spelling::AMP,
+        read: spelling::amp,
+        answer: Answer::Shown,
+        ask: Ask::No,
+        ..PLUGIN
+    },
     Row { tag: "opencode", name: "OpenCode", ..PLUGIN },
     // OpenCode's plugin under another name: both programs were made from it.
     Row { tag: "kilo", name: "Kilo", ..PLUGIN },
@@ -250,6 +283,31 @@ pub const ROWS: &[Row] = &[
         read: spelling::pi,
         answer: Answer::Word,
         ask: Ask::No,
+        ..PLUGIN
+    },
+    // Made from Pi, and it asks: about what its mode says, and about what Nobi would have it ask.
+    Row { tag: "omp", name: "Oh My Pi", spells: spelling::OMP, read: spelling::omp, ..PLUGIN },
+    Row { tag: "dsh", name: "DeepSeek Harness", spells: spelling::DSH, read: spelling::dsh, ..PLUGIN },
+    Row {
+        tag: "cline",
+        name: "Cline",
+        spells: spelling::CLINE,
+        read: spelling::cline,
+        // It gives its plugin three seconds, asks in its own window or not at all, and lets nobody in on that. As its
+        // turn ends nothing would have it go on. Its plugin hears Claude Code's words: it can't do all that Nobi's others do.
+        answer: Answer::Word,
+        deny: Deny::Claude,
+        tell: Tell::Hook(None),
+        halt: Halt::Claude,
+        ..SHOWN
+    },
+    Row {
+        tag: "hermes",
+        name: "Hermes",
+        spells: spelling::HERMES,
+        read: spelling::hermes,
+        // A plugin is told what it asks, and may not answer.
+        answer: Answer::Shown,
         ..PLUGIN
     },
     Row {
@@ -301,6 +359,7 @@ pub const ROWS: &[Row] = &[
         mode: Some(mode::kimi),
         // Its requests are told, with all that is in them, and take no answer.
         deny: Deny::Plain,
+        tell: Tell::Kimi,
         end: End::Kimi,
         ..SHOWN
     },
@@ -341,7 +400,32 @@ pub const ROWS: &[Row] = &[
         end: End::Decision("block"),
         ..SHOWN
     },
-    // The rest by their makers' documents: they need an account to be tried.
+    Row {
+        tag: "minimax",
+        name: "MiniMax",
+        spells: spelling::MINIMAX,
+        read: spelling::minimax,
+        // No hook of its has time for a person: its requests are told, and asked in its own window.
+        ask: Ask::Claude,
+        deny: Deny::Claude,
+        tell: Tell::Hook(None),
+        halt: Halt::Claude,
+        end: End::Decision("block"),
+        ..SHOWN
+    },
+    Row {
+        tag: "deepagents",
+        name: "Deep Agents",
+        read: spelling::deepagents,
+        answer: Answer::Plain,
+        // It becomes a request.
+        ask: Ask::Claude,
+        deny: Deny::Plain,
+        tell: Tell::Hook(None),
+        end: End::Decision("block"),
+        ..SHOWN
+    },
+    // The rest by their makers' documents: they need an account to be tried, or a program from elsewhere.
     Row {
         tag: "qoder",
         name: "Qoder",
@@ -398,6 +482,49 @@ pub const ROWS: &[Row] = &[
         answer: Answer::Word,
         deny: Deny::Plain,
         tell: Tell::Hook(None),
+        ..SHOWN
+    },
+    Row {
+        tag: "crush",
+        name: "Crush",
+        events: spelling::CRUSH_EVENTS,
+        spells: spelling::CRUSH,
+        read: spelling::spelled,
+        // Its requests are told and take no answer; a yes before the call spares its question.
+        deny: Deny::Gemini,
+        allow: Allow::Decision,
+        tell: Tell::Crush,
+        halt: Halt::Claude,
+        ..SHOWN
+    },
+    Row {
+        tag: "junie",
+        name: "Junie",
+        spells: spelling::JUNIE,
+        read: spelling::spelled,
+        folder: Some("JUNIE_PROJECT_DIR"),
+        // Its hook for a request takes silence for a yes: Nobi has none there.
+        answer: Answer::Word,
+        ask: Ask::Gemini,
+        deny: Deny::Gemini,
+        allow: Allow::Decision,
+        tell: Tell::Hook(None),
+        end: End::Decision("block"),
+        ..SHOWN
+    },
+    Row {
+        tag: "trae",
+        name: "Trae",
+        spells: spelling::TRAE,
+        read: spelling::spelled,
+        folder: Some("TRAE_PROJECT_DIR"),
+        answer: Answer::Word,
+        ask: Ask::Claude,
+        deny: Deny::Claude,
+        allow: Allow::Claude,
+        tell: Tell::Hook(None),
+        halt: Halt::Claude,
+        end: End::Decision("block"),
         ..SHOWN
     },
 ];
@@ -467,6 +594,11 @@ impl Row {
     pub fn hears(&self, event: &str) -> bool {
         match event {
             "PreToolUse" => self.deny != Deny::No,
+            // Before the next question to the model is the first place where Antigravity can be told anything.
+            "PreModelRequest" => self.tell == Tell::Antigravity,
+            "PostToolUse" | "PostToolUseFailure" if self.tell == Tell::Antigravity => false,
+            // A word nobody can pass on is lost: it waits for the next call that works.
+            "PostToolUseFailure" if self.tell == Tell::Kimi => false,
             "PostToolUse" | "PostToolUseFailure" => self.tell != Tell::No || self.halt != Halt::No,
             "Stop" => self.end != End::No,
             _ => false,

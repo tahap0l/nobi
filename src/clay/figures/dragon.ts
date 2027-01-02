@@ -34,7 +34,7 @@ const EYE = { x: 15, y: -15, r: 9.8 };
 const head: Part = {
   on: "head",
   form: {
-    solid: skull, from: [-41, -44, -38], to: [41, 20, 45], fine: 2.5,
+    solid: skull, from: [-41, -44, -38], to: [41, 20, 45], fine: 2.7,
     paint: (() => { const base = fading(-40, 15, C.headTop, C.headBottom); return (x, y, z, nx, ny, nz): Rgb => mixed(base(x, y, z, nx, ny, nz), PALE, soft(-snout(x, y, z), -2.4, 0.4)); })(),
   },
   stuff: HIDE,

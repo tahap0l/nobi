@@ -30,6 +30,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
 use crate::audit::now_ms;
+use crate::far::Here;
 use crate::i18n::{pick, say};
 use crate::risk;
 use crate::worktree::{Names, Stamp, Tree};
@@ -254,7 +255,7 @@ pub struct Wanted<'a> {
 }
 
 /// What comes along that git hasn't got, beside what the project lists itself.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Along {
     /// The files `Place::settings` names.
     #[serde(default)]
@@ -354,6 +355,14 @@ pub fn name_for(wanted: &Wanted) -> Result<String, Cannot> {
     let tree = checkout(wanted.folder).ok_or(Cannot::NoRepository)?;
     let home = tree.main().unwrap_or_else(|| tree.root.clone());
     Ok(free(&Git::at(&tree.root)?, &home, wanted)?.0)
+}
+
+/// A branch for work that was begun without one, called after it, as one of Nobi's work trees would have it.
+pub fn branch_for(folder: &Path, task: &str, agent: &str) -> Option<String> {
+    let tree = checkout(folder)?;
+    let home = tree.main().unwrap_or_else(|| tree.root.clone());
+    let wanted = Wanted { folder, task, agent, kind: NOBI, along: Along::default() };
+    Some(free(&Git::at(&tree.root).ok()?, &home, &wanted).ok()?.1)
 }
 
 /// Where a file from elsewhere may be copied to for an agent that starts in `folder`: into Nobi's own folder there, which
@@ -637,7 +646,7 @@ impl From<&Own> for Left {
 /// Reads git's own files and writes nothing: the user has only chosen a folder. None where no work tree can be had: no
 /// repository, one without a commit, a bare one.
 #[tauri::command]
-pub async fn launch_place(folder: String) -> Option<Place> {
+pub async fn launch_place(folder: Here) -> Option<Place> {
     let folder = Some(folder).filter(|folder| crate::launch::valid_folder(folder))?;
     tauri::async_runtime::spawn_blocking(move || look(&checkout(Path::new(&folder))?)).await.ok()?
 }
@@ -671,9 +680,14 @@ fn look(tree: &Tree) -> Option<Place> {
     Some(Place { home: home.to_string_lossy().into_owned(), from, changes, settings, left })
 }
 
+/// Whether the work tree `path` is one that Nobi has made.
+pub fn is_ours(path: &Path) -> bool {
+    own(path).is_some_and(|own| own.path == path)
+}
+
 /// The work tree of Nobi's that a session is in.
 #[tauri::command(async)]
-pub fn worktree_of(folder: String) -> Option<Left> {
+pub fn worktree_of(folder: Here) -> Option<Left> {
     own(Path::new(&folder)).as_ref().map(Left::from)
 }
 
@@ -720,7 +734,7 @@ const MOST_COUNTED: usize = 9_999;
 
 /// The user is done with a work tree. `sure`: they were asked about what is in it, and this is what they saw.
 #[tauri::command]
-pub async fn worktree_give_back(app: AppHandle, path: String, sure: Option<String>) -> Result<Back, String> {
+pub async fn worktree_give_back(app: AppHandle, path: Here, sure: Option<String>) -> Result<Back, String> {
     let days = crate::current(&app).undo_days;
     let done = tauri::async_runtime::spawn_blocking(move || {
         let own = own(Path::new(&path)).ok_or_else(|| gone_already().to_string())?;
@@ -746,7 +760,7 @@ pub struct Seen {
 
 /// What there is in one of Nobi's that nothing else has. Asks git: beside the main thread, and only while somebody looks.
 #[tauri::command]
-pub async fn worktree_look(path: String) -> Option<Seen> {
+pub async fn worktree_look(path: Here) -> Option<Seen> {
     tauri::async_runtime::spawn_blocking(move || seen(Path::new(&path))).await.ok()?
 }
 
@@ -758,7 +772,7 @@ fn seen(path: &Path) -> Option<Seen> {
 
 /// Not yet, after all.
 #[tauri::command(async)]
-pub fn worktree_keep(path: String) {
+pub fn worktree_keep(path: Here) {
     change(Path::new(&path), |own| own.leaves = None);
 }
 
@@ -859,8 +873,16 @@ fn held(git: &Git, own: &Own) -> Result<Holds, Cannot> {
 }
 
 /// The branch it is on, "" for none.
-fn stands(git: &Git) -> Result<String, Trouble> {
+pub(crate) fn stands(git: &Git) -> Result<String, Trouble> {
     match git.say(&["symbolic-ref", "--quiet", "--short", "HEAD"]) {
+        Err(Trouble::Said(words)) if words.is_empty() => Ok(String::new()),
+        said => said,
+    }
+}
+
+/// The commit it stands on, "" before the first one.
+pub(crate) fn head_of(git: &Git) -> Result<String, Trouble> {
+    match git.say(&["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]) {
         Err(Trouble::Said(words)) if words.is_empty() => Ok(String::new()),
         said => said,
     }
@@ -1093,6 +1115,10 @@ fn take_away(git: &Git, own: &Own, holds: &Holds) -> Result<(String, Option<Stri
         return Err(why.into());
     }
     log::line(format!("worktrees: one is gone ({} files, {} commits)", holds.files.len(), holds.commits));
+    // What its pull request has brought into the branch everybody works on is in no danger.
+    if !stays.is_empty() && crate::finish::let_branch_go(&from_home, &own.home, &stays, &holds.head) {
+        stays.clear();
+    }
     if stays != own.branch {
         drop_branch(&from_home, &own.branch);
     }
@@ -1204,7 +1230,7 @@ pub fn clear_away() {
 }
 
 /// A session that worked in `folder` is over: if nothing came of it, its work tree goes as soon as its agent has ended.
-pub fn over(folder: &str) {
+pub fn over(folder: &Here) {
     let Some(own) = own(Path::new(folder)).filter(|own| own.leaves.is_none()) else { return };
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(3));
@@ -1235,7 +1261,7 @@ fn nothing_came(git: &Git, own: &Own) -> Option<Holds> {
 }
 
 /// git stopped in the middle of something here (`git rebase`, a merge), and somebody is to go on with it.
-fn is_under_way(path: &Path) -> bool {
+pub(crate) fn is_under_way(path: &Path) -> bool {
     let marks = ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_LOG", "rebase-merge", "rebase-apply"];
     Tree::around(path).is_none_or(|tree| marks.iter().any(|mark| tree.git_folder().join(mark).exists()))
 }

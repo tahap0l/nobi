@@ -139,10 +139,13 @@ carries its audio plugins and starts it twice (`scripts/linux-start.mjs`): none 
 crash. Try your own changes on Linux with WebKit drawing as it does for everybody, too:
 `WEBKIT_DISABLE_COMPOSITING_MODE=1` hides such crashes. Code that only one OS compiles is easy to break from
 the others: if you touch `#[cfg(windows)]`, `#[cfg(target_os = "macos")]` or `#[cfg(target_os = "linux")]` code, check
-CI's run on all three. A separate workflow
+CI's run on all three. A job of its own builds the relay for [other
+machines](docs/using.md#agents-on-other-machines-and-in-containers) on x86-64 and on ARM64 and tries it in an empty
+folder, behind a real sshd and in a container (`scripts/far-test.sh`). A separate workflow
 ([`.github/workflows/audit.yml`](.github/workflows/audit.yml)) runs `cargo audit` whenever the Rust
 dependencies change and once a week; it fails on a known vulnerability and on a release its authors
-yanked.
+yanked. What it leaves out stands in `.cargo/audit.toml` with its reason: crates that `Cargo.lock` names
+and no build has, which `scripts/check-unbuilt.mjs` looks for each time.
 
 ## Trying changes without Claude Code
 
@@ -151,7 +154,7 @@ yanked.
 - `/?demo=critical` shows the island with fake sessions and requests (`&heard`: its agent has read things,
   which the card names). The other demos are `low`, `medium` (a MEDIUM card that a rule wanted to allow),
   `package` (what the package check says), `mcp` (a server that is not the one it was), `phone` (answered from
-  the phone after a moment), `delete` (a delete whose files are kept; `&much` one too large for that, `&part`
+  the phone after a moment; `&told` has its user write from there, `=off` too much that was wrong), `delete` (a delete whose files are kept; `&much` one too large for that, `&part`
   one of which only a part is), `reset` (changes git throws away), `click` (a step on the screen;
   `&hands=computer` or `browser` with `overview`, `compact` or `session` has an agent at work there), `write`,
   `edit` (`&tray` with small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`,
@@ -160,14 +163,18 @@ yanked.
   and `said` (what scripts have said; `&alone`, `&many`, `&folded`), `overview` (`&many`: eight sessions, one
   of each kind; `&page=media`, `day`, `weather`, `focus` or `system` opens that card; `&many=all` the picture
   on the website, several agents by name; `&trees`: side by side on one project; `&question`, with `session`
-  and `compact` too: one has ended its turn with a question), `agent`, `recap`, `news` (the
+  and `compact` too: one has ended its turn with a question), `far` (one on another machine and one in a container; `&asks`
+  has the first ask, `&page` is its page, `&down` with the line to it lost, `&pill`), `agent`, `recap`, `news` (the
   card after an update; `&renew` with Claude Code's connection to be renewed, `&voice` with the voice commands
   gone), `session` (`&turn` ends the turn, so the detail shows its summary, and `&shut=renew`, `reload` or
   `restart` with it what would let a message go straight in; `&deleted` has it list what can be restored;
   `&left` has things still running, `&full` its context nearly full, `&limit=goes`, `resets` or `enter` its
-  plan's limit reached, `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle`
+  plan's limit reached, `&told` leaves a message waiting, `&files` lays pictures and a file into its box (`&look=one`,
+  `two`, `permission` or `refused`: what its **+** sees of the screen), `&made=10` has it make pictures, `&trap` has it read text that gives orders, `&circle`
   has it going in circles, `&starts` its project run something by itself, `&asks` it ask in its terminal,
-  `&failed` end with an error, `&tree` one done in a worktree of its own), `assistant`, `launch` (starting an
+  `&failed` end with an error, `&tree` one done in a worktree of its own, `&finish=commit`, `held`, `pull`, `new`,
+  `checks`, `failed`, `merged` or `tree` how far its work has come towards a merged pull request, with `&step=` the part
+  that is open; more in `src/demo-finish.ts`), `assistant`, `launch` (starting an
   agent; `&tree` chooses a worktree that is there, `&files` has files go along; more in `src/demo-launch.ts`),
   `compact` (`&edit` runs the live edit ticker), `empty`, `first` (the first start's request; `&asks`, `&next`
   and `&drill` what comes after it), `tour`, `film` (the one at the head of the README), `mascots` (every
@@ -178,7 +185,7 @@ yanked.
   for an answer), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and
   `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
   `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
-  `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
+  `&outfit=beanie` (or another piece) what it wears on its head and `&garment=scarf` on its body, `&media=art` fills the media card with a song (`1` without
   a cover, `film`, `two` players, `watch` a video in Nobi's own window, `refused` one that doesn't play there,
   `none`, `denied`), `&weather=61` (a WMO code; from 80 on it is summer) the weather card, with `&times` your
   times to go out, `&places` two other places, `&air` the air and `&old` numbers of this morning,
@@ -193,13 +200,14 @@ yanked.
   `ada`, `kartlar`, `bildirimler`, `kisayollar`, `ajanlar`, `guvenlik`, `kurallar`, `gecmis`, `prompts`,
   `hakkinda`, plus `hosgeldin` for the welcome wizard; `?tab=kartlar/weatherUnits` goes to one row by its key.
   The mock in `src/settings/mock.ts` takes extra switches to show error and edge states (`?relay=missing`,
-  `?loadError=1`, `?phone=on|pairing|blocked`, `?deletes=none|there`, `?suggest=0`, `?calendars=1`, `?modOff=1`,
+  `?loadError=1`, `?phone=on|work|flood|pairing|blocked`, `?deletes=none|there`, `?machines=1|few|nowhere`, `?suggest=0`, `?calendars=1`, `?modOff=1`,
   `?call`…); look for `devParam()` calls and the list at the top of that file.
 - `/talk.html?do=tea 4 min` opens the mascot's bubble with that line said; `&text=` leaves it in the box,
   `&full` has a full day, `&give=` a file on the line, `&look=whole` (`part`, `mouse`, `two`, `permission`…) a
   screen that nobody has, `&point=changed` (`not`) has the place its answer speaks of not shown, `&first=all`
   asks who should answer, `&live=on` (`opens`, `muted`, `silence`, `refused:404`…) talks with nobody at the
-  other end, and `&wishes=weather|timer 10 minutes tea` is what the voice hands on there. `&press=1` presses the
+  other end, `&wishes=weather|timer 10 minutes tea` is what the voice hands on there, and `&dictate=on`
+  (`done`, `hears`, `key`, `mic-denied`, `offline`) is spoken to instead of typed to. `&press=1` presses the
   first of the offers above the line, so that `&give=` and `&look=` have their answer, and `&under=fox` stands
   that mascot below the bubble. The others are listed at `demo` in `src/talk/main.ts`.
 - `/buddy.html` is the desktop mascot. In its console `nobiBuddy.mood("danger")` and `.emote("approve")` stand
@@ -308,11 +316,15 @@ hook/src/post.rs       waits beside a Claude Code session for what the user writ
 hook/src/say.rs        `nobi notify`, `nobi ask` and `nobi progress`, for scripts: the words, the answers, the exit codes
 hook/src/mcp.rs        the same two for agents, as an MCP server; hook/src/sender.rs who says it, by the programs above
 hook/src/result.rs     what came of a call, read here and dropped: failed, the same as before, orders in it
+hook/src/pictures.rs   the names of the pictures a call says it has saved
 hook/src/trap.rs       finds text that gives an agent orders
 hook/src/win.rs        Windows: our SID, the pipe server's owner, the parent-process chain
 hook/src/mac.rs        macOS: the socket, its owner and peer, the parent-process chain
 hook/src/linux.rs      Linux: the same, with SO_PEERCRED
 hook/src/browser.rs    the ChatGPT Web bridge's native-messaging host
+hook/src/far.rs        the relay on another machine (the feature `far`): far/serve.rs passes lines between the relays there and the
+                       Nobi that called, far/door.rs the socket they meet at, far/there.rs writes an agent's settings
+hook/tests/far/        both ends against each other: a day's work, hostile lines, a real sshd, a container
 src-tauri/src/
   risk.rs              risk engine: rule tables, categories, tests
   risk/shell.rs        the reading of shell commands: what runs, what gets written where
@@ -328,6 +340,8 @@ src-tauri/src/
   agents.rs            what each agent can be made to do, and for how long it waits
   tell.rs · typing.rs  what the user tells an agent, or that it is to stop; typed into tmux and kitty
   post.rs              a message for a Claude Code that waits, handed to the relay beside it
+  enclosed.rs          the pictures and files that go along with a message, and how its agent is told of them
+  made.rs              the pictures an agent has made; picture_head.rs what a picture says of itself before it is unpacked
   claude_mod.rs · claude_mod/register.js  the plugin of ours that Claude Code loads for that
   said.rs              what scripts and agents say and ask on the island: the limits, who waits for which answer
   command.rs           how `nobi` is called on each system, and the link that makes it a command
@@ -340,7 +354,9 @@ src-tauri/src/
   worktree.rs          git's files read without git: the index, ignore rules, changes no commit has
   packages.rs          the package check: npm, PyPI, crates.io and OSV, once the user switched it on
   mcp.rs               whether an MCP server is still the one the user allowed
-  phone.rs             approvals from the phone, through the user's own Telegram bot
+  phone.rs             approvals from the phone, through the user's own Telegram bot; its one reader
+  phone/               work from the phone: who counts (gate.rs), what is done with it (work.rs), by which ways (bench.rs),
+                       commands and texts (words.rs), questions and a new session (form.rs), how much a plan asks for (plan.rs)
   pipe.rs              the relay server: decisions, the hold rule, the batch, the hotkey and the phone
   pipe/named_pipe.rs   Windows: the pipe and its DACL
   pipe/unix_socket.rs  macOS and Linux: the socket, its folder's permissions, the peer check
@@ -352,13 +368,25 @@ src-tauri/src/
   audit.rs             history: append, query, statistics, CSV/JSON export
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
   agent_hooks.rs       the same for every other agent (agent_hooks/table.rs: a row each; agent_hooks/lines.rs: those
-                       with a TOML file; Amp, OpenCode, its relatives and Pi through a plugin of ours, src-tauri/plugins/)
-                       and for the user's own tools
+                       with a TOML file; agent_hooks/yaml.rs and led.rs: a line in a YAML file and the program it leads
+                       to; Amp, OpenCode and its relatives, Pi and Oh My Pi, DeepSeek Harness, Hermes and Cline through a
+                       plugin of ours, src-tauri/plugins/) and for the user's own tools
   jsonc.rs             JSON with comments: read, and changed without touching them
   found.rs             whether an agent is on this computer: its program, or its folder
   launch.rs            an agent started in the user's own terminal, with a first message
   launch/              who.rs (the table of agents) · files.rs (what goes along) · claude.rs (its word on worktrees)
+  past.rs · past/      "Where did we solve that?": the agents' own transcripts, looked through when the user asks: a small
+                       reader for each agent (claude.rs, codex.rs, gemini.rs, qwen.rs), files.rs finds and reads them,
+                       words.rs the words, search.rs which are best, place.rs what is shown, cleaned and masked
   worktrees.rs         a git worktree for each agent: made, and given back (worktrees/: git.rs runs git, name.rs)
+  finish.rs            from a finished turn to a merged pull request (finish/: commit.rs, push.rs, forge.rs for gh, orders.rs
+                       what a repository has git run, ours.rs those opened from here and their checks, words.rs)
+  far.rs · far/        agents on other machines and in containers: names.rs the hosts in ~/.ssh/config, book.rs those the user has,
+                       ssh.rs · docker.rs the way there, child.rs the program that leads there, line.rs what goes over it, keeper.rs
+                       keeps it, there.rs looks and writes, setup.rs the review, relays.rs what comes along in the package, said.rs what
+                       a machine may say, machine.rs the names it gets here, here.rs what only holds on this computer, guest.rs its
+                       request at the door, flood.rs how much of it
+  whose.rs             whose machine a request or a settings file is of: its home folder, system and files
   jump.rs · surroundings.rs  the tab or pane a session runs in
   pulse.rs · standing.rs  what Claude Code itself says of its sessions; those that were there before Nobi
   codex.rs             where a Codex session really runs, and a message to one that waits
@@ -386,6 +414,8 @@ src-tauri/src/
   chatgpt.rs           the user's own ChatGPT account: signing in at OpenAI, asking on the plan
   live.rs · live/      a talk with the mascot: who takes the call (own.rs · codex.rs, key.rs), signing in for it (signin.rs),
                        OpenAI's Codex where there is none (fetch.rs), the microphone, when it ends
+  dictate.rs           speaking instead of typing into one of Nobi's boxes: who listens (the system's own dictation, or
+                       OpenAI with the user's key), what the bubble records for it, and that it only writes
   given.rs · given/    a file or a text given to the mascot: what it is, and the words in it; words.rs finds what
                        people write a password behind (passwords.txt, a line for each language's words)
   look.rs · look/      "Look at my screen": a picture of one display, taken on a press; same.rs whether it still is that one
@@ -412,10 +442,14 @@ src/
   ui/views.ts          island views, including the approval card
   ui/interactive.ts    the question and plan cards
   ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
+  ui/enclosed.ts · ui/picture.ts  what lies in that box; a picture on its way, large, with a pen
+  ui/made.ts           the pictures an agent has made, small on its page and large
+  ui/far-mark.ts       the sign of another machine or a container; core/far.ts whose a session is, by its name
   ui/pill.ts           the folded island
   ui/asked.ts · ui/said-rows.ts  what a script or an agent asks, on its card, and what they said, under the sessions
   ui/dock.ts · ui/cards/  the row under the sessions, and the five cards it opens
   ui/who.ts            who can answer, side by side: one row for the settings window and the bubble
+  ui/found.ts          the past sessions that were found, for the same two
   tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on
   island/              state machine, hook event handling, geometry; standing.ts keeps which sessions there were
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
@@ -433,7 +467,8 @@ src/
   core/                app state, the bridge to Rust, synthesised sounds, voice.ts (each mascot's calls),
                        attention.ts (who needs the user first), headline.ts (what a request comes to),
                        review.ts (what to look at first in a change), circles.ts (an agent going in circles),
-                       heard-from.ts (what one read from outside its project), limits.ts, focus.ts, murmur.ts
+                       heard-from.ts (what one read from outside its project), finish.ts (what comes next on the way
+                       to a merged pull request), limits.ts, focus.ts, murmur.ts
                        (sounds to concentrate by), outfit.ts (clothes by the season), pastime.ts · rain.ts (when it
                        knits, when it opens its umbrella), forecast.ts (the weather hour by hour), video.ts (a video by
                        its link), news.ts (the card after an update), wish.ts · when.ts · sum.ts (what a line typed to
@@ -442,7 +477,8 @@ src/
                        done, what is taken off), aloud.ts (what of that may be had out loud), character.ts (how each
                        speaks), mind.ts (what goes along with a question, and what an answer may offer), letter.ts
                        (what came of a long run, sealed), send-off.ts (a line that sends the mascot for an agent: who,
-                       what and where), heads.ts (a mascot for each project)
+                       what and where), past.ts (what a line looks for in past sessions), heads.ts (a mascot for each
+                       project)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters
@@ -545,6 +581,10 @@ anything is left. The risk engine scores any command that runs it as CRITICAL. T
   computer. It allows LOW and MEDIUM only, by the engine's own level as well as the current one,
   only the paired person's press counts, and only on a message that shows the whole request. Don't
   widen any of that.
+- Working from the phone (`phone/`) adds words, never a yes to HIGH or CRITICAL: what is written while such a
+  request waits is held back, and a session that was ever told anything from there asks at the computer before
+  every call of that risk. Keep `bench::marked` before every way to an agent, and give a new way in its hostile
+  update in `phone/work/tests.rs`.
 
 ### 4. No `innerHTML`
 
@@ -744,6 +784,14 @@ has written could bring something along that nobody has read. Nor does any npm p
 there or in CI (`npm ci --ignore-scripts`). That takes some minutes more. Keep it so when you touch the
 workflow, and pin every action to a commit. Afterwards, `gh attestation verify Nobi-setup.exe --repo
 tahap0l/nobi` on a downloaded file shows whether its record is there.
+
+**The relays for other machines** are built first, each on a processor of its own kind (`scripts/far-relays.mjs build`):
+static with musl, 2 MB at most, and tried before anything else is built. Every package carries both, whichever system it
+is for, and the app is told their SHA-256 while it is built and puts nothing else on a machine. A package without them
+fails the release, as do an app that doesn't know them and a runner that isn't there. They are also files of the release,
+`Nobi-<version>-relay-linux-x86_64` and `-aarch64`, so that anybody can compare what lies on their machine with
+`SHA256SUMS.txt`. Built at home, `npm run pack` makes a Nobi that has none and says **No relay**. To try one of your own
+there, start a debug build with `NOBI_TEST_RELAY=<file>`.
 
 The macOS app goes out signed ad hoc. With an Apple Developer ID, the `sign-macos` job signs and notarizes it:
 it takes the secrets `APPLE_CERTIFICATE` (the *Developer ID Application* certificate, a `.p12` in base64),

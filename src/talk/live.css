@@ -25,6 +25,14 @@
 .live-wave { flex: 1 1 0; min-width: 57px; height: 28px; margin-right: 4px; }
 .live-bar:is([data-state="opens"], [data-state="muted"]) .live-wave { visibility: hidden; }
 
+/* Speaking instead of typing (dictate.ts): a microphone in the line, and a bar in the line's place while it
+ * records; in a turn of its own while it records for a box of the island's. */
+.tool.mic.on { background: rgba(var(--hear-rgb), 0.18); color: var(--hear-ink); }
+#root.talks .composer > .mic { display: none; }
+#root.dictates .composer > :is(textarea, .plus, .go, .given, .wave, .mic) { display: none; }
+.turn > .dictate-bar { flex: none; padding: 2px 0; }
+.dictate-bar[data-state="opens"] .live-wave { visibility: hidden; }
+
 .live-said { display: flex; flex-direction: column; gap: var(--s-2); }
 .live-said > .note { padding-top: 2px; }
 /* What was done meanwhile: a slip among what was said, with its button at the end of the line. */

@@ -17,6 +17,8 @@ export interface TaskBounds {
   words(): string;
   /** The task has begun: the next one has none. */
   sent(): void;
+  /** One that is planned is being changed: these are its. */
+  set(to: Bounds | undefined): void;
 }
 
 export const spanOf = (minutes: number): string => (minutes % 60 ? t("time.min", { n: minutes }) : t("time.h", { n: minutes / 60 }));
@@ -99,6 +101,11 @@ export function buildTaskBounds(changed: () => void, back: () => void): TaskBoun
     sent() {
       [bounds, open] = [{ ...NO_BOUNDS }, false];
       only.value = keep.value = "";
+      paint();
+    },
+    set(to) {
+      [bounds, open] = [{ ...NO_BOUNDS, ...to }, false];
+      [only.value, keep.value] = [bounds.only.join(", "), bounds.keep.join(", ")];
       paint();
     },
   };

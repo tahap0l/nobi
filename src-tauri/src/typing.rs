@@ -18,6 +18,7 @@
 
 use std::time::{Duration, Instant};
 
+use crate::far::Here;
 use crate::jump::{self, Place, PATIENCE};
 use crate::log;
 
@@ -154,7 +155,7 @@ pub enum Typed {
 }
 
 /// Types `text` into the session's input box and sends it.
-pub fn send(session: &str, text: &str) -> Typed {
+pub fn send(session: &Here, text: &str) -> Typed {
     let Some(terminal) = Terminal::of(jump::place_of(session)) else { return Typed::Nothing };
     if !terminal.input().is_some_and(|input| input.text.is_empty()) {
         return Typed::Nothing;
@@ -177,7 +178,7 @@ pub fn send(session: &str, text: &str) -> Typed {
 
 /// Presses Escape in the session's terminal while Claude Code works there, which
 /// ends its turn at once. False when it doesn't, or can't be reached.
-pub fn interrupt(session: &str) -> bool {
+pub fn interrupt(session: &Here) -> bool {
     let Some(terminal) = Terminal::of(jump::place_of(session)) else { return false };
     terminal.input().is_some_and(|input| input.works)
         && terminal.press(Key::Escape)

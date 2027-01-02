@@ -181,18 +181,28 @@ yapabileceği, ajanın bir hook'a neye izin verdiğine bağlıdır:
 | Grok Build CLI | Kendi penceresinde | Grok kendi penceresinde sorar | Var | 1.0.116 |
 | Command Code | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Var | 1.100.3 |
 | Mistral Vibe | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Var; turunu kendisi bitirir | 3.2.9 |
-| Kimi Code | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Mesaj turun sonunda; turunu kendisi bitirir | 2.11.0 |
+| Kimi Code | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Var; turunu kendisi bitirir | 2.12.0 |
 | Goose | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Mesaj turun sonunda; turunu kendisi bitirir | 1.64.0 |
+| Oh My Pi | Adada ve kendi penceresinde | Oh My Pi iki yerde birden sorar | Var | 19.9.1 |
+| DeepSeek Harness | Adada ve kendi penceresinde | DeepSeek Harness iki yerde birden sorar | Var | 0.4.0-rc.2 |
+| Hermes | Kendi penceresinde | Hermes kendi karar veriyorsa ada 20 saniye sorar | Var; turunu kendisi bitirir | 0.19.0 |
+| Cline | Kendi penceresinde | — | Mesaj bir çağrıdan sonra; Durdur turunu bitirir | 3.0.77 |
+| MiniMax Code | Kendi penceresinde | MiniMax Code kendi penceresinde sorar | Var | 0.9.4 |
+| Deep Agents Code | Adada ve kendi penceresinde | Deep Agents Code sorar; hiç sorma dendiyse ada | Var; turunu kendisi bitirir | 0.1.88 |
 | Qoder | Adada | Ada sorar | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
 | Devin CLI | Adada | — | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
 | Kiro | Adada | — | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
 | Factory Droid | Kendi penceresinde | Hiç sorma dendiyse ada sorar | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
 | Auggie | Kendi penceresinde | — | Mesaj bir çağrıdan sonra; turunu kendisi bitirir | Belgelerine göre; denenmedi |
-| Antigravity, Amp | Kendi penceresinde | — | Panoya; Durdur yok | Henüz yok |
+| Crush | Kendi penceresinde | Ada sorar | Mesaj bir çağrıdan sonra; Durdur turunu bitirir | Belgelerine göre; denenmedi |
+| Junie | Kendi penceresinde | Ada sorar | Var; turunu kendisi bitirir | Belgelerine göre; denenmedi |
+| Trae | Kendi penceresinde | Ada sorar | Var | Belgelerine göre; denenmedi |
+| Antigravity | Kendi penceresinde | Antigravity kendi penceresinde sorar | Var | Belgelerine göre; denenmedi |
+| Amp | Kendi penceresinde | Ada sorar | Var | Belgelerine göre; denenmedi |
 
 Denemeler Linux'ta yapıldı. Orada ada YÜKSEK ve KRİTİK'i onaylayamaz; bu yüzden bunları Qwen Code, CodeBuddy
-Code ve OpenCode 2 kendi penceresinde sorar, böyle bir sorusu olmayan ise kendisi karar verir. Reddeden bir
-kural Antigravity ile Amp dışında hepsinde geçerlidir, Kiro'da yalnız sorduğu şeylerde.
+Code, Hermes, Junie, Trae ve OpenCode 2 kendi penceresinde sorar, böyle bir sorusu olmayan ise kendisi karar
+verir. Reddeden bir kural hepsinde geçerlidir, Kiro'da yalnız sorduğu şeylerde.
 
 - **Codex ve ChatGPT Work:** **Ayarlar → Ajanlar → Codex → Bağla…** aynı türden incelenmiş bir farktan sonra
   Nobi'nin hook'larını Codex'in `hooks.json` dosyasına (`$CODEX_HOME` içinde ya da `~/.codex` altında) yazar.
@@ -221,7 +231,8 @@ kural Antigravity ile Amp dışında hepsinde geçerlidir, Kiro'da yalnız sordu
   mutlak bir yola ayarlıysa `QWEN_HOME`'un gösterdiği klasörde). İstekleri karta gelir. Qwen bir hook'u en
   çok bir dakika bekler; bu yüzden 55 saniye sonra kart gider ve Qwen kendi penceresinde sorar. Qwen
   Code'da hook'lar kapalıysa (`disableAllHooks` ayarı) adaya hiçbir şey ulaşmaz.
-- **Copilot CLI:** aynı sayfadan; Nobi kendi dosyasını yazar: `~/.copilot/hooks/nobi.json`. Copilot hangi
+- **Copilot CLI:** aynı sayfadan; Nobi kendi dosyasını yazar: `~/.copilot/hooks/nobi.json`. GitHub'ın ve
+  Microsoft'un belgelerine göre GitHub Copilot uygulaması ve VS Code'daki Copilot da onu çalıştırır. Copilot hangi
   çağrıyı soracağını önceden söylemez; bu yüzden bir oturumun ilk sorusunu onun kendi penceresinde
   cevaplarsın. Nobi bundan sonra sorduğunu bilir: dosya değişiklikleri ve ORTA'dan itibaren her şey önce
   karta gelir, orada cevap vermezsen Copilot kendi penceresinde sorar. DÜŞÜK komutları hep orada sorar.
@@ -234,6 +245,22 @@ kural Antigravity ile Amp dışında hepsinde geçerlidir, Kiro'da yalnız sordu
   altında `kilo/plugins/nobi.js` ve `mimocode/plugins/nobi.js`, ya da `$MIMOCODE_HOME/config` içinde; Pi'ninki
   `~/.pi/agent/extensions` ya da `$PI_CODING_AGENT_DIR` içinde). Bağladıktan sonra yeniden başlat. Pi'nin kendi
   izin isteği yoktur: orada sana sorulan, frenin durdurduğundan ibarettir.
+- **Oh My Pi:** Pi'den türemiştir, ama sorar. `~/.omp/agent/extensions` içinde (ya da `$PI_CODING_AGENT_DIR`
+  altında) küçük bir eklenti. Sorduğu şey hem kendi penceresinde hem adada görünür, ilk cevap geçerli olur.
+  Kurulduğu hâliyle hiçbir şey sormaz (`yolo`); YÜKSEK ve KRİTİK çağrılarını sana getiren frendir.
+- **DeepSeek Harness ve Hermes:** ikisi de Nobi'nin küçük bir eklentisini kendi ayarlarındaki tek bir satırla
+  yükler; farkta gördüğün de o satırdır: `~/.dsh/cordis.patch.yml` (ya da `$DSH_HOME` içinde) ve
+  `~/.hermes/config.yaml` (ya da `$HERMES_HOME` içinde). Eklenti satırla birlikte gelir, onunla birlikte gider;
+  Hermes'inki `~/.hermes/plugins/nobi` içinde, ötekininki Nobi'nin veri klasöründedir. Bağladıktan sonra yeniden
+  başlat. Hermes bir eklentiyi yarım dakika bekler, sonra çağrıyı reddeder; bu yüzden ada 20 saniye sorar,
+  gerisini Hermes'in kendi penceresine bırakır.
+- **Cline:** küçük bir eklenti, `~/.cline/plugins/nobi.js` (ya da `$CLINE_DIR` içinde). Bağladıktan sonra yeniden
+  başlat. Cline bir eklentiye üç saniye verir, bu da senin cevabına yetmez: kurallarının reddettiği reddedilir,
+  Cline'ın sorduğunu kendi penceresi sorar. İşi komut satırından verilmişse ya da *Auto-approve all* açıksa hiçbir
+  şey sormaz.
+- **MiniMax Code ve Deep Agents Code:** `~/.minimax/hooks.json` (ya da `$MINIMAX_DATA_DIR` içinde) ve
+  `~/.deepagents/hooks.json`. MiniMax Code'un hook'ları dosyada açılana kadar kapalıdır; bu yüzden farkta o satır
+  da vardır. Bir hook'a on saniye verir, bu da senin cevabına yetmez.
 - **Grok Build CLI:** xAI'ın `grok` programı. Nobi kendi dosyasını yazar: `~/.grok/hooks/nobi.json` (ya da
   `$GROK_HOME` içinde). Grok, Claude Code'un `settings.json` dosyasındaki hook'ları da kendiliğinden çalıştırır:
   yalnız Claude Code bağlıyken de oturumları Grok adıyla görünür, ikisi birden bağlıyken hiçbir şey iki kez
@@ -248,18 +275,23 @@ kural Antigravity ile Amp dışında hepsinde geçerlidir, Kiro'da yalnız sordu
 - **Goose:** Nobi'nin kendi eklenti klasörü, `~/.agents/plugins/nobi`. Goose kurulduğu hâliyle hiçbir şey sormaz
   (`GOOSE_MODE` `auto`'dur); YÜKSEK ve KRİTİK çağrılarını sana getiren frendir.
 - **Kiro ve Devin CLI:** `~/.kiro/hooks` içinde Nobi'nin bir dosyası (CLI'da 3.4'ten, düzenleyicide 1.4.236'dan
-  itibaren) ve `~/.config/devin/config.json` ya da `%APPDATA%\devin\config.json`. Devin de Claude Code'un
-  `settings.json` dosyasındaki hook'ları kendiliğinden çalıştırır ve Devin olarak görünür.
-- **Antigravity ve Amp:** yalnızca gösterilir. Nobi, Antigravity'nin `~/.gemini/config/hooks.json`
-  dosyasına `nobi` adlı bir girdi, Amp için de `$XDG_CONFIG_HOME` ya da `~/.config` altına bir eklenti
-  (`amp/plugins/nobi.ts`) yazar. Bu ikisi araçların belgelerine göre yazıldı; henüz çalışan bir kurulumla
-  denenmedi, bu yüzden bir olay eksik ya da farklı adla gelebilir. Oturumun bittiğini bildirmezler; sessiz
-  kalan her oturum gibi onların satırları da **Ayarlar → Ada → Duran oturumu listeden kaldır**'daki süre
-  dolunca (değiştirmediysen 45 dakika) adadan çıkar.
+  itibaren) ve `~/.config/devin/config.json` ya da `%APPDATA%\devin\config.json`. Devin Desktop da bilgisayarında
+  çalışan Devin için aynı hook'ları çalıştırır. Devin de Claude Code'un `settings.json` dosyasındaki hook'ları
+  kendiliğinden çalıştırır ve Devin olarak görünür.
+- **Crush, Junie ve Trae:** `~/.config/crush/crush.json` (ya da `$XDG_CONFIG_HOME` altında), `~/.junie/config.json`
+  ve `~/.trae/hooks.json`; Çin sürümünün klasörü varsa `~/.trae-cn/hooks.json`. Trae de Claude Code'un
+  `settings.json` dosyasındaki hook'ları çalıştırır ve Trae olarak görünür.
+- **Antigravity ve Amp:** Nobi, Antigravity'nin `~/.gemini/config/hooks.json` dosyasına `nobi` adlı bir girdi,
+  Amp için de `$XDG_CONFIG_HOME` ya da `~/.config` altına bir eklenti (`amp/plugins/nobi.ts`) yazar. Oturumun
+  bittiğini bildirmezler; sessiz kalan her oturum gibi onların satırları da **Ayarlar → Ada → Duran oturumu
+  listeden kaldır**'daki süre dolunca (değiştirmediysen 45 dakika) adadan çıkar.
+
+Tabloda *belgelerine göre* yazanlar, bunun için bir hesap gerektiğinden, henüz çalışan bir kurulumla denenmedi:
+orada bir olay eksik ya da farklı adla gelebilir.
 
 Frenin adada beklettiği bir çağrıya 108 saniye içinde cevap vermezsen, onu tek söz etmeden yapacak olan ajanın
-çağrısı reddedilir ve önce sana sorması söylenir; Qwen Code, CodeBuddy Code ve Qoder ise kendi penceresinde
-sorar. Nobi kapalıyken ya da duraklatılmışken hiçbir şey bekletilmez.
+çağrısı reddedilir ve önce sana sorması söylenir; Qwen Code, CodeBuddy Code, Hermes, Qoder, Junie ve Trae ise kendi
+penceresinde sorar. Nobi kapalıyken ya da duraklatılmışken hiçbir şey bekletilmez.
 
 ### Başka bir araç
 
@@ -286,6 +318,13 @@ bulursun.
 
 Bir betiğin adaya bildirim bırakması ya da sana bir şey sorması için: [kendi betiklerinden bildirim ve
 soru](kullanim.md#kendi-betiklerinden-bildirim-ve-soru).
+
+### Başka bir makine ya da konteyner
+
+SSH ile çalıştığın ve bu bilgisayardaki bir konteynerde duran ajanlar **Ayarlar → Ajanlar → Makineler**'den, aynı
+incelenmiş farkla bağlanır. Orada x86-64 ya da ARM64 işlemcili bir Linux, burada da sana hiçbir şey sormadan içeri giren
+bir `ssh prod` gerekir; konteyner için konteynerin çalışıyor, Docker'ın bu bilgisayarda olması yeter.
+[Nasıl çalıştığı](kullanim.md#başka-makinelerde-ve-konteynerlerde-çalışan-ajanlar).
 
 ## 6. Çalıştığını deneme
 
@@ -421,10 +460,16 @@ klasörlerini de silmek için kaldırıcıda **Uygulama verilerini sil** kutusun
 sürümden kalan veri de gider. Kaydettiğin API anahtarları, ChatGPT oturumun, telefonunun botuna ait anahtar ve
 takvimlerinin adresleri her durumda Windows Kimlik Bilgisi Yöneticisi'nde (`Nobi`) kalır: kaldırmadan önce
 onları **Ayarlar → Yapay zekâ**'daki **Kaldır** ve **Çıkış yap**, **Ayarlar → Güvenlik**'teki **Bağlantıyı
-kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile sil.
+kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile sil,
+**Ayarlar → Ajanlar**'daki bakiyeleri de kapat.
 
 Her değişikliği incelemek istersen önce bağlantıları **Ayarlar → Ajanlar**'da, her ajanın kartındaki
 **Ayrıntılar → Bağlantıyı kaldır…** ile kaldır.
+
+Kaldırıcı [öteki makineleri ve konteynerleri](kullanim.md#başka-makinelerde-ve-konteynerlerde-çalışan-ajanlar) aramaz.
+Nobi'yi oradan önce, **Ayarlar → Ajanlar → Makineler**'deki **Kaldır** ile çıkar. Kalan bir şey zarar vermez: oradaki
+relay kimseyi bulamaz ve hemen çıkar. Elle yaparsan, o ajanın ayarlarındaki `nobi-hook` geçen satırları, ardından
+`~/.local/share/nobi/far` klasörünü sil.
 
 ChatGPT Web köprüsünü kurduysan eklentisini de `chrome://extensions` ya da `edge://extensions`
 sayfasından kaldır. [Nobi'nin MCP sunucusunu](kullanim.md#kendi-betiklerinden-bildirim-ve-soru) verdiğin bir
@@ -442,6 +487,8 @@ ajanda kaydı sen oradan çıkarana kadar kalır: `claude mcp remove --scope use
 | Maskotun senin hakkında bildikleri | `%APPDATA%\Nobi\me.json` |
 | Adanın rafındaki dosyaların yerleri | `%LOCALAPPDATA%\Nobi\shelf.json` |
 | Nobi'nin ajanlar için açtığı worktree'ler ve bir ajan için yapıştırdıkların, bir gün | `%LOCALAPPDATA%\Nobi\worktrees.json`, `launch` |
+| Sonra ya da düzenli olarak başlayacak ajanlar | `%LOCALAPPDATA%\Nobi\planned.json` |
+| Öteki makinelerin ve konteynerlerin (orada: relay `~/.local/share/nobi/far` içinde, yedekler ajanların dosyalarının yanında) | `%LOCALAPPDATA%\Nobi\far.json` |
 | Öteki takvimlerin ve her birinin son kopyası | `%APPDATA%\Nobi\calendars.json`, `%APPDATA%\Nobi\calendars` |
 | Video penceresinin durduğu yer | `%LOCALAPPDATA%\Nobi\cinema.json` |
 | Diskinde ne kadar yer olduğu, 30 gün boyunca günde bir sayı | `%LOCALAPPDATA%\Nobi\machine.json` |
@@ -603,6 +650,30 @@ sürümünde varsa, kendi `codex queue` komutuyla alır. Öteki ajanlara çalı�
 
 Bu, ajan çalışırken oluyorsa hook'ları yerinde değildir: **Ayarlar → Ajanlar**'a bak ve oturumu yeniden
 başlat. Nobi açıldığından beri sesi çıkmamış bir ajana bir sonraki adımından itibaren yazabilirsin.
+
+### Bir makine ya da konteyner bağlanmıyor
+
+Nedeni **Ayarlar → Ajanlar → Makineler**'deki satırında yazar. Nobi'nin ilk yaptığı, bir terminalde `ssh prod true`
+yazmaktan farksızdır (`prod` yerine makinenin adı): bunun bir şey sormadan ve hatasız bitmesi gerekir.
+
+| Yazan | Anlamı ve ne yapılacağı |
+| --- | --- |
+| **Ulaşılamıyor** | O adla cevap veren yok: makine ya da VPN'in kapalı. Nobi giderek seyrekleşerek aramayı sürdürür, sayfayı açtığında ise hemen arar. |
+| **Kimliği tanınmıyor** | ssh'ın oraya hiç bağlanmamış. **Terminalde aç** ile sorar; evet demeden önce parmak izini karşılaştır. |
+| **Kimliği değişmiş** | Hep gösterdiğinden başka bir anahtar gösteriyor. Ya yeniden kuruldu ya da yerine başkası cevap veriyor. Eski anahtarı `ssh-keygen -R` ile silmeden önce hangisi olduğunu öğren. |
+| **Giriş reddedildi** | Anahtarlarından hiçbirini kabul etmiyor. Nobi senin yerine parola ya da kod yazamaz: anahtarını oraya koy, parolalı bir anahtarı da ajanına ekle (`ssh-add`). `ControlMaster`'ının açık tuttuğu bir bağlantı varsa Nobi onu da kullanır. |
+| **Yanıt yok** | İçeri alınıyorsun ama ses gelmiyor: anahtarın dokunmanı bekliyor ya da oradaki kabuk başka bir şey başlatıyor. |
+| **ssh ayarı hatalı** | ssh kendi ayarlarını anlamıyor. `ssh prod` hangi satır olduğunu söyler. |
+| **Relay yok** | Nobi'de o işlemci için relay yok ya da oradaki ev klasöründen program başlatılamıyor. |
+| **Relay eski** | Onu daha eski bir Nobi koymuş. **Relay'i güncelle** yenisini yerine koyar. |
+| **Başka bir Nobi'de** | O zamandan beri başka bir bilgisayarın onu aramış. Burada kapatıp açarsan geri gelir. |
+| **Kendi Nobi'si var** | Orada bir Nobi çalışıyor ve ajanlarını kendisi gösteriyor. |
+| **Çok yoğun** | Ajanların gönderdiğinden çok fazlasını, çok uzun süre gönderdi; Nobi hattı kapattı. Yeniden aramak için kapatıp aç. |
+| **Çalışmıyor**, **Docker yok** | Konteyner durmuş ya da bu bilgisayarda cevap veren bir Docker yok. |
+| **Linux değil** | O sistem için henüz relay yok. |
+
+"O dosya bu bilgisayarın dosyası", ajanının ayar klasörünü bu bilgisayardan alan bir konteynerde çıkar. Orada
+bağlansaydı, buradaki ajanların da yalnızca konteynerde olan bir relay'i arardı.
 
 ### Claude masaüstü uygulamasında komutlar adayı bekliyor
 
@@ -903,7 +974,8 @@ kabuk ve MCP komutunu engeller.
    (300 MB kadar) tutar ve Nobi gidince onları temizleyen olmaz. Kaydettiğin API anahtarları, ChatGPT
    oturumun, telefonunun botuna ait anahtar ve takvimlerinin adresleri, önce **Ayarlar → Yapay zekâ**'daki
    **Kaldır** ve **Çıkış yap**, **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ve **Ayarlar → Kartlar →
-   Gün**'deki **Kaldır** ile silmedikçe anahtar zincirinde (`Nobi`) kalır.
+   Gün**'deki **Kaldır** ile silmedikçe,
+   bakiyelerin anahtarları da **Ayarlar → Ajanlar**'dan kapatmadıkça anahtar zincirinde (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 
@@ -915,6 +987,8 @@ kabuk ve MCP komutunu engeller.
 | Maskotun senin hakkında bildikleri | aynı klasörde `me.json` |
 | Adanın rafındaki dosyaların yerleri | aynı klasörde `shelf.json` |
 | Nobi'nin ajanlar için açtığı worktree'ler ve bir ajan için yapıştırdıkların, bir gün | aynı klasörde `worktrees.json` ve `launch` |
+| Sonra ya da düzenli olarak başlayacak ajanlar | aynı klasörde `planned.json` |
+| Öteki makinelerin ve konteynerlerin | aynı klasörde `far.json` |
 | Öteki takvimlerin ve her birinin son kopyası | aynı klasörde `calendars.json` ve `calendars` |
 | Video penceresinin durduğu yer | aynı klasörde `cinema.json` |
 | Diskinde ne kadar yer olduğu, 30 gün boyunca günde bir sayı | aynı klasörde `machine.json` |
@@ -1049,7 +1123,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   LXQt'te; parlaklık dizüstünün kendi ekranında çalışır. Masaüstünün sunmadığının düğmesi yoktur.
 - **Yavaşlatan programlar.** Wayland'de Nobi, Wayland'le çizen programların pencerelerini göremez: böyle bir
   programın adı yazar, **Göster** ve **Kapat** düğmesi olmaz. Wi-Fi'nin adı NetworkManager'dan gelir.
-- **Sesle yazma yok.** Linux'ta sistem dikte özelliği olmadığı için asistanda 🎙 düğmesi yok.
+- **Sesle yazma yok.** Linux'ta sistemin kendi diktesi yok, web görünümü de ses kaydedemiyor: Nobi'nin
+  kutularında mikrofon, **Ayarlar → Konuşma**'da da bunun kartı bulunmaz.
 - **Bildirimler** bir komutu, bildirim sunucusu biçimlendirme okusa bile düz metin olarak gösterir:
   içindeki hiçbir şey bağlantıya dönüşemez.
 - **Gizli bilgiler** (API anahtarları, ChatGPT oturumun, telefonunun botuna ait anahtar, takvimlerinin
@@ -1136,15 +1211,15 @@ silinince ise Claude Code her adımda hook hatası bildirir, Cursor her kabuk ve
    Nobi'nin hâlâ sakladığı silinmiş dosyalar `~/.local/share/nobi/undo` içindedir (en çok 1 GB) ve Nobi
    gidince onları temizleyen olmaz. Kaydettiğin API anahtarları, ChatGPT oturumun, telefonunun botuna ait
    anahtar ve takvimlerinin adresleri, önce **Ayarlar → Yapay zekâ**'daki **Kaldır** ve **Çıkış yap**,
-   **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile
-   silmedikçe Secret Service'te (`Nobi`) kalır.
+   **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile silmedikçe,
+   bakiyelerin anahtarları da **Ayarlar → Ajanlar**'dan kapatmadıkça Secret Service'te (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 
 | | |
 | --- | --- |
 | Ayarlar (ve içe aktarmadan ya da sıfırlamadan önce alınan kopyaları: `settings.bak-*.json`), gün kartının notları (`agenda.json`), maskotun senin hakkında bildikleri (`me.json`), öteki takvimlerin ve her birinin son kopyası (`calendars.json`, `calendars`), ChatGPT'de kimin oturum açtığı (`chatgpt.json`) ve kendi seslerin (`sounds`) | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
-| Geçmiş, günlük, relay, Claude Code'un bekleyen oturuma mesaj için yüklediği eklenti (`claude-mod`), bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), Nobi'nin ajanlar için açtığı worktree'ler (`worktrees.json`), bir ajan için yapıştırdıkların, bir gün (`launch`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
+| Geçmiş, günlük, relay, Claude Code'un bekleyen oturuma mesaj için yüklediği eklenti (`claude-mod`), bir Codex'in Nobi için çalışırken yazdıkları (`codex-notes`, kapanana kadar), izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`), emir okumuş oturumların (`wary-sessions.json`), istemediğin kuralların (`unwanted-rules.json`) ve her projenin kendiliğinden çalıştırdıklarının (`self-starts.json`) parmak izleri, Nobi'nin yeni sürüme en son ne zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`), ajanların sildikleri, geri alınabilsin diye (`undo`), çalışan sayaçlar (`timers.json`), adanın rafındaki dosyaların yerleri (`shelf.json`), Nobi'nin ajanlar için açtığı worktree'ler (`worktrees.json`), bir ajan için yapıştırdıkların, bir gün (`launch`), sonra başlayacak ajanlar (`planned.json`), öteki makinelerin ve konteynerlerin (`far.json`), video penceresinin durduğu yer (`cinema.json`), diskinde ne kadar yer olduğu, günde bir sayı (`machine.json`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
 | Pencerelerin WebView verisi ve önbelleği; adanın en son bildiği oturumlar ve plan limitleri de burada | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |

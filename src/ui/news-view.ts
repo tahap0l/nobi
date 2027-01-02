@@ -92,13 +92,16 @@ const SIGNS: Partial<Record<NewsLine["title"], string>> = {
   "news.round": "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
   "news.letter": "M3.5 6.5h17v11.5h-17zM3.5 6.5l8.5 6.5 8.5-6.5",
   "news.friday": "M4 6h16v14H4zM4 10.5h16M8 3.5v4M16 3.5v4M9 15.3l2.1 2.1 4-4.2",
+  "news.finish": "M3 12h4.2M10.8 12h2.4M16.8 12H21M9 13.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM15 13.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z",
+  "news.later": "M12 21a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.8v4.9l3.2 1.9",
+  "news.phone": "M8.5 3.5h7A1.5 1.5 0 0 1 17 5v14a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19V5a1.5 1.5 0 0 1 1.5-1.5zM10.8 17.6h2.4",
   "news.race": "M5 12h3.5c2.5 0 2.5-5.5 5-5.5H19M8.5 12H19M8.5 12c2.5 0 2.5 5.5 5 5.5H19",
 };
 
 /** What a line looks like, for whoever has no eye for lines (style.css): the scene, and the parts it has beside the island. */
 const PICTURES: Partial<Record<NewsLine["title"], [string, number]>> = {
   "news.place": ["place", 0], "news.tabs": ["tabs", 4], "news.start": ["start", 3], "news.voice": ["voice", 5], "news.left": ["left", 2],
-  "news.scripts": ["ask", 2],
+  "news.scripts": ["ask", 2], "news.finish": ["finish", 4], "news.later": ["later", 2], "news.phone": ["phone", 3],
 };
 
 /** The pictures that mascots are in: they are drawn, not styled. */

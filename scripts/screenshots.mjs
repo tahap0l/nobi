@@ -75,9 +75,15 @@ const SHOTS = [
   { name: "session", path: "?demo=session&theme=vancat", size: ISLAND },
   // Done, with a server and more still running.
   { name: "left", path: "?demo=session&left&turn&theme=vancat", size: ISLAND },
+  // Its work on the way to a merged pull request: what a commit would have, and a check that failed.
+  { name: "finish", path: "?demo=session&turn&finish=commit&step=commit", size: ISLAND },
+  { name: "checks", path: "?demo=session&turn&finish=failed&step=checks&theme=seal", size: ISLAND },
   // Written to while it works, and something it read gives it orders.
   { name: "told", path: "?demo=session&told&theme=fox", size: ISLAND },
   { name: "trap", path: "?demo=session&trap&theme=kangal", size: ISLAND },
+  // Sessions on a server and in a container, and a request from there.
+  { name: "far", path: "?demo=far", size: ISLAND },
+  { name: "far-asks", path: "?demo=far&asks", size: ISLAND },
   // A question of an agent's own, and what scripts have said.
   { name: "ask", path: "?demo=ask&with=options&theme=panda", size: ISLAND },
   { name: "said", path: "?demo=said&theme=panda", size: ISLAND },
@@ -110,6 +116,7 @@ const SHOTS = [
   // Made only when named: no document shows the compact pill.
   { name: "compact", path: "?demo=compact", size: ISLAND, onRequest: true },
   { name: "settings-mascot", path: "settings.html?tab=maskot", size: SETTINGS },
+  { name: "settings-voice", path: "settings.html?tab=sesli&live=in&devices=two", size: SETTINGS },
   { name: "settings-rules", path: "settings.html?tab=kurallar", size: SETTINGS },
   { name: "settings-history", path: "settings.html?tab=gecmis", size: SETTINGS },
   { name: "settings-security", path: "settings.html?tab=guvenlik", size: SETTINGS },

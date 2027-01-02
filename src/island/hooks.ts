@@ -15,10 +15,12 @@ import {
   type RiskLevel,
 } from "../core/bridge";
 import {
-  WORTH_A_WORD, crossed, fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type LimitWindow,
-  type PlanName, type WindowKey,
+  PLAN_NAMES, WINDOWS, WORTH_A_WORD, crossed, fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits,
+  type LimitWindow, type PlanLimits, type PlanName, type WindowKey,
 } from "../core/limits";
+import { farOf, inLine, lineIs, mayBeHeard, type Far } from "../core/far";
 import { pathKey, requestFileKey } from "../core/file-overlap";
+import type { ChecksOver } from "../core/finish";
 import { First } from "../core/first";
 import { Focus } from "../core/focus";
 import { asksFor, reaches, saysOf, waitsForLeave, type Screen } from "../core/hands";
@@ -28,9 +30,11 @@ import { treeIn, treeName, type TreeName } from "../core/launcher";
 import { backTasks } from "../core/left";
 import { workday } from "../core/long-day";
 import { isGoingOn, planStop, saysLimit, type ToldLimit } from "../core/plan-stop";
+import { asRead, planName, type PlanReading } from "../core/plans";
 import type { Counts } from "../core/result";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
+import type { SpeakNews } from "../core/settings-model";
 import { Speech } from "../core/speech";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, MOST_HERE_ONLY, State, handBackTo, outcomeStep, aloud, lastPathComponent, needsHold, sessionName, showsSession,
@@ -42,11 +46,13 @@ import { circleText } from "../ui/circle-text";
 import { spanOf } from "../ui/task-bounds";
 import { LEVEL_LABEL } from "../ui/labels";
 import { limitLine, limitText, resetNote } from "../ui/limit-text";
+import { toldText } from "../ui/tell";
 import { overLine, turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 import { look } from "./left";
 import { boundsBegin, whenLate } from "./bounds";
 import { turnOver } from "./chat-facts";
+import { sessionOf } from "./finish";
 import { runOver } from "./letters";
 import { happens } from "./muse";
 import { callBegins, callOver, turnBegins, turnEnds, turnGone } from "./results";
@@ -407,7 +413,7 @@ function movesTo(s: Session, tree: TreeName | null, p: HookPayload) {
   if (!tree && !(p.nobi_branch !== undefined && PLACE_EVENTS.has(p.hook_event_name ?? ""))) return;
   if (tree?.of === s.tree?.of && tree?.name === s.tree?.name) return;
   s.tree = tree;
-  if (!s.title) Object.assign(s, uniqueName(s.id, sessionName({ root: p.nobi_root, cwd: s.cwd, agent: s.agent, tree }, t("session.generic"))));
+  if (!s.title) Object.assign(s, uniqueName(s.id, sessionName({ root: p.nobi_root, cwd: s.cwd, agent: s.agent, tree, far: s.far }, t("session.generic"))));
 }
 
 export function sessionFor(p: HookPayload): Session {
@@ -416,7 +422,7 @@ export function sessionFor(p: HookPayload): Session {
   const existing = State.session(id);
   const title = p.nobi_title?.trim() ?? "";
   const tree = treeIn(cwd) ?? (p.nobi_tree ? treeName(p.nobi_tree.of, p.nobi_tree.name) : null);
-  const named = { title, root: p.nobi_root, cwd, agent: p.agent_name, tree };
+  const named = { title, root: p.nobi_root, cwd, agent: p.agent_name, tree, far: farOf(id) };
   const { name, no } = existing ?? uniqueName(id, sessionName(named, t("session.generic")));
   const s = State.touch(id, cwd, name);
   s.no = no;
@@ -425,7 +431,7 @@ export function sessionFor(p: HookPayload): Session {
   // A title that comes later — a `/rename`, or the one Claude Code makes after
   // the first prompts — renames the session. An event without one changes nothing.
   if (title && title !== s.title) {
-    if (existing) Object.assign(s, uniqueName(id, title));
+    if (existing) Object.assign(s, uniqueName(id, sessionName(named, title)));
     s.title = title;
   }
   if (p.nobi_parents?.length) {
@@ -522,6 +528,7 @@ export function leaveToAgent(s: Session, a: Approval): void {
  * assistant, the agenda or another card.
  */
 function toast(kind: NotifyKind, title: string, body: string, shown = State.mode === "expanded", cardOpens = false) {
+  if (!speaker.isHeard()) return;
   void Bridge.notify(kind, title, body, shown, cardOpens);
 }
 
@@ -538,6 +545,25 @@ export function notifyText(text: string): string {
   return Array.from(text.slice(0, 8000)).slice(0, 4000).join("");
 }
 
+/** Whose event is being handled: another machine isn't heard as often as it likes. */
+const speaker = {
+  far: null as Far | null,
+  /** Of this event; null while nobody has asked. */
+  may: null as boolean | null,
+  isHeard(): boolean {
+    this.may ??= !this.far || mayBeHeard(this.far, Date.now());
+    return this.may;
+  },
+  is(far: Far | null, does: () => void) {
+    [this.far, this.may] = [far, null];
+    try {
+      does();
+    } finally {
+      [this.far, this.may] = [null, null];
+    }
+  },
+};
+
 function applyQuiet(p: HookPayload) {
   if (p.nobi_quiet !== undefined) State.quiet = p.nobi_quiet ?? null;
   Sound.quiet = State.isQuiet;
@@ -549,10 +575,14 @@ function applyQuiet(p: HookPayload) {
  * before other news. Others may hear it: a session is called by its folder then, never by the
  * title, which is made from what the user wrote.
  */
-function announce(cue: SoundName, line: string, s: Session | null, urgent = false) {
+function announce(cue: SoundName, line: string, s: Session | null, urgent = false, kind = NEWS[cue]) {
+  if (!speaker.isHeard()) return;
   Sound.play(cue);
-  Speech.say(s ? line.replace(s.name, () => aloud(s)) : line, Sound.length(cue) + 0.15, urgent);
+  Speech.say(s ? line.replace(s.name, () => aloud(s)) : line, Sound.length(cue) + 0.15, urgent, kind);
 }
+
+/** What news a cue brings, for whoever has chosen which of it is said in words (`speakNews`). */
+const NEWS: Partial<Record<SoundName, SpeakNews>> = { approval: "request", danger: "request", hoot: "question", finish: "done", error: "failed" };
 
 /** Sessions that finished within this long (ms) are told in one sentence. */
 const TOGETHER_MS = 2_500;
@@ -592,7 +622,7 @@ export function lastCall(island: Pick<Island, "isUnderPointer" | "react">, now: 
 
 export function registerHookHandlers(island: Island) {
   void onEvent<HookPayload>("hook", (payload) => {
-    handle(island, payload);
+    speaker.is(farOf(payload.session_id), () => handle(island, payload));
     State.notify();
   });
   void onEvent<AutoDecision>("auto-decision", (d) => {
@@ -603,12 +633,21 @@ export function registerHookHandlers(island: Island) {
     onRuleSuggested(island, r);
     State.notify();
   });
+  void onEvent<PlanReading>("plan-read", (r) => {
+    onPlanRead(island, r);
+    State.notify();
+  });
   void onEvent<McpChanged>("mcp-changed", (m) => {
     onMcpChanged(island, m);
     State.notify();
   });
   void onEvent<SelfStarting>("self-starts", (m) => {
     onSelfStarts(island, m);
+    State.notify();
+  });
+  // What the sessions of a machine do nobody knows while the line to it is down.
+  void onEvent<{ kind: Far["kind"]; name: string; up: boolean }>("far-line", ({ up, ...far }) => {
+    lineIs(far, up);
     State.notify();
   });
   tellsWhenLate(island);
@@ -682,7 +721,7 @@ export async function restorePending(island: Island): Promise<number> {
 
 /** Browser preview only (`npm run dev`): feeds a fake event through the real handler. */
 export function injectHook(island: Island, payload: HookPayload) {
-  handle(island, payload);
+  speaker.is(farOf(payload.session_id), () => handle(island, payload));
   State.notify();
 }
 
@@ -732,7 +771,7 @@ function handle(island: Island, p: HookPayload) {
   for (const id of p.nobi_told ?? []) {
     const at = s.told.findIndex((x) => x.id === id);
     if (at < 0) continue;
-    State.step(s, t("step.told", { text: s.told.splice(at, 1)[0].text }));
+    State.step(s, t("step.told", { text: toldText(s.told.splice(at, 1)[0]) }));
     // It was shown a way: what comes now is another try.
     startOver(s);
   }
@@ -1191,6 +1230,19 @@ function fail(island: Island, s: Session, why: string | null, limit: PlanStop | 
   island.afterApprovalChange();
 }
 
+/** The checks of a pull request that was opened from here are over: said once, by the switches of a turn that is done. */
+export function checksOver(island: Pick<Island, "react" | "flash">, over: ChecksOver) {
+  const s = sessionOf(over) ?? null;
+  const project = lastPathComponent(over.home);
+  const line = over.failed ? t("fin.failed", { project, n: over.number, name: over.name }) : t("fin.passed", { project, n: over.number });
+  if (!over.failed) island.react("happy");
+  if (!State.isQuiet && !Focus.hushes) island.flash(line, over.failed ? "error" : "ok", undefined, false, s?.id);
+  if (Focus.hushes) return;
+  // What a check is called somebody else has written: it is shown, and never said aloud.
+  announce(over.failed ? "error" : "finish", over.failed ? t("fin.failed", { project, n: over.number, name: t("fin.checks") }) : line, null);
+  toast(over.failed ? "error" : "finished", line, over.branch, !!s && onItsPage(s));
+}
+
 /** Its plan's limit is over and it went on by itself: said once, whichever of its two events comes first. */
 function goesOnByItself(island: Island, s: Session) {
   const step = t("step.wentOn");
@@ -1219,7 +1271,10 @@ export function giveUp(island: Island, now: number): boolean {
 const SHELLS = /^(sh|bash|zsh|dash|fish|cmd|powershell|pwsh|env|nice|sudo|conhost)(\.exe)?$/i;
 
 /** The tool some agents ask their user with, choices and all; a hook there can refuse it, never answer. */
-const ASKS_THERE: Partial<Record<string, string>> = { Codex: "request_user_input", Grok: "ask_user_question" };
+const ASKS_THERE: Partial<Record<string, string>> = {
+  Codex: "request_user_input", Grok: "ask_user_question", "Oh My Pi": "ask", "DeepSeek Harness": "ask_user_question", Hermes: "clarify",
+  Cline: "ask_question", MiniMax: "ask_user", Antigravity: "ask_question",
+};
 
 function turnIsOver(s: Session) {
   if (!s.over) turnEnds(s);
@@ -1335,7 +1390,9 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     return false;
   }
   // Where nobody but the island asks, turning it away would be a refusal nobody made.
-  if (State.approvals.length >= (p.nobi_here_only ? MOST_HERE_ONLY : MAX_QUEUE)) {
+  // Those of other machines take none of this computer's places (flood.rs has theirs).
+  const waiting = State.approvals.filter((a) => !State.session(a.sessionId)?.far).length;
+  if (!farOf(p.session_id) && waiting >= (p.nobi_here_only ? MOST_HERE_ONLY : MAX_QUEUE)) {
     void Bridge.approvalDecline(requestId, "busy");
     // No room for its card, but it is said where it asks now.
     const s = sessionFor(p);
@@ -1356,7 +1413,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   const said = asksFor(p.risk, p.tool_input ?? {});
   const before = restored ? p.nobi_waited_ms : p.nobi_spent_ms;
   const waited = typeof before === "number" && before > 0 ? before : 0;
-  State.approvals.push({
+  const asks: Approval = {
     kind,
     input: p.tool_input ?? {},
     requestId,
@@ -1382,7 +1439,8 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       kind === "permission"
         ? requestFileKey({ tool: p.tool_name, input: p.tool_input, cwd: p.cwd, realSession: !!p.session_id, risk: p.risk })
         : null,
-  });
+  };
+  State.approvals = inLine(State.approvals, asks);
   // Queued is as good as shown: a person can act on it, so the long wait begins.
   // Rust gives a card only a moment to be acknowledged: one acknowledged later
   // than that was handed back already, and must not stay up as if it waited.
@@ -1410,6 +1468,8 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       }),
       s,
       true,
+      // A plan waits for a yes, like a request: only a question is one.
+      kind === "question" ? "question" : "request",
     );
     island.react(risky ? "surprised" : "hoot");
   } else {
@@ -1439,7 +1499,9 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
 
 function firstQuestion(input: Record<string, unknown> | undefined): string {
   const qs = Array.isArray(input?.questions) ? (input?.questions as { question?: unknown }[]) : [];
-  return typeof qs[0]?.question === "string" ? notifyText(qs[0].question) : "";
+  // Some ask one thing at a time.
+  const question = qs[0]?.question ?? input?.question;
+  return typeof question === "string" ? notifyText(question) : "";
 }
 
 type Usage = Pick<HookPayload, "model" | "context_used" | "cost_usd" | "five_hour" | "seven_day">;
@@ -1463,12 +1525,24 @@ function onUsage(island: Island, sessionId: string, plan: PlanName, u: Usage) {
   const said = (window: Usage["five_hour"]) => limitFromEvent(window, now, sessionId);
   const before = State.plans[plan] ?? null;
   const limits = updateLimits(before, said(u.five_hour), said(u.seven_day), now);
-  if (limits !== before) {
-    State.plans = { ...State.plans, [plan]: limits };
-    keepLimits(now);
-    for (const { key, window } of crossed(before, limits, now)) runsOut(island, plan, key, window);
-  }
+  planIs(island, plan, limits, now);
   State.notify();
+}
+
+function planIs(island: Island, plan: PlanName, limits: PlanLimits | null, now: number) {
+  const before = State.plans[plan] ?? null;
+  if (limits === before) return;
+  State.plans = { ...State.plans, [plan]: limits };
+  keepLimits(now);
+  for (const { key, window } of crossed(before, limits, now)) runsOut(island, plan, key, window);
+}
+
+/** One who was asked what is left has said it, or the user has switched it off (src-tauri/src/plans.rs). */
+export function onPlanRead(island: Island, r: PlanReading) {
+  const now = Date.now();
+  const plan = planName(r.who);
+  if (plan) planIs(island, plan, asRead(r, State.plans[plan] ?? null, now), now);
+  if (r.trouble !== "away") State.purses = { ...State.purses, [r.who]: r.money };
 }
 
 /** A plan's window is nearly used up: said once at each of `WORTH_A_WORD`, the last with a notification. */
@@ -1490,7 +1564,7 @@ let keptAt = 0;
  */
 function keepLimits(now: number) {
   const { plans } = State;
-  const windows = [plans.claude, plans.codex].flatMap((plan) => [plan?.fiveHour, plan?.sevenDay]);
+  const windows = PLAN_NAMES.flatMap((plan) => WINDOWS.map((key) => plans[plan]?.[key]));
   const key = windows.map((w) => `${w?.used}:${w?.resetsAt}`).join("|");
   if (key === keptKey && now - keptAt < 600_000) return;
   keptKey = key;

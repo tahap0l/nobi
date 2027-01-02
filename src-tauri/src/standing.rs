@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 use sysinfo::{Pid, ProcessesToUpdate, System, UpdateKind};
 use tauri::AppHandle;
 
+use crate::far::Here;
 use crate::{jump, programs, pulse, surroundings};
 
 /// More files than anybody has sessions: those of crashed ones stay behind.
@@ -107,9 +108,9 @@ pub fn sessions_standing(app: AppHandle, known: Vec<Known>) -> Standing {
             let mut around = surroundings::of(&system, process);
             let place = around.remove("nobi_place");
             fields.extend(around);
-            let id = fields["session_id"].as_str().unwrap_or_default();
-            jump::note(id, place.as_ref());
-            programs::runs_as(id, pid);
+            let Some(id) = Here::named(fields["session_id"].as_str().unwrap_or_default()) else { continue };
+            jump::note(&id, place.as_ref());
+            programs::runs_as(&id, pid);
         }
         pulse::note(&app, &mut session);
         sessions.push(session);

@@ -225,6 +225,8 @@ pub enum For {
     Requests = 1,
     /// A check that could be run (checks.rs).
     Checks = 2,
+    /// A commit, a push or a pull request that could be made (finish.rs).
+    Finish = 4,
 }
 
 /// What it listens for right now, a bit for each.

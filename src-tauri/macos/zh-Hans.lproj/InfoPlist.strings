@@ -7,5 +7,6 @@
 "NSAppleEventsUsageDescription" = "Nobi 显示并控制 Spotify 或“音乐”中正在播放的歌曲。它还会在“终端”或 iTerm2 中打开会话所在的标签页。";
 "NSDesktopFolderUsageDescription" = "Nobi 会保留代理在这里删除的文件，方便你恢复。";
 "NSDocumentsFolderUsageDescription" = "Nobi 会保留代理在这里删除的文件，方便你恢复。";
-"NSDownloadsFolderUsageDescription" = "Nobi 会保留代理在这里删除的文件，方便你恢复。";
-"NSMicrophoneUsageDescription" = "只有在你与 Nobi 交谈时，Nobi 才会在这里收听。";
+"NSDownloadsFolderUsageDescription" = "Nobi 会保留代理在这里删除的文件，方便你恢复。你要求时，它也会在下载完成后告诉你。";
+"NSMicrophoneUsageDescription" = "只有在你与 Nobi 交谈、听写或测试麦克风时，Nobi 才会在这里收听。";
+"NSLocalNetworkUsageDescription" = "Nobi 通过你自己的 ssh 连接你在设置中添加的机器。";

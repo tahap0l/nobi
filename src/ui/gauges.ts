@@ -1,8 +1,8 @@
 // How far a session has come with what is limited, on one line of its page: how full its context is, with the way to
-// empty it once that is worth a thought, the plan's two windows, and what the session has cost.
+// empty it once that is worth a thought, the plan's windows, and what the session has cost.
 
 import type { CompactWay } from "../core/bridge";
-import { current, tone, type PlanLimits, type WindowKey } from "../core/limits";
+import { WINDOWS, current, tone, type PlanLimits } from "../core/limits";
 import type { SessionUsage } from "../core/state";
 import { colon, fmtNum, fmtPercent } from "../i18n/core";
 import { t } from "../i18n/island";
@@ -12,7 +12,7 @@ import { resetNote } from "./limit-text";
 /** From this much on there is something to gain by compacting, percent. */
 export const COMPACT_FROM = 60;
 
-const LABEL: Record<WindowKey, "use.fiveHour" | "use.sevenDay"> = { fiveHour: "use.fiveHour", sevenDay: "use.sevenDay" };
+const LABEL = { fiveHour: "use.fiveHour", day: "use.day", sevenDay: "use.sevenDay", month: "use.month", budget: "use.budget" } as const;
 
 const part = (pct: number) => Math.max(0, Math.min(100, pct));
 
@@ -42,7 +42,7 @@ export function gauges(usage: SessionUsage | null, limits: PlanLimits | null, wa
     }
   }
   const quiet: HTMLElement[] = [];
-  for (const key of ["fiveHour", "sevenDay"] as const) {
+  for (const key of WINDOWS) {
     const window = current(limits, key, now);
     if (!window) continue;
     const text = fmtPercent(part(window.used));
