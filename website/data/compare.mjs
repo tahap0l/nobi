@@ -231,7 +231,7 @@ export const rows = [
   },
   {
     what: { tr: "Başka makinelerdeki oturumlar", en: "Sessions on other machines" },
-    nobi: no(),
+    nobi: yes("SSH; Docker ve devcontainer", "SSH; Docker and devcontainers"),
     openbar: yes("SSH; Docker ve devcontainer", "SSH; Docker and devcontainers", "obRemote"),
     codeisland: yes("SSH", "SSH", "ciReadme"),
     coucou: partly("Bir kılavuzla, SSH tüneli üzerinden", "Through an SSH tunnel, by a guide", "ccRemote"),
@@ -251,6 +251,13 @@ export const rows = [
     what: { tr: "Oturuma yazma, başlatma", en: "Writing to a session, starting one" },
     nobi: yes("Telegram", "Telegram"),
     openbar: yes(null, null, "obAway"), codeisland: unsaid("ciReadme"), coucou: yes(null, null, "ccReadme"), vibe: no(null, null, "viPhone"),
+  },
+  {
+    what: { tr: "Kendi telefon uygulaması", en: "A phone app of its own" },
+    nobi: no("Telegram'daki kendi botun", "A Telegram bot of yours"),
+    openbar: unsaid("obAway"),
+    codeisland: yes("iPhone", "iPhone", "ciLog"), coucou: yes("iPhone, Android", "iPhone, Android", "ccReadme"),
+    vibe: partly("Yalnızca bildirim", "Notifications only", "viPhone"),
   },
 
   { group: { tr: "Bunların dışında", en: "Besides" } },
@@ -276,6 +283,11 @@ export const rows = [
     codeisland: unsaid("ciReadme"),
     coucou: is("Posta, müzik, dikte, toplantı notları; GitHub, Stripe, Notion ve başkaları", "Mail, music, dictation, meeting notes; GitHub, Stripe, Notion and others", "ccReadme"),
     vibe: unsaid("viHome"),
+  },
+  {
+    what: { tr: "Pano geçmişi", en: "Clipboard history" },
+    nobi: no(),
+    openbar: yes(null, null, "obDocs"), codeisland: unsaid("ciReadme"), coucou: unsaid("ccReadme"), vibe: unsaid("viHome"),
   },
 
   { group: { tr: "Kurmadan önce", en: "Before you install" } },

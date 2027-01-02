@@ -38,7 +38,7 @@ export function mockMachines(q: URLSearchParams, emit: (event: string, what: unk
   let wanted: { far: Far; agent: string | null; install: boolean } | null = null;
   const tell = () => emit("far-changed", null);
   return {
-    farList: async () => structuredClone(rows),
+    farList: async () => JSON.parse(JSON.stringify(rows)),
     farOffered: async () => (await wait(200), (how === "few" ? offers.slice(4, 6) : offers).filter((one) => !of(one))),
     farLook: async (far) => {
       if (!of(far)) rows = [...rows, row({ kind: far.kind, name: far.name })];

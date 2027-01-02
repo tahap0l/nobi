@@ -81,6 +81,9 @@ const SHOTS = [
   // Written to while it works, and something it read gives it orders.
   { name: "told", path: "?demo=session&told&theme=fox", size: ISLAND },
   { name: "trap", path: "?demo=session&trap&theme=kangal", size: ISLAND },
+  // Sessions on a server and in a container, and a request from there.
+  { name: "far", path: "?demo=far", size: ISLAND },
+  { name: "far-asks", path: "?demo=far&asks", size: ISLAND },
   // A question of an agent's own, and what scripts have said.
   { name: "ask", path: "?demo=ask&with=options&theme=panda", size: ISLAND },
   { name: "said", path: "?demo=said&theme=panda", size: ISLAND },

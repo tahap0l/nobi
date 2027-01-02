@@ -3343,6 +3343,9 @@ mod tests {
             | "mind_ready" | "app_pictures" => SETTINGS_AND_TALK,
             "chatgpt_sign_out" | "mind_models" | "ollama_start" | "key_save" | "key_forget" | "key_there" => SETTINGS,
             "plans" | "plan_look" | "plan_key_save" | "plan_forget" => SETTINGS,
+            // Other machines are picked, looked at and connected there alone (far.rs).
+            "far_list" | "far_offered" | "far_look" | "far_preview" | "far_apply" | "far_update" | "far_switch"
+            | "far_forget" | "far_terminal" => SETTINGS,
             // Only the bubble can begin a talk; the island and the page Voice, which say that one is on, can end it.
             "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
             "live_end" => &["island", "settings", "talk"],

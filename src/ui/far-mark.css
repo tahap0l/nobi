@@ -10,7 +10,7 @@
   height: 18px;
   padding: 0 6px 0 5px;
   border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
-  border-radius: 6px;
+  border-radius: var(--r-mark);
   color: var(--text-2);
   font-size: var(--t-small);
   line-height: 1;
