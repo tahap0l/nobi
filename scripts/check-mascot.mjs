@@ -430,14 +430,8 @@ const TRIALS = [
     await p.system("less");
     await p.open("/settings.html?tab=maskot&lang=en", "!!document.querySelector('[data-fk^=buddyLively]')", "there is no such choice");
     const is = async (how, why) => {
-      const chosen = () => p.run("document.querySelector('[data-fk^=buddyLively][aria-checked=true]')?.dataset.fk.split(':')[1]");
       await sleep(250);
-      let on = await chosen();
-      // A computer with much to do draws it later.
-      for (let i = 0; i < 40 && on !== how; i++) {
-        await sleep(100);
-        on = await chosen();
-      }
+      const on = await p.run("document.querySelector('[data-fk^=buddyLively][aria-checked=true]')?.dataset.fk.split(':')[1]");
       wants(on === how, `${why}: ${on}`);
     };
     const press = (how) => p.run(`document.querySelector('[data-fk="buddyLively:${how}"]').click()`);
@@ -790,7 +784,11 @@ try {
     const p = {
       send, run,
       rust: (what) => run(`rust.${what}`),
-      system: (wish) => send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: wish === "less" ? "reduce" : "no-preference" }] }),
+      async system(wish) {
+        await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: wish === "less" ? "reduce" : "no-preference" }] });
+        // A page hears of it with its next frame, and of two in one frame not at all.
+        await run("new Promise((then) => requestAnimationFrame(() => requestAnimationFrame(() => then(true))))");
+      },
       async open(page, ready, why) {
         await visit(devtools, session, address(page));
         await until(ready, why);
