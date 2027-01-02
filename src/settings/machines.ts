@@ -64,6 +64,8 @@ const TONES: Record<FarRow["stands"], [Tone, MsgKey]> = {
   notLinux: ["bad", "far.s.notLinux"],
 };
 
+const isLost = (stands: FarRow["stands"]): boolean => TONES[stands][0] !== "ok" && TONES[stands][0] !== "muted";
+
 /** What ssh asks or says there, a terminal shows. */
 const IN_A_TERMINAL: readonly string[] = ["unknown", "changed", "refused", "silent"];
 
@@ -94,7 +96,10 @@ async function read(looks: boolean): Promise<void> {
   const was = JSON.stringify(machines?.map(({ row }) => row));
   machines = rows.map((row) => {
     const had = machines?.find((m) => keyOf(m.row) === keyOf(row));
-    return had ? Object.assign(had, { row }) : blank(row);
+    if (!had) return blank(row);
+    // What went well is no news once the line is lost.
+    if (had.message?.ok && isLost(row.stands)) had.message = null;
+    return Object.assign(had, { row });
   }).concat((machines ?? []).filter((m) => m.looking && !rows.some((row) => keyOf(row) === keyOf(m.row))));
   if (JSON.stringify(rows) !== was) rerenderSoon("ajanlar");
 }
