@@ -72,8 +72,9 @@ When nothing needs you, the island steps back into the edge of the screen. The
    only when you click. Then restart the sessions that are open.
 
 The installation guide has every step for [Windows](docs/install.md#3-install),
-[macOS](docs/install.md#macos) and [Linux](docs/install.md#linux). An agent inside WSL or a container isn't
-covered.
+[macOS](docs/install.md#macos) and [Linux](docs/install.md#linux). Agents on a
+server or in a container [connect over your own SSH and Docker](docs/using.md#agents-on-other-machines-and-in-containers);
+one inside WSL isn't covered.
 
 > [!IMPORTANT]
 > **On Linux, HIGH and CRITICAL requests are approved in the terminal**, because Nobi can't tell your click from

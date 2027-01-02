@@ -7,6 +7,165 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.9.1] - 2027-01-02
+
+From a finished turn to a merged pull request on the island, agents that start later or every weekday, pictures both ways, the
+search in old sessions, work from your phone, agents on your servers and in containers, and a page Voice that is worth its name.
+
+### Added
+
+- **From a finished turn to a merged pull request, without leaving the island.** In a git repository a session's page now shows
+  how far its work has come: **Commit · PR · Checks · Tidy up**. What is done has its mark, what comes next is the button, each
+  opens in its place, and nothing of it happens without your press.
+  - **Commit.** The files this session has changed are ticked, yours and everybody else's aren't, and one that holds a key is
+    named and left out. A new branch is proposed on `main`, and a message from what you asked for; whoever answers your questions
+    can write it, from the files' names and numbers of lines, or from the changes if you tick that. What is committed is what
+    stands there, not what was written since, and what you have staged stays staged.
+  - **PR.** One press pushes the branch, another opens the pull request with the title and text that stand there, as a draft if
+    you like, through your own `gh`. Without it, and on GitLab, Bitbucket, Gitea or Codeberg, the right page opens in the browser.
+    Nothing is forced, and nothing is pushed to the branch everybody works on.
+  - **Checks.** The island says once how they came out. One that failed leads to its page, or as a message into the box for the
+    agent, for you to send.
+  - **Tidy up.** Once it is merged the worktree goes as ever, its branch with it, and the project's folder is back on `main`.
+  - **Your hooks run as if you had typed `git commit`,** as long as they are what they were when the agent came. Where one may
+    have been changed or taken away, or the address a push goes to is another one, nothing runs: the command is yours for the
+    terminal, or the agent's as a message. `SECURITY.md` has the whole of it.
+- **An agent can start later.** The clock beside **Start** has it begin at a time (*3 am*, *tomorrow 9:30*, *in 2 hours*), when
+  the limit resets, or when another session is done. Or write it to the mascot, `codex: fix the login test, at 3 am`, `… when my
+  limit resets`, `… when shop-web is done`, in any of the seventeen languages. What waits stands in a quiet line on the island
+  and in **Settings → Agents → Scheduled**, to be changed, started now or deleted. At its time it opens in your terminal as if
+  you had just pressed Enter. If the computer slept or Nobi was closed, it starts within the hour or asks you.
+- **And again and again.** *Every weekday at 9: look at last night's CI and tell me what broke*: a name, a time, a session and, if
+  you like, a worktree of its own for each run, and how the last one went in one sentence with its seal. One that still works
+  isn't started twice, and three failures in a row pause it. Four things to begin with are there for you to change. What it asks
+  in the night waits for you, and the mascot's word in the morning says whose question it is.
+- **A message can wait until the turn is over:** the clock beside the arrow on a session's page, *then run the tests*.
+- **Pictures go along to an agent that runs.** The box on a session's page has a **+** now: a picture of your screen, whole or the
+  part you drag a frame round, or a file; pasted and dropped ones lie in it, too. One colour of pen and **Undo** draw on a picture
+  before it goes, and it needs no word beside it. Claude Code in tmux or kitty gets the picture itself, every other way the file.
+  What the mascot's bubble shows (*Look at my screen*, what the mascot was set down on, a picture you gave it) goes to a session
+  with *Send to shop-web*.
+- **The pictures an agent made stand on its page,** charts, logos and screenshots, the replaced ones half before and half after;
+  large with a slider between the two and the way to the folder. A finished row in the list has the last one at its end.
+- **Where did we solve that?** Ask the mascot, *where did we fix the login test?*, or search in **Settings → History → Past
+  sessions**: Nobi looks through the sessions that Claude Code, Codex, Gemini CLI and Qwen Code keep on your computer and shows up
+  to five, the best first: what you had asked for, two lines of the place with your words marked, and the files that were changed.
+  **Open again** takes a session of Claude Code or Codex up in your terminal (or brings its window forward if it still runs), and
+  **Ask with this** lays the place beside your next question. In all seventeen languages. Off until you switch it on; read only
+  while you wait, with no index, and nothing of it leaves your computer.
+- **Work from your phone** (**Settings → Safety**, on the card *Approvals on your phone*, off at first). The Telegram bot that
+  brings your requests now takes what you write, too. `/sessions` says who is working, waiting or done; press one to read its
+  agent's last words, and what you write then goes to it. So does a reply to any message about a session, and a picture. `/new`
+  starts an agent in one of your projects, after a **Start** that works once and for two minutes. `/stop` stops a session or all
+  of them, `/changes` lists the files one has changed and sends the diff you press, `/limits` and `/later` say what is left of your
+  limits and what starts later, and `/close` switches all of it off. The commands have Turkish names as well, and stand in the
+  bot's menu in Nobi's language.
+  - **Questions and plans can be answered there.** An agent's question comes with its choices as buttons, or you reply in your own
+    words, also when it asks as its turn ends. A plan goes back with what should be different, or is approved if all it asks for is
+    LOW or MEDIUM and can be read for sure.
+  - **Voice messages** to the bot are written down by OpenAI, if you chose it for your dictation. You read the words first and
+    press **Send**.
+  - What you did from the phone shows on the island for a moment, and stands in the session's timeline and in the history as *From
+    the phone*.
+- **Agents on other machines show on the island.** **Settings → Agents → Machines** lists the names in your `~/.ssh/config` and the
+  containers that run on this computer. Pick one, connect an agent there after the same reviewed diff as here, and what it does,
+  asks and finishes stands on the island like everything else, with the machine's name in a frame of its own: on the row, the
+  card, the page, in the history, on the phone, and on the button itself, *Allow · prod*.
+  - **The way there is your own `ssh`,** with your keys, agent, jump hosts and known hosts. Nobi sees no password and opens no port,
+    here or there. What only ssh can ask you, it asks in a terminal: **Open in a terminal**.
+  - **Linux there, on x86-64 or ARM64, and nothing to install:** the small static relay comes with Nobi and goes there with your
+    press. A newer Nobi offers the newer one, and **Remove** takes all of it out again.
+  - **You can write to an agent there while it works, and stop it.** What needs this computer's files or windows is not on its page.
+  - **Containers and dev containers** work the same way, through `docker exec`. Their images stay as they are.
+  - When the line breaks, or Nobi is closed, the agent there goes on as it would without Nobi.
+- **Nine more agents, thirty-three in all:** Oh My Pi, DeepSeek Harness, Hermes, Cline, MiniMax Code, Deep Agents Code, Crush,
+  Junie and Trae. Their sessions show on the island, your rules refuse what they refuse elsewhere, and what you write to one
+  reaches it. What Oh My Pi, DeepSeek Harness and Deep Agents Code ask can be answered on the island. The first six were tried
+  with the real program; Crush, Junie and Trae are connected by their makers' documents (**Settings → Agents → Who can do what**).
+- **Antigravity and Amp take a word now:** they can be refused a call, sent a message and stopped, by their makers' documents.
+  Kimi Code reads what you write while it works, not only as its turn ends. Renew the connection to Amp for it.
+- **Limits and balances** (**Settings → Agents**, each off at first). Kimi Code and Grok Build CLI say how much of their plan is
+  used, by day, week or month; OpenRouter what its key may still spend; DeepSeek and Kimi's API what is left on the account. They
+  stand where Claude Code's limits do, with the same word at 80 % and 95 %. What one doesn't say isn't shown.
+- **The page Voice lives.** At its head the mascot stands with the wave of the talk and one large **Talk**: while you talk it shows
+  who speaks, how loud you both are, and ends the talk from there too. Below it three cards, one thing each: *Talking*, *News in
+  words*, *Dictation*.
+  - **A talk has its microphone, its speaker and its language.** Choose the microphone and, on Windows, the speaker, or leave them
+    to the system; one that is unplugged gives way to the system's until it is back. **Try** shows for six seconds how loud the
+    microphone hears you, and plays two notes on the speaker. The talk can be in another language than Nobi, need not stop when
+    you speak (*Stops when you speak*), and need not be written down (*What is said as text*).
+  - **News in words is a card of its own.** Which news is said (a request, a question, a finished or failed session at first;
+    timers and reminders, meetings and the good morning to tick), in which of your computer's voices, how fast, how loud, apart
+    from the tones, and whether like the mascot or plain. **Listen** says a sentence of a kind you ticked. Without a voice for your
+    language, **Add a voice** opens the page of Windows or macOS where one is added; on Linux the two packages stand there to copy.
+- **Speak instead of type** (Windows, macOS). A microphone in Nobi's boxes, the mascot's line, a message to an agent, the box that
+  starts one or asks an AI, a note of your day, writes what you say where the cursor stands. It is never sent by itself. Your
+  system's own dictation listens at first; with an OpenAI key you can have OpenAI write it down instead, and then hold a shortcut
+  while you speak (**Settings → Shortcuts**, *Dictate*, unassigned at first). The bubble shows all the while that it records, for
+  90 seconds at most, and neither the recording nor the words are kept.
+- **Seventeen more things to wear, two at a time.** For its head: fez, kalpak, headscarf with lace, chef's hat, graduation cap,
+  flower crown, nightcap, miner's helmet, rain hat, reading glasses. For its body: scarf, bow tie, cape, backpack, pocket watch,
+  headphones, knitted booties. One of each at once, in **Settings → Mascot** and in the mascot's menu. A scarf's long end trails
+  when it runs, a cape flies, the watch swings on its chain, glasses slide down its nose while it reads and a wing pushes them up,
+  and the miner's lamp burns at night.
+- **Tell me when the download is done** works on a Mac, too, with Safari, Chrome, Firefox and the others; macOS asks you once
+  whether Nobi may look into Downloads.
+- The mascot and the day card know the small hours by their names: *3 de la madrugada*, *夜中の3時*, *凌晨3点*, *새벽 3시*.
+
+### Changed
+
+- **The app's icon is the owl in the round,** from 64 pixels up; smaller it stays the drawing.
+- *How it tells you* in **Settings → Notifications** keeps tones or the mascot's voice; what is said in words moved to the page
+  Voice, so that nothing stands twice. Settings you had stay as they were.
+- The assistant's microphone listens the way you chose on the page Voice. macOS asks for the microphone with a sentence that names
+  dictating and trying it as well.
+- By the season the mascot has a scarf with its knitted hat and its beret, and a bow tie with its party hat.
+- Dragon, goldfish, paper boat and hedgehog are lighter to draw.
+
+### Fixed
+
+- The wing that points at a request, waves or beats was cut off at the edge of the mascot's window on the desktop.
+- What was typed into *Choose a test* on a session's page went into your terminal instead.
+- *Every weekday at 9: stand-up*: a colon behind the hour no longer hides the time. In Polish *o 3 w nocy* is an hour again, and
+  not three weeks.
+- Hats show on the tortoise and the paper boat in the round, and go with a head that moves by itself. The Kangal's tail was hidden
+  when it walked to the right, and a laptop was small under a long snout.
+- A call of OpenCode 2 that waited on the island and that nobody answered was refused, though OpenCode 2 can ask about it in its own
+  window. It asks there now.
+- Anybody can write to a Telegram bot, and enough very long messages could keep Nobi from reading the presses behind them. It now
+  reads them in smaller portions.
+
+### Security
+
+- Nothing pressed or written on the phone allows a HIGH or CRITICAL call. While such a request of a session waits on the island,
+  what you write to that session is held back, and the bot says so. A session that was ever told anything from the phone, or
+  started there, asks at the computer before every call of that risk for as long as it lives, whatever mode its agent is in and
+  whatever the brake is set to. Only the person who connected the phone is heard, in their own chat with the bot: no groups,
+  no forwarded or edited messages, nothing older than two minutes. Ten wrong messages within a minute switch working from the
+  phone off until you switch it on again at the computer. And a word from there goes only to agents that were tried and of whom it
+  is known that every such call is asked about at the computer or refused, whatever their mode.
+- The files in which the new agents keep their hooks, plug-ins and settings are guarded like those of the others, and starting one
+  so that it asks nobody (`cline -y`, `hermes --yolo`, `mcode --permission full` …) is HIGH.
+- **What a connected machine says is not believed.** Every event is made anew from a closed list. It can speak for no session but its
+  own, reaches no file, window or program of this computer, and gets a share of the cards, sounds and history that it can't
+  exceed. A request from there is scored by that machine's folders and held like any other; of your rules only those that ask or
+  refuse hold there. `SECURITY.md` has the whole of it.
+- An agent that starts the relay's own end on such a machine (`nobi-hook serve`), by which it could answer the others there, is
+  CRITICAL.
+- What you planned with your own press is the only thing that starts without one in that moment. Its words are fixed as you plan
+  it, and nothing is ever filled in from a file, the web or an agent's answer. It has no right more than any other agent, and Nobi
+  commits, pushes, merges and sends nothing of what it made.
+- Whatever Nobi has git look at, it no longer runs the repository's own `gpg.program` for signatures in its history
+  (`log.showSignature`), starts no housekeeping (`gc.auto`), and on git 2.54 and newer switches off hooks that stand in a
+  repository's settings by the names they have there.
+- On Windows a mere look at a path on a server (`\\server\share`) signs in there. Nobi no longer looks at one before anybody has
+  decided on the call it stands in.
+- An agent's picture never stands beside a request, lies on paper of its own, and is unpacked only once Nobi has read how large it
+  is. What is shown of a past session is cleaned and masked before it is cut, and is plain text.
+- The microphone is the bubble's during a talk or a dictation, and the settings window's for eight seconds after **Try**; the
+  island never has it. A dictation ends after 90 seconds, with a locked screen and with a sleep. What is dictated goes to OpenAI
+  only for whoever chose that and has said yes to OpenAI with a key.
+
 ## [4.9.0] - 2027-01-01
 
 The mascots are three-dimensional now, all of them, and there are six new ones. They move more, by their own weight, and do
@@ -938,7 +1097,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.9.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.9.1...HEAD
+[4.9.1]: https://github.com/tahap0l/nobi/compare/v4.9.0...v4.9.1
 [4.9.0]: https://github.com/tahap0l/nobi/compare/v4.8.0...v4.9.0
 [4.8.0]: https://github.com/tahap0l/nobi/compare/v4.7.0...v4.8.0
 [4.7.0]: https://github.com/tahap0l/nobi/compare/v4.6.8...v4.7.0

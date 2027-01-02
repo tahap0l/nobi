@@ -180,6 +180,7 @@
       allFinish: "Biten işten birleşen PR'a",
       allPast: "“Bunu nerede çözmüştük?”",
       allWork: "Ajanlarına telefondan yaz",
+      allFar: "Sunucundaki, konteynerdeki ajan da adada",
       allScripts: "Betiklerin de sana sorsun",
       allAwake: "O çalışırken bilgisayar uyumaz",
       allHistory: "Verdiğin her kararın geçmişi",
@@ -199,7 +200,8 @@
       n491b: "Ajan gece 3'te, limit yenilenince ya da her hafta içi 9'da başlasın",
       n491c: "Ajanlarına telefonundan yaz, resim gönder, yenisini başlat",
       n491d: "“Giriş testini nerede düzeltmiştik?” Eski oturumlarda bulur",
-      n491e: "Dokuz yeni ajan, on yedi yeni kıyafet, baştan yapılan Konuşma sayfası",
+      n491e: "SSH ile çalıştığın makinedeki ve konteynerdeki ajanlar da adada",
+      n491f: "Dokuz yeni ajan, on yedi yeni kıyafet, baştan yapılan Konuşma sayfası",
 
       // Home: download.
       dlTitle: "Nobi'yi indir.",
@@ -408,6 +410,7 @@
       allFinish: "From a finished turn to a merged PR",
       allPast: "“Where did we solve that?”",
       allWork: "Write to your agents from your phone",
+      allFar: "Agents on a server or in a container, too",
       allScripts: "Your own scripts can ask you",
       allAwake: "The computer stays awake while it works",
       allHistory: "A history of every decision you made",
@@ -427,7 +430,8 @@
       n491b: "Have an agent start at 3 am, when the limit resets or every weekday at 9",
       n491c: "Write to your agents from your phone, send a picture, start a new one",
       n491d: "“Where did we fix the login test?” It finds the place in your old sessions",
-      n491e: "Nine more agents, seventeen new things to wear, and a page Voice made anew",
+      n491e: "Agents on a machine you reach over SSH, or in a container, show on the island, too",
+      n491f: "Nine more agents, seventeen new things to wear, and a page Voice made anew",
 
       dlTitle: "Get Nobi.",
       dlLatest: "Latest release",

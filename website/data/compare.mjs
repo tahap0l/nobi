@@ -231,7 +231,7 @@ export const rows = [
   },
   {
     what: { tr: "Başka makinelerdeki oturumlar", en: "Sessions on other machines" },
-    nobi: no(),
+    nobi: yes("SSH; Docker ve devcontainer", "SSH; Docker and devcontainers"),
     openbar: yes("SSH; Docker ve devcontainer", "SSH; Docker and devcontainers", "obRemote"),
     codeisland: yes("SSH", "SSH", "ciReadme"),
     coucou: partly("Bir kılavuzla, SSH tüneli üzerinden", "Through an SSH tunnel, by a guide", "ccRemote"),

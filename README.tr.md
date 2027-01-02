@@ -72,7 +72,9 @@ adayı tarayıcında açar, bir şey kurman gerekmez.
    gösterir ve ancak sen tıklayınca yazar. Sonra açık oturumları yeniden başlat.
 
 Kurulum kılavuzu her adımı [Windows](docs/kurulum.md#3-kurulum), [macOS](docs/kurulum.md#macos) ve
-[Linux](docs/kurulum.md#linux) için anlatır. WSL ya da bir konteyner içindeki ajan desteklenmez.
+[Linux](docs/kurulum.md#linux) için anlatır. Sunucundaki ve
+konteynerdeki ajanlar [kendi SSH'ınla ve Docker'ınla bağlanır](docs/kullanim.md#başka-makinelerde-ve-konteynerlerde-çalışan-ajanlar);
+WSL içindeki ajan desteklenmez.
 
 > [!IMPORTANT]
 > **Linux'ta YÜKSEK ve KRİTİK istekler terminalde onaylanır:** Nobi orada senin tıklamanı bir programın sahte
