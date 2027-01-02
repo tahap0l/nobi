@@ -1449,6 +1449,12 @@ svg.filled { fill: currentColor; }
   justify-content: center;
 }
 
+/* The words of a yes, with the machine it is for behind them: the name alone gives way, before the word and before the
+   buttons beside it. */
+.btn-says { display: flex; min-width: 0; overflow: hidden; }
+.on-far { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.is-far .btn-allow { flex-shrink: 9999; }
+
 .btn-small { height: 32px; padding: 0 var(--s-3); }
 .btn-small.btn-ghost { margin-left: 0; }
 

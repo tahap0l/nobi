@@ -3,6 +3,7 @@
 
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 await import("./fake-window.mjs");
 const { farOf, inLine, inWords, isDown, lineIs, mayBeHeard, pathThere } = await import("../src/core/far.ts");
@@ -159,6 +160,27 @@ test("the card says where it would run, in a sign that no name can pass for, and
   injectHook(island, { hook_event_name: "PermissionRequest", session_id: "docker://web#a", cwd: "docker://web/w", ...request("r4") });
   assert.deepEqual(shows(), [false, "web", "Allow · web", "w"]);
   assert.match(pillSays(Date.now(), () => undefined).text, /web · w/);
+});
+
+test("a long name of a machine is cut on the button, and never the word before it", () => {
+  const view = buildViews(new Proxy({}, { get: () => () => {} })).views.get("approval");
+  [State.mode, State.view] = ["expanded", "approval"];
+  [State.approvals, State.sessions] = [[], []];
+  const name = "ec2-production-frontend-eu-central-1a.internal.example";
+  injectHook(island, { hook_event_name: "PermissionRequest", session_id: `ssh://${name}#1`, cwd: `ssh://${name}/srv/shop`, ...request("long") });
+  view.sync();
+  // The name is a part of its own on each of the three that let something run there, and the one part that gives way.
+  assert.deepEqual(view.el.byClass("btn-says").map((says) => says.byClass("on-far").map((part) => part.textContent)), Array(3).fill([` · ${name}`]));
+  assert.ok(view.el.classList.contains("is-far"));
+  const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.on-far \{[^}]*min-width: 0;[^}]*text-overflow: ellipsis;/);
+  assert.match(css, /\.is-far \.btn-allow \{ flex-shrink: \d{3,}; \}/);
+  [State.approvals, State.sessions] = [[], []];
+  here("PermissionRequest", request("near"));
+  view.sync();
+  assert.equal(view.el.byClass("on-far").length, 0);
+  assert.ok(!view.el.classList.contains("is-far"));
+  State.approvals = [];
 });
 
 test("a machine has itself heard six times a minute, and this computer is heard each time", () => {

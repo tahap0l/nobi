@@ -1504,8 +1504,9 @@ function bringToFront(id: string) {
   State.notify();
 }
 
-/** What a button says that lets something run on another machine: on which. */
-const onIt = (text: string, far: Far | null): string => (far ? `${text} · ${far.name}` : text);
+/** What a button says that lets something run on another machine: on which. A long name is cut, never the word before it. */
+const sayOn = (says: HTMLElement, text: string, far: Far | null): void =>
+  says.replaceChildren(text, ...(far ? [h("span", { class: "on-far", text: ` · ${far.name}` })] : []));
 
 /**
  * A box that scrolls fades out at its end while part of it is below, and an arrow stands in the fade: nothing to press,
@@ -1694,7 +1695,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   // ── The decisions ────────────────────────────────────────────────────────────
   const holdFill = h("span", { class: "hold-fill" });
   const holdEdge = h("i", { class: "hold-edge" });
-  const allowLabel = h("span", { class: "hold-label" });
+  const allowLabel = h("span", { class: "hold-label btn-says" });
   const allowBtn = h("button", { class: "btn btn-allow", type: "button", "data-decision": "allow" }, holdFill, holdEdge, allowLabel);
   /** What a yes says of itself, over the button it was given with. */
   const done = h("span", { class: "answer-done" });
@@ -1712,9 +1713,11 @@ function buildApproval(actions: ViewActions): ViewHost {
   const termIcon = h("span", { class: "btn-icon" });
   const termLabel = h("span");
   const termBtn = h("button", { class: "btn btn-ghost", type: "button", "data-decision": "deny" }, termIcon, termLabel);
-  const sendBtn = h("button", { class: "btn btn-allow", type: "button", text: t("q.send"), "data-decision": "allow" });
+  const sendSays = h("span", { class: "btn-says" });
+  const sendBtn = h("button", { class: "btn btn-allow", type: "button", "data-decision": "allow" }, sendSays);
   const reviseBtn = h("button", { class: "btn btn-deny btn-back", type: "button", text: t("plan.revise"), "data-decision": "deny" });
-  const approvePlanBtn = h("button", { class: "btn btn-allow", type: "button", text: t("plan.approve"), "data-decision": "allow" });
+  const planSays = h("span", { class: "btn-says" });
+  const approvePlanBtn = h("button", { class: "btn btn-allow", type: "button", "data-decision": "allow" }, planSays);
   const feedback = h("textarea", {
     class: "plan-feedback",
     rows: 2,
@@ -2801,9 +2804,10 @@ function buildApproval(actions: ViewActions): ViewHost {
     const session = State.session(a.sessionId);
     const far = farOf(a.sessionId);
     where.paint(far);
+    el.classList.toggle("is-far", !!far);
     whoName.textContent = session ? (far ? plainName(session) : session.name) : t("ap.session");
-    approvePlanBtn.textContent = onIt(t("plan.approve"), far);
-    sendBtn.textContent = onIt(t("q.send"), far);
+    sayOn(planSays, t("plan.approve"), far);
+    sayOn(sendSays, t("q.send"), far);
     // A session from the Claude desktop app asks in its own window, not a
     // terminal: its button says so, with the app's icon rather than a prompt.
     // So does Cursor, which shows its own prompt when Nobi hands a request
@@ -2934,7 +2938,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
 
     const hold = needsHold(r.level);
-    allowLabel.textContent = onIt(hold ? t("ap.holdAllow") : t("ap.allow"), far);
+    sayOn(allowLabel, hold ? t("ap.holdAllow") : t("ap.allow"), far);
     // Asked nowhere else, and not to be allowed here: the button is there, and says why once it is pressed.
     const never = handOffOnly && place === "nowhere";
     if (never) allowLabel.textContent = t("ap.allow");
