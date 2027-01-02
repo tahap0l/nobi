@@ -1031,6 +1031,11 @@ what it does, what it asks, how its turn ended. **Settings → Agents → Machin
 shows what it would write into that agent's settings on that machine, and where its relay would go. Nothing is written
 before you approve it, and a dated backup stays there.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/far-day.webp"><img src="media/en/far.webp" width="49%" alt="Three sessions on the island: Codex · blog in the container blog-dev-1 is done, shop-web on this computer is thinking, and shop on the server prod runs journalctl. The container and the server have their names in a frame"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/far-asks-day.webp"><img src="media/en/far-asks.webp" width="49%" alt="A MEDIUM request from the server prod: Restarts a service, sudo systemctl restart worker in ssh://prod/srv/shop. The button says Allow · prod"></picture>
+</p>
+
 - **The machine's name stands on the card,** in a frame of its own beside the risk level, and on the button:
   *Allow · prod*. Nobi puts it there. Whatever an agent calls itself, it can't change it.
 - **A request is judged as it would run there,** by the same engine and with that machine's folders. HIGH and CRITICAL

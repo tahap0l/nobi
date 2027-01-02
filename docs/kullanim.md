@@ -1037,6 +1037,11 @@ o sırada çalışan konteynerleri listeler. Birini seç; Nobi orada hangi ajanl
 ajanın ayarlarına ne yazılacağını ve relay'in nereye konacağını gösterir. Sen onaylamadan hiçbir şey yazılmaz; tarihli bir
 yedek de orada kalır.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/far-day.webp"><img src="media/tr/far.webp" width="49%" alt="Adada üç oturum: blog-dev-1 konteynerindeki Codex · blog bitti, bu bilgisayardaki shop-web düşünüyor, prod sunucusundaki shop journalctl çalıştırıyor. Konteynerin ve sunucunun adı bir çerçevede"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/far-asks-day.webp"><img src="media/tr/far-asks.webp" width="49%" alt="prod sunucusundan ORTA bir istek: Bir hizmeti yeniden başlatıyor, ssh://prod/srv/shop içinde sudo systemctl restart worker. Düğmede İzin ver · prod yazıyor"></picture>
+</p>
+
 - **Makinenin adı kartta yazar:** risk seviyesinin yanında kendi çerçevesinde, bir de düğmede, *İzin ver · prod* diye. Onu
   oraya Nobi koyar. Ajan kendine ne derse desin bunu değiştiremez.
 - **İstek, orada nasıl çalışacaksa öyle değerlendirilir:** aynı motorla ve o makinenin klasörleriyle. YÜKSEK ve KRİTİK
