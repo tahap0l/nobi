@@ -8,6 +8,8 @@
 //! The relay for another machine is one for Linux. On Windows and macOS only Nobi's end is tested, by itself.
 #![cfg_attr(not(target_os = "linux"), allow(dead_code))]
 
+// What of it only the app itself has a use for, the app's own build looks after.
+#[allow(dead_code)]
 mod far {
     #[path = "../../../src-tauri/src/far/child.rs"]
     pub mod child;
