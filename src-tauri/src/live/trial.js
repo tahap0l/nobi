@@ -70,7 +70,8 @@
 
   /** What the bubble shows, and what has come here. */
   trial.now = () => {
-    const bar = document.querySelector(".live-bar");
+    // The bar of a dictation looks the same and stands before it.
+    const bar = document.querySelector(".live-bar:not(.dictate-bar)");
     const { microphone, heard, error, messages } = trial;
     return JSON.stringify({
       can: typeof RTCPeerConnection === "function" && typeof devices?.getUserMedia === "function",

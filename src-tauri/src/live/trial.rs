@@ -213,7 +213,7 @@ fn talk_once(app: &AppHandle, pretends: bool) -> Value {
         std::thread::sleep(SHOWN);
         // The microphone closes, and opens again.
         for (what, state) in [("muted", "muted"), ("again", "on")] {
-            ask(app, "(document.querySelector('.live-bar .tool').click(), '')");
+            ask(app, "(document.querySelector('.live-bar:not(.dictate-bar) .tool').click(), '')");
             out[what] = json!(until(app, Duration::from_secs(8), |page| page["state"] == state)["state"] == state);
         }
         press(app);

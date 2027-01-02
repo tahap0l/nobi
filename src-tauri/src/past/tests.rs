@@ -325,7 +325,8 @@ fn looking_changes_nothing_on_the_disk() {
     fn all(dir: &Path) -> Vec<(PathBuf, u64, SystemTime)> {
         let mut found = Vec::new();
         for entry in std::fs::read_dir(dir).unwrap().flatten() {
-            let meta = entry.metadata().unwrap();
+            // Asked of the file itself: what Windows notes of it in its folder comes later.
+            let meta = std::fs::metadata(entry.path()).unwrap();
             if meta.is_dir() {
                 found.extend(all(&entry.path()));
             }

@@ -1869,10 +1869,9 @@ mod tests {
             let written = std::fs::read_to_string(&path).unwrap();
             assert!(written.contains("# mine") && written.contains("nobi"), "{written}");
             let its = std::fs::read_to_string(folder.join(program)).unwrap();
-            assert!(
-                !its.contains("__RELAY__") && its.contains(&*settings::hook_exe_path().to_string_lossy()),
-                "{name}"
-            );
+            // As a string of the program's language: on Windows each backslash in it is two.
+            let relay = Value::from(&*settings::hook_exe_path().to_string_lossy()).to_string();
+            assert!(!its.contains("__RELAY__") && its.contains(&relay), "{name}");
             assert!(preview(provider, true).unwrap().diff.contains("No change"), "{name}: once is enough");
 
             // Each start puts an older program right, and leaves the user's file alone.

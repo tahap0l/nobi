@@ -92,6 +92,9 @@ fn in_commit(repo: &Repo, commit: &str) -> Vec<String> {
     parts.chunks(2).map(|pair| pair.join(" ")).collect()
 }
 
+/// A name that takes some care: with a space, other letters, and quotes where a file may have them.
+const ODD: &str = if cfg!(windows) { "yeni klas\u{f6}r/\u{15f} 'a'.txt" } else { "yeni klas\u{f6}r/\u{15f} \"a\".txt" };
+
 #[test]
 fn a_commit_has_what_was_shown_and_nothing_that_came_since() {
     let Some(repo) = repo("shown") else { return };
@@ -109,12 +112,12 @@ fn a_commit_has_what_was_shown_and_nothing_that_came_since() {
     agent.begins();
     repo.write("src/a.ts", "one\ntwo\n", 0);
     repo.write("src/b.ts", "one\nthe user's\nthe agent's\n", 0);
-    repo.write("yeni klas\u{f6}r/\u{15f} \"a\".txt", "new\n", 0);
+    repo.write(ODD, "new\n", 0);
     std::fs::remove_file(repo.at("gone.txt")).unwrap();
     agent.ends();
 
     let (shown, work) = agent.shows();
-    let mine = ["gone.txt", "src/a.ts", "src/b.ts", "yeni klas\u{f6}r/\u{15f} \"a\".txt"];
+    let mine = ["gone.txt", "src/a.ts", "src/b.ts", ODD];
     assert_eq!(names(&work.files, |row| row.mine), mine);
     assert_eq!(names(&work.files, |row| !row.mine), ["staged.txt", "users.txt"]);
     assert_eq!(names(&work.files, |row| row.before && row.mine), ["src/b.ts"], "the user's own is in there, too");
@@ -131,10 +134,7 @@ fn a_commit_has_what_was_shown_and_nothing_that_came_since() {
     );
     let made = made.expect("a commit");
     assert_eq!((made.files, made.commit.len()), (4, 7));
-    assert_eq!(
-        in_commit(&repo, "HEAD"),
-        ["D gone.txt", "M src/a.ts", "M src/b.ts", "A yeni klas\u{f6}r/\u{15f} \"a\".txt"]
-    );
+    assert_eq!(in_commit(&repo, "HEAD"), ["D gone.txt", "M src/a.ts", "M src/b.ts", &format!("A {ODD}")]);
     assert_eq!(repo.git(&["show", "HEAD:src/a.ts"]).unwrap(), "one\ntwo\n", "as it was shown");
     assert_eq!(
         repo.git(&["log", "-1", "--format=%an %B"]).unwrap().trim(),

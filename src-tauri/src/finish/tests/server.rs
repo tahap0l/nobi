@@ -18,8 +18,11 @@ fn head(repo: &Repo) -> String {
     repo.git(&["rev-parse", "HEAD"]).unwrap().trim().to_string()
 }
 
+/// Every branch, here and on the server. Newer Gits also note at a fetch which one the server begins with
+/// (`origin/HEAD`, as `origin`): that only points to one of them.
 fn refs(repo: &Repo) -> String {
-    repo.git(&["for-each-ref", "--format=%(refname:short)"]).unwrap()
+    let all = repo.git(&["for-each-ref", "--format=%(symref)%(refname:short)"]).unwrap();
+    all.lines().filter(|name| !name.starts_with("refs/")).map(|name| format!("{name}\n")).collect()
 }
 
 fn on(repo: &Repo) -> String {

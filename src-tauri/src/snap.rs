@@ -30,8 +30,8 @@ use crate::worktrees::git::{Git, Trouble};
 
 pub use picture::Picture;
 
-/// All the time git gets for one step of it.
-const PATIENCE: Duration = Duration::from_secs(5);
+/// All the time git gets for one step of it. The tests run many at once, on computers where something reads along.
+const PATIENCE: Duration = Duration::from_secs(if cfg!(test) { 30 } else { 5 });
 /// A file larger than this is known by its size and time only.
 const LARGE: u64 = 5 << 20;
 /// So much may be new in one tree, and so much in all that lie here. More is no source code.
