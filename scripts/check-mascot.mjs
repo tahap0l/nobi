@@ -784,7 +784,11 @@ try {
     const p = {
       send, run,
       rust: (what) => run(`rust.${what}`),
-      system: (wish) => send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: wish === "less" ? "reduce" : "no-preference" }] }),
+      async system(wish) {
+        await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: wish === "less" ? "reduce" : "no-preference" }] });
+        // A page hears of it with its next frame, and of two in one frame not at all.
+        await run("new Promise((then) => requestAnimationFrame(() => requestAnimationFrame(() => then(true))))");
+      },
       async open(page, ready, why) {
         await visit(devtools, session, address(page));
         await until(ready, why);

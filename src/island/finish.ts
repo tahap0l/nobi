@@ -59,6 +59,8 @@ export async function lookNow(s: Session): Promise<void> {
   look.took = look.at - from;
   if (JSON.stringify(stand) === JSON.stringify(look.stand)) return;
   look.stand = stand;
+  // On a branch made for the commit, or back on everybody's: its agent says so only with its next turn.
+  if (stand?.branch && [s.root, s.cwd].includes(placeOf(s))) s.branch = stand.branch;
   State.notify();
 }
 

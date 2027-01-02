@@ -127,6 +127,23 @@ test("it is looked at once the turn is over, and only while the page is open", a
   assert.deepEqual(asked.filter(([name]) => name !== "finishLook"), [], "and nobody else is asked anything");
 });
 
+test("its page names the branch that the commit was made on", async () => {
+  s.branch = "main";
+  s.result = { turned: { root: "/w/.trees/other" } };
+  says.finishLook = committed();
+  await draw();
+  assert.equal(s.branch, "main", "that is another folder's");
+  s.root = "/w";
+  s.result = { turned: { root: "/w" } };
+  says.finishLook = committed({ head: "b3" });
+  await draw();
+  assert.equal(s.branch, "fix/cart");
+  says.finishLook = committed({ branch: "", head: "b4" });
+  later(7_000);
+  await draw();
+  assert.equal(s.branch, "fix/cart", "on none it is named as its agent has it");
+});
+
 test("a slow look is no reason to wait once the turn's files are known, and never for longer than a minute", async () => {
   // The first look came before the files were known, and took ten seconds: a hundred and fifty would have gone by.
   says.finishLook = () => (later(10_000), null);

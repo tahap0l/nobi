@@ -7,6 +7,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.9.2] - 2027-01-02
+
+### Fixed
+
+- On Windows a turn with some hundreds of new files was too much to look at, and its page had neither its files nor **Commit**: the
+  virus scanner looks at each file that Git writes for Nobi, one after the other. They now go into one, which for two thousand small
+  files takes half a second instead of twenty and more. What 4.9.1 had done about it was not enough.
+- The first turn of an agent that was started with its prompt just after Nobi itself could stay without its files and without
+  **Commit**.
+- After a commit on a new branch a session's page named the one before.
+- The mascot on the page Voice wears what it has on its body, too.
+
 ## [4.9.1] - 2027-01-02
 
 From a finished turn to a merged pull request on the island, agents that start later or every weekday, pictures both ways, the
@@ -132,8 +144,8 @@ search in old sessions, work from your phone, agents on your servers and in cont
   when it walked to the right, and a laptop was small under a long snout.
 - A call of OpenCode 2 that waited on the island and that nobody answered was refused, though OpenCode 2 can ask about it in its own
   window. It asks there now.
-- After a turn that made thousands of files on Windows, Nobi gave up looking at the folder: Git for Windows has each of its copies
-  written through to the disk by itself. Nobi's own copies, which go with the session, no longer wait for that.
+- On Windows, Nobi's own copies of a folder, which go with the session, are no longer written through to the disk one by one. A turn
+  with hundreds of new files was too much there all the same, until 4.9.2.
 - Anybody can write to a Telegram bot, and enough very long messages could keep Nobi from reading the presses behind them. It now
   reads them in smaller portions.
 
@@ -1099,7 +1111,8 @@ stand-in that asked for the commands.
 
 What changed before 4.6.0 is in [an older copy of this file](https://github.com/tahap0l/nobi/blob/35ed437443d0969df7b1848545511be211adf0d5/CHANGELOG.md).
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.9.1...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.9.2...HEAD
+[4.9.2]: https://github.com/tahap0l/nobi/compare/v4.9.1...v4.9.2
 [4.9.1]: https://github.com/tahap0l/nobi/compare/v4.9.0...v4.9.1
 [4.9.0]: https://github.com/tahap0l/nobi/compare/v4.8.0...v4.9.0
 [4.8.0]: https://github.com/tahap0l/nobi/compare/v4.7.0...v4.8.0

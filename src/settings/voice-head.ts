@@ -5,7 +5,7 @@
 import { mountMascot, type EmbeddedMascot } from "../baykus/embed";
 import type { Levels, LiveNews } from "../core/live";
 import { prefersReducedMotion } from "../core/motion";
-import { wornNow } from "../core/outfit";
+import { dressedNow } from "../core/outfit";
 import type { Settings } from "../core/settings-model";
 import { D, EASE_OUT } from "../core/tempo";
 import { k } from "../i18n/talk";
@@ -55,7 +55,7 @@ function liveStage(s: Settings): HTMLElement {
     stage = { host, mascot };
   }
   stage.mascot?.setTheme(s.mascotTheme);
-  stage.mascot?.setOutfit(wornNow(s.mascotOutfit));
+  stage.mascot?.setOutfit(...dressedNow(s));
   return stage.host;
 }
 
