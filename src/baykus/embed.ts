@@ -15,7 +15,7 @@ export interface EmbeddedMascot {
   /** Music plays: idle, it puts its headphones on. */
   setMusic(on: boolean): void;
   /** What it wears on its head and on its body, null for nothing. It hops on and off; called right after `mountMascot` it is on from the start. */
-  setOutfit(outfit: Outfit | null, garment?: Garment | null): void;
+  setOutfit(outfit: Outfit | null, garment: Garment | null): void;
   emote(emote: OwlEmote): void;
   /** Where it looks, −1 to 1 to the right and up, whatever the pointer does; null: after the pointer again. */
   gaze(at: readonly [x: number, y: number] | null): void;
@@ -161,7 +161,7 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
       engine.setMusic(on);
       refresh();
     },
-    setOutfit(outfit, garment = null) {
+    setOutfit(outfit, garment) {
       engine.setOutfit(outfit);
       engine.setGarment(garment);
       refresh();

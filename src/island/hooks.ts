@@ -371,6 +371,8 @@ const OPENS = new Set(["SessionStart", "UserPromptSubmit", "PreToolUse", "Permis
 /** When sessions ended, by their ids: an event may still trail in for so long. */
 const endedAt = new Map<string, number>();
 const TRAILS_MS = 30_000;
+/** A session that is started with its first prompt says both at once, and the two may change places on their way. */
+const BEHIND_MS = 3_000;
 
 function endSession(s: Session) {
   endedAt.set(s.id, Date.now());
@@ -786,6 +788,8 @@ function handle(island: Island, p: HookPayload) {
       // Also sent on resume, /clear and auto-compaction: only a new session is news.
       // One that is resumed stands at an empty prompt, whatever it was last seen doing.
       if (known) {
+        // Said before the prompt it stands at, and heard behind it: nothing has come of that turn yet, and it isn't over.
+        if (!s.over && !s.proof.begun && Date.now() - s.turn.at < BEHIND_MS) break;
         if (p.source && p.source !== "compact") {
           // What another process of it had in the back went with that.
           s.tasks = s.left = s.limit = null;

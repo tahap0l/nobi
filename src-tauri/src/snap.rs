@@ -10,6 +10,7 @@
 //! git ignores isn't in it, and a large file only by its size and time. All of it lies in the data folder, for as long
 //! as Nobi runs; with "Keep what agents delete" switched off nothing is taken at all.
 
+mod at_once;
 mod picture;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -218,7 +219,7 @@ fn take(place: &Place, git: &Git, unseen: &Unseen) -> Result<(Snap, u64), Why> {
     let filtered = filtered(git, &others)?;
     let (mut large, mut much) = (Vec::new(), 0);
     let mut without: Vec<String> = ours.iter().map(|ours| format!(":(top,exclude,literal){ours}")).collect();
-    let mut seen = HashSet::new();
+    let (mut seen, mut small) = (HashSet::new(), Vec::new());
     for name in others.iter().filter(|name| seen.insert(name.as_str())) {
         // A repository inside this one that isn't part of it: its files are its own.
         if name.ends_with('/') || unseen.has(name) {
@@ -239,11 +240,13 @@ fn take(place: &Place, git: &Git, unseen: &Unseen) -> Result<(Snap, u64), Why> {
             ));
         } else {
             much += meta.len();
+            small.push(name.as_str());
         }
     }
     if much > MOST_AT_ONCE || large.len() > MOST_FILES {
         return Err(Why::TooMuch);
     }
+    at_once::take(git, &place.root, &small)?;
     large.sort();
     without.extend(large.iter().map(|(name, ..)| format!(":(top,exclude,literal){name}")));
     let mut add = args(&["add", "--all", "--ignore-errors", "--", "."]);
@@ -1908,6 +1911,49 @@ pub mod tests {
         repo.write("a.txt", "b\n", 0);
         let turned = turns.ends("s");
         assert_eq!((told(&turned), turned.missed, turned.why), (vec![("a.txt".into(), 'M', 1, 1)], 1, None));
+    }
+
+    #[test]
+    fn many_files_at_once_are_what_git_makes_of_each() {
+        let Some((repo, store, _)) = setup("many") else { return };
+        repo.write("a.txt", "a\n", 100);
+        repo.write(".gitattributes", "*.auto text=auto\n*.id ident\n*.wide working-tree-encoding=UTF-16LE\n", 100);
+        repo.commit();
+        // As Git for Windows is set from the start.
+        repo.git(&["config", "core.autocrlf", "true"]).unwrap();
+        for n in 0..60 {
+            let name = ["plain/{n}.txt", "auto/{n} *[a].auto", "\u{fc}/{n}.txt"][n % 3].replace("{n}", &n.to_string());
+            let name = if cfg!(windows) { name.replace('*', "+") } else { name };
+            repo.write(&name, &format!("{n}\nline\n"), 0);
+        }
+        repo.write("ends.txt", "one\r\ntwo\r\n", 0);
+        repo.write("ends.auto", "one\r\nthree\r\n", 0);
+        repo.write("mine.id", "$Id: it was another once $\n", 0);
+        repo.write("empty.txt", "", 0);
+        std::fs::write(
+            repo.at("text.wide"),
+            "w\u{f6}rter\n".encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<_>>(),
+        )
+        .unwrap();
+        std::fs::remove_file(repo.at("a.txt")).unwrap();
+
+        let place = Place::of(&Tree::around(&repo.0).unwrap(), &store.0);
+        let git = ready(&place, PATIENCE).unwrap();
+        let taken = take(&place, &git, &Unseen::default()).unwrap().0;
+        let held = git.say(&["count-objects", "-v"]).unwrap();
+        repo.git(&["-c", "core.autocrlf=true", "add", "--all", "."]).unwrap();
+        assert_eq!(taken.tree, repo.git(&["write-tree"]).unwrap().trim());
+        // All but what isn't as it lies, what is empty, and the folders. An old git has them one by one, and the same tree.
+        if is_since(&repo, (2, 43)) {
+            assert!(held.starts_with("count: 9\n") && held.contains("in-pack: 60\npacks: 1\n"), "{held}");
+        }
+    }
+
+    /// Whether the git here is this one or a later.
+    fn is_since(repo: &Repo, version: (u32, u32)) -> bool {
+        let said = repo.git(&["version"]).unwrap();
+        let mut numbers = said.split([' ', '.']).filter_map(|part| part.parse().ok());
+        (numbers.next().unwrap_or(0), numbers.next().unwrap_or(0)) >= version
     }
 
     #[test]

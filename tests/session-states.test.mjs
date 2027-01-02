@@ -396,6 +396,20 @@ test("a session that is resumed stands at an empty prompt", () => {
   assert.equal(s1().state, "idle");
 });
 
+test("a start that is heard behind the first prompt ends no turn", () => {
+  mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  send("UserPromptSubmit", { prompt: "go" });
+  send("SessionStart", { source: "startup" });
+  assert.deepEqual([s1().state, s1().over, s1().result], ["thinking", false, null]);
+  send("Stop");
+  assert.ok(s1().result, "its turn has an end of its own, and with it what came of it");
+  // Later than that it is another process, at an empty prompt.
+  send("UserPromptSubmit", { prompt: "go on" });
+  mock.timers.tick(4_000);
+  send("SessionStart", { source: "resume" });
+  assert.deepEqual([s1().state, s1().over], ["idle", true]);
+});
+
 const codex = { agent_name: "Codex" };
 
 test("Codex: a helper's orders are nobody's prompt, and the turn ends with the last helper", () => {

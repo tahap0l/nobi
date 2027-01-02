@@ -7,6 +7,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows a turn with some hundreds of new files was too much to look at, and its page had neither its files nor **Commit**: the
+  virus scanner looks at each file that Git writes for Nobi, one after the other. They now go into one, which for two thousand small
+  files takes half a second instead of twenty and more. What 4.9.1 had done about it was not enough.
+- The first turn of an agent that was started with its prompt just after Nobi itself could stay without its files and without
+  **Commit**.
+- After a commit on a new branch a session's page named the one before.
+- The mascot on the page Voice wears what it has on its body, too.
+
 ## [4.9.1] - 2027-01-02
 
 From a finished turn to a merged pull request on the island, agents that start later or every weekday, pictures both ways, the

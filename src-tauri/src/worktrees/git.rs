@@ -156,6 +156,14 @@ impl Git {
         Self { aside: vec![("GIT_INDEX_FILE", index.into())], ..self.from(&self.at) }
     }
 
+    /// The same where the `.gitattributes` in the work tree count for nothing: it takes those of a tree with nothing in
+    /// it. An old git goes by them all the same.
+    pub fn without_attributes(&self) -> Self {
+        let mut git = self.from(&self.at);
+        git.aside.push(("GIT_ATTR_SOURCE", "4b825dc642cb6eb9a060e54bf8d69288fbee4904".into()));
+        git
+    }
+
     /// Whether a filter of this name is one of the repository's own, switched off as it is here.
     pub fn switches_off(&self, filter: &str) -> bool {
         let clean = format!("filter.{filter}.clean");
@@ -251,6 +259,11 @@ impl Git {
     /// What git prints, byte for byte, having read `input`. It may take its time over that.
     pub fn fed<S: AsRef<OsStr>>(&self, args: &[S], input: Vec<u8>) -> Result<Vec<u8>, Trouble> {
         said(self.finish(args, MAKING, Some(input))?)
+    }
+
+    /// The same, in the time of a look.
+    pub fn told<S: AsRef<OsStr>>(&self, args: &[S], input: Vec<u8>) -> Result<Vec<u8>, Trouble> {
+        said(self.finish(args, self.patience, Some(input))?)
     }
 
     /// The filters in the repository's own settings, each set to do nothing, and its hooks that stand there. The user's own

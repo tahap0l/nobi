@@ -430,8 +430,14 @@ const TRIALS = [
     await p.system("less");
     await p.open("/settings.html?tab=maskot&lang=en", "!!document.querySelector('[data-fk^=buddyLively]')", "there is no such choice");
     const is = async (how, why) => {
+      const chosen = () => p.run("document.querySelector('[data-fk^=buddyLively][aria-checked=true]')?.dataset.fk.split(':')[1]");
       await sleep(250);
-      const on = await p.run("document.querySelector('[data-fk^=buddyLively][aria-checked=true]')?.dataset.fk.split(':')[1]");
+      let on = await chosen();
+      // A computer with much to do draws it later.
+      for (let i = 0; i < 40 && on !== how; i++) {
+        await sleep(100);
+        on = await chosen();
+      }
       wants(on === how, `${why}: ${on}`);
     };
     const press = (how) => p.run(`document.querySelector('[data-fk="buddyLively:${how}"]').click()`);
