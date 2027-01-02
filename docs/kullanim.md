@@ -389,7 +389,8 @@ yazımı gibi değerlendirilir.
   GitHub deposunu silmek ya da herkese açmak.
 - **Ajanlarının başındaki nöbet:** Claude Code'un izin ya da hook ayarlarını, ya da başka bir ajanın hook'larını
   veya eklentilerini tuttuğu dosyayı ya da klasörü değiştirmek; yazma işini hangi komut yaparsa yapsın, Nobi'nin
-  kendi dosyalarını, programlarını ya da relay'ini değiştirmek; Nobi'nin hook'larını kaldırmak
+  kendi dosyalarını, programlarını ya da relay'ini değiştirmek; [başka bir
+  makinede](#başka-makinelerde-ve-konteynerlerde-çalışan-ajanlar) relay'in yerine geçmek; Nobi'nin hook'larını kaldırmak
   (`nobi --remove-hooks`).
 
 **YÜKSEK komutlar**

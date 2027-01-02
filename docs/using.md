@@ -388,7 +388,8 @@ redirect, `tee`, `cp`, `curl -o`, `sed -i`, a one-liner) is judged like a file w
   repository or making it public.
 - **What watches over your agents:** changing Claude Code's permission or hook settings, or the file or folder in
   which another agent has its hooks or plugins; changing Nobi's own files, programs or relay, whichever command does
-  the writing; removing Nobi's hooks (`nobi --remove-hooks`).
+  the writing; taking the relay's place on [another machine](#agents-on-other-machines-and-in-containers); removing Nobi's
+  hooks (`nobi --remove-hooks`).
 
 **Commands that are HIGH**
 
