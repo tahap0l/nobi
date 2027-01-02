@@ -7,8 +7,8 @@ Adada ne var, bir kart senden ne ister, maskot neler yapar ve bunlar nereden de�
 ## İçindekiler
 
 - [Ada](#ada): [Ada nerede durur](#ada-nerede-durur), [Ada bir oturum için ne
-  gösterir](#ada-bir-oturum-için-ne-gösterir), [Bir turdan ne çıktı](#bir-turdan-ne-çıktı), [İşi
-  bitirme](#işi-bitirme)
+  gösterir](#ada-bir-oturum-için-ne-gösterir), [Bir turdan ne çıktı](#bir-turdan-ne-çıktı), [Bir
+  işi bitirme](#bir-işi-bitirme)
 - [Ajanların istekleri](#ajanların-istekleri): [Onay kartı](#onay-kartı), [Sorular, planlar ve toplu
   onay](#sorular-planlar-ve-toplu-onay), [Risk seviyeleri](#risk-seviyeleri), [Kurallar, proje güveni ve
   tavan](#kurallar-proje-güveni-ve-tavan), [Nobi'nin önerdiği kurallar](#nobinin-önerdiği-kurallar),
@@ -217,10 +217,15 @@ Bittiğini söyleyen bir ajan yalnızca bunu söylemiştir. Cevabının altında
 Bunun için git gerekir. Bir turun başındaki hâl, oturum ya da Nobi kapanana kadar (Nobi çökerse yeniden açılana kadar)
 diskinde durur; bu yüzden **Ayarlar → Geçmiş → Silinen dosyalar** hiçbir şey saklamıyorsa bu da kapalıdır.
 
-### İşi bitirme
+### Bir işi bitirme
 
 Bir git deposunda bitirilecek bir şey varsa, bunun altında işin nereye geldiği durur: **Commit · PR · Denetimler ·
 Temizle**. Biten işaretlidir, sıradaki düğmedir, her biri olduğu yerde açılır. Sen basmadan hiçbiri olmaz.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/finish-day.webp"><img src="media/tr/finish.webp" width="49%" alt="Turu biten bir oturumun sayfası. Commit açık: nobi/ayarlar-sekmeler dalı, mesaj, eklenen ve silinen satırlarıyla dosyalar; .env.local gizli diye işaretli, seçili değil"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/checks-day.webp"><img src="media/tr/checks.webp" width="49%" alt="Aynı sayfa bir süre sonra: Commit ve PR #128 işaretli, Denetimler kırmızı. CI / test (windows) kalmış, yanında Ajana gönder var, ötekiler geçmiş"></picture>
+</p>
 
 - **Commit.** Bu oturumun değiştirdiği dosyalar işaretlidir; ötekiler bir basış arkasında durur ve işaretsizdir. `.env`
   gibi anahtar tutan bir dosya adıyla gösterilir ama işaretlenmez. Değişikliğini görmek için dosyaya bas. Herkesin
@@ -692,8 +697,9 @@ ajanı hangi modda olursa olsun, freni nasıl ayarlamış olursan ol.
   dosya getirmez. Ajan yalnızca başlatıcının önerdiği bir projede başlar, yazdığın bir klasörde değil.
 - **Bekleyen bir ajana** mesajın, [adadan da gidebildiği](#ajana-yazma-ve-durdurma) yerde gider: Claude Code'da ve
   Codex'te. Ötekilere çalışırken yazılır. Yazılamıyorsa bot bunu söyler.
-- **Cursor, Amp, Antigravity, Kiro, Devin ve Auggie** görünür, ama oradan onlara yazılamaz: bir şey yapmadan önce
-  kimseye sorulamaz.
+- **Bazı ajanlar orada yalnızca görünür:** Cursor, Amp, Antigravity, Kiro, Devin, Auggie, Qoder, Droid, Hermes, Cline,
+  MiniMax Code, Deep Agents Code, Crush, Junie ve Trae. Her riskli adımın önce bilgisayarda sorulduğu bunlarda kesin
+  bilinmiyor; o yüzden onlara oradan yazılamaz, oradan başlatılamazlar da.
 - **Orada yaptıkların** bir an adada görünür; oturumun zaman çizelgesinde ve [geçmişte](#geçmiş) *Telefondan* diye
   durur.
 
@@ -1401,6 +1407,10 @@ beş dakika olunca konuşma unutulur.
 Windows'ta ve macOS'ta. Maskotun balonundaki dalgaya bas ya da menüsünden **Konuşalım…**'ı seç, *Dinliyorum*
 yazısını bekle ve konuş. Sesli, kendi dilinde ve kendi huyuyla yanıt verir, sözünü kesebilirsin;
 konuştuklarınız balonda yazılı durur.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/settings-voice-day.webp"><img src="media/tr/settings-voice.webp" width="640" alt="Ayarlar'da Konuşma sayfası: başında maskot, ona söylenebilecek bir söz ve büyük Konuş düğmesi; altında hesabı, mikrofonu ve hoparlörüyle Sohbet kartı"></picture>
+</p>
 
 Yazarak isteyeceğini söyle: “çay için on dakika say”, “yarın ne var”, “sesi biraz kıs”, “Spotify'ı aç”.
 İstediğin hemen yapılır ve balonda durur, yanında geri alma ya da durdurma düğmesiyle. Bilgisayarından dışarı

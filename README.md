@@ -19,10 +19,10 @@
 </p>
 
 <p align="center">
-  <a href="https://tahap0l.github.io/nobi/demo/"><b>Try it in your browser</b></a> · <a href="https://tahap0l.github.io/nobi/">Website</a> · <a href="docs/install.md">Install</a> · <a href="docs/using.md">Guide</a> · <a href="CHANGELOG.md">4.9.0</a> · <b>English</b> · <a href="README.tr.md">Türkçe</a>
+  <a href="https://tahap0l.github.io/nobi/demo/"><b>Try it in your browser</b></a> · <a href="https://tahap0l.github.io/nobi/">Website</a> · <a href="docs/install.md">Install</a> · <a href="docs/using.md">Guide</a> · <a href="CHANGELOG.md">4.9.1</a> · <b>English</b> · <a href="README.tr.md">Türkçe</a>
 </p>
 
-<p align="center"><sub>Free and MIT · no account, no telemetry · Windows, macOS, Linux · Claude Code, Codex, Cursor and 21 more agents · 17 languages</sub></p>
+<p align="center"><sub>Free and MIT · no account, no telemetry · Windows, macOS, Linux · Claude Code, Codex, Cursor and 30 more agents · 17 languages</sub></p>
 
 ## What it does
 
@@ -38,9 +38,9 @@ things.
 2. **It shows all your agents in one place, and starts them.** Whoever needs you comes first. Answer a question,
    approve a plan, write to an agent or stop it, without looking for the right terminal. Start one from the
    island, or several on the same task, each in [a copy of the
-   project](docs/using.md#starting-an-agent-and-asking-an-ai) of its own. When one says it is done, the island says
-   [whether that holds](docs/using.md#what-came-of-a-turn): your tests, the files that really changed, and a way back
-   for each.
+   project](docs/using.md#starting-an-agent-and-asking-an-ai) of its own, now or at 3 am. When one says it is done, the
+   island says [whether that holds](docs/using.md#what-came-of-a-turn): your tests, the files that really changed, and a
+   way back for each. From there it is a press each to the commit, the pull request and its checks.
 3. **Its mascot keeps you company, and helps with the rest of the day.** Chat with it, drop a file on it (a bill, a
    PDF, a photo), show it your screen or, on Windows and macOS, talk with it. Notes, timers and sums it does by
    itself; for the rest it asks your own ChatGPT, Claude Code or Codex, or uses an API key of yours.
@@ -81,21 +81,21 @@ covered.
 
 ## Agents
 
-Twenty-four agents show their sessions on the island. Thirteen can be answered there, with six more the island asks
-about what Nobi stops, and five ask in their own window.
+Thirty-three agents show their sessions on the island. Sixteen can be answered there, with eleven more the island asks
+about what Nobi stops, and six ask in their own window.
 
 | Agent | Shown on the island | Answered from the island |
 | --- | --- | --- |
 | **Claude Code** | Sessions, prompts and tool activity | Permission requests, questions and plans, with the full risk review |
 | **Codex** | Sessions, prompts and tool calls | The permission requests its hooks support |
 | **Cursor** (its agent is now called Grok Build) | Sessions and prompts | Shell and MCP requests |
-| **Qwen Code**, **Copilot CLI**, **OpenCode**, **Kilo Code**, **MiMo Code**, **ZCode**, **CodeBuddy Code**, **Qoder**, **Kiro**, **Devin CLI** | Sessions, prompts and tool calls | Permission requests |
-| **Pi**, **Kimi Code**, **Mistral Vibe**, **Command Code**, **Goose**, **Factory Droid** | Sessions, prompts and tool calls | What Nobi stops before it runs |
-| **Gemini CLI**, **Grok Build CLI**, **Auggie**, **Antigravity**, **Amp** | Sessions, prompts and tool calls | Nothing: each asks in its own window |
+| **Qwen Code**, **Copilot CLI**, **OpenCode**, **Kilo Code**, **MiMo Code**, **ZCode**, **CodeBuddy Code**, **Oh My Pi**, **DeepSeek Harness**, **Deep Agents Code**, **Qoder**, **Kiro**, **Devin CLI** | Sessions, prompts and tool calls | Permission requests |
+| **Pi**, **Kimi Code**, **Mistral Vibe**, **Command Code**, **Goose**, **Hermes**, **Factory Droid**, **Crush**, **Junie**, **Trae**, **Amp** | Sessions, prompts and tool calls | What Nobi stops before it runs |
+| **Gemini CLI**, **Grok Build CLI**, **MiniMax Code**, **Cline**, **Auggie**, **Antigravity** | Sessions, prompts and tool calls | Nothing: each asks in its own window |
 
-All of them but Cursor, Antigravity and Amp also read what you write to them on the island while they work,
-and can be stopped there. Most were tried with the real program; the last ones to come, Qoder, Kiro, Devin
-CLI, Factory Droid and Auggie, are done by their makers' documents. The guide says [what to expect of
+All of them but Cursor also read what you write to them on the island, most of them while they work, and can be
+stopped there. Most were tried with the real program; Qoder, Kiro, Devin CLI, Factory Droid, Auggie, Crush, Junie, Trae,
+Antigravity and Amp are done by their makers' documents. The guide says [what to expect of
 each](docs/install.md#other-agents-optional), and how [any other tool](docs/install.md#any-other-tool) can
 show its sessions.
 

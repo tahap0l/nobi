@@ -161,8 +161,8 @@ const ROWS: &[Row] = &[
 /// - Hermes, which set to "smart" has a model answer what it is told to ask its user;
 /// - MiniMax Code, whose hook has ten seconds: it is told to ask, and nobody has seen it do so in each of its modes;
 /// - Deep Agents Code, of which the same goes for the modes between asking and never asking;
-/// - Antigravity, Crush, Junie and Trae, known from their makers' documents alone.
-const HELD: [&str; 20] = [
+/// - Antigravity, Crush, Droid, Junie, Qoder and Trae, known from their makers' documents alone.
+const HELD: [&str; 18] = [
     "",
     "Codex",
     "Gemini",
@@ -181,8 +181,6 @@ const HELD: [&str; 20] = [
     "Vibe",
     "Command Code",
     "Goose",
-    "Qoder",
-    "Droid",
 ];
 
 /// The names the agents' sessions carry.
@@ -468,7 +466,8 @@ mod tests {
         for agent in ["Oh My Pi", "DeepSeek Harness"] {
             assert!(can_be_held(agent), "{agent}");
         }
-        for agent in ["Hermes", "Cline", "MiniMax", "Deep Agents", "Crush", "Junie", "Trae", "Amp", "Antigravity"] {
+        let papers = ["Crush", "Junie", "Trae", "Qoder", "Droid", "Antigravity"];
+        for agent in ["Hermes", "Cline", "MiniMax", "Deep Agents", "Amp"].into_iter().chain(papers) {
             assert!(!can_be_held(agent), "{agent}");
         }
         let vouched = inputguard::vouches_for_holds();
