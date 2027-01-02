@@ -27,6 +27,8 @@ use crate::{redact, risk};
 const MOST_SHOWN: usize = 300;
 /// A hook may run the project's tests.
 const PATIENCE: Duration = Duration::from_secs(15 * 60);
+/// So many objects are written one by one, each to a file: git's own limit at a fetch.
+const LOOSE: usize = 100;
 /// So long somebody else may have the repository's index.
 const BUSY: Duration = Duration::from_secs(3);
 /// A message, in characters, and a branch's name.
@@ -350,7 +352,10 @@ impl Shown {
             let objects: Vec<&str> = objects.into_iter().collect();
             // It isn't there any more where the session has ended meanwhile, or nothing is to be kept.
             let pack = picture.packed(&objects).map_err(|_| Sorry::word("since"))?;
-            git.fed(&["unpack-objects", "-q"], pack)?;
+            // Many stay the one pack they come in, as after a fetch.
+            let put: &[&str] =
+                if objects.len() > LOOSE { &["index-pack", "--stdin"] } else { &["unpack-objects", "-q"] };
+            git.fed(put, pack)?;
         }
         let into = git.with_index(&index.0);
         let base: &[&str] =

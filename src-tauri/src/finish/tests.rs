@@ -617,4 +617,5 @@ fn five_thousand_files_are_one_commit() {
     assert_eq!(made.files, 5_351);
     assert!(began.elapsed().as_secs() < 30, "{:?}", began.elapsed());
     assert_eq!(repo.git(&["status", "--porcelain"]).unwrap(), "?? many/.env\n");
+    repo.git(&["fsck", "--strict", "--no-dangling"]).unwrap();
 }

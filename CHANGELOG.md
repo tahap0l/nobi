@@ -132,6 +132,8 @@ search in old sessions, work from your phone, agents on your servers and in cont
   when it walked to the right, and a laptop was small under a long snout.
 - A call of OpenCode 2 that waited on the island and that nobody answered was refused, though OpenCode 2 can ask about it in its own
   window. It asks there now.
+- After a turn that made thousands of files on Windows, Nobi gave up looking at the folder: Git for Windows has each of its copies
+  written through to the disk by itself. Nobi's own copies, which go with the session, no longer wait for that.
 - Anybody can write to a Telegram bot, and enough very long messages could keep Nobi from reading the presses behind them. It now
   reads them in smaller portions.
 

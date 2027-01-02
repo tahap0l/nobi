@@ -31,7 +31,7 @@ use crate::worktrees::git::{Git, Trouble};
 pub use picture::Picture;
 
 /// All the time git gets for one step of it. The tests run many at once, on computers where something reads along.
-const PATIENCE: Duration = Duration::from_secs(if cfg!(test) { 30 } else { 5 });
+const PATIENCE: Duration = Duration::from_secs(if cfg!(test) { 60 } else { 5 });
 /// A file larger than this is known by its size and time only.
 const LARGE: u64 = 5 << 20;
 /// So much may be new in one tree, and so much in all that lie here. More is no source code.
@@ -129,9 +129,20 @@ impl Place {
     }
 }
 
-/// Settings that would have it write elsewhere, or stop over nothing.
-const PLAIN: [&str; 8] =
-    ["-c", "core.splitIndex=false", "-c", "core.untrackedCache=false", "-c", "core.safecrlf=false", "-c", "gc.auto=0"];
+/// Settings that would have it write elsewhere, or stop over nothing. Nor does it wait for the disk: these are copies of
+/// Nobi's own that go with the session, and Git for Windows would see to each object by itself.
+const PLAIN: [&str; 10] = [
+    "-c",
+    "core.splitIndex=false",
+    "-c",
+    "core.untrackedCache=false",
+    "-c",
+    "core.safecrlf=false",
+    "-c",
+    "gc.auto=0",
+    "-c",
+    "core.fsync=none",
+];
 
 fn args<'a>(more: &[&'a str]) -> Vec<&'a str> {
     PLAIN.iter().copied().chain(more.iter().copied()).collect()

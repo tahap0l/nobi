@@ -292,6 +292,12 @@ impl Git {
         for name in NOT_FOR_IT {
             command.env_remove(name);
         }
+        // Without this computer's own settings, like the tests' own git: a test that has a home folder of its own takes
+        // them away from every other one that runs meanwhile.
+        #[cfg(test)]
+        command
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", if cfg!(windows) { "NUL" } else { "/dev/null" });
         // Through the environment: a filter may have any name, an equals sign in it too.
         if !self.filters.is_empty() {
             command.env("GIT_CONFIG_COUNT", self.filters.len().to_string());

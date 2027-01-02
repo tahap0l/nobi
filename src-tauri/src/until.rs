@@ -668,7 +668,12 @@ mod tests {
         let port = server.local_addr().unwrap().port();
         assert!(world.answers(port) && world.is_taken(port));
         drop(server);
-        assert!(!world.answers(port) && !world.is_taken(port));
+        // A program that another test starts in this very moment may hold it a little longer.
+        let until = std::time::Instant::now() + Duration::from_secs(10);
+        while world.answers(port) || world.is_taken(port) {
+            assert!(std::time::Instant::now() < until, "nobody holds it any more");
+            std::thread::sleep(Duration::from_millis(100));
+        }
     }
 
     #[test]
